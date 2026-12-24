@@ -9,12 +9,14 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 		{ 320, 320, 4, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
+		{ 320, 320, 8, 10, 800, 270, 18, 26, 450 },
 	},
 	{	// Echte Ära
 		{ 583, 467, 0, 0, 1225, 334, 24, 17, 0 },
 		{ 320, 320, 4, 10, 800, 270, 18, 22, 0 },
 		{ 300, 300, 6, 10, 800, 270, 18, 22, 0 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 0 },
+		{ 320, 320, 8, 10, 760, 260, 20, 28, 0 },	// Unreal mal 0,8 wie die Maps
 	},
 };
 
@@ -31,29 +33,116 @@ int BG_EraFireTime( int weapon, int era, int ssg ) {
 	switch ( weapon ) {
 	case WP_GAUNTLET:			return era == ERA_Q2 ? 500 : 400;
 	case WP_SHOTGUN:			return era == ERA_DOOM && ssg ? 1600 : 1000;
-	case WP_ROCKET_LAUNCHER:	return 800;
+	case WP_ROCKET_LAUNCHER:
+	case WP_GRENADE_LAUNCHER:	return 800;
+	case WP_RAILGUN:			return era == ERA_UT ? 660 : 1500;
+	case WP_BFG:				return era == ERA_Q3 ? 200 : 1200;
+	case WP_ERA_SHOTGUN:		return era == ERA_UT ? 400 : 700;
+	case WP_ERA_SIDEARM:		return era == ERA_DOOM ? 350 : era == ERA_UT ? 380 : 60;
+	case WP_ERA_EXTRA:			return era == ERA_DOOM ? 110 : era == ERA_UT ? 700 : 900;
 	default:					return 100;
 	}
 }
 
 float BG_EraMissileSpeed( int weapon, int era, int real ) {
-	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900 }, { 700, 1000, 650, 900 } };
-	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000 } };
+	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850 }, { 700, 1000, 650, 900, 720 } };
+	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480 };
+	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000, 1160 } };
 	era = BG_Era( era );
 	real = real ? 1 : 0;
 	switch ( weapon ) {
 	case WP_ROCKET_LAUNCHER:	return rocket[real][era];
 	case WP_PLASMAGUN:			return energy[real][era];
-	default:					return 1000;	// Q1-Nagel, Q2-Blaster
+	case WP_GRENADE_LAUNCHER:	return grenade[era];
+	case WP_BFG:				return bfg[era];
+	default:					return 1000;	// Q1-Nagel, Q2-Blaster, Ripper
 	}
 }
 
 // Halbe Streubreite, gleiche Einheit wie DEFAULT_SHOTGUN_SPREAD
-void BG_EraShotgunSpread( int era, int real, float *r, float *u ) {
-	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 } };
+void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u ) {
+	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 }, { 1000, 1000 } };
+	static const float single[ERA_COUNT][2] = { { 811, 0 }, { 328, 328 }, { 500, 500 }, { 500, 500 }, { 500, 500 } };
+	const float	*s;
+
 	era = real ? BG_Era( era ) : ERA_Q3;
-	*r = spread[era][0];
-	*u = spread[era][1];
+	s = weapon == WP_ERA_SHOTGUN ? single[era] : spread[era];
+	*r = s[0];
+	*u = s[1];
+}
+
+int BG_EraPellets( int weapon ) {
+	return weapon == WP_ERA_SHOTGUN ? 7 : DEFAULT_SHOTGUN_COUNT;
+}
+
+/*
+Alle Waffen der Welt (g_arsenal). Die Waffen teilen sich die Munition wie im Original: Dooms BFG und Plasmagewehr
+schießen aus demselben Vorrat. ps.ammo[Vorrat] zählt, der Vorrat heißt wie seine Hauptwaffe.
+*/
+int bg_arsenal;
+
+#define B( w )	( 1 << WP_##w )
+#define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )
+
+int BG_EraWeapons( int era ) {
+	static const int all[ERA_COUNT] = {
+		FAIR | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( ERA_SHOTGUN ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+	};
+	return bg_arsenal ? all[BG_Era( era )] : FAIR;
+}
+
+// Vorrat einer Waffe und was ein Schuss daraus kostet
+int BG_EraPool( int weapon, int era, int *cost ) {
+	*cost = 1;
+	era = BG_Era( era );
+	if ( !bg_arsenal || era == ERA_Q3 ) {
+		return weapon;
+	}
+	if ( era == ERA_UT ) {
+		return weapon == WP_ERA_SHOTGUN ? WP_SHOTGUN : weapon == WP_ERA_SIDEARM ? WP_MACHINEGUN : weapon == WP_ERA_EXTRA ? WP_LIGHTNING : weapon;
+	}
+	switch ( weapon ) {
+	case WP_SHOTGUN:			*cost = 2;	return WP_SHOTGUN;	// Super Shotgun
+	case WP_ERA_SHOTGUN:		return WP_SHOTGUN;
+	case WP_ERA_SIDEARM:		return WP_MACHINEGUN;
+	case WP_ERA_EXTRA:			return era == ERA_DOOM ? WP_GAUNTLET : WP_GRENADE_LAUNCHER;
+	case WP_BFG:				*cost = era == ERA_DOOM ? 40 : 50;	return WP_PLASMAGUN;
+	case WP_GRENADE_LAUNCHER:	return era == ERA_Q1 ? WP_ROCKET_LAUNCHER : weapon;
+	case WP_PLASMAGUN:
+		if ( era == ERA_Q1 ) {	// Super Nailgun
+			*cost = 2;
+			return WP_MACHINEGUN;
+		}
+	}
+	return weapon;
+}
+
+// Schüsse, die noch drin sind. -1: braucht keine Munition
+int BG_EraShots( const playerState_t *ps, int weapon ) {
+	int	cost, ammo = ps->ammo[BG_EraPool( weapon, ps->generic1, &cost )];
+	return ammo < 0 ? -1 : ammo / cost;
+}
+
+// Welche eigene Waffe steht für ein Fundstück aus Quake 3? Danach richten sich Aussehen und Munition.
+int BG_EraItemWeapon( int weapon, int era ) {
+	era = BG_Era( era );
+	if ( bg_arsenal && !( BG_EraWeapons( era ) & ( 1 << weapon ) ) ) {
+		switch ( weapon ) {
+		case WP_GRENADE_LAUNCHER:	return WP_ERA_SHOTGUN;
+		case WP_LIGHTNING:			return era == ERA_DOOM ? WP_PLASMAGUN : era == ERA_UT ? WP_ERA_EXTRA : WP_ERA_SIDEARM;
+		case WP_RAILGUN:
+		case WP_BFG:				return era == ERA_DOOM ? WP_BFG : WP_LIGHTNING;
+		}
+	}
+	return weapon;
+}
+
+int BG_EraMaxAmmo( int pool ) {
+	return bg_arsenal && ( pool == WP_ROCKET_LAUNCHER || pool == WP_GRENADE_LAUNCHER || pool == WP_RAILGUN ) ? 50 : 200;
 }
 
 // v(t+dt) = ziel + (v - ziel) * e^(-3,445 dt), unabhängig von der Bildrate

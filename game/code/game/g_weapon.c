@@ -68,13 +68,14 @@ static void EraMissile( gentity_t *ent, gentity_t *m, int weapon ) {
 }
 
 // Bolzen ohne Splash: Q2-Blaster und die fliegenden Nägel aus Quake 1
-static void EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
+static gentity_t *EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
 	gentity_t	*m = fire_plasma( ent, muzzle, forward );
 
 	EraMissile( ent, m, weapon );
 	m->damage = damage * s_quadFactor;
 	m->splashDamage = 0;
 	m->methodOfDeath = mod;
+	return m;
 }
 
 void Weapon_Gauntlet( gentity_t *ent ) {
@@ -137,7 +138,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	}
 #endif
 
-	damage = 50 * s_quadFactor;
+	damage = ( ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : 50 ) * s_quadFactor;	// chainsaw: many small bites
 	G_Damage( traceEnt, ent, ent, forward, tr.endpos,
 		damage, 0, MOD_GAUNTLET );
 
@@ -270,6 +271,12 @@ void BFG_Fire ( gentity_t *ent ) {
 	gentity_t	*m;
 
 	m = fire_bfg (ent, muzzle, forward);
+	EraMissile( ent, m, WP_BFG );
+	if ( BG_Era( ent->client->ps.generic1 ) != ERA_Q3 ) {	// one big ball instead of a stream, see also Era_Bfg
+		m->damage = 200;
+		m->splashDamage = 150;
+		m->splashRadius = BG_Era( ent->client->ps.generic1 ) == ERA_UT ? 300 : 200;	// Redeemer
+	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -312,7 +319,7 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 		}
 
 		if ( traceEnt->takedamage) {
-			damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && g_doomSSG.integer ? 16 : DEFAULT_SHOTGUN_DAMAGE ) * s_quadFactor;
+			damage = ( ent->s.weapon == WP_ERA_SHOTGUN ? 8 : BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && g_doomSSG.integer ? 16 : DEFAULT_SHOTGUN_DAMAGE ) * s_quadFactor;
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
 				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
@@ -347,7 +354,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	vec3_t		localForward, localRight, localUp;
 	qboolean	hitClient = qfalse;
 
-	BG_EraShotgunSpread( ent->client->ps.generic1, g_eraPhysics.integer, &spreadR, &spreadU );
+	BG_EraShotgunSpread( ent->s.weapon, ent->client->ps.generic1, g_eraPhysics.integer, &spreadR, &spreadU );
 
 	// derive the right and up vectors from the forward vector, because
 	// the client won't have any other information
@@ -355,7 +362,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	BG_ShotgunAxis( localForward, localRight, localUp );
 
 	// generate the "random" spread pattern
-	for ( i = 0 ; i < DEFAULT_SHOTGUN_COUNT ; i++ ) {
+	for ( i = 0 ; i < BG_EraPellets( ent->s.weapon ) ; i++ ) {
 		r = Q_crandom( &seed ) * spreadR * 16;
 		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, localForward, end);
@@ -379,6 +386,7 @@ void weapon_supershotgun_fire (gentity_t *ent) {
 	tent->s.eventParm = rand() & 255;		// seed for spread pattern
 	tent->s.otherEntityNum = ent->s.number;
 	tent->s.generic1 = ent->client->ps.generic1;
+	tent->s.weapon = ent->s.weapon;
 
 	ShotgunPattern( tent->s.pos.trBase, tent->s.origin2, tent->s.eventParm, ent );
 }
@@ -400,6 +408,7 @@ void weapon_grenadelauncher_fire (gentity_t *ent) {
 	VectorNormalize( forward );
 
 	m = fire_grenade (ent, muzzle, forward);
+	EraMissile( ent, m, WP_GRENADE_LAUNCHER );
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -475,7 +484,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 	int			passent;
 	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
 
-	damage = 100 * s_quadFactor;
+	damage = ( ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) * s_quadFactor;	// UT shock rifle
 
 	VectorMA (muzzle, 8192, forward, end);
 
@@ -903,7 +912,7 @@ void FireWeapon( gentity_t *ent ) {
 
 	CalcMuzzlePointOrigin ( ent, ent->client->oldOrigin, forward, right, up, muzzle );
 
-	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN ) ) {
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN || ent->s.weapon == WP_ERA_SHOTGUN || ent->s.weapon == WP_ERA_SIDEARM ) ) {
 		DoomAim( ent );
 	}
 
@@ -927,6 +936,31 @@ void FireWeapon( gentity_t *ent ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE, MOD_MACHINEGUN );
 		}
 		break;
+	case WP_ERA_SHOTGUN:
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {	// ripper: the blade bounces off walls
+			gentity_t *m = EraBolt( ent, WP_ERA_SHOTGUN, 30, MOD_PLASMA );
+			m->s.eFlags |= EF_BOUNCE;
+			m->nextthink = level.time + 3000;
+		} else {
+			weapon_supershotgun_fire( ent );
+		}
+		break;
+	case WP_ERA_SIDEARM:
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM ) {
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 15, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
+		} else {
+			Bullet_Fire( ent, 500, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
+		}
+		break;
+	case WP_ERA_EXTRA:	// the chainsaw bites in CheckGauntletAttack
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
+			weapon_grenadelauncher_fire( ent );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
+			weapon_railgun_fire( ent );
+		}
+		break;
 	case WP_GRENADE_LAUNCHER:
 		weapon_grenadelauncher_fire( ent );
 		break;
@@ -937,7 +971,11 @@ void FireWeapon( gentity_t *ent ) {
 		Weapon_Plasmagun_Fire( ent );
 		break;
 	case WP_RAILGUN:
-		weapon_railgun_fire( ent );
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {	// shortcut: sniper rifle without head shots, add them if somebody misses them
+			Bullet_Fire( ent, 0, 45, MOD_RAILGUN );
+		} else {
+			weapon_railgun_fire( ent );
+		}
 		break;
 	case WP_BFG:
 		BFG_Fire( ent );

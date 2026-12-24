@@ -307,7 +307,7 @@ static void CG_TouchItem( centity_t *cent ) {
 	cent->miscTime = cg.time;
 
 	// if it's a weapon, give them some predicted ammo so the autoswitch will work
-	if ( item->giType == IT_WEAPON ) {
+	if ( item->giType == IT_WEAPON && !bg_arsenal ) {
 		cg.predictedPlayerState.stats[ STAT_WEAPONS ] |= 1 << item->giTag;
 		if ( !cg.predictedPlayerState.ammo[ item->giTag ] ) {
 			cg.predictedPlayerState.ammo[ item->giTag ] = 1;
@@ -500,6 +500,7 @@ void CG_PredictPlayerState( void ) {
 	cg_pmove.pmove_msec = pmove_msec.integer;
 	cg_pmove.eraReal = cgs.eraReal;
 	cg_pmove.eraSSG = cgs.eraSSG;
+	cg_pmove.eraStep = cgs.eraStep;
 
 	// run cmds
 	moved = qfalse;

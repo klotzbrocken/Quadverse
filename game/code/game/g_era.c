@@ -33,13 +33,13 @@ static int CountEras( int count[ERA_COUNT] ) {
 	return n;
 }
 
-// Die kleinste Ära. Während einer Runde zählen nur Ären, die noch leben. Bei Gleichstand die späteste.
+// Die kleinste Ära, die in dieser Partie erlaubt ist. Während einer Runde zählen nur Ären, die noch leben. Bei Gleichstand die späteste.
 static int SmallestEra( qboolean aliveOnly ) {
 	int	i, best = -1, count[ERA_COUNT];
 
 	CountEras( count );
 	for ( i = ERA_COUNT - 1 ; i >= 0 ; i-- ) {
-		if ( ( count[i] || !aliveOnly ) && ( best < 0 || count[i] < count[best] ) ) {
+		if ( ( g_eraWorlds.integer & ( 1 << i ) ) && ( count[i] || !aliveOnly ) && ( best < 0 || count[i] < count[best] ) ) {
 			best = i;
 		}
 	}
@@ -171,7 +171,7 @@ static qboolean Ready( int players ) {
 	qboolean	human = trap_Cvar_VariableIntegerValue( "dedicated" ) != 0;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( level.clients[i].pers.connected == CON_CONNECTING ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTING && !round_.round ) {	// später hält ein Nachzügler niemanden mehr auf
 			return qfalse;
 		}
 		if ( level.clients[i].pers.connected == CON_CONNECTED && !( g_entities[i].r.svFlags & SVF_BOT ) ) {
@@ -261,10 +261,151 @@ const char *Era_ReplaceItem( const char *classname ) {
 	};
 	int	i;
 
-	for ( i = 0 ; i < ARRAY_LEN( table ) ; i++ ) {
+	for ( i = bg_arsenal ? 8 : 0 ; i < ARRAY_LEN( table ) ; i++ ) {	// die ersten acht sind Waffen und Munition
 		if ( !Q_stricmp( classname, table[i][0] ) ) {
 			return table[i][1];
 		}
 	}
 	return classname;
+}
+
+/*
+Alle Waffen der Welt (g_arsenal): Jeder startet damit, Fundstücke füllen nur noch die Munition auf.
+*/
+static int AmmoGift( int pool, int era ) {
+	switch ( pool ) {
+	case WP_MACHINEGUN:			return 50;
+	case WP_SHOTGUN:			return 10;
+	case WP_GRENADE_LAUNCHER:
+	case WP_ROCKET_LAUNCHER:	return 5;
+	case WP_RAILGUN:			return 5;
+	case WP_BFG:				return 2;
+	case WP_LIGHTNING:			return 60;
+	case WP_PLASMAGUN:			return 40;
+	}
+	return 0;
+}
+
+void Era_Loadout( gclient_t *client ) {
+	int	w, cost, pool, era = client->ps.generic1;
+
+	client->ps.stats[STAT_WEAPONS] = BG_EraWeapons( era );
+	memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
+	client->ps.ammo[WP_GAUNTLET] = -1;
+	for ( w = WP_MACHINEGUN ; w < WP_NUM_WEAPONS ; w++ ) {
+		if ( client->ps.stats[STAT_WEAPONS] & ( 1 << w ) ) {
+			pool = BG_EraPool( w, era, &cost );
+			if ( pool != WP_GAUNTLET ) {	// Kettensäge
+				client->ps.ammo[pool] = pool == WP_MACHINEGUN ? 100 : pool == WP_SHOTGUN ? 20 : pool == WP_PLASMAGUN ? 50 : AmmoGift( pool, era );
+			}
+		}
+	}
+}
+
+void Era_GiveAmmo( gentity_t *item, gentity_t *other ) {
+	playerState_t	*ps = &other->client->ps;
+	int				cost, pool = BG_EraPool( BG_EraItemWeapon( item->item->giTag, ps->generic1 ), ps->generic1, &cost );
+
+	if ( ps->ammo[pool] >= 0 ) {
+		ps->ammo[pool] = MIN( BG_EraMaxAmmo( pool ), ps->ammo[pool] + AmmoGift( pool, ps->generic1 ) );
+	}
+}
+
+// Dooms BFG trifft beim Einschlag alles, was der Schütze vor sich sieht. Die Kugel aus Quake 2 schießt unterwegs auf alles in der Nähe.
+void Era_Bfg( gentity_t *ball, qboolean exploded ) {
+	int			i, era = ball->s.generic1;
+	gentity_t	*owner = ball->parent, *from = era == ERA_DOOM ? owner : ball;
+	vec3_t		forward, d;
+	trace_t		tr;
+
+	if ( !bg_arsenal || ball->s.weapon != WP_BFG || !owner || !owner->client || era != ( exploded ? ERA_DOOM : ERA_Q2 ) ) {
+		return;
+	}
+	if ( !exploded ) {
+		if ( level.time < ball->timestamp ) {
+			return;
+		}
+		ball->timestamp = level.time + 100;
+	}
+	AngleVectors( owner->client->ps.viewangles, forward, NULL, NULL );
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		gentity_t	*t = &g_entities[i];
+
+		if ( t == owner || !t->inuse || !t->client || !t->takedamage || t->health <= 0 || Era_Friends( owner, t ) ) {
+			continue;
+		}
+		VectorSubtract( t->r.currentOrigin, from->r.currentOrigin, d );
+		if ( VectorNormalize( d ) > ( exploded ? 1024 : 256 ) || ( exploded && DotProduct( d, forward ) < 0.7f ) ) {
+			continue;
+		}
+		trap_Trace( &tr, from->r.currentOrigin, NULL, NULL, t->r.currentOrigin, from->s.number, MASK_SOLID );
+		if ( tr.fraction == 1 ) {
+			G_Damage( t, ball, owner, d, t->r.currentOrigin, exploded ? 60 : 10, 0, MOD_BFG_SPLASH );
+		}
+	}
+}
+
+static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
+	vec3_t	v, p, next;
+	trace_t	tr;
+	int		i;
+
+	VectorCopy( start, v );
+	VectorCopy( ent->client->ps.origin, p );
+	p[2] += 1;
+	for ( i = 0 ; i < 9 ; i++ ) {
+		VectorMA( p, 0.1f, v, next );
+		v[2] -= ent->client->ps.gravity * 0.1f;
+		trap_Trace( &tr, p, ent->r.mins, ent->r.maxs, next, ent->s.number, MASK_PLAYERSOLID );
+		if ( tr.startsolid || ( tr.fraction < 1 && tr.plane.normal[2] >= 0.7f ) ) {
+			return qfalse;
+		}
+		VectorCopy( tr.endpos, p );
+		if ( tr.fraction < 1 ) {
+			VectorMA( v, -1.01f * DotProduct( v, tr.plane.normal ), tr.plane.normal, v );
+		}
+	}
+	VectorCopy( p, next );
+	next[2] -= 1500;
+	trap_Trace( &tr, p, ent->r.mins, ent->r.maxs, next, ent->s.number, MASK_PLAYERSOLID );
+	return tr.fraction == 1;
+}
+
+/*
+Bots cannot see an abyss: their paths know ledges, but not how far a world carries them. Before a bot
+walks or jumps off, its flight is computed. Unless it lands within a second, or there is floor right below
+it then, it stays where it is. In the air it brakes while there still is floor below, except after a hit:
+shooting bots off a tower has to work.
+*/
+void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
+	playerState_t	*ps = &ent->client->ps;
+	vec3_t			angles, forward, right, wish, v;
+	int				i;
+
+	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
+		return;
+	}
+	if ( ps->groundEntityNum == ENTITYNUM_NONE ) {
+		VectorSet( v, 0, 0, ps->velocity[2] );
+		if ( ps->velocity[2] < 300 && ent->pain_debounce_time + 1500 < level.time && Era_Abyss( ent, ps->velocity ) && !Era_Abyss( ent, v ) ) {
+			cmd->forwardmove = cmd->rightmove = 0;
+			ps->velocity[0] = ps->velocity[1] = 0;
+		}
+		return;
+	}
+	VectorSet( angles, 0, SHORT2ANGLE( cmd->angles[YAW] + ps->delta_angles[YAW] ), 0 );
+	AngleVectors( angles, forward, right, NULL );
+	for ( i = 0 ; i < 3 ; i++ ) {
+		wish[i] = forward[i] * cmd->forwardmove + right[i] * cmd->rightmove;
+	}
+	VectorNormalize( wish );
+	VectorScale( wish, ps->speed, wish );
+	VectorCopy( ps->velocity, v );
+	if ( cmd->upmove > 0 ) {
+		v[2] = BG_EraPhysics( ps->generic1, g_eraPhysics.integer )->jump;
+	}
+	if ( Era_Abyss( ent, v ) || ( cmd->upmove <= 0 && Era_Abyss( ent, wish ) ) ) {
+		cmd->forwardmove = cmd->rightmove = cmd->upmove = 0;
+		VectorClear( ps->velocity );
+	}
 }

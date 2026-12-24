@@ -35,6 +35,12 @@ void G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	float	dot;
 	int		hitTime;
 
+	if ( ent->s.weapon == WP_GRENADE_LAUNCHER && ent->s.generic1 == ERA_UT ) {	// bio gel sticks where it lands
+		VectorAdd( trace->endpos, trace->plane.normal, velocity );
+		G_SetOrigin( ent, velocity );
+		return;
+	}
+
 	// reflect the velocity on the trace plane
 	hitTime = level.previousTime + ( level.time - level.previousTime ) * trace->fraction;
 	BG_EvaluateTrajectoryDelta( &ent->s.pos, hitTime, velocity );
@@ -493,6 +499,7 @@ void G_RunMissile( gentity_t *ent ) {
 		}
 		G_MissileImpact( ent, &tr );
 		if ( ent->s.eType != ET_MISSILE ) {
+			Era_Bfg( ent, qtrue );
 			return;		// exploded
 		}
 	}
@@ -506,6 +513,7 @@ void G_RunMissile( gentity_t *ent ) {
 		}
 	}
 #endif
+	Era_Bfg( ent, qfalse );
 	// check think function after bouncing
 	G_RunThink( ent );
 }

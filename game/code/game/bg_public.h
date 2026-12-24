@@ -169,6 +169,7 @@ typedef enum {
 	ERA_Q1,
 	ERA_Q2,
 	ERA_Q3,
+	ERA_UT,
 	ERA_COUNT
 } era_t;
 
@@ -192,7 +193,14 @@ int BG_Era( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );
 float BG_EraMissileSpeed( int weapon, int era, int real );
-void BG_EraShotgunSpread( int era, int real, float *r, float *u );
+void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
+int BG_EraPellets( int weapon );
+extern int bg_arsenal;		// g_arsenal, set by game and cgame
+int BG_EraWeapons( int era );
+int BG_EraPool( int weapon, int era, int *cost );
+int BG_EraShots( const playerState_t *ps, int weapon );
+int BG_EraItemWeapon( int weapon, int era );
+int BG_EraMaxAmmo( int pool );
 void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up );
 void BG_DoomMove( vec3_t velocity, const vec3_t target, float dt );
 
@@ -226,6 +234,7 @@ typedef struct {
 
 	int			eraReal;			// g_eraPhysics
 	int			eraSSG;				// g_doomSSG
+	int			eraStep;			// g_eraStep, highest step of the map
 
 	// callbacks to test the world
 	// these will be different functions during game and cgame
@@ -361,6 +370,11 @@ typedef enum {
 	WP_PROX_LAUNCHER,
 	WP_CHAINGUN,
 #endif
+
+	// Quadverse: weapons without a counterpart in Quake 3, only with g_arsenal
+	WP_ERA_SHOTGUN,			// single shotgun of Doom, Quake 1 and Quake 2, UT ripper
+	WP_ERA_SIDEARM,			// Doom pistol, Quake 2 chaingun, UT enforcer
+	WP_ERA_EXTRA,			// Doom chainsaw, Quake 2 hand grenades, UT shock rifle
 
 	WP_NUM_WEAPONS
 } weapon_t;

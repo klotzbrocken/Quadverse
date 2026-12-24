@@ -652,7 +652,8 @@ static void PM_AirMove( void ) {
 		if ( add > 0 ) {
 			VectorMA( pm->ps->velocity, acc > add ? add : acc, wishdir, pm->ps->velocity );
 		}
-	} else if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+	} else if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM || !pm->eraReal ) {
+		// Doom does not steer in the air at all. Balanced lends it Quake 3's control, or every gap would be a trap.
 		PM_Accelerate (wishdir, wishspeed, pm_airaccelerate);
 	}
 
@@ -845,6 +846,23 @@ static void PM_WalkMove( void ) {
 	}
 
 	PM_StepSlideMove( qfalse );
+
+	// Low gravity: without this every ramp would be a launch pad. Unreal's walking sticks to the floor as well.
+	if ( pm->ps->gravity < 400 && !( pm->ps->pm_flags & PMF_TIME_KNOCKBACK ) ) {
+		trace_t	trace;
+		vec3_t	down;
+
+		VectorCopy( pm->ps->origin, down );
+		down[2] -= STEPSIZE;
+		pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask );
+		if ( !trace.allsolid && trace.fraction < 1 && trace.plane.normal[2] >= MIN_WALK_NORMAL ) {
+			vel = VectorLength( pm->ps->velocity );
+			VectorCopy( trace.endpos, pm->ps->origin );
+			PM_ClipVelocity( pm->ps->velocity, trace.plane.normal, pm->ps->velocity, OVERCLIP );
+			VectorNormalize( pm->ps->velocity );
+			VectorScale( pm->ps->velocity, vel, pm->ps->velocity );
+		}
+	}
 
 	//Com_Printf("velocity2 = %1.1f\n", VectorLength(pm->ps->velocity));
 
@@ -1576,7 +1594,7 @@ Generates weapon events and modifes the weapon counter
 ==============
 */
 static void PM_Weapon( void ) {
-	int		addTime;
+	int		addTime, cost, pool;
 
 	// don't allow attack until all buttons are up
 	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
@@ -1672,15 +1690,16 @@ static void PM_Weapon( void ) {
 	pm->ps->weaponstate = WEAPON_FIRING;
 
 	// check for out of ammo
-	if ( ! pm->ps->ammo[ pm->ps->weapon ] ) {
+	pool = BG_EraPool( pm->ps->weapon, pm->ps->generic1, &cost );
+	if ( !BG_EraShots( pm->ps, pm->ps->weapon ) ) {
 		PM_AddEvent( EV_NOAMMO );
 		pm->ps->weaponTime += 500;
 		return;
 	}
 
 	// take an ammo away if not infinite
-	if ( pm->ps->ammo[ pm->ps->weapon ] != -1 ) {
-		pm->ps->ammo[ pm->ps->weapon ]--;
+	if ( pm->ps->ammo[ pool ] != -1 ) {
+		pm->ps->ammo[ pool ] -= cost;
 	}
 
 	// fire weapon
@@ -1693,6 +1712,7 @@ static void PM_Weapon( void ) {
 	case WP_MACHINEGUN:
 	case WP_ROCKET_LAUNCHER:
 	case WP_PLASMAGUN:
+	case WP_RAILGUN:
 		addTime = BG_EraFireTime( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->eraSSG );
 		break;
 	case WP_LIGHTNING:
@@ -1700,12 +1720,6 @@ static void PM_Weapon( void ) {
 		break;
 	case WP_GRENADE_LAUNCHER:
 		addTime = 800;
-		break;
-	case WP_RAILGUN:
-		addTime = 1500;
-		break;
-	case WP_BFG:
-		addTime = 200;
 		break;
 	case WP_GRAPPLING_HOOK:
 		addTime = 400;
@@ -1900,7 +1914,7 @@ void PmoveSingle (pmove_t *pmove) {
 
 	// set the firing flag for continuous beam weapons
 	if ( !(pm->ps->pm_flags & PMF_RESPAWNED) && pm->ps->pm_type != PM_INTERMISSION && pm->ps->pm_type != PM_NOCLIP
-		&& ( pm->cmd.buttons & BUTTON_ATTACK ) && pm->ps->ammo[ pm->ps->weapon ] ) {
+		&& ( pm->cmd.buttons & BUTTON_ATTACK ) && BG_EraShots( pm->ps, pm->ps->weapon ) ) {
 		pm->ps->eFlags |= EF_FIRING;
 	} else {
 		pm->ps->eFlags &= ~EF_FIRING;

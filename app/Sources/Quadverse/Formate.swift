@@ -25,9 +25,9 @@ extension Array where Element == UInt8 {
 
 /// Palettenbild; index -1 ist durchsichtig.
 struct Bild {
-    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0
-    init(_ w: Int, _ h: Int) { self.w = w; self.h = h; px = Array(repeating: -1, count: w * h) }
-    init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
+    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0; var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
+    init(_ w: Int, _ h: Int) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = Array(repeating: -1, count: w * h) }
+    init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
 
     func helligkeit(_ pal: Bytes) -> Float {
         var s: Float = 0, n: Float = 0
@@ -41,10 +41,10 @@ struct Bild {
         let W = rand ? pot(w * mal) : w * mal, H = rand ? pot(h * mal) : h * mal
         var o = Bytes(); o.reserveCapacity(18 + W * H * 4)
         o += [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]; o.le16(W); o.le16(H); o += [32, 8]
-        let hell = (0..<256).map { i in (0..<3).map { UInt8(min(255, Float(pal[i*3+$0]) * faktor)) } }
+        let hell = pal.map { UInt8(min(255, Float($0) * faktor)) }
         for y in (0..<H).reversed() { for x in 0..<W {   // TGA läuft von unten nach oben
             let i = x < w * mal && y < h * mal ? Int(px[(y / mal) * w + x / mal]) : -1
-            if i < 0 { o += [0, 0, 0, 0] } else { let c = hell[i]; o.append(c[2]); o.append(c[1]); o.append(c[0]); o.append(255) }
+            if i < 0 { o += [0, 0, 0, 0] } else { o.append(hell[i*3+2]); o.append(hell[i*3+1]); o.append(hell[i*3]); o.append(255) }
         } }
         return (o, Float(w * mal) / Float(W), Float(h * mal) / Float(H))
     }

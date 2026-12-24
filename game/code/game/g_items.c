@@ -218,6 +218,11 @@ int Pickup_Ammo (gentity_t *ent, gentity_t *other)
 {
 	int		quantity;
 
+	if ( bg_arsenal ) {
+		Era_GiveAmmo( ent, other );
+		return RESPAWN_AMMO;
+	}
+
 	if ( ent->count ) {
 		quantity = ent->count;
 	} else {
@@ -234,6 +239,11 @@ int Pickup_Ammo (gentity_t *ent, gentity_t *other)
 
 int Pickup_Weapon (gentity_t *ent, gentity_t *other) {
 	int		quantity;
+
+	if ( bg_arsenal ) {
+		Era_GiveAmmo( ent, other );
+		return g_weaponRespawn.integer;
+	}
 
 	if ( ent->count < 0 ) {
 		quantity = 0; // None for you, sir!

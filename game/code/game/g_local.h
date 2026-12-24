@@ -497,11 +497,15 @@ void LogExit( const char *string );
 void Era_RunFrame( void );
 void Era_ClientBegin( gclient_t *client );
 qboolean Era_WeaponsLocked( void );
+void Era_BotEdge( gentity_t *ent, usercmd_t *cmd );
 qboolean Era_Friends( gentity_t *a, gentity_t *b );
 int Era_OfHit( gentity_t *attacker );
 gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
 void Era_Killed( gentity_t *self, gentity_t *attacker );
 const char *Era_ReplaceItem( const char *classname );
+void Era_Loadout( gclient_t *client );
+void Era_GiveAmmo( gentity_t *item, gentity_t *other );
+void Era_Bfg( gentity_t *ball, qboolean exploded );
 
 //
 // g_combat.c
@@ -717,6 +721,9 @@ extern	vmCvar_t	g_eraPhysics;
 extern	vmCvar_t	g_eraFriendly;
 extern	vmCvar_t	g_eraRounds;
 extern	vmCvar_t	g_doomSSG;
+extern	vmCvar_t	g_eraStep;
+extern	vmCvar_t	g_eraWorlds;
+extern	vmCvar_t	g_arsenal;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;
 extern	vmCvar_t	g_maxclients;			// allow this many total, including spectators

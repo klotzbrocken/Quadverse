@@ -2562,7 +2562,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 			if(stereoFrame == STEREO_CENTER)
 				CG_DrawCrosshair();
 			CG_DrawCrosshairNames();
-			if ( CG_ViewEra() == ERA_Q3 ) {
+			if ( CG_ViewEra() == ERA_Q3 || bg_arsenal ) {
 				CG_DrawWeaponSelect();
 			}
 

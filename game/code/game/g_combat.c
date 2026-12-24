@@ -96,8 +96,11 @@ void TossClientItems( gentity_t *self ) {
 		}
 	}
 
+	if ( weapon > WP_GRAPPLING_HOOK ) {	// no item of its own
+		weapon = weapon == WP_ERA_SHOTGUN ? WP_SHOTGUN : WP_NONE;
+	}
 	if ( weapon > WP_MACHINEGUN && weapon != WP_GRAPPLING_HOOK && 
-		self->client->ps.ammo[ weapon ] ) {
+		BG_EraShots( &self->client->ps, weapon ) ) {
 		// find the item type for this weapon
 		item = BG_FindItemForWeapon( weapon );
 

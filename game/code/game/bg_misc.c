@@ -1037,6 +1037,7 @@ This needs to be the same for client side prediction and server use.
 ================
 */
 qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps ) {
+	int		pool, cost;
 	gitem_t	*item;
 #ifdef MISSIONPACK
 	int		upperBound;
@@ -1053,7 +1054,8 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		return qtrue;	// weapons are always picked up
 
 	case IT_AMMO:
-		if ( ps->ammo[ item->giTag ] >= 200 ) {
+		pool = BG_EraPool( BG_EraItemWeapon( item->giTag, ps->generic1 ), ps->generic1, &cost );
+		if ( ps->ammo[ pool ] >= BG_EraMaxAmmo( pool ) ) {
 			return qfalse;		// can't hold any more
 		}
 		return qtrue;
@@ -1451,6 +1453,8 @@ void BG_TouchJumpPad( playerState_t *ps, entityState_t *jumppad ) {
 	ps->jumppad_frame = ps->pmove_framecount;
 	// give the player the velocity from the jumppad
 	VectorCopy( jumppad->origin2, ps->velocity );
+	// Quadverse: the pad is aimed for a gravity of 800. Same arc at another gravity needs another speed.
+	VectorScale( ps->velocity, sqrt( ps->gravity / 800.0f ), ps->velocity );
 }
 
 /*

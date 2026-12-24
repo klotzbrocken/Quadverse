@@ -2285,7 +2285,8 @@ static void CL_CheckForResend( void ) {
 	case CA_CONNECTING:
 		// requesting a challenge .. IPv6 users always get in as authorize server supports no ipv6.
 #ifndef STANDALONE
-		if (!Cvar_VariableIntegerValue("com_standalone") && clc.serverAddress.type == NA_IP && !Sys_IsLANAddress( &clc.serverAddress ) )
+		// Quadverse: no CD key leaves this machine, the authorize server is not needed to play with friends
+		if (!Cvar_VariableIntegerValue("com_standalone") && !Cvar_VariableIntegerValue("cl_launcher") && clc.serverAddress.type == NA_IP && !Sys_IsLANAddress( &clc.serverAddress ) )
 			CL_RequestAuthorization();
 #endif
 		// The challenge request shall be followed by a client challenge so no malicious server can hijack this connection.
@@ -3011,7 +3012,11 @@ void CL_Frame( int msec, int realMsec ) {
 		cls.cddialog = qfalse;
 		VM_Call( uivm, 1, UI_SET_ACTIVE_MENU, UIMENU_NEED_CD );
 	} else if ( cls.state == CA_DISCONNECTED && !com_sv_running->integer && Cvar_VariableIntegerValue( "cl_launcher" ) ) {
-		// Quadverse: leaving the arena returns to the launcher instead of the main menu
+		// Quadverse: leaving the arena returns to the launcher instead of the main menu, which shows the reason
+		if ( *Cvar_VariableString( "com_errorMessage" ) ) {
+			Com_Printf( "ERROR: %s\n", Cvar_VariableString( "com_errorMessage" ) );
+			Cvar_Set( "com_errorMessage", "" );
+		}
 		Cbuf_AddText( "quit\n" );
 	} else	if ( cls.state == CA_DISCONNECTED && !( Key_GetCatcher( ) & KEYCATCH_UI )
 		&& !com_sv_running->integer && uivm ) {

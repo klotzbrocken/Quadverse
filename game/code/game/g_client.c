@@ -823,7 +823,7 @@ void ClientUserinfoChanged( int clientNum ) {
 	}
 #endif
 	s = Info_ValueForKey( userinfo, "era" );
-	client->pers.startEra = *s ? BG_Era( atoi( s ) ) : -1;
+	client->pers.startEra = *s && ( g_eraWorlds.integer & ( 1 << BG_Era( atoi( s ) ) ) ) ? BG_Era( atoi( s ) ) : -1;
 
 	/*
 	s = Info_ValueForKey( userinfo, "cg_pmove_fixed" );
@@ -894,7 +894,7 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	char		*value;
 //	char		*areabits;
 	gclient_t	*client;
-	char		userinfo[MAX_INFO_STRING];
+	char		userinfo[MAX_INFO_STRING], version[32];
 	gentity_t	*ent;
 
 	ent = &g_entities[ clientNum ];
@@ -919,6 +919,14 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 		if ( g_password.string[0] && Q_stricmp( g_password.string, "none" ) &&
 			strcmp( g_password.string, value) != 0) {
 			return "Invalid password";
+		}
+		// Quadverse: everyone converts his own data, so both sides need the same converter and the same worlds
+		trap_Cvar_VariableStringBuffer( "sv_qv", version, sizeof( version ) );
+		if ( strcmp( version, Info_ValueForKey( userinfo, "qv" ) ) ) {
+			return "This host runs a different version of Quadverse.";
+		}
+		if ( g_eraWorlds.integer & ~atoi( Info_ValueForKey( userinfo, "worlds" ) ) ) {
+			return "This match uses a game that is not set up on your Mac.";
 		}
 	}
 	// if a player reconnects quickly after a disconnect, the client disconnect may never be called, thus flag can get lost in the ether
@@ -1181,6 +1189,10 @@ void ClientSpawn(gentity_t *ent) {
 	client->ps.ammo[WP_GAUNTLET] = -1;
 	client->ps.ammo[WP_GRAPPLING_HOOK] = -1;
 
+	if ( bg_arsenal ) {
+		Era_Loadout( client );
+	}
+
 	// health will count down towards max_health
 	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + 25;
 
@@ -1215,7 +1227,7 @@ void ClientSpawn(gentity_t *ent) {
 			// select the highest weapon number available, after any spawn given items have fired
 			client->ps.weapon = 1;
 
-			for (i = WP_NUM_WEAPONS - 1 ; i > 0 ; i--) {
+			for (i = bg_arsenal ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; i > 0 ; i--) {
 				if (client->ps.stats[STAT_WEAPONS] & (1 << i)) {
 					client->ps.weapon = i;
 					break;

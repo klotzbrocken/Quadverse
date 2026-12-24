@@ -1,0 +1,12 @@
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/q1/city2_6	tile	lm	*	*	*	BRICK10	-	e1u1/metal3_5	gothic_block/blocks18c:128	Ancient.WALLA
+textures/q1/city2_7	tile	lm	*	*	*	TANROCK4	-	e1u1/grnx2_1	gothic_block/blocks15:128	Mine.Mbrkbase
+textures/q1/wmet4_8	tile	lm	*	*	*	BROWN96	-	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.Rust2
+textures/q1/city2_8	tile	lm	*	*	*	BIGBRIK1	-	e1u1/rocks19_1	gothic_floor/largerblock3b:256	UTcrypt.ut-toc-brick3
+textures/q1/city4_2	tile	lm	*	*	*	BIGBRIK1	-	e1u1/rocks19_1	gothic_floor/largerblock3b:256	city.Brickwal
+textures/q1/cop1_1	tile	lm	*	*	*	MODWALL1	-	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.Rust2
+textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS
+textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64	GenFluid.water6
+textures/q1/metal4_4	tile	lm	*	*	*	BROWN144	-	e1u2/metal4_1	gothic_trim/pitted_rust:64	DecayedS.Dark1
+textures/q1/cop1_7	tile	lm	*	*	*	MODWALL1	-	e1u1/metal6_1	base_trim/deeprust:64	Mine.Mcmetz
+textures/q1/ground1_5	tile	lm	*	*	*	~FLAT10	-	e1u1/rocks16_2	base_floor/dirt:128	Mine.Mud1

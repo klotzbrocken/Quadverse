@@ -47,7 +47,7 @@ void CG_CheckAmmo( void ) {
 		if ( ! ( weapons & ( 1 << i ) ) ) {
 			continue;
 		}
-		if ( cg.snap->ps.ammo[i] < 0 ) {
+		if ( BG_EraShots( &cg.snap->ps, i ) < 0 ) {
 			continue;
 		}
 		switch ( i ) {
@@ -58,10 +58,10 @@ void CG_CheckAmmo( void ) {
 #ifdef MISSIONPACK
 		case WP_PROX_LAUNCHER:
 #endif
-			total += cg.snap->ps.ammo[i] * 1000;
+			total += BG_EraShots( &cg.snap->ps, i ) * 1000;
 			break;
 		default:
-			total += cg.snap->ps.ammo[i] * 200;
+			total += BG_EraShots( &cg.snap->ps, i ) * 200;
 			break;
 		}
 		if ( total >= 5000 ) {

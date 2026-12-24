@@ -964,7 +964,7 @@ so the endpoint will reflect the simulated strike (lagging the predicted
 angle)
 ===============
 */
-static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
+void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	trace_t  trace;
 	refEntity_t  beam;
 	vec3_t   forward;
@@ -1032,6 +1032,9 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	// different than the muzzle origin
 	VectorCopy( origin, beam.origin );
 
+	if ( CG_EraBolt( beam.origin, beam.oldorigin ) ) {
+		return;
+	}
 	beam.reType = RT_LIGHTNING;
 	beam.customShader = cgs.media.lightningShader;
 	trap_R_AddRefEntityToScene( &beam );
@@ -1059,7 +1062,7 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 }
 /*
 
-static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
+void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	trace_t		trace;
 	refEntity_t		beam;
 	vec3_t			forward;
@@ -1094,6 +1097,9 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	// different than the muzzle origin
 	VectorCopy( origin, beam.origin );
 
+	if ( CG_EraBolt( beam.origin, beam.oldorigin ) ) {
+		return;
+	}
 	beam.reType = RT_LIGHTNING;
 	beam.customShader = cgs.media.lightningShader;
 	trap_R_AddRefEntityToScene( &beam );
@@ -1470,6 +1476,9 @@ void CG_DrawWeaponSelect( void ) {
 	if ( !color ) {
 		return;
 	}
+	if ( CG_EraWeaponSelect( color ) ) {
+		return;
+	}
 	trap_R_SetColor( color );
 
 	// showing weapon select clears pickup item display, but not the blend blob
@@ -1503,7 +1512,7 @@ void CG_DrawWeaponSelect( void ) {
 		}
 
 		// no ammo cross on top
-		if ( !cg.snap->ps.ammo[ i ] ) {
+		if ( !BG_EraShots( &cg.snap->ps, i ) ) {
 			CG_DrawPic( x, y, 32, 32, cgs.media.noammoShader );
 		}
 
@@ -1530,7 +1539,7 @@ CG_WeaponSelectable
 ===============
 */
 static qboolean CG_WeaponSelectable( int i ) {
-	if ( !cg.snap->ps.ammo[i] ) {
+	if ( !BG_EraShots( &cg.snap->ps, i ) ) {
 		return qfalse;
 	}
 	if ( ! (cg.snap->ps.stats[ STAT_WEAPONS ] & ( 1 << i ) ) ) {
@@ -1632,6 +1641,7 @@ void CG_Weapon_f( void ) {
 	if ( num < 1 || num > MAX_WEAPONS-1 ) {
 		return;
 	}
+	num = CG_EraWeaponKey( num );
 
 	cg.weaponSelectTime = cg.time;
 
@@ -1654,9 +1664,13 @@ void CG_OutOfAmmoChange( void ) {
 
 	cg.weaponSelectTime = cg.time;
 
-	for ( i = MAX_WEAPONS-1 ; i > 0 ; i-- ) {
-		if ( CG_WeaponSelectable( i ) ) {
-			cg.weaponSelect = i;
+	// best first, the BFG is never drawn by itself
+	static const byte order[] = { WP_PLASMAGUN, WP_ROCKET_LAUNCHER, WP_LIGHTNING, WP_RAILGUN, WP_SHOTGUN, WP_ERA_SIDEARM, WP_MACHINEGUN,
+		WP_ERA_SHOTGUN, WP_GRENADE_LAUNCHER, WP_ERA_EXTRA, WP_GAUNTLET };
+
+	for ( i = 0 ; i < ARRAY_LEN( order ) ; i++ ) {
+		if ( CG_WeaponSelectable( order[i] ) ) {
+			cg.weaponSelect = order[i];
 			break;
 		}
 	}
@@ -1761,7 +1775,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	if ( CG_EraHitWall( weapon, origin, dir ) ) {
 		return;
 	}
-	if ( weapon == WP_GAUNTLET ) {
+	if ( weapon == WP_GAUNTLET || weapon == WP_ERA_SHOTGUN ) {
 		weapon = WP_PLASMAGUN;	// Einschlag eines Q2-Blasters
 	}
 
@@ -2041,7 +2055,7 @@ Perform the same traces the server did to locate the
 hit splashes
 ================
 */
-static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum, int era ) {
+static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum, int era, int weapon ) {
 	int			i;
 	float		r, u, spreadR, spreadU;
 	vec3_t		end;
@@ -2051,10 +2065,10 @@ static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int othe
 	// the client won't have any other information
 	VectorNormalize2( origin2, forward );
 	BG_ShotgunAxis( forward, right, up );
-	BG_EraShotgunSpread( era, cgs.eraReal, &spreadR, &spreadU );
+	BG_EraShotgunSpread( weapon, era, cgs.eraReal, &spreadR, &spreadU );
 
 	// generate the "random" spread pattern
-	for ( i = 0 ; i < DEFAULT_SHOTGUN_COUNT ; i++ ) {
+	for ( i = 0 ; i < BG_EraPellets( weapon ) ; i++ ) {
 		r = Q_crandom( &seed ) * spreadR * 16;
 		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, forward, end);
@@ -2088,7 +2102,7 @@ void CG_ShotgunFire( entityState_t *es ) {
 			CG_SmokePuff( v, up, 32, 1, 1, 1, 0.33f, 900, cg.time, 0, LEF_PUFF_DONT_SCALE, cgs.media.shotgunSmokePuffShader );
 		}
 	}
-	CG_ShotgunPattern( es->pos.trBase, es->origin2, es->eventParm, es->otherEntityNum, es->generic1 );
+	CG_ShotgunPattern( es->pos.trBase, es->origin2, es->eventParm, es->otherEntityNum, es->generic1, es->weapon );
 }
 
 /*

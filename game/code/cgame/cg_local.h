@@ -1009,7 +1009,7 @@ typedef struct {
 	int				fraglimit;
 	int				capturelimit;
 	int				timelimit;
-	int				eraReal, eraSSG;	// g_eraPhysics, g_doomSSG
+	int				eraReal, eraSSG, eraStep;	// g_eraPhysics, g_doomSSG, g_eraStep
 	int				maxclients;
 	char			mapname[MAX_QPATH];
 	char			redTeam[MAX_QPATH];
@@ -1453,6 +1453,12 @@ qboolean CG_EraTeleport( vec3_t origin );
 qboolean CG_EraFireSound( centity_t *cent );
 sfxHandle_t CG_EraCustomSound( int num, const char *name );
 sfxHandle_t CG_EraPickupSound( const gitem_t *item );
+int CG_EraWeaponKey( int key );
+qboolean CG_EraWeaponSelect( const float *color );
+qboolean CG_EraBolt( const vec3_t from, const vec3_t to );
+qboolean CG_EraRail( const vec3_t from, const vec3_t to );
+qboolean CG_EraBounce( int num );
+void CG_LightningBolt( centity_t *cent, vec3_t origin );
 void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles );
 void CG_AddRefEntityWithPowerups( refEntity_t *ent, entityState_t *state, int team );
 

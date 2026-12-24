@@ -787,6 +787,9 @@ static void SVC_Info( const netadr_t *from ) {
 	Info_SetValueForKey( infostring, "gametype", va( "%i", sv_gametype->integer ) );
 	Info_SetValueForKey( infostring, "pure", va( "%i", sv.pure ) );
 	Info_SetValueForKey( infostring, "g_needpass", va( "%d", Cvar_VariableIntegerValue( "g_needpass" ) ) );
+	// Quadverse: the launcher checks these before it joins
+	Info_SetValueForKey( infostring, "qv", Cvar_VariableString( "sv_qv" ) );
+	Info_SetValueForKey( infostring, "worlds", Cvar_VariableString( "g_eraWorlds" ) );
 	gamedir = Cvar_VariableString( "fs_game" );
 	if ( *gamedir != '\0' ) {
 		Info_SetValueForKey( infostring, "game", gamedir );

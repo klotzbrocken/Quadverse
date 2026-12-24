@@ -838,6 +838,10 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	client->ps.gravity = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->gravity;
+	// Maps can be lighter, like DM-Morpheus. Bots keep the normal gravity, their paths are computed for it.
+	if ( !( ent->r.svFlags & SVF_BOT ) ) {
+		client->ps.gravity *= g_gravity.value / 800;
+	}
 
 	// set speed
 	client->ps.speed = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->speed;
@@ -869,7 +873,7 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// check for the hit-scan gauntlet, don't let the action
 	// go through as an attack unless it actually hits something
-	if ( client->ps.weapon == WP_GAUNTLET && BG_Era( client->ps.generic1 ) != ERA_Q2 && !( ucmd->buttons & BUTTON_TALK ) &&
+	if ( ( client->ps.weapon == WP_GAUNTLET ? BG_Era( client->ps.generic1 ) != ERA_Q2 : client->ps.weapon == WP_ERA_EXTRA && BG_Era( client->ps.generic1 ) == ERA_DOOM ) && !( ucmd->buttons & BUTTON_TALK ) &&
 		( ucmd->buttons & BUTTON_ATTACK ) && client->ps.weaponTime <= 0 ) {
 		pm.gauntletHit = CheckGauntletAttack( ent );
 	}
@@ -906,6 +910,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 #endif
 
+	Era_BotEdge( ent, ucmd );
 	pm.ps = &client->ps;
 	pm.cmd = *ucmd;
 	if ( pm.ps->pm_type == PM_DEAD ) {
@@ -926,6 +931,7 @@ void ClientThink_real( gentity_t *ent ) {
 	pm.pmove_msec = pmove_msec.integer;
 	pm.eraReal = g_eraPhysics.integer;
 	pm.eraSSG = g_doomSSG.integer;
+	pm.eraStep = g_eraStep.integer;
 
 	VectorCopy( client->ps.origin, client->oldOrigin );
 

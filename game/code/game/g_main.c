@@ -43,6 +43,9 @@ vmCvar_t	g_eraPhysics;
 vmCvar_t	g_eraFriendly;
 vmCvar_t	g_eraRounds;
 vmCvar_t	g_doomSSG;
+vmCvar_t	g_eraStep;
+vmCvar_t	g_eraWorlds;
+vmCvar_t	g_arsenal;
 vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
 vmCvar_t	g_timelimit;
@@ -149,6 +152,9 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_eraFriendly, "g_eraFriendly", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_eraRounds, "g_eraRounds", "5", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
+	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
+	{ &g_eraWorlds, "g_eraWorlds", "31", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
+	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
 	{ &g_weaponRespawn, "g_weaponrespawn", "5", 0, 0, qtrue  },
 	{ &g_weaponTeamRespawn, "g_weaponTeamRespawn", "30", 0, 0, qtrue },
@@ -423,6 +429,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	srand( randomSeed );
 
 	G_RegisterCvars();
+	bg_arsenal = g_arsenal.integer;
 
 	G_ProcessIPBans();
 

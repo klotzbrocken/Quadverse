@@ -1,27 +1,38 @@
 import SwiftUI
 
 extension Spiel {
-    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1)][rawValue] }
-    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III"][rawValue] }
-    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced"][rawValue] }
-    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder"][rawValue] }
+    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1)][rawValue] }
+    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "Unreal"][rawValue] }
+    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons"][rawValue] }
+    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System"][rawValue] }
 }
 
 @MainActor @Observable final class Lage {
     let start: Spielstart
-    var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if e.daten != oldValue.daten { pruefe() } } } }
+    var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if e.daten != oldValue.daten { pruefe() }; if e.modus != oldValue.modus || e.internet != oldValue.internet { netz() } } } }
     var fehler: [Spiel: String] = [:]
     var geprueft = false
     var fortschritt: (Double, String)?
     var laeuft = false
     var meldung: String?
+    var partien: [Partie]?                       // nil = noch nicht gesucht
+    var aussen: Freigabe.Lage = .wartet
+    @ObservationIgnored private var freigabe: Freigabe?
+    @ObservationIgnored private var suche: Task<Void, Never>?
 
-    init(ordner: URL = Spielstart.standard) { start = Spielstart(ordner: ordner); e = start.lade(); if Einstellungen.sauber(e.name).isEmpty { e.name = Einstellungen().name }; pruefe() }
+    /// Passt Suche und Portfreigabe an die Spielart an.
+    func netz() {
+        suche?.cancel(); suche = nil; meldung = nil
+        if e.modus == .gast { suche = Task { while !Task.isCancelled { let p = await Task.detached { Netz.frage(nil) }.value; if !Task.isCancelled { partien = p }; try? await Task.sleep(for: .seconds(3)) } } }
+        if e.modus == .gastgeber, e.internet { if freigabe == nil { aussen = .wartet; freigabe = Freigabe { l in MainActor.assumeIsolated { self.aussen = l } } } } else { freigabe = nil }
+    }
+
+    init(ordner: URL = Spielstart.standard) { start = Spielstart(ordner: ordner); e = start.lade(); if Einstellungen.sauber(e.name).isEmpty { e.name = Einstellungen().name }; pruefe(); netz() }
 
     func pruefe() {
         let d = e.daten; geprueft = false
         Task {
-            let f = await Task.detached { Spiel.allCases.reduce(into: [Spiel: String]()) { $0[$1] = Spieldaten.pruefe($1, d[$1]) } }.value
+            let f = await Task.detached { d.spiele.reduce(into: [Spiel: String]()) { $0[$1] = Spieldaten.pruefe($1, d[$1]) } }.value
             if d == e.daten { fehler = f; geprueft = true }
         }
     }
@@ -31,6 +42,10 @@ extension Spiel {
         let e = e, start = start; meldung = nil; fortschritt = (0, "Preparing")
         Task {
             do {
+                if e.modus == .gast {   // erst fragen, dann laden: So kommt die Absage hier an und nicht als Text im Spiel
+                    guard let p = await Task.detached(operation: { Netz.frage(e.adresse, frist: 3).first }).value else { throw ImportFehler(text: "No game answers at \(e.adresse). Is it running, and is the address right?") }
+                    if let h = p.hindernis(e) { throw ImportFehler(text: h) }
+                }
                 let p = try await Task.detached { try start.bereite(e) { a, t in Task { @MainActor in if self.fortschritt != nil { self.fortschritt = (a, t) } } } }.value
                 p.terminationHandler = { p in
                     let schlecht = p.terminationStatus != 0 || p.terminationReason == .uncaughtSignal || start.fehlerzeile != nil
@@ -55,9 +70,10 @@ struct StarterView: View {
         VStack(spacing: 0) {
             kopf
             VStack(alignment: .leading, spacing: 22) {
-                block("Your world") { HStack(spacing: 12) { ForEach(Spiel.allCases) { karte($0) } } }
+                block("Your world") { HStack(spacing: 11) { ForEach(Spiel.allCases) { karte($0) } } }
+                if l.e.modus == .gast { beitritt } else {
                 HStack(alignment: .top, spacing: 28) {
-                    block("Arena") { VStack(spacing: 10) { ForEach(Einstellungen.maps) { arena($0) } } }.frame(width: 330)
+                    block("Arena") { arenen }.frame(width: 330)
                     block("Players") { mitspieler }.overlay(alignment: .topTrailing) {
                         if l.e.bots.count > 1 {
                             Menu("Skill for all") { ForEach(1...5, id: \.self) { n in Button(Einstellungen.staerken[n - 1]) { for i in l.e.bots.indices { l.e.bots[i].skill = n } } } }.menuStyle(.borderlessButton).fixedSize()
@@ -65,7 +81,8 @@ struct StarterView: View {
                     }
                 }
                 block("Rules") { regeln }
-            }.padding(.horizontal, 28).padding(.vertical, 22)
+                }
+            }.padding(.horizontal, 28).padding(.vertical, 18)
             Spacer(minLength: 0)
             fuss.padding(.horizontal, 28).padding(.vertical, 14).background(.black.opacity(0.35))
         }
@@ -96,6 +113,8 @@ struct StarterView: View {
                     Text("Whoever frags you drags you into their world.").font(.title3).foregroundStyle(.white.opacity(0.85))
                 }.shadow(color: .black, radius: 6)
                 Spacer()
+                Picker("Match", selection: $l.e.modus) { Text("Play alone").tag(Einstellungen.Modus.allein); Text("Host").tag(Einstellungen.Modus.gastgeber); Text("Join").tag(Einstellungen.Modus.gast) }
+                    .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize().padding(.trailing, 18)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Your name").font(.callout)
                     TextField("Your name", text: $l.e.name).labelsHidden().textFieldStyle(.roundedBorder).controlSize(.large).frame(width: 200)
@@ -115,12 +134,12 @@ struct StarterView: View {
         let an = l.e.aera == s
         return Button { l.e.aera = s } label: {
             VStack(alignment: .leading, spacing: 0) {
-                RaumBild(spiel: s, breite: 212, hoehe: 78)
+                RaumBild(spiel: s, breite: 168, hoehe: 66)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack { Text(s.titel).font(.system(size: 17, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8); Spacer(); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(s.farbe) } }
+                    HStack { Text(s.titel).font(.system(size: 16, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75); Spacer(minLength: 2); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(s.farbe) } }
                     Text(s.gefuehl).font(.callout).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                 }.padding(10)
-            }.frame(width: 212)
+            }.frame(width: 168)
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).accessibilityLabel("\(s.titel). \(s.gefuehl)").accessibilityAddTraits(an ? .isSelected : [])
     }
 
@@ -130,8 +149,70 @@ struct StarterView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) { Text(m.titel).font(.system(size: 15, weight: .semibold)); Text(m.info).font(.callout).foregroundStyle(.secondary) }
                 Spacer(); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(l.e.aera.farbe) }
-            }.padding(.horizontal, 14).frame(height: 58).contentShape(.rect)
+            }.padding(.horizontal, 14).frame(height: 50).contentShape(.rect)
         }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).accessibilityAddTraits(an ? .isSelected : [])
+    }
+    /// Alle Maps, nach Spiel geordnet. Die gewählte steht beim Öffnen im Bild.
+    private var arenen: some View {
+        ScrollViewReader { r in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    ForEach(Spiel.allCases) { s in
+                        Text("From \(s.titel)").font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+                        ForEach(Einstellungen.maps.filter { $0.heimat == s }) { arena($0).id($0.id) }
+                    }
+                }.padding(.trailing, 12)
+            }.frame(height: 140).onAppear { r.scrollTo(l.e.map, anchor: .center) }
+        }
+    }
+
+    // MARK: Beitreten
+
+    private var beitritt: some View {
+        HStack(alignment: .top, spacing: 28) {
+            block("Games on this network") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let p = l.partien, !p.isEmpty { ScrollView { VStack(spacing: 6) { ForEach(p) { partie($0) } } }.frame(maxHeight: 250) }
+                    else {
+                        HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Looking for games …") }
+                        if l.partien != nil { Text("Your friend has to press Play first. If nothing shows up, allow Quadverse in System Settings, Privacy & Security, Local Network, or enter the address.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            block("Address") {
+                TextField("Address", text: $l.e.adresse, prompt: Text("192.168.1.20")).labelsHidden().textFieldStyle(.roundedBorder).controlSize(.large)
+                Text("The host sees the address in their launcher. Arena, rules and bots come from the host.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }.frame(width: 300)
+        }
+    }
+    private func partie(_ p: Partie) -> some View {
+        let an = l.e.adresse == p.adresse, h = p.hindernis(l.e)
+        return Button { l.e.adresse = p.adresse } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) { Text(p.name).font(.system(size: 15, weight: .semibold)); Text(h ?? "\(p.karte), \(p.spieler)").font(.callout).foregroundStyle(.secondary) }
+                Spacer(); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(l.e.aera.farbe) }
+            }.padding(.horizontal, 14).frame(minHeight: 54).contentShape(.rect)
+        }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).disabled(h != nil).accessibilityAddTraits(an ? .isSelected : [])
+    }
+    /// Was der Gastgeber seinen Freunden sagt.
+    @ViewBuilder private var einladung: some View {
+        let heim = Netz.eigene.map { "\($0):\(Netz.port)" }
+        VStack(alignment: .leading, spacing: 3) {
+            if l.e.internet {
+                switch l.aussen {
+                case .wartet: Text("Asking the router to open the port …")
+                case .offen(let a): adresse("Over the Internet:", a)
+                case .nein: Text("The router did not open the port. Forward UDP \(String(Netz.port)) to this Mac by hand, or play on one network.")
+                }
+            }
+            if let heim { adresse("On this network:", heim) } else { Text("This Mac is not connected to a network.") }
+        }.font(.callout).foregroundStyle(.secondary)
+    }
+    private func adresse(_ wo: String, _ a: String) -> some View {
+        HStack(spacing: 6) {
+            Text(wo); Text(a).monospaced().foregroundStyle(.primary).textSelection(.enabled)
+            Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(a, forType: .string) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless).help("Copy the address").accessibilityLabel("Copy address \(a)")
+        }
     }
 
     private var mitspieler: some View {
@@ -164,18 +245,19 @@ struct StarterView: View {
             .accessibilityLabel("\(Einstellungen.botNamen[i]), \(a.titel)\(b.aera == nil ? ", automatic" : ""), \(staerke)")
     }
 
+    private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         HStack(alignment: .top, spacing: 26) {
             regel("Speed", l.e.echtesTempo ? "Every world as in the original, Doom runs far ahead" : "All worlds are roughly equally fast") {
                 Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented).labelsHidden().frame(width: 200)
             }
-            regel("Rounds", l.e.bots.count == 1 ? "Always 15 in a duel" : "Highest score at the end wins") {
-                if l.e.bots.count == 1 { Text("15").frame(height: 24) } else { Stepper(value: $l.e.runden, in: 1...15) { Text("\(l.e.runden)").monospacedDigit().frame(width: 22, alignment: .leading) } }
+            regel("Rounds", duell ? "Always 15 in a duel" : "Highest score at the end wins") {
+                if duell { Text("15").frame(height: 24) } else { Stepper(value: $l.e.runden, in: 1...15) { Text("\(l.e.runden)").monospacedDigit().frame(width: 22, alignment: .leading) } }
             }
             regel("Time per round", "Then the largest world wins") {
                 Picker("Time per round", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }.labelsHidden().fixedSize()
             }
-            VStack(alignment: .leading, spacing: 8) { Toggle("Same world is allied", isOn: $l.e.verbuendet); Toggle("Full screen", isOn: $l.e.vollbild) }.fixedSize()
+            VStack(alignment: .leading, spacing: 8) { Toggle("Same world is allied", isOn: $l.e.verbuendet); Toggle("Full arsenal", isOn: $l.e.arsenal).help("Everyone starts with every weapon of their world, from the chainsaw to the BFG. Off: five matching weapons in every world."); Toggle("Full screen", isOn: $l.e.vollbild); if l.e.modus == .gastgeber { Toggle("Open to the Internet", isOn: $l.e.internet).help("Asks your router to pass the game port to this Mac. Anyone who knows the address can join.") } }.fixedSize()
         }
     }
     private func regel(_ titel: String, _ hilfe: String, @ViewBuilder _ feld: () -> some View) -> some View {
@@ -191,13 +273,14 @@ struct StarterView: View {
                 if !l.geprueft { Label("Checking game data", systemImage: "circle.dotted") }
                 else if l.fehler.isEmpty { Label("Game data ready", systemImage: "checkmark.circle") }
                 else { Label(l.fehler.count == 1 ? "1 game missing" : "\(l.fehler.count) games missing", systemImage: "exclamationmark.triangle.fill") }
-            }.help("View or change the folders of the four games")
+            }.help("View or change the folders of your games")
             if let (a, t) = l.fortschritt { ProgressView(value: a) { Text(t).font(.callout) }.frame(maxWidth: 340) }
             else if let m = l.meldung ?? l.e.hindernis { Label(m, systemImage: "exclamationmark.triangle.fill").font(.callout).lineLimit(3).textSelection(.enabled) }
             else if l.laeuft { Text("The game is running.").foregroundStyle(.secondary) }
+            else if l.e.modus == .gastgeber { einladung }
             else if l.geprueft, l.fehler.isEmpty, l.start.importNoetig(l.e.daten) { Text("The next start converts the data once. This takes a few seconds.").font(.callout).foregroundStyle(.secondary) }
             Spacer()
-            Button { l.spiele() } label: { Text("Play").font(.system(size: 17, weight: .bold)).foregroundStyle(l.bereit ? .black : .white.opacity(0.6)).frame(width: 150, height: 40).background(l.bereit ? AnyShapeStyle(l.e.aera.farbe) : AnyShapeStyle(.white.opacity(0.12)), in: .rect(cornerRadius: 9)) }
+            Button { l.spiele() } label: { Text(l.e.modus == .gast ? "Join" : "Play").font(.system(size: 17, weight: .bold)).foregroundStyle(l.bereit ? .black : .white.opacity(0.6)).frame(width: 150, height: 40).background(l.bereit ? AnyShapeStyle(l.e.aera.farbe) : AnyShapeStyle(.white.opacity(0.12)), in: .rect(cornerRadius: 9)) }
                 .buttonStyle(.plain).keyboardShortcut(.defaultAction).disabled(!l.bereit)
         }.frame(minHeight: 40)
     }
@@ -205,22 +288,23 @@ struct StarterView: View {
     private var daten: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Game data").font(.title2.bold())
-            Text("Show Quadverse where your four games are. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Show Quadverse where your games are. Unreal Tournament is optional and adds a fifth world. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases) { datei($0) }
             HStack { Spacer(); Button("Done") { zeigeDaten = false }.keyboardShortcut(.defaultAction) }
         }.padding(24).frame(width: 560)
     }
     private func datei(_ s: Spiel) -> some View {
-        let f = l.fehler[s]
+        let f = l.fehler[s], ohne = s == .ut && l.e.daten.ut.isEmpty   // freiwillig
         return HStack(spacing: 10) {
-            Image(systemName: f != nil ? "exclamationmark.triangle.fill" : l.geprueft ? "checkmark.circle.fill" : "circle.dotted")
-                .foregroundStyle(f != nil ? .orange : l.geprueft ? .green : .secondary)
-                .accessibilityLabel(f != nil ? "Problem" : l.geprueft ? "OK" : "Checking")
+            Image(systemName: ohne ? "circle.dashed" : f != nil ? "exclamationmark.triangle.fill" : l.geprueft ? "checkmark.circle.fill" : "circle.dotted")
+                .foregroundStyle(ohne ? Color.secondary : f != nil ? .orange : l.geprueft ? .green : .secondary)
+                .accessibilityLabel(ohne ? "Optional" : f != nil ? "Problem" : l.geprueft ? "OK" : "Checking")
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titel)
-                Text(f ?? l.e.daten[s]).font(.caption).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
+                Text(ohne ? "Optional" : f ?? l.e.daten[s]).font(.caption).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
             }
             Spacer()
+            if s == .ut, !ohne { Button("Remove") { l.e.daten.ut = "" }.accessibilityLabel("Play without \(s.titel)") }
             Button("Choose …") { waehle(s) }.accessibilityLabel("\(s.titel): choose \(s.datei)")
         }
     }

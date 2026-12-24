@@ -1,8 +1,10 @@
 import Foundation
 
-/// Die vier Orte, die der Nutzer auswählt.
+/// Die Orte, die der Nutzer auswählt. Unreal Tournament ist freiwillig.
 struct Spieldaten: Codable, Equatable {
-    var doom = "", q1 = "", q2 = "", q3 = ""
+    var doom = "", q1 = "", q2 = "", q3 = "", ut = ""
+    /// Die Spiele, die auf diesem Mac eingerichtet sind.
+    var spiele: [Spiel] { Spiel.allCases.filter { $0 != .ut || !ut.isEmpty } }
 
     /// Prüft den Inhalt, nicht den Dateinamen: „DOOM 2.WAD“ kann auch ein umbenanntes Doom 1 sein.
     static func pruefe(_ spiel: Spiel, _ pfad: String) -> String? {
@@ -19,28 +21,32 @@ struct Spieldaten: Codable, Equatable {
             case .q3:
                 for i in 0...8 where !FileManager.default.fileExists(atPath: u.appending(path: "pak\(i).pk3").path) { return "pak\(i).pk3 is missing. Please choose the baseq3 folder." }
                 return nil
+            case .ut:
+                let p = Unreal(u)
+                for n in ["Botpack", "UnrealShare", "UnrealI", "CommandoSkins", "DM-Deck16][", "DM-Morpheus"] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Maps, Sounds, System and Textures." }
+                return nil
             }
         } catch { return error.localizedDescription }
     }
     private static func fehlt(_ p: Paks, _ namen: [String], _ hilfe: String) -> String? { namen.first { !p.hat($0) }.map { "\($0) is missing. \(hilfe)" } }
     subscript(_ s: Spiel) -> String {
-        get { switch s { case .doom: doom; case .q1: q1; case .q2: q2; case .q3: q3 } }
-        set { switch s { case .doom: doom = newValue; case .q1: q1 = newValue; case .q2: q2 = newValue; case .q3: q3 = newValue } }
+        get { switch s { case .doom: doom; case .q1: q1; case .q2: q2; case .q3: q3; case .ut: ut } }
+        set { switch s { case .doom: doom = newValue; case .q1: q1 = newValue; case .q2: q2 = newValue; case .q3: q3 = newValue; case .ut: ut = newValue } }
     }
 }
-enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3; var id: Int { rawValue } }
+enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut; var id: Int { rawValue } }
 
 final class Importer {
-    static let version = 4
+    static let version = 7
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     private var shader = "", bilder = "", erledigt: [String: String] = [:]
-    private var pal: [String: Bytes] = [:]
+    private var pal: [String: Bytes] = [:], unreal: Unreal?
 
     init(_ daten: Spieldaten, ziel: URL, melde: @escaping (Double, String) -> Void) { self.daten = daten; self.ziel = ziel; self.melde = melde }
 
     /// Schreibt in einen Nachbarordner und tauscht erst am Ende. Ein Abbruch hinterlässt nichts Halbes.
     static func starte(_ daten: Spieldaten, ziel: URL, melde: @escaping (Double, String) -> Void) throws {
-        for s in Spiel.allCases { if let f = Spieldaten.pruefe(s, daten[s]) { throw ImportFehler(text: "\(s.titel): \(f)") } }
+        for s in daten.spiele { if let f = Spieldaten.pruefe(s, daten[s]) { throw ImportFehler(text: "\(s.titel): \(f)") } }
         let fm = FileManager.default, neu = ziel.deletingLastPathComponent().appending(path: ziel.lastPathComponent + ".neu")
         try? fm.removeItem(at: neu); try fm.createDirectory(at: neu, withIntermediateDirectories: true)
         do {
@@ -54,16 +60,17 @@ final class Importer {
     }
     /// Sprite oder HUD-Bild. `welt` braucht einen Shader mit Alphatest, 2D-Bilder nimmt die Engine direkt.
     private func bild(_ e: String, _ name: String, _ b: Bild, welt: Bool, spiegel: String? = nil) throws {
-        let (t, s, r) = b.tga(pal[e]!, rand: true), datei = "gen/\(e)/pic/\(name)"; try schreib(datei + ".tga", t)
+        let (t, s, r) = b.tga(pal[e]!, mal: e == "ut" ? 1 : 4, rand: true), datei = "gen/\(e)/pic/\(name)"; try schreib(datei + ".tga", t)
         let sh = welt ? "gen/\(e)/spr/\(name)" : datei
-        if welt { shader += "\(sh)\n{\n cull disable\n nopicmip\n {\n  clampmap \(datei).tga\n  alphaFunc GE128\n  depthWrite\n  rgbGen vertex\n }\n}\n" }
+        if e == "ut" { shader += "\(sh)\n{\n cull disable\n nopicmip\n {\n  clampmap \(datei).tga\n  blendFunc add\n  rgbGen vertex\n }\n}\n" }   // Schwarz ist in Unreal durchsichtig
+        else if welt { shader += "\(sh)\n{\n cull disable\n nopicmip\n {\n  clampmap \(datei).tga\n  alphaFunc GE128\n  depthWrite\n  rgbGen vertex\n }\n}\n" }
         bilder += "\(e)/\(name) \(sh) \(b.w) \(b.h) \(b.links) \(b.oben) \(s) \(r) 0\n"
         if let spiegel { bilder += "\(e)/\(spiegel) \(sh) \(b.w) \(b.h) \(b.links) \(b.oben) \(s) \(r) 1\n" }
     }
     private func modell(_ e: String, _ name: String, _ m: Modell, _ skins: [(String, Bild)]) throws {
         try schreib("gen/\(e)/\(name).md3", m.md3())
         for (sh, b) in skins where erledigt[sh] == nil {
-            erledigt[sh] = sh; try schreib(sh + ".tga", b.tga(pal[e]!, mal: 2).0)
+            erledigt[sh] = sh; try schreib(sh + ".tga", b.tga(pal[e]!, mal: e == "ut" ? 1 : 2).0)
             // Bolzen und Explosionen von Quake 2 leuchten selbst und blenden aus.
             let glut = ["gen/q2/laser", "gen/q2/explode"].contains(sh) || sh.hasPrefix("gen/q2/r_explode")
             shader += "\(sh)\n{\n\(glut ? "" : " cull disable\n") {\n  map \(sh).tga\n  \(glut ? "rgbGen entity\n  alphaGen entity\n  blendFunc blend\n  depthWrite" : "rgbGen lightingDiffuse")\n }\n}\n"
@@ -81,8 +88,11 @@ final class Importer {
         melde(0.1, "Doom II: player, weapons, sounds"); try doom(wad)
         melde(0.3, "Quake 1: models and sounds"); try quake1(q1)
         melde(0.5, "Quake 2: models and sounds"); try quake2(q2)
-        melde(0.7, "Textures for Arena Gate"); try welt("q3dm1", wad, q1, q2)
-        melde(0.85, "Converting The Edge"); try welt("q2dm1", wad, q1, q2); try edge(q2)
+        if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
+        let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) }
+        for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try welt(k, wad, q1, q2); try karte(k, wad, q1, q2) }
+        for n in ["world/drip_amb.wav", "world/wind2.wav"] { try schreib("gen/q2/snd/" + Q2Karte.klangname(n), q2.lies("sound/" + n)) }
+        melde(0.86, "Computing bot paths"); try botwege(maps.filter { $0.heimat != .q3 })
         // Weicher runder Punkt für die Teilchen in Quake 2
         var punkt = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 32, 8])
         for y in 0..<16 { for x in 0..<16 { let d = hypot(Float(x) - 7.5, Float(y) - 7.5); punkt += [255, 255, 255, UInt8(255 * min(1, max(0, (7.5 - d) / 3)))] } }
@@ -96,8 +106,8 @@ final class Importer {
     // MARK: Doom
 
     private func doom(_ w: Wad) throws {
-        let weltSprites = Set("PLAY MISL PLSS PLSE PUFF BLUD TFOG IFOG BON1 STIM MEDI SOUL BON2 ARM1 ARM2 PSTR AMMO CLIP SBOX CELP BROK MGUN SGN2 PLAS LAUN".split(separator: " ").map(String.init))
-        let waffen = Set("PUNG CHGG CHGF SHT2 PLSG PLSF MISG MISF".split(separator: " ").map(String.init))
+        let weltSprites = Set("PLAY MISL PLSS PLSE PUFF BLUD TFOG IFOG BON1 STIM MEDI SOUL BON2 ARM1 ARM2 PSTR AMMO CLIP SBOX CELP BROK MGUN SGN2 PLAS LAUN SHOT BFUG CSAW BAL1 BFS1 BFE1".split(separator: " ").map(String.init))
+        let waffen = Set("PUNG CHGG CHGF SHT2 PLSG PLSF MISG MISF PISG PISF SHTG SHTF SAWG BFGG BFGF".split(separator: " ").map(String.init))
         for (n, _, _) in w.teile {
             let art = String(n.prefix(4))
             if weltSprites.contains(art), n.count == 6 || n.count == 8 {
@@ -107,7 +117,7 @@ final class Importer {
             }
         }
         try bild("d", "GRNROCK", doomWand(w, "~GRNROCK"), welt: false)
-        for (n, schuss) in [("DSRLAUNC", true), ("DSDSHTGN", true), ("DSPISTOL", true), ("DSPLASMA", true), ("DSPUNCH", true), ("DSBAREXP", false), ("DSFIRXPL", false), ("DSDBOPN", false), ("DSDBLOAD", false), ("DSDBCLS", false), ("DSPLPAIN", false), ("DSPLDETH", false), ("DSPDIEHI", false), ("DSSLOP", false), ("DSITEMUP", false), ("DSWPNUP", false), ("DSGETPOW", false), ("DSTELEPT", false), ("DSOOF", false)] {
+        for (n, schuss) in [("DSRLAUNC", true), ("DSSHOTGN", true), ("DSSAWFUL", true), ("DSSAWHIT", true), ("DSBFG", true), ("DSRXPLOD", false), ("DSDSHTGN", true), ("DSPISTOL", true), ("DSPLASMA", true), ("DSPUNCH", true), ("DSBAREXP", false), ("DSFIRXPL", false), ("DSDBOPN", false), ("DSDBLOAD", false), ("DSDBCLS", false), ("DSPLPAIN", false), ("DSPLDETH", false), ("DSPDIEHI", false), ("DSSLOP", false), ("DSITEMUP", false), ("DSWPNUP", false), ("DSGETPOW", false), ("DSTELEPT", false), ("DSOOF", false)] {
             let b = try w.lies(n), l = max(0, min(b.i32(4), b.count - 8)); try klang("d", n.lowercased(), (b[8..<(8 + l)].map { (Float($0) - 128) / 128 }, b.u16(2)), schuss: schuss)
         }
         // Flammen verschieden groß: unten mittig auf eine gemeinsame Fläche setzen, damit die Animation nicht springt.
@@ -140,7 +150,7 @@ final class Importer {
     // MARK: Quake 1
 
     private func quake1(_ p: Paks) throws {
-        for n in "v_axe v_nail v_shot2 v_nail2 v_rock2 player g_nail g_shot g_nail2 g_rock2 armor quaddama missile s_spike gib1 gib2 gib3 h_player".split(separator: " ").map(String.init) {
+        for n in "v_shot v_rock v_light g_rock g_light grenade bolt2 lavaball v_axe v_nail v_shot2 v_nail2 v_rock2 player g_nail g_shot g_nail2 g_rock2 armor quaddama missile s_spike gib1 gib2 gib3 h_player".split(separator: " ").map(String.init) {
             let (m, s) = try mdl(p.lies("progs/\(n).mdl"), shader: "gen/q1/\(n)")
             try modell("q1", n, m, s.enumerated().map { ("gen/q1/\(n)" + ($0.offset == 0 ? "" : "\($0.offset)"), $0.element) })
         }
@@ -155,7 +165,7 @@ final class Importer {
             let d = try gfx.lies(n); try bild("q1", n, Bild(d.i32(0), d.i32(4), d.teil(8, d.i32(0) * d.i32(4)), durchsichtig: 255), welt: false)
         }
         try bild("q1", "CONCHARS", Bild(128, 128, gfx.lies("CONCHARS").teil(0, 16384), durchsichtig: 0), welt: false)
-        for (n, schuss) in [("weapons/sgun1", true), ("weapons/shotgn2", true), ("weapons/rocket1i", true), ("weapons/spike2", true), ("weapons/ax1", true), ("weapons/r_exp3", false), ("weapons/tink1", false), ("weapons/ric1", false), ("weapons/pkup", false), ("items/health1", false), ("items/r_item1", false), ("items/r_item2", false), ("items/armor1", false), ("items/damage", false), ("weapons/lock4", false), ("player/plyrjmp8", false), ("player/pain1", false), ("player/pain2", false), ("player/pain3", false), ("player/pain4", false), ("player/pain5", false), ("player/pain6", false), ("player/death1", false), ("player/death2", false), ("player/death3", false), ("player/death4", false), ("player/death5", false), ("player/udeath", false), ("player/land2", false), ("player/axhit1", false), ("misc/r_tele1", false)] {
+        for (n, schuss) in [("weapons/sgun1", true), ("weapons/guncock", true), ("weapons/grenade", true), ("weapons/lhit", true), ("weapons/lstart", true), ("weapons/bounce", false), ("weapons/shotgn2", true), ("weapons/rocket1i", true), ("weapons/spike2", true), ("weapons/ax1", true), ("weapons/r_exp3", false), ("weapons/tink1", false), ("weapons/ric1", false), ("weapons/pkup", false), ("items/health1", false), ("items/r_item1", false), ("items/r_item2", false), ("items/armor1", false), ("items/damage", false), ("weapons/lock4", false), ("player/plyrjmp8", false), ("player/pain1", false), ("player/pain2", false), ("player/pain3", false), ("player/pain4", false), ("player/pain5", false), ("player/pain6", false), ("player/death1", false), ("player/death2", false), ("player/death3", false), ("player/death4", false), ("player/death5", false), ("player/udeath", false), ("player/land2", false), ("player/axhit1", false), ("misc/r_tele1", false)] {
             try klang("q1", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")), schuss: schuss)
         }
     }
@@ -167,12 +177,13 @@ final class Importer {
             let (m, s) = try md2(p.lies(pfad), shader: "gen/q2/\(name)"); let liste = skins ?? s
             try modell("q2", name, m, liste.enumerated().map { ("gen/q2/\(name)" + ($0.offset == 0 ? "" : "\($0.offset)"), try pcx(p.lies($0.element))) })
         }
-        for n in ["v_blast", "v_machn", "v_shotg2", "v_hyperb", "v_rocket", "g_machn", "g_shotg2", "g_hyperb", "g_rocket"] { try nimm(n, "models/weapons/\(n)/tris.md2") }
-        for (n, d) in [("stimpack", "items/healing/stimpack"), ("medium", "items/healing/medium"), ("large", "items/healing/large"), ("mega", "items/mega_h"), ("shard", "items/armor/shard"), ("combat", "items/armor/combat"), ("body", "items/armor/body"), ("quaddama", "items/quaddama"), ("bullets", "items/ammo/bullets/medium"), ("shells", "items/ammo/shells/medium"), ("cells", "items/ammo/cells/medium"), ("rockets", "items/ammo/rockets/medium"), ("rocket", "objects/rocket"), ("laser", "objects/laser"), ("r_explode", "objects/r_explode"), ("explode", "objects/explode"), ("sm_meat", "objects/gibs/sm_meat"), ("chest", "objects/gibs/chest")] { try nimm(n, "models/\(d)/tris.md2") }
+        for n in ["v_shotg", "v_chain", "v_handgr", "v_launch", "v_rail", "v_bfg", "g_shotg", "g_chain", "g_launch", "g_rail", "g_bfg", "v_blast", "v_machn", "v_shotg2", "v_hyperb", "v_rocket", "g_machn", "g_shotg2", "g_hyperb", "g_rocket"] { try nimm(n, "models/weapons/\(n)/tris.md2") }
+        for (n, d) in [("grenades", "items/ammo/grenades/medium"), ("slugs", "items/ammo/slugs/medium"), ("grenade", "objects/grenade"), ("stimpack", "items/healing/stimpack"), ("medium", "items/healing/medium"), ("large", "items/healing/large"), ("mega", "items/mega_h"), ("shard", "items/armor/shard"), ("combat", "items/armor/combat"), ("body", "items/armor/body"), ("quaddama", "items/quaddama"), ("bullets", "items/ammo/bullets/medium"), ("shells", "items/ammo/shells/medium"), ("cells", "items/ammo/cells/medium"), ("rockets", "items/ammo/rockets/medium"), ("rocket", "objects/rocket"), ("laser", "objects/laser"), ("r_explode", "objects/r_explode"), ("explode", "objects/explode"), ("sm_meat", "objects/gibs/sm_meat"), ("chest", "objects/gibs/chest")] { try nimm(n, "models/\(d)/tris.md2") }
         try nimm("player", "players/male/tris.md2", ["players/male/grunt.pcx"])
-        for n in ["w_blaster", "w_machinegun", "w_sshotgun", "w_hyperblaster", "w_rlauncher"] { try nimm(n, "players/male/\(n).md2") }
-        for n in (0...9).flatMap({ ["num_\($0)", "anum_\($0)"] }) + ["num_minus", "i_health", "i_jacketarmor", "i_combatarmor", "i_bodyarmor", "a_blaster", "a_bullets", "a_shells", "a_cells", "a_rockets"] { try bild("q2", n, pcx(p.lies("pics/\(n).pcx"), durchsichtig: 255), welt: false) }
-        for (n, schuss) in [("weapons/rocklf1a", true), ("weapons/sshotf1b", true), ("weapons/machgf1b", true), ("weapons/hyprbf1a", true), ("weapons/blastf1a", true), ("weapons/rocklx1a", false), ("weapons/lashit", false), ("world/ric1", false), ("items/pkup", false), ("misc/w_pkup", false), ("misc/ar1_pkup", false), ("misc/am_pkup", false), ("items/s_health", false), ("items/n_health", false), ("items/l_health", false), ("items/m_health", false), ("items/damage", false), ("misc/tele1", false), ("misc/udeath", false)] + ["death1", "death2", "death3", "death4", "fall1", "fall2", "jump1", "pain25_1", "pain50_1", "pain75_1", "pain100_1"].map({ ("player/male/\($0)", false) }) {
+        for (n, b) in [("s_bfg1", 2), ("s_bfg3", 4)] { for i in 0..<b { try bild("q2", "\(n)_\(i)", pcx(p.lies("sprites/\(n)_\(i).pcx"), durchsichtig: 255), welt: true) } }
+        for n in ["w_shotgun", "w_chaingun", "w_glauncher", "w_railgun", "w_bfg", "w_blaster", "w_machinegun", "w_sshotgun", "w_hyperblaster", "w_rlauncher"] { try nimm(n, "players/male/\(n).md2") }
+        for n in (0...9).flatMap({ ["num_\($0)", "anum_\($0)"] }) + ["num_minus", "i_health", "i_jacketarmor", "i_combatarmor", "i_bodyarmor", "a_blaster", "a_bullets", "a_shells", "a_cells", "a_rockets", "a_slugs", "a_grenades"] { try bild("q2", n, pcx(p.lies("pics/\(n).pcx"), durchsichtig: 255), welt: false) }
+        for (n, schuss) in [("weapons/rocklf1a", true), ("weapons/grenlf1a", true), ("weapons/railgf1a", true), ("weapons/bfg__f1y", true), ("weapons/shotgf1b", true), ("weapons/hgrent1a", true), ("weapons/grenlb1b", false), ("weapons/grenlx1a", false), ("weapons/bfg__x1b", false), ("weapons/sshotf1b", true), ("weapons/machgf1b", true), ("weapons/hyprbf1a", true), ("weapons/blastf1a", true), ("weapons/rocklx1a", false), ("weapons/lashit", false), ("world/ric1", false), ("items/pkup", false), ("misc/w_pkup", false), ("misc/ar1_pkup", false), ("misc/am_pkup", false), ("items/s_health", false), ("items/n_health", false), ("items/l_health", false), ("items/m_health", false), ("items/damage", false), ("misc/tele1", false), ("misc/udeath", false)] + ["death1", "death2", "death3", "death4", "fall1", "fall2", "jump1", "pain25_1", "pain50_1", "pain75_1", "pain100_1"].map({ ("player/male/\($0)", false) }) {
             try klang("q2", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")), schuss: schuss)
         }
         for h in ["space1", "unit1_"] { for s in ["rt", "bk", "lf", "ft", "up", "dn"] {
@@ -181,14 +192,84 @@ final class Importer {
         } }
     }
 
+    // MARK: Unreal Tournament
+
+    /// Texturmaße in Einheiten von Quake 3, damit alle Welten gleich rechnen.
+    private func utBild(_ n: String, bis: Int = 256, maske: Bool = false) throws -> Bild {
+        guard let u = unreal else { throw ImportFehler(text: "Unreal Tournament is not set up.") }
+        var b = try u.bild(n, bis: bis, maske: maske); b.weltW *= UTKarte.mass; b.weltH *= UTKarte.mass; return b
+    }
+    private func ut(_ u: Unreal) throws {
+        func haut(_ n: String) -> String { "gen/ut/" + UTKarte.sauber(n).dropFirst("textures/ut/".count) }
+        /// Ein Modell mit den Texturen aus der Datei. `ersatz` gilt für Flächen, denen erst das Spiel eine Textur gibt.
+        func nimm(_ name: String, _ netz: String, _ folgen: [(String, Int)] = [("", 1)], mass: Float = UTKarte.mass, weg: V3 = V3(), ersatz: String? = nil, ort: ((Int) -> (V3) -> V3)? = nil) throws {
+            let m = try u.netz(netz.contains(".") ? netz : "Botpack." + netz), s = try u.stellungen(m, folgen)
+            let punkte = ort == nil ? s.map { m.punkte($0).map { $0 * mass + weg } } : try { let p = m.punkte(try u.stellungen(m, [("", 1)])[0]); return (0..<Self.figur.reduce(0) { $0 + $1.1 }).map { let f = ort!($0); return p.map { f($0 * mass) } } }()
+            var haeute: [(String, Bild)] = []
+            let fertig = u.modell(m, punkte) { t in
+                let n = m.texturen.indices.contains(t) && !m.texturen[t].isEmpty ? m.texturen[t] : ersatz ?? ""
+                guard let b = try? u.bild(n) else { return nil }; haeute.append((haut(n), b)); return haut(n)
+            }
+            guard !fertig.flaechen.isEmpty else { throw ImportFehler(text: "Unreal Tournament: model \(netz) has no texture.") }
+            try modell("ut", name, fertig, haeute)
+        }
+        // Figur: Blake aus der Truppe Commando
+        let f = try u.netz("Botpack.Commando"), lage = try u.stellungen(f, Self.figur).map(f.punkte), mass: Float = 0.72, hoch = V3(0, 0, 6.6)
+        let anzug = ["cmdo1", "cmdo2Blake", "cmdo3", "cmdo4"].map { "CommandoSkins." + $0 }
+        try modell("ut", "player", u.modell(f, lage.map { $0.map { $0 * mass + hoch } }) { anzug.indices.contains($0) ? haut(anzug[$0]) : nil }, anzug.map { (haut($0), try u.bild($0)) })
+        guard let h = f.hand else { throw ImportFehler(text: "Unreal Tournament: the player model is damaged.") }
+        // Name, in der Hand (Netz, Größe, Lage, Folgen: Bildzahlen wie in cg_era.c), Hand der Figur, am Boden
+        let waffen: [(String, String, Float, V3, [(String, Int)], String, Float, String?)] = [
+            ("hammer", "ImpactHammer", 1, V3(3.8, -1.6, -1.8), [("fire", 4), ("still", 1)], "ImpactHandm", 1, nil),
+            ("mini", "Minigun2m", 1, V3(2.1, -0.35, -1.7), [("shoot1", 8), ("idle", 1)], "MiniHand", 1, "MinigunPick"),
+            ("flak", "flakm", 1.2, V3(1.5, -1, -1.65), [("fire", 4), ("loading", 6), ("still", 1)], "FlakHand", 1, "Flak2Pick"),
+            ("pulse", "PulseGunR", 1, V3(1.5, 0, -2), [("shootloop", 8), ("idle", 1)], "PulseGun3rd", 0.4, "PulsePickup"),
+            ("eight", "Eightm", 2, V3(2.4, -1, -2.2), [("fire1", 4), ("load1", 4), ("idle", 1)], "EightHand", 1, "Eight2Pick"),
+            ("bio", "BRifle2", 1, V3(1.7, -0.85, -0.95), [("fire", 7), ("still", 1)], "BRifle23", 1, "BRifle2Pick"),
+            ("sniper", "Rifle2m", 2, V3(5, -1.6, -1.7), [("fire", 6), ("still", 1)], "RifleHand", 1, "RiflePick"),
+            ("war", "WarHead", 1, V3(1.8, -1, -1.89), [("fire", 8), ("idle", 5)], "WHHand", 1, "WHPick"),
+            ("ripper", "Razor2", 1.4, V3(3, -1.6, -2.4), [("fire", 4), ("idle", 10)], "Razor3rd2", 1, "RazPick2"),
+            ("enforcer", "AutoMR", 1, V3(3.3, -2, -3), [("shoot", 4), ("sway", 1)], "AutoHand", 1, "MagPick"),
+            ("shock", "ASMD2M", 2, V3(4.4, -1.7, -1.6), [("fire1", 7), ("still", 1)], "ASMD2hand", 1, "ASMD2pick")]
+        for (n, netz, gross, weg, folgen, hand, klein, boden) in waffen {
+            try nimm("v_" + n, netz, folgen, mass: 8 * gross, weg: weg * 8)
+            try nimm("w_" + n, hand, mass: klein, ort: { i in let g = Unreal.hand(lage[i], h); return { g($0) * mass + hoch } })
+            if let boden { try nimm("g_" + n, boden) }
+        }
+        for (n, netz, m, e) in [("medbox", "MedBox", 0.6, nil), ("medbox_l", "MedBox", 0.8, nil), ("vial", "Vial", 0.8, nil), ("keg", "hbox", 0.64, nil), ("shard", "ThighPads", 0.4, nil), ("thigh", "ThighPads", 0.8, nil), ("armor", "Armor2M", 0.8, nil), ("udamage", "UDamage", 0.8, "Botpack.GoldSkin2"),
+                                ("a_mini", "MiniAmmom", 0.8, nil), ("a_flak", "FlakAmmoM", 0.8, nil), ("a_pulse", "PAmmo", 0.8, nil), ("a_rocket", "RocketPackMesh", 0.8, nil), ("a_bio", "BioAmmoM", 0.8, nil), ("a_sniper", "BulletBoxM", 0.8, "Botpack.BulletBoxT"), ("a_shock", "ShockCoreM", 0.8, nil), ("a_war", "WHPick", 0.8, nil),
+                                ("rocket", "UTRocket", 0.02, nil), ("gel", "BioGelm", 1.6, nil), ("warhead", "missile", 0.5, nil), ("blade", "RazorBlade", 0.3, nil), ("gib1", "headmalem", 0.9, nil), ("gib2", "malearmm", 0.9, nil), ("gib3", "malefootm", 0.9, nil), ("gib4", "maletorsom", 0.7, nil)] as [(String, String, Float, String?)] { try nimm(n, netz, mass: m, ersatz: e) }
+        func pic(_ n: String, _ q: String, _ gross: Int? = nil) throws { var b = try u.bild(q); if let gross, b.w != gross { let a = b; b = Bild(gross, gross); for i in 0..<gross * gross { b.px[i] = a.px[(i / gross * a.h / gross) * a.w + i % gross * a.w / gross] } }; try bild("ut", n, b, welt: gross != nil) }
+        for (n, q) in [("hud", "HudElements1"), ("man", "Man"), ("i_1", "UseHammer"), ("i_2", "UseMini"), ("i_3", "UseFlak"), ("i_4", "UseBio"), ("i_5", "Use8ball"), ("i_7", "UseRifle"), ("i_8", "UsePulse"), ("i_9", "UseWarH"), ("i_11", "UseRazor"), ("i_12", "UseAutoM"), ("i_13", "UseASMD")] { try pic(n, "Botpack." + q) }
+        for (n, q, zahl, gross) in [("uboomA", "Exp1", 8, 128), ("uboomB", "Exp6", 8, 128), ("unukex", "ne", 8, 512), ("uplasm", "pblst", 5, 48), ("ushock", "asmdex", 12, 96)] { for i in 0..<zahl { try pic("\(n)\(i)", String(format: "Botpack.\(q)_a%02d", i), gross) } }
+        for (n, q) in [("hammer", "Botpack.ImpactAltFireRelease"), ("mini", "Botpack.M2RegFire"), ("flak", "UnrealShare.shot1"), ("pulse", "Botpack.PulseFire"), ("eight", "UnrealShare.Ignite"), ("bio", "UnrealI.GelShot"), ("sniper", "Botpack.SniperFire"), ("war", "Botpack.WarheadShot"), ("ripper", "UnrealI.StartBlade"), ("enforcer", "Botpack.E_Shot"), ("shock", "UnrealShare.TazerFire")] { try klang("ut", n, u.klang(q), schuss: true) }
+        for (n, q) in [("boom", "UnrealShare.General.Expl04"), ("nuke", "Botpack.WarExplo"), ("plasmahit", "Botpack.PulseExp"), ("shockhit", "UnrealShare.General.Expla02"), ("gelhit", "Botpack.GelHit"), ("bladehit", "UnrealI.BladeHit"), ("w_pkup", "UnrealShare.WeaponPickup"), ("am_pkup", "Botpack.AmmoPick"), ("ar_pkup", "Botpack.ArmorUT"), ("health", "Botpack.UTHealth"), ("bighealth", "Botpack.UTSuperHeal"), ("amp", "Botpack.AmpPickup"), ("tele", "UnrealShare.Teleport1"), ("gib", "Botpack.NewGib"),
+                       ("jump", "MaleSounds.jump1"), ("land", "MaleSounds.land01"), ("death1", "MaleSounds.deathc1"), ("death2", "MaleSounds.deathc3"), ("death3", "MaleSounds.deathc4"), ("death4", "MaleSounds.deathc51"), ("pain1", "MaleSounds.injurL2"), ("pain2", "MaleSounds.injurL04"), ("pain3", "MaleSounds.injurM04"), ("pain4", "MaleSounds.injurH5")] { try klang("ut", n, u.klang(q)) }
+    }
+    /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen.
+    private static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]
+    private static let kuerzel = ["d", "q1", "q2", "q3", "ut"]
+
     // MARK: Welt
 
     /// Schreibt für jede Textur der Map die Fassungen der anderen Ären und die Liste für den Tausch im Spiel.
-    private func welt(_ map: String, _ w: Wad, _ p1: Paks, _ p2: Paks) throws {
+    private func welt(_ k: Einstellungen.Karte, _ w: Wad, _ p1: Paks, _ p2: Paks) throws {
+        let map = k.id, heim = Self.kuerzel[k.heimat.rawValue]
         guard let tab = Self.tabelle(map) else { throw ImportFehler(text: "The texture table \(map).txt is missing from the app.") }
         let zeilen = try String(contentsOf: tab, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
         // Quake 1 hat keine Texturdatei, die Texturen stecken in den Maps.
-        let gesucht = Set(zeilen.map { $0[7] }).subtracting(["-"]); var q1: [String: Bild] = [:]
+        let gesucht = Set(zeilen.map { $0[7] }).subtracting(["-"]); var q1: [String: Bild] = [:], eigene: [String: Bild] = [:]
+        if k.heimat == .q1 { let b = try p1.lies("maps/\(map).bsp"), o = b.i32(20); for i in 0..<max(0, b.i32(o)) { let q = b.i32(o + 4 + 4*i); if q >= 0 { let (n, bi) = try miptex(b, o + q); eigene[Q1Karte.sauber(n)] = bi } } }
+        var eigenUt: [String: String] = [:]   // Name im Shader -> „Paket.Name“
+        if k.heimat == .ut, let p = try unreal?.paket(k.datei) { for i in p.importe.indices where p.importe[i].klasse.hasSuffix("Texture") { let v = p.voll(-i - 1); eigenUt[UTKarte.sauber(v)] = v } }
+        func grund(_ n: String) throws -> Bild {   // die Textur in ihrer eigenen Welt
+            switch k.heimat {
+            case .doom: let t = n.dropFirst("textures/doom/".count).uppercased(); return try doomWand(w, t.hasPrefix("F_") ? "~" + t.dropFirst(2) : t)
+            case .ut: return try utBild(eigenUt[n] ?? n, maske: true)
+            case .q1: guard let b = eigene[n] else { throw ImportFehler(text: "Quake 1: texture \(n) is missing.") }; return b
+            default: return try miptexWal(p2.lies(n + ".wal"))
+            }
+        }
         for n in p1.inhalt.keys.sorted() where n.hasPrefix("maps/") && n.hasSuffix(".bsp") && q1.count < gesucht.count {
             let b = try p1.lies(n), o = b.i32(20)
             for i in 0..<max(0, b.i32(o)) { let q = b.i32(o + 4 + 4*i); if q >= 0, gesucht.contains(b.name(o + q, 16).lowercased()), let (s, bi) = try? miptex(b, o + q), q1[s] == nil { q1[s] = bi } }
@@ -197,16 +278,18 @@ final class Importer {
         for z in zeilen {
             guard z.count >= 9 else { throw ImportFehler(text: "Texture table: line \(z.first ?? "") is incomplete.") }
             let art = z[1], lm = z[2] == "lm", lampe = art == "light" || art == "lamp"; var namen: [String] = []
-            // Map aus Quake 2: Maße und Helligkeit liefert die Textur selbst, sie bekommt hier auch ihren eigenen Shader.
-            let eigen = z[3] == "*" && art != "sky" ? try miptexWal(p2.lies(z[0] + ".wal")) : nil
-            if z[3] == "*" { let inhalt: String = try eigen.map { try q2Shader(z[0], art, $0) } ?? himmel("unit1_", nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
-            let breite: Float = Float(z[3]) ?? Float(eigen?.w ?? 0), hoehe: Float = Float(z[4]) ?? Float(eigen?.h ?? 0), ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal["q2"]!) ?? 0
-            for (e, quelle) in zip(["d", "q1", "q2", "q3"], z[6...]) {
-                if quelle == "-" { namen.append("-"); continue }
+            // Map aus Doom oder Quake: Maße und Helligkeit liefert die Textur selbst, sie bekommt hier auch ihren eigenen Shader.
+            let eigen = z[3] == "*" && art != "sky" ? try grund(z[0]) : nil
+            if z[3] == "*", erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigen.map { try eigenShader(heim, z[0], art, $0) } ?? himmel(heim == "q2" ? "unit1_" : heim == "ut" ? map : heim, k.heimat == .q1 ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
+            let breite: Float = Float(z[3]) ?? eigen?.weltW ?? 0, hoehe: Float = Float(z[4]) ?? eigen?.weltH ?? 0, ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal[heim]!) ?? 0
+            for (e, quelle) in zip(Self.kuerzel, z[6...]) {
+                if quelle == "-" || e == "ut" && unreal == nil { namen.append("-"); continue }
                 if e == "q3", art == "sky" { namen.append("textures/" + quelle); continue }
                 let rein = quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").lowercased()
-                let sh = "gen/\(e)/w/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh); shader += "\(sh)\n{\n"
-                if art == "sky" { shader += try himmel(e, q1[quelle]) + "}\n"; continue }
+                let sh = "gen/\(e)/w/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh)
+                if erledigt["shader " + sh] != nil { continue }; erledigt["shader " + sh] = "1"   // zwei Maps mit derselben Textur
+                shader += "\(sh)\n{\n"
+                if art == "sky" { shader += try himmel(e == "ut" ? "space1ut" : e, q1[quelle]) + "}\n"; continue }
                 if art == "flame" { shader += " cull disable\n surfaceparm nolightmap\n {\n  animMap 9 " + (0..<8).map { "gen/d/tex/fire\($0).tga" }.joined(separator: " ") + "\n  alphaFunc GE128\n  depthWrite\n }\n}\n"; continue }
                 if e == "q3" {
                     let t = quelle.split(separator: ":"), je = Float(t.last ?? "") ?? 0, skala = je > 0 ? "  tcMod scale \(breite / je) \(hoehe / je)\n" : ""
@@ -216,21 +299,22 @@ final class Importer {
                 func lade(_ q: String) throws -> Bild {
                     if e == "d" { return try doomWand(w, q) }
                     if e == "q1" { guard let b = q1[q] else { throw ImportFehler(text: "Quake 1: texture \(q) is missing.") }; return b }
+                    if e == "ut" { return try utBild(q) }
                     return try miptexWal(p2.lies("textures/\(q).wal"))
                 }
                 let b = try lade(quelle), hell = b.helligkeit(pal[e]!)
                 // Helligkeit auf 15 % an das Original angleichen, damit keine Ära dunklere Ecken hat.
-                let f = ziel > 0 && hell > 0 ? min(2.5, max(ziel * 0.85, min(ziel * 1.15, hell)) / hell) : 1, stufe = (f * 10).rounded() / 10
+                let f = art == "water" ? min(3, max(1, 60 / max(1, hell))) : ziel > 0 && hell > 0 ? min(2.5, max(ziel * 0.85, min(ziel * 1.15, hell)) / hell) : 1, stufe = (f * 10).rounded() / 10
                 func datei(_ b: Bild, _ n: String) throws -> String {
-                    let d = "gen/\(e)/tex/\(n)_\(Int(stufe * 10)).tga"; if erledigt[d] == nil { erledigt[d] = d; try schreib(d, b.tga(pal[e]!, faktor: stufe).0) }; return d
+                    let d = "gen/\(e)/tex/\(n)_\(Int(stufe * 10)).tga"; if erledigt[d] == nil { erledigt[d] = d; try schreib(d, b.tga(pal[e]!, mal: e == "ut" ? 1 : 4, faktor: stufe).0) }; return d
                 }
-                let masse = art == "fit" || art == "lamp" ? "" : "  tcMod scale \(breite / Float(b.w)) \(hoehe / Float(b.h))\n"
+                let masse = art == "fit" || art == "lamp" ? "" : "  tcMod scale \(breite / b.weltW) \(hoehe / b.weltH)\n"
                 if art == "lava" {
                     let karteLava = e == "d" ? "animMap 4.4 " + (try (1...4).map { try datei(lade("~LAVA\($0)"), "lava\($0)") }.joined(separator: " ")) : "map " + (try datei(b, rein))
                     shader += " cull disable\n surfaceparm nolightmap\n surfaceparm lava\n {\n  \(karteLava)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
                 if art == "water" {
-                    let bild = e == "d" ? "animMap 4.4 " + (try (1...4).map { try datei(lade("~FWATER\($0)"), "fwater\($0)") }.joined(separator: " ")) : "map " + (try datei(b, rein))
+                    let bild = quelle == "~FWATER1" || quelle == "~NUKAGE1" ? "animMap 4.4 " + (try (1...(quelle == "~FWATER1" ? 4 : 3)).map { try datei(lade(String(quelle.dropLast()) + "\($0)"), "\(rein.dropLast())\($0)") }.joined(separator: " ")) : "map " + (try datei(b, rein))
                     shader += " surfaceparm water\n surfaceparm nolightmap\n {\n  \(bild)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
                 if art == "cloth" { shader += " cull disable\n deformVertexes wave 100 sin 0 3 0 .7\n" }
@@ -238,36 +322,60 @@ final class Importer {
                 if lm && !lampe { shader += Self.lichtkarte }
                 shader += "}\n"
             }
-            karte += "\(z[0]) \((namen + ["-"]).prefix(4).joined(separator: " "))\n"
+            karte += "\(z[0]) \((namen + ["-", "-"]).prefix(5).joined(separator: " "))\n"
         }
         try schreib("gen/\(map).txt", Bytes(karte.utf8))
     }
-    /// Quake-2-Textur im Original. Quake 2 zeichnet Texturen doppelt so hell wie Quake 3, das steckt schon im Licht der Map.
-    private func q2Shader(_ n: String, _ art: String, _ b: Bild) throws -> String {
-        let d = "gen/q2/tex/\(n.split(separator: "/").suffix(2).joined(separator: "_"))_nativ.tga"; try schreib(d, b.tga(pal["q2"]!, faktor: art == "water" || art == "lamp" ? 1.6 : 1).0)
-        if art == "water" { return " surfaceparm water\n surfaceparm nolightmap\n {\n  map \(d)\n  tcMod turb 0 0.1 0 0.15\n }\n" }
+    /// Textur in ihrer eigenen Welt. Quake 2 zeichnet Texturen doppelt so hell wie Quake 3, das steckt schon im Licht der Map.
+    private func eigenShader(_ e: String, _ n: String, _ art: String, _ b: Bild) throws -> String {
+        let d = "gen/\(e)/tex/\(n.split(separator: "/").suffix(2).joined(separator: "_"))_nativ.tga"; try schreib(d, b.tga(pal[e]!, mal: e == "ut" ? 1 : 4, faktor: e == "q2" && (art == "water" || art == "lamp") ? 1.6 : 1).0)
+        if art == "water" || art == "lava" { return " surfaceparm \(art)\n surfaceparm nolightmap\n {\n  map \(d)\n  tcMod turb 0 0.1 0 0.15\n }\n" }
+        if e == "ut", art == "keep" { return " cull disable\n surfaceparm nolightmap\n surfaceparm trans\n {\n  map \(d)\n  blendFunc add\n }\n" }   // Lichtflecken
+        if art == "mask" { return " cull disable\n {\n  map \(d)\n  alphaFunc GE128\n  depthWrite\n  rgbGen identity\n }\n {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n  depthFunc equal\n }\n" }
         return " {\n  map \(d)\n  rgbGen identity\n }\n\(art == "lamp" ? "" : Self.lichtkarte)"
     }
     private static let lichtkarte = " {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n }\n"
 
-    /// „The Edge“ aus Quake 2: Map, Umgebungsklänge und die Wegpunkte für die Bots.
-    private func edge(_ p: Paks) throws {
-        var k = try Q2Karte(p.lies("maps/q2dm1.bsp")) { let b = try self.miptexWal(p.lies($0 + ".wal")); return (b.w, b.h) }
-        try schreib("maps/q2dm1.bsp", k.alsQ3())
-        for n in ["world/drip_amb.wav", "world/wind2.wav"] { try schreib("gen/q2/snd/" + Q2Karte.klangname(n), p.lies("sound/" + n)) }
-        melde(0.92, "Computing bot paths")
-        let t = Process(), ordner = ziel.appending(path: "maps")
-        t.executableURL = Bundle.main.executableURL?.deletingLastPathComponent().appending(path: "bspc")
-        t.currentDirectoryURL = ordner; t.arguments = ["-bsp2aas", "q2dm1.bsp", "-output", "."]
-        t.standardOutput = FileHandle.nullDevice; t.standardError = FileHandle.nullDevice; t.standardInput = FileHandle.nullDevice
-        do { try t.run() } catch { throw ImportFehler(text: "The bspc tool for bot paths is missing from the app.") }
-        t.waitUntilExit(); try? FileManager.default.removeItem(at: ordner.appending(path: "bspc.log"))
-        guard t.terminationStatus == 0, FileManager.default.fileExists(atPath: ordner.appending(path: "q2dm1.aas").path) else { throw ImportFehler(text: "The bot paths for The Edge could not be computed.") }
+    /// Rechnet eine Map in das Format von Quake 3 um. Dessen eigene Maps liest die Engine direkt.
+    private func karte(_ k: Einstellungen.Karte, _ w: Wad, _ p1: Paks, _ p2: Paks) throws {
+        let b: Bytes
+        switch k.heimat {
+        case .doom: b = try DoomKarte(w, k.id.uppercased()) { let b = try doomWand(w, $0); return (b.w, b.h) }.alsQ3()
+        case .q1: b = try Q1Karte(p1.lies("maps/\(k.id).bsp")).alsQ3()
+        case .q2: var q = try Q2Karte(p2.lies("maps/\(k.id).bsp")) { let b = try self.miptexWal(p2.lies($0 + ".wal")); return (b.w, b.h) }; b = try q.alsQ3()
+        case .q3: return
+        case .ut:
+            guard let u = unreal else { return }; let (karte, seiten) = try UTKarte(u.paket(k.datei), u).alsQ3(); b = karte
+            for (s, h) in zip(["rt", "lf", "bk", "ft", "up", "dn"], seiten ?? []) { try schreib("gen/env/\(k.id)_\(s).tga", h.tga(Unreal.palette, mal: 1).0) }
+        }
+        try schreib("maps/\(k.id).bsp", b)
+    }
+    /// Wegpunkte für die Bots, alle Maps gleichzeitig. Jede rechnet in ihrem Ordner, weil bspc immer in dieselbe Protokolldatei schreibt.
+    private func botwege(_ maps: [Einstellungen.Karte]) throws {
+        let fm = FileManager.default, ordner = ziel.appending(path: "maps")
+        let laeufe = try maps.map { k in
+            let hier = ziel.appending(path: "aas-\(k.id)"), t = Process(); try fm.createDirectory(at: hier, withIntermediateDirectories: true)
+            try fm.copyItem(at: ordner.appending(path: "\(k.id).bsp"), to: hier.appending(path: "\(k.id).bsp"))
+            t.executableURL = Bundle.main.executableURL?.deletingLastPathComponent().appending(path: "bspc")
+            t.currentDirectoryURL = hier; t.arguments = ["-forcesidesvisible", "-bsp2aas",   // sonst fehlen Wege, wo eine Brushseite keiner sichtbaren Fläche entspricht
+                           "\(k.id).bsp", "-output", "."]
+            t.standardOutput = FileHandle.nullDevice; t.standardError = FileHandle.nullDevice; t.standardInput = FileHandle.nullDevice
+            do { try t.run() } catch { throw ImportFehler(text: "The bspc tool for bot paths is missing from the app.") }
+            return (k, hier, t)
+        }
+        for (k, hier, t) in laeufe {
+            t.waitUntilExit(); let aas = hier.appending(path: "\(k.id).aas")
+            guard t.terminationStatus == 0, fm.fileExists(atPath: aas.path) else { throw ImportFehler(text: "The bot paths for \(k.titel) could not be computed.") }
+            try fm.moveItem(at: aas, to: ordner.appending(path: "\(k.id).aas")); try fm.removeItem(at: hier)
+        }
     }
     private func miptexWal(_ b: Bytes) throws -> Bild { let w = b.i32(32), h = b.i32(36); guard w > 0, h > 0, w <= 1024, h <= 1024 else { throw ImportFehler(text: "Damaged Quake 2 texture.") }; return Bild(w, h, try b.teil(b.i32(40), w * h)) }
     private func himmel(_ e: String, _ q1: Bild?) throws -> String {
         let kopf = " surfaceparm sky\n surfaceparm noimpact\n surfaceparm nolightmap\n"
-        if e != "q1" { return kopf + " skyParms gen/env/\(e == "d" ? "dsky" : e == "q2" ? "space1" : "unit1") - -\n" }
+        if e == "space1ut" {   // Unreals Sterne stehen still, der Himmel seiner eigenen Maps kommt fertig aus der Umrechnung
+            try schreib("gen/ut/tex/stars.tga", utBild("ShaneSky.STARS", bis: 512).tga(Unreal.palette, mal: 1).0); return kopf + " skyParms - 256 -\n {\n  map gen/ut/tex/stars.tga\n  tcMod scale 4 4\n }\n"
+        }
+        if e != "q1" { return kopf + " skyParms gen/env/\(["d": "dsky", "q2": "space1", "unit1_": "unit1"][e] ?? e) - -\n" }
         guard let b = q1 else { throw ImportFehler(text: "Quake 1: sky4 is missing.") }
         for (n, x0) in [("sky_h", b.w / 2), ("sky_v", 0)] {
             var z = Bild(b.w / 2, b.h); for y in 0..<b.h { for x in 0..<b.w / 2 { let p = b.px[y * b.w + x0 + x]; z.px[y * z.w + x] = n == "sky_v" && p == 0 ? -1 : p } }
@@ -278,4 +386,4 @@ final class Importer {
     /// In der fertigen App liegt die Tabelle in Resources, beim Entwickeln im Bündel von SwiftPM.
     static func tabelle(_ map: String) -> URL? { Bundle.main.url(forResource: map, withExtension: "txt") ?? Bundle.module.url(forResource: map, withExtension: "txt") }
 }
-extension Spiel { var titel: String { ["Doom II", "Quake 1", "Quake 2", "Quake III Arena"][rawValue] } }
+extension Spiel { var titel: String { ["Doom II", "Quake 1", "Quake 2", "Quake III Arena", "Unreal Tournament"][rawValue] } }
