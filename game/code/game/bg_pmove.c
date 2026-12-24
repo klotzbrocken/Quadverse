@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 pmove_t		*pm;
 pml_t		pml;
+const eraPhysics_t	*pm_era;
 
 // movement parameters
 float	pm_stopspeed = 100.0f;
@@ -197,7 +198,7 @@ static void PM_Friction( void ) {
 			// if getting knocked back, no friction
 			if ( ! (pm->ps->pm_flags & PMF_TIME_KNOCKBACK) ) {
 				control = speed < pm_stopspeed ? pm_stopspeed : speed;
-				drop += control*pm_friction*pml.frametime;
+				drop += control*pm_era->friction*pml.frametime;
 			}
 		}
 	}
@@ -377,7 +378,18 @@ static qboolean PM_CheckJump( void ) {
 	pm->ps->pm_flags |= PMF_JUMP_HELD;
 
 	pm->ps->groundEntityNum = ENTITYNUM_NONE;
-	pm->ps->velocity[2] = JUMP_VELOCITY;
+	if ( pm->eraReal && pm->ps->velocity[2] > 0 && ( BG_Era( pm->ps->generic1 ) == ERA_Q1 || BG_Era( pm->ps->generic1 ) == ERA_Q2 ) ) {
+		pm->ps->velocity[2] += pm_era->jump;	// Quake 1 und 2: Schwung von der Rampe kommt dazu
+	} else {
+		pm->ps->velocity[2] = pm_era->jump;
+	}
+	if ( pm_era->jumpCap ) {
+		float speed = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
+		if ( speed > pm_era->jumpCap ) {
+			pm->ps->velocity[0] *= pm_era->jumpCap / speed;
+			pm->ps->velocity[1] *= pm_era->jumpCap / speed;
+		}
+	}
 	PM_AddEvent( EV_JUMP );
 
 	if ( pm->cmd.forwardmove >= 0 ) {
@@ -633,7 +645,16 @@ static void PM_AirMove( void ) {
 	wishspeed *= scale;
 
 	// not on ground, so little effect on velocity
-	PM_Accelerate (wishdir, wishspeed, pm_airaccelerate);
+	if ( BG_Era( pm->ps->generic1 ) == ERA_Q1 ) {
+		// Quake 1: Zieltempo in der Luft höchstens 30, Schub aber wie am Boden. Daher das Bunnyhopping.
+		float add = ( wishspeed > 30 ? 30 : wishspeed ) - DotProduct( pm->ps->velocity, wishdir );
+		float acc = pm_era->accelerate * wishspeed * pml.frametime;
+		if ( add > 0 ) {
+			VectorMA( pm->ps->velocity, acc > add ? add : acc, wishdir, pm->ps->velocity );
+		}
+	} else if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+		PM_Accelerate (wishdir, wishspeed, pm_airaccelerate);
+	}
 
 	// we may have a ground plane that is very steep, even
 	// though we don't have a groundentity
@@ -716,7 +737,9 @@ static void PM_WalkMove( void ) {
 		return;
 	}
 
-	PM_Friction ();
+	if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+		PM_Friction ();
+	}
 
 	fmove = pm->cmd.forwardmove;
 	smove = pm->cmd.rightmove;
@@ -771,10 +794,30 @@ static void PM_WalkMove( void ) {
 	if ( ( pml.groundTrace.surfaceFlags & SURF_SLICK ) || pm->ps->pm_flags & PMF_TIME_KNOCKBACK ) {
 		accelerate = pm_airaccelerate;
 	} else {
-		accelerate = pm_accelerate;
+		accelerate = pm_era->accelerate;
 	}
 
-	PM_Accelerate (wishdir, wishspeed, accelerate);
+	if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+		PM_Accelerate (wishdir, wishspeed, accelerate);
+	} else if ( !( pml.groundTrace.surfaceFlags & SURF_SLICK ) && !( pm->ps->pm_flags & PMF_TIME_KNOCKBACK ) ) {
+		vec3_t	target;
+		float	len;
+
+		for ( i = 0 ; i < 3 ; i++ ) {
+			target[i] = ( pml.forward[i] * fmove * pm_era->speed + pml.right[i] * smove * pm_era->side ) / 127;
+		}
+		len = VectorLength( target );
+		if ( !pm->eraReal && len > pm_era->speed ) {
+			VectorScale( target, pm_era->speed / len, target );
+		}
+		if ( pm->waterlevel ) {
+			VectorScale( target, 1.0 - ( 1.0 - pm_swimScale ) * pm->waterlevel / 3.0, target );
+		}
+		BG_DoomMove( pm->ps->velocity, target, pml.frametime );
+		if ( len < 1 && VectorLength( pm->ps->velocity ) < 1 ) {
+			VectorClear( pm->ps->velocity );
+		}
+	}
 
 	//Com_Printf("velocity = %1.1f %1.1f %1.1f\n", pm->ps->velocity[0], pm->ps->velocity[1], pm->ps->velocity[2]);
 	//Com_Printf("velocity1 = %1.1f\n", VectorLength(pm->ps->velocity));
@@ -981,7 +1024,9 @@ static void PM_CrashLand( void ) {
 	// SURF_NODAMAGE is used for bounce pads where you don't ever
 	// want to take damage or play a crunch sound
 	if ( !(pml.groundTrace.surfaceFlags & SURF_NODAMAGE) )  {
-		if ( delta > 60 ) {
+		if ( delta > 7 && pm->eraReal && BG_Era( pm->ps->generic1 ) == ERA_DOOM ) {
+			PM_AddEvent( EV_FALL_SHORT );		// Doom kennt keinen Fallschaden
+		} else if ( delta > 60 ) {
 			PM_AddEvent( EV_FALL_FAR );
 		} else if ( delta > 40 ) {
 			// this is a pain grunt, so don't play it if dead
@@ -1280,11 +1325,7 @@ static void PM_CheckDuck (void)
 		return;
 	}
 
-	if (pm->cmd.upmove < 0)
-	{	// duck
-		pm->ps->pm_flags |= PMF_DUCKED;
-	}
-	else
+	// Quadverse: Ducken ist für alle Ären aus
 	{	// stand up if possible
 		if (pm->ps->pm_flags & PMF_DUCKED)
 		{
@@ -1304,7 +1345,7 @@ static void PM_CheckDuck (void)
 	else
 	{
 		pm->maxs[2] = DEFAULT_HEIGHT;
-		pm->ps->viewheight = DEFAULT_VIEWHEIGHT;
+		pm->ps->viewheight = pm_era->viewheight;
 	}
 }
 
@@ -1613,9 +1654,12 @@ static void PM_Weapon( void ) {
 	}
 
 	// start the animation even if out of ammo
-	if ( pm->ps->weapon == WP_GAUNTLET ) {
+	if ( pm->ps->weapon == WP_GAUNTLET && BG_Era( pm->ps->generic1 ) == ERA_Q2 ) {
+		PM_StartTorsoAnim( TORSO_ATTACK );	// Blaster
+	} else if ( pm->ps->weapon == WP_GAUNTLET ) {
 		// the guantlet only "fires" when it actually hits something
-		if ( !pm->gauntletHit ) {
+		// Faust und Axt schlagen auch ins Leere
+		if ( !pm->gauntletHit && BG_Era( pm->ps->generic1 ) == ERA_Q3 ) {
 			pm->ps->weaponTime = 0;
 			pm->ps->weaponstate = WEAPON_READY;
 			return;
@@ -1645,25 +1689,17 @@ static void PM_Weapon( void ) {
 	switch( pm->ps->weapon ) {
 	default:
 	case WP_GAUNTLET:
-		addTime = 400;
+	case WP_SHOTGUN:
+	case WP_MACHINEGUN:
+	case WP_ROCKET_LAUNCHER:
+	case WP_PLASMAGUN:
+		addTime = BG_EraFireTime( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->eraSSG );
 		break;
 	case WP_LIGHTNING:
 		addTime = 50;
 		break;
-	case WP_SHOTGUN:
-		addTime = 1000;
-		break;
-	case WP_MACHINEGUN:
-		addTime = 100;
-		break;
 	case WP_GRENADE_LAUNCHER:
 		addTime = 800;
-		break;
-	case WP_ROCKET_LAUNCHER:
-		addTime = 800;
-		break;
-	case WP_PLASMAGUN:
-		addTime = 100;
 		break;
 	case WP_RAILGUN:
 		addTime = 1500;
@@ -1834,6 +1870,7 @@ void trap_SnapVector( float *v );
 
 void PmoveSingle (pmove_t *pmove) {
 	pm = pmove;
+	pm_era = BG_EraPhysics( pm->ps->generic1, pm->eraReal );
 
 	// this counter lets us debug movement problems with a journal
 	// by setting a conditional breakpoint fot the previous frame
@@ -2011,7 +2048,8 @@ void PmoveSingle (pmove_t *pmove) {
 	PM_WaterEvents();
 
 	// snap some parts of playerstate to save network bandwidth
-	trap_SnapVector( pm->ps->velocity );
+	// Quadverse: Q3 rundet das Tempo hier auf ganze Zahlen. Bei festen 8 ms springt man dadurch 3 Einheiten
+	// zu hoch, und Dooms Ausrollen bliebe stehen. Deshalb bleibt der genaue Wert.
 }
 
 

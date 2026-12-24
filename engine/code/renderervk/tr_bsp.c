@@ -348,6 +348,17 @@ int R_GetLightmapCoords( const int lightmapIndex, float *x, float *y )
 R_LoadMergedLightmaps
 ===============
 */
+static void R_GrayPixels( byte *image, int count, float amount )
+{
+	for ( ; count > 0; count--, image += 4 ) {
+		const float l = LUMA( image[0], image[1], image[2] );
+		image[0] += ( l - image[0] ) * amount;
+		image[1] += ( l - image[1] ) * amount;
+		image[2] += ( l - image[2] ) * amount;
+	}
+}
+
+
 static void R_LoadMergedLightmaps( const lump_t *l, byte *image )
 {
 	const byte	*buf;
@@ -366,10 +377,16 @@ static void R_LoadMergedLightmaps( const lump_t *l, byte *image )
 	tr.numLightmaps = SetLightmapParams( tr.numLightmaps, glConfig.maxTextureSize );
 
 	tr.lightmaps = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
+	tr.lightmapsGray = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
+	tr.lightmapsPale = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
 
 	for ( offs = 0, i = 0 ; i < tr.numLightmaps; i++ ) {
 
 		tr.lightmaps[ i ] = R_CreateImage( va( "*mergedLightmap%d", i ), NULL, NULL,
+			lightmapWidth, lightmapHeight, lightmapFlags | IMGFLAG_CLAMPTOBORDER );
+		tr.lightmapsGray[ i ] = R_CreateImage( va( "*mergedLightmapGray%d", i ), NULL, NULL,
+			lightmapWidth, lightmapHeight, lightmapFlags | IMGFLAG_CLAMPTOBORDER );
+		tr.lightmapsPale[ i ] = R_CreateImage( va( "*mergedLightmapPale%d", i ), NULL, NULL,
 			lightmapWidth, lightmapHeight, lightmapFlags | IMGFLAG_CLAMPTOBORDER );
 
 		for ( y = 0; y < lightmapCountY; y++ ) {
@@ -384,6 +401,10 @@ static void R_LoadMergedLightmaps( const lump_t *l, byte *image )
 				
 #ifdef USE_VULKAN
 				vk_upload_image_data( tr.lightmaps[ i ], x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, 1, image, LIGHTMAP_LEN * LIGHTMAP_LEN * 4, qtrue );
+				R_GrayPixels( image, LIGHTMAP_LEN * LIGHTMAP_LEN, 0.65f );
+				vk_upload_image_data( tr.lightmapsPale[ i ], x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, 1, image, LIGHTMAP_LEN * LIGHTMAP_LEN * 4, qtrue );
+				R_GrayPixels( image, LIGHTMAP_LEN * LIGHTMAP_LEN, 1.0f );
+				vk_upload_image_data( tr.lightmapsGray[ i ], x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, 1, image, LIGHTMAP_LEN * LIGHTMAP_LEN * 4, qtrue );
 #else
 				R_UploadSubImage( image, x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, tr.lightmaps[ i ] );
 #endif
@@ -453,10 +474,18 @@ static void R_LoadLightmaps( const lump_t *l ) {
 	tr.numLightmaps = numLightmaps;
 
 	tr.lightmaps = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
+	tr.lightmapsGray = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
+	tr.lightmapsPale = ri.Hunk_Alloc( tr.numLightmaps * sizeof(image_t *), h_low );
 
 	for ( i = 0 ; i < tr.numLightmaps ; i++ ) {
 		maxIntensity = R_ProcessLightmap( image, buf + i * LIGHTMAP_SIZE * LIGHTMAP_SIZE * 3, maxIntensity );
 		tr.lightmaps[i] = R_CreateImage( va( "*lightmap%d", i ), NULL, image, LIGHTMAP_SIZE, LIGHTMAP_SIZE,
+			lightmapFlags | IMGFLAG_CLAMPTOEDGE );
+		R_GrayPixels( image, LIGHTMAP_SIZE * LIGHTMAP_SIZE, 0.65f );
+		tr.lightmapsPale[i] = R_CreateImage( va( "*lightmapPale%d", i ), NULL, image, LIGHTMAP_SIZE, LIGHTMAP_SIZE,
+			lightmapFlags | IMGFLAG_CLAMPTOEDGE );
+		R_GrayPixels( image, LIGHTMAP_SIZE * LIGHTMAP_SIZE, 1.0f );
+		tr.lightmapsGray[i] = R_CreateImage( va( "*lightmapGray%d", i ), NULL, image, LIGHTMAP_SIZE, LIGHTMAP_SIZE,
 			lightmapFlags | IMGFLAG_CLAMPTOEDGE );
 	}
 

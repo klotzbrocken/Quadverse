@@ -837,10 +837,14 @@ void ClientThink_real( gentity_t *ent ) {
 		client->ps.pm_type = PM_NORMAL;
 	}
 
-	client->ps.gravity = g_gravity.value;
+	client->ps.gravity = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->gravity;
 
 	// set speed
-	client->ps.speed = g_speed.value;
+	client->ps.speed = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->speed;
+
+	if ( Era_WeaponsLocked() ) {
+		ucmd->buttons &= ~BUTTON_ATTACK;
+	}
 
 #ifdef MISSIONPACK
 	if( bg_itemlist[client->ps.stats[STAT_PERSISTANT_POWERUP]].giTag == PW_SCOUT ) {
@@ -865,7 +869,7 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// check for the hit-scan gauntlet, don't let the action
 	// go through as an attack unless it actually hits something
-	if ( client->ps.weapon == WP_GAUNTLET && !( ucmd->buttons & BUTTON_TALK ) &&
+	if ( client->ps.weapon == WP_GAUNTLET && BG_Era( client->ps.generic1 ) != ERA_Q2 && !( ucmd->buttons & BUTTON_TALK ) &&
 		( ucmd->buttons & BUTTON_ATTACK ) && client->ps.weaponTime <= 0 ) {
 		pm.gauntletHit = CheckGauntletAttack( ent );
 	}
@@ -920,6 +924,8 @@ void ClientThink_real( gentity_t *ent ) {
 
 	pm.pmove_fixed = pmove_fixed.integer | client->pers.pmoveFixed;
 	pm.pmove_msec = pmove_msec.integer;
+	pm.eraReal = g_eraPhysics.integer;
+	pm.eraSSG = g_doomSSG.integer;
 
 	VectorCopy( client->ps.origin, client->oldOrigin );
 

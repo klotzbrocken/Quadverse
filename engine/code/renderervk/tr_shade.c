@@ -647,6 +647,11 @@ void R_ComputeColors( const int b, color4ub_t *dest, const shaderStage_t *pStage
 			break;
 		case CGEN_EXACT_VERTEX:
 			Com_Memcpy( dest, tess.vertexColors, tess.numVertexes * sizeof( tess.vertexColors[0] ) );
+			if ( r_eraLook->integer ) {
+				for ( i = 0; i < tess.numVertexes; i++ ) {
+					dest[i].rgba[0] = dest[i].rgba[1] = dest[i].rgba[2] = LUMA( dest[i].rgba[0], dest[i].rgba[1], dest[i].rgba[2] );
+				}
+			}
 			break;
 		case CGEN_CONST:
 			for ( i = 0; i < tess.numVertexes; i++ ) {

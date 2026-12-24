@@ -822,6 +822,9 @@ void ClientUserinfoChanged( int clientNum ) {
 		client->pers.teamInfo = qfalse;
 	}
 #endif
+	s = Info_ValueForKey( userinfo, "era" );
+	client->pers.startEra = *s ? BG_Era( atoi( s ) ) : -1;
+
 	/*
 	s = Info_ValueForKey( userinfo, "cg_pmove_fixed" );
 	if ( !*s || atoi( s ) == 0 ) {
@@ -1007,6 +1010,7 @@ void ClientBegin( int clientNum ) {
 
 	client->pers.connected = CON_CONNECTED;
 	client->pers.enterTime = level.time;
+	Era_ClientBegin( client );
 	client->pers.teamState.state = TEAM_BEGIN;
 
 	// save eflags around this, because changing teams will
@@ -1146,6 +1150,8 @@ void ClientSpawn(gentity_t *ent) {
 	// clear entity values
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 	client->ps.eFlags = flags;
+	client->ps.generic1 = client->pers.era;
+	client->eraHurtTime = 0;
 
 	ent->s.groundEntityNum = ENTITYNUM_NONE;
 	ent->client = &level.clients[index];

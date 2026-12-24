@@ -240,6 +240,11 @@ static void R_SetupEntityLightingGrid( trRefEntity_t *ent ) {
 	VectorScale( ent->ambientLight, r_ambientScale->value, ent->ambientLight );
 	VectorScale( ent->directedLight, r_directedScale->value, ent->directedLight );
 
+	if ( r_eraLook->integer ) {
+		ent->ambientLight[0] = ent->ambientLight[1] = ent->ambientLight[2] = LUMA( ent->ambientLight[0], ent->ambientLight[1], ent->ambientLight[2] );
+		ent->directedLight[0] = ent->directedLight[1] = ent->directedLight[2] = LUMA( ent->directedLight[0], ent->directedLight[1], ent->directedLight[2] );
+	}
+
 	VectorNormalize2( direction, ent->lightDir );
 }
 

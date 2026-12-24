@@ -53,6 +53,10 @@ sfxHandle_t	CG_CustomSound( int clientNum, const char *soundName ) {
 	if ( soundName[0] != '*' ) {
 		return trap_S_RegisterSound( soundName, qfalse );
 	}
+	i = CG_EraCustomSound( clientNum, soundName );
+	if ( i ) {
+		return i;
+	}
 
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
 		clientNum = 0;
@@ -947,8 +951,8 @@ void CG_NewClientInfo( int clientNum ) {
 	v = Info_ValueForKey( configstring, "g_blueteam" );
 	Q_strncpyz(newInfo.blueTeam, v, MAX_TEAMNAME);
 
-	// model
-	v = Info_ValueForKey( configstring, "model" );
+	// Quadverse: feste Figur je Ära, für Quake 3 ist das Sarge
+	v = "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches
@@ -992,7 +996,7 @@ void CG_NewClientInfo( int clientNum ) {
 	}
 
 	// head model
-	v = Info_ValueForKey( configstring, "hmodel" );
+	v = "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches
@@ -2303,6 +2307,10 @@ void CG_Player( centity_t *cent ) {
 
 	// add a water splash if partially in and out of water
 	CG_PlayerSplash( cent );
+
+	if ( CG_EraPlayer( cent ) ) {
+		return;
+	}
 
 	if ( cg_shadows.integer == 3 && shadow ) {
 		renderfx |= RF_SHADOW_PLANE;

@@ -208,9 +208,13 @@ static void CG_CalcVrect (void) {
 
 	cg.refdef.height = cgs.glconfig.vidHeight*size/100;
 	cg.refdef.height &= ~1;
+	cg.refdef.y = (cgs.glconfig.vidHeight - cg.refdef.height)/2;
+	if ( CG_ViewEra() <= ERA_Q1 && cg.snap->ps.pm_type != PM_INTERMISSION ) {	// Rest ist die Statusleiste
+		cg.refdef.height = ( CG_ViewEra() == ERA_DOOM ? cgs.glconfig.vidHeight * 168 / 200 : cgs.glconfig.vidHeight * 192 / 240 ) & ~1;
+		cg.refdef.y = 0;
+	}
 
 	cg.refdef.x = (cgs.glconfig.vidWidth - cg.refdef.width)/2;
-	cg.refdef.y = (cgs.glconfig.vidHeight - cg.refdef.height)/2;
 }
 
 //==============================================================================
@@ -561,7 +565,7 @@ static void CG_DamageBlendBlob( void ) {
 	int			maxTime;
 	refEntity_t		ent;
 
-	if (!cg_blood.integer) {
+	if (!cg_blood.integer || CG_ViewEra() != ERA_Q3) {
 		return;
 	}
 
@@ -797,6 +801,8 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	// this counter will be bumped for every valid scene we generate
 	cg.clientFrame++;
 
+	CG_EraFrame();
+
 	// update cg.predictedPlayerState
 	CG_PredictPlayerState();
 
@@ -818,6 +824,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 		CG_AddMarks();
 		CG_AddParticles ();
 		CG_AddLocalEntities();
+		CG_EraAddEffects();
 	}
 	CG_AddViewWeapon( &cg.predictedPlayerState );
 

@@ -1009,6 +1009,7 @@ typedef struct {
 	int				fraglimit;
 	int				capturelimit;
 	int				timelimit;
+	int				eraReal, eraSSG;	// g_eraPhysics, g_doomSSG
 	int				maxclients;
 	char			mapname[MAX_QPATH];
 	char			redTeam[MAX_QPATH];
@@ -1430,6 +1431,30 @@ localEntity_t *CG_MakeExplosion( vec3_t origin, vec3_t dir,
 // cg_snapshot.c
 //
 void CG_ProcessSnapshots( void );
+
+//
+// cg_era.c
+//
+void CG_EraInit( void );
+void CG_EraFrame( void );
+void CG_EraRound( void );
+void CG_EraDrawRound( void );
+void CG_EraAddEffects( void );
+int CG_ViewEra( void );
+qboolean CG_EraHud( void );
+qboolean CG_EraPlayer( centity_t *cent );
+qboolean CG_EraItem( centity_t *cent );
+qboolean CG_EraMissile( centity_t *cent );
+qboolean CG_EraViewWeapon( playerState_t *ps );
+qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir );
+qboolean CG_EraBleed( vec3_t origin, int entityNum );
+qboolean CG_EraGib( centity_t *cent );
+qboolean CG_EraTeleport( vec3_t origin );
+qboolean CG_EraFireSound( centity_t *cent );
+sfxHandle_t CG_EraCustomSound( int num, const char *name );
+sfxHandle_t CG_EraPickupSound( const gitem_t *item );
+void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles );
+void CG_AddRefEntityWithPowerups( refEntity_t *ent, entityState_t *state, int team );
 
 //
 // cg_info.c

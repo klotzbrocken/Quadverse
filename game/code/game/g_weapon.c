@@ -57,8 +57,30 @@ GAUNTLET
 ======================================================================
 */
 
-void Weapon_Gauntlet( gentity_t *ent ) {
+// Bringt die Ära des Schützen ans Projektil. Es behält sie, auch wenn der Schütze inzwischen übernommen wurde.
+static void EraMissile( gentity_t *ent, gentity_t *m, int weapon ) {
+	int era = BG_Era( ent->client->ps.generic1 );
 
+	m->s.generic1 = era;
+	m->s.weapon = weapon;
+	VectorScale( forward, BG_EraMissileSpeed( weapon, era, g_eraPhysics.integer ), m->s.pos.trDelta );
+	SnapVector( m->s.pos.trDelta );
+}
+
+// Bolzen ohne Splash: Q2-Blaster und die fliegenden Nägel aus Quake 1
+static void EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
+	gentity_t	*m = fire_plasma( ent, muzzle, forward );
+
+	EraMissile( ent, m, weapon );
+	m->damage = damage * s_quadFactor;
+	m->splashDamage = 0;
+	m->methodOfDeath = mod;
+}
+
+void Weapon_Gauntlet( gentity_t *ent ) {
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
+		EraBolt( ent, WP_GAUNTLET, 15, MOD_PLASMA );
+	}
 }
 
 /*
@@ -290,7 +312,7 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 		}
 
 		if ( traceEnt->takedamage) {
-			damage = DEFAULT_SHOTGUN_DAMAGE * s_quadFactor;
+			damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && g_doomSSG.integer ? 16 : DEFAULT_SHOTGUN_DAMAGE ) * s_quadFactor;
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
 				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
@@ -320,21 +342,22 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 // this should match CG_ShotgunPattern
 void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	int			i;
-	float		r, u;
+	float		r, u, spreadR, spreadU;
 	vec3_t		end;
 	vec3_t		localForward, localRight, localUp;
 	qboolean	hitClient = qfalse;
 
+	BG_EraShotgunSpread( ent->client->ps.generic1, g_eraPhysics.integer, &spreadR, &spreadU );
+
 	// derive the right and up vectors from the forward vector, because
 	// the client won't have any other information
 	VectorNormalize2( origin2, localForward );
-	PerpendicularVector( localRight, localForward );
-	CrossProduct( localForward, localRight, localUp );
+	BG_ShotgunAxis( localForward, localRight, localUp );
 
 	// generate the "random" spread pattern
 	for ( i = 0 ; i < DEFAULT_SHOTGUN_COUNT ; i++ ) {
-		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
-		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
+		r = Q_crandom( &seed ) * spreadR * 16;
+		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, localForward, end);
 		VectorMA (end, r, localRight, end);
 		VectorMA (end, u, localUp, end);
@@ -355,6 +378,7 @@ void weapon_supershotgun_fire (gentity_t *ent) {
 	SnapVector( tent->s.origin2 );
 	tent->s.eventParm = rand() & 255;		// seed for spread pattern
 	tent->s.otherEntityNum = ent->s.number;
+	tent->s.generic1 = ent->client->ps.generic1;
 
 	ShotgunPattern( tent->s.pos.trBase, tent->s.origin2, tent->s.eventParm, ent );
 }
@@ -394,6 +418,7 @@ void Weapon_RocketLauncher_Fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	m = fire_rocket (ent, muzzle, forward);
+	EraMissile( ent, m, WP_ROCKET_LAUNCHER );
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -413,6 +438,7 @@ void Weapon_Plasmagun_Fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	m = fire_plasma (ent, muzzle, forward);
+	EraMissile( ent, m, WP_PLASMAGUN );
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -771,7 +797,7 @@ set muzzle location relative to pivoting eye
 */
 void CalcMuzzlePoint ( gentity_t *ent, vec3_t localForward, vec3_t localRight, vec3_t localUp, vec3_t muzzlePoint ) {
 	VectorCopy( ent->s.pos.trBase, muzzlePoint );
-	muzzlePoint[2] += ent->client->ps.viewheight;
+	muzzlePoint[2] += DEFAULT_VIEWHEIGHT;
 	VectorMA( muzzlePoint, 14, localForward, muzzlePoint );
 	// snap to integer coordinates for more efficient network bandwidth usage
 	SnapVector( muzzlePoint );
@@ -786,13 +812,61 @@ set muzzle location relative to pivoting eye
 */
 void CalcMuzzlePointOrigin ( gentity_t *ent, vec3_t origin, vec3_t localForward, vec3_t localRight, vec3_t localUp, vec3_t muzzlePoint ) {
 	VectorCopy( ent->s.pos.trBase, muzzlePoint );
-	muzzlePoint[2] += ent->client->ps.viewheight;
+	muzzlePoint[2] += DEFAULT_VIEWHEIGHT;
 	VectorMA( muzzlePoint, 14, localForward, muzzlePoint );
 	// snap to integer coordinates for more efficient network bandwidth usage
 	SnapVector( muzzlePoint );
 }
 
 
+
+/*
+===============
+DoomAim
+
+Vertikale Zielhilfe wie in Doom: nur nach oben und unten, nie zur Seite.
+===============
+*/
+static void DoomAim( gentity_t *ent ) {
+	int			i;
+	float		best = 8192, maxPitch = g_eraPhysics.integer ? 10 : 5;
+	vec3_t		flat, target, angles;
+	trace_t		tr;
+
+	VectorSet( flat, forward[0], forward[1], 0 );
+	if ( VectorNormalize( flat ) < 0.1 ) {
+		return;
+	}
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		gentity_t	*t = &g_entities[i];
+		vec3_t		d, a;
+		float		dist;
+
+		if ( t == ent || !t->inuse || !t->client || !t->takedamage || t->health <= 0 || Era_Friends( ent, t ) ) {
+			continue;
+		}
+		VectorSubtract( t->r.currentOrigin, muzzle, d );
+		dist = d[0] * flat[0] + d[1] * flat[1];
+		if ( dist < 16 || dist > best || fabs( d[0] * flat[1] - d[1] * flat[0] ) > 15 ) {
+			continue;
+		}
+		vectoangles( d, a );
+		if ( fabs( AngleSubtract( a[PITCH], ent->client->ps.viewangles[PITCH] ) ) > maxPitch ) {
+			continue;
+		}
+		trap_Trace( &tr, muzzle, NULL, NULL, t->r.currentOrigin, ent->s.number, MASK_SHOT );
+		if ( tr.entityNum != t->s.number ) {
+			continue;
+		}
+		best = dist;
+		VectorCopy( a, target );
+	}
+	if ( best < 8192 ) {
+		VectorCopy( ent->client->ps.viewangles, angles );
+		angles[PITCH] = target[PITCH];
+		AngleVectors( angles, forward, right, up );
+	}
+}
 
 /*
 ===============
@@ -829,6 +903,10 @@ void FireWeapon( gentity_t *ent ) {
 
 	CalcMuzzlePointOrigin ( ent, ent->client->oldOrigin, forward, right, up, muzzle );
 
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN ) ) {
+		DoomAim( ent );
+	}
+
 	// fire the specific weapon
 	switch( ent->s.weapon ) {
 	case WP_GAUNTLET:
@@ -841,7 +919,9 @@ void FireWeapon( gentity_t *ent ) {
 		weapon_supershotgun_fire( ent );
 		break;
 	case WP_MACHINEGUN:
-		if ( g_gametype.integer != GT_TEAM ) {
+		if ( g_eraPhysics.integer && BG_Era( ent->client->ps.generic1 ) == ERA_Q1 ) {
+			EraBolt( ent, WP_MACHINEGUN, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
+		} else if ( g_gametype.integer != GT_TEAM ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
 		} else {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE, MOD_MACHINEGUN );

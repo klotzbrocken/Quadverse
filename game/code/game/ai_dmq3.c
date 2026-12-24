@@ -2776,6 +2776,10 @@ int BotSameTeam(bot_state_t *bs, int entnum) {
 		return qfalse;
 	}
 
+	if (Era_Friends(&g_entities[bs->client], &g_entities[entnum])) {
+		return qtrue;
+	}
+
 	if (gametype >= GT_TEAM) {
 		if (level.clients[bs->client].sess.sessionTeam == level.clients[entnum].sess.sessionTeam) return qtrue;
 	}

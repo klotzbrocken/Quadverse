@@ -1,0 +1,289 @@
+import Foundation
+import simd
+
+struct ImportFehler: LocalizedError { let text: String; var errorDescription: String? { text } }
+
+typealias Bytes = [UInt8]
+extension Array where Element == UInt8 {
+    func u16(_ o: Int) -> Int { o >= 0 && o + 2 <= count ? Int(self[o]) | Int(self[o+1]) << 8 : 0 }
+    func i16(_ o: Int) -> Int { Int(Int16(truncatingIfNeeded: u16(o))) }
+    func i32(_ o: Int) -> Int { Int(Int32(truncatingIfNeeded: u16(o) | u16(o+2) << 16)) }
+    func f32(_ o: Int) -> Float { Float(bitPattern: UInt32(truncatingIfNeeded: i32(o))) }
+    func name(_ o: Int, _ n: Int) -> String {
+        guard o >= 0, o + n <= count else { return "" }
+        return String(decoding: self[o..<(o+n)].prefix { $0 != 0 }, as: UTF8.self)
+    }
+    func teil(_ o: Int, _ n: Int) throws -> Bytes {
+        guard o >= 0, n >= 0, o + n <= count else { throw ImportFehler(text: "The file is damaged or incomplete.") }
+        return Bytes(self[o..<(o+n)])
+    }
+    mutating func le32(_ v: Int) { for s in [0, 8, 16, 24] { append(UInt8(truncatingIfNeeded: v >> s)) } }
+    mutating func le16(_ v: Int) { append(UInt8(truncatingIfNeeded: v)); append(UInt8(truncatingIfNeeded: v >> 8)) }
+    mutating func f(_ v: Float) { le32(Int(Int32(bitPattern: v.bitPattern))) }
+    mutating func text(_ s: String, _ n: Int) { let b = Bytes(s.utf8.prefix(n - 1)); append(contentsOf: b); append(contentsOf: Bytes(repeating: 0, count: n - b.count)) }
+}
+
+/// Palettenbild; index -1 ist durchsichtig.
+struct Bild {
+    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0
+    init(_ w: Int, _ h: Int) { self.w = w; self.h = h; px = Array(repeating: -1, count: w * h) }
+    init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
+
+    func helligkeit(_ pal: Bytes) -> Float {
+        var s: Float = 0, n: Float = 0
+        for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
+        return n > 0 ? s / n : 0
+    }
+    /// Harte Pixel: vierfach vergrößert, damit die weiche Filterung der Engine die Kanten erhält.
+    /// `rand` füllt auf Zweierpotenzen auf, sonst rechnet der Renderer das Bild um und verwischt es.
+    func tga(_ pal: Bytes, mal: Int = 4, faktor: Float = 1, rand: Bool = false) -> (Bytes, Float, Float) {
+        func pot(_ n: Int) -> Int { var p = 1; while p < n { p *= 2 }; return p }
+        let W = rand ? pot(w * mal) : w * mal, H = rand ? pot(h * mal) : h * mal
+        var o = Bytes(); o.reserveCapacity(18 + W * H * 4)
+        o += [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]; o.le16(W); o.le16(H); o += [32, 8]
+        let hell = (0..<256).map { i in (0..<3).map { UInt8(min(255, Float(pal[i*3+$0]) * faktor)) } }
+        for y in (0..<H).reversed() { for x in 0..<W {   // TGA läuft von unten nach oben
+            let i = x < w * mal && y < h * mal ? Int(px[(y / mal) * w + x / mal]) : -1
+            if i < 0 { o += [0, 0, 0, 0] } else { let c = hell[i]; o.append(c[2]); o.append(c[1]); o.append(c[0]); o.append(255) }
+        } }
+        return (o, Float(w * mal) / Float(W), Float(h * mal) / Float(H))
+    }
+}
+
+// MARK: Archive
+
+struct Wad {
+    let d: Bytes; var teile: [(String, Int, Int)] = []; var idx: [String: Int] = [:]
+    init(_ d: Bytes) throws {
+        self.d = d
+        guard d.count > 12, ["IWAD", "PWAD", "WAD2"].contains(d.name(0, 4)) else { throw ImportFehler(text: "This is not a WAD file.") }
+        let zwei = d.name(0, 4) == "WAD2", o = d.i32(8)
+        for i in 0..<max(0, d.i32(4)) {
+            let e = zwei ? (d.name(o + 32*i + 16, 16).uppercased(), d.i32(o + 32*i), d.i32(o + 32*i + 4))
+                         : (d.name(o + 16*i + 8, 8).uppercased(), d.i32(o + 16*i), d.i32(o + 16*i + 4))
+            idx[e.0] = teile.count; teile.append(e)
+        }
+    }
+    func hat(_ n: String) -> Bool { idx[n] != nil }
+    func lies(_ n: String) throws -> Bytes {
+        guard let i = idx[n] else { throw ImportFehler(text: "\(n) is missing from the WAD file.") }
+        return try d.teil(teile[i].1, teile[i].2)
+    }
+}
+
+/// Spielordner mit PAK-Dateien. Lose Dateien haben Vorrang, wie im Original.
+struct Paks {
+    let ordner: URL; var inhalt: [String: (Data, Int, Int)] = [:]
+    init(_ ordner: URL) throws {
+        self.ordner = ordner
+        let paks = ((try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension.lowercased() == "pak" && $0.lastPathComponent.lowercased().hasPrefix("pak") }
+            .sorted { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }
+        for p in paks {
+            let d = try Data(contentsOf: p, options: .mappedIfSafe)
+            guard d.count > 12, d.prefix(4) == Data("PACK".utf8) else { continue }
+            let k = Bytes(d[4..<12]), o = k.i32(0), n = k.i32(4)
+            guard o >= 0, n >= 0, o + n <= d.count else { throw ImportFehler(text: "\(p.lastPathComponent) is damaged.") }
+            let v = Bytes(d[o..<(o+n)])
+            for i in stride(from: 0, to: n - 63, by: 64) { inhalt[v.name(i, 56).lowercased()] = (d, v.i32(i + 56), v.i32(i + 60)) }
+        }
+    }
+    func hat(_ n: String) -> Bool { inhalt[n] != nil || FileManager.default.fileExists(atPath: ordner.appending(path: n).path) }
+    func lies(_ n: String) throws -> Bytes {
+        if let d = try? Data(contentsOf: ordner.appending(path: n)) { return Bytes(d) }
+        guard let (d, o, l) = inhalt[n], o >= 0, l >= 0, o + l <= d.count else { throw ImportFehler(text: "\(n) is missing from \(ordner.lastPathComponent).") }
+        return Bytes(d[o..<(o+l)])
+    }
+}
+
+// MARK: Bilder
+
+func doomPatch(_ b: Bytes, in z: inout Bild, x ox: Int, y oy: Int) {
+    for x in 0..<b.u16(0) {
+        var c = b.i32(8 + 4*x)
+        while c >= 0, c + 1 < b.count, b[c] != 255 {
+            let t = Int(b[c]), l = Int(b[c+1]); guard c + 3 + l < b.count else { return }
+            for k in 0..<l { let X = ox + x, Y = oy + t + k; if X >= 0, X < z.w, Y >= 0, Y < z.h { z.px[Y*z.w + X] = Int16(b[c+3+k]) } }
+            c += l + 4
+        }
+    }
+}
+func doomBild(_ b: Bytes) -> Bild {
+    var z = Bild(b.u16(0), b.u16(2)); z.links = b.i16(4); z.oben = b.i16(6); doomPatch(b, in: &z, x: 0, y: 0); return z
+}
+func doomWand(_ wad: Wad, _ name: String) throws -> Bild {
+    if name.hasPrefix("~") { return Bild(64, 64, try wad.lies(String(name.dropFirst())).teil(0, 4096)) }
+    let t = try wad.lies("TEXTURE1"), pn = try wad.lies("PNAMES")
+    for q in 0..<t.i32(0) {
+        let o = t.i32(4 + 4*q); guard t.name(o, 8).uppercased() == name else { continue }
+        var z = Bild(t.u16(o + 12), t.u16(o + 14))
+        for k in 0..<t.u16(o + 20) {
+            let p = o + 22 + 10*k, patch = pn.name(4 + 8 * t.u16(p + 4), 8).uppercased()
+            doomPatch(try wad.lies(patch), in: &z, x: t.i16(p), y: t.i16(p + 2))
+        }
+        return z
+    }
+    throw ImportFehler(text: "Doom II: texture \(name) is missing.")
+}
+/// PCX, 8 Bit. Farbe 255 ist bei Quake-2-Bildern durchsichtig.
+func pcx(_ b: Bytes, durchsichtig: Int = -1) throws -> Bild {
+    let w = b.u16(8) - b.u16(4) + 1, h = b.u16(10) - b.u16(6) + 1, zeile = b.u16(66)
+    guard b.count > 128, w > 0, h > 0, w <= 1024, h <= 1024, zeile >= w else { throw ImportFehler(text: "Damaged PCX image.") }
+    var roh = Bytes(); var o = 128
+    while roh.count < zeile * h, o < b.count {
+        if b[o] >= 0xC0, o + 1 < b.count { roh += Bytes(repeating: b[o+1], count: Int(b[o] & 63)); o += 2 } else { roh.append(b[o]); o += 1 }
+    }
+    guard roh.count >= zeile * h else { throw ImportFehler(text: "Damaged PCX image.") }
+    return Bild(w, h, (0..<h).flatMap { roh[($0*zeile)..<($0*zeile + w)] }, durchsichtig: durchsichtig)
+}
+func miptex(_ b: Bytes, _ o: Int) throws -> (String, Bild) {
+    let w = b.i32(o + 16), h = b.i32(o + 20); guard w > 0, h > 0, w <= 1024, h <= 1024 else { throw ImportFehler(text: "Damaged Quake texture.") }
+    return (b.name(o, 16).lowercased(), Bild(w, h, try b.teil(o + b.i32(o + 24), w * h)))
+}
+
+// MARK: Modelle
+
+struct Modell {
+    struct Flaeche { var shader: String; var tri: [Int] = []; var st: [(Float, Float)] = []; var bilder: [[SIMD3<Float>]] = [] }
+    var flaechen: [Flaeche]; var anzahl: Int { flaechen.first?.bilder.count ?? 0 }
+
+    mutating func zentriere() {
+        let p = flaechen.flatMap { $0.bilder[0] }; guard let e = p.first else { return }
+        let mi = p.reduce(e) { simd_min($0, $1) }, ma = p.reduce(e) { simd_max($0, $1) }, m = (mi + ma) / 2
+        for f in flaechen.indices { for b in flaechen[f].bilder.indices { for v in flaechen[f].bilder[b].indices { flaechen[f].bilder[b][v] -= SIMD3(m.x, m.y, mi.z) } } }
+    }
+    func md3() throws -> Bytes {
+        var o = Bytes(); let n = anzahl; let ofsFl = 108 + 56 * n
+        var koerper = Bytes()
+        for f in flaechen {
+            guard f.st.count <= 4096, f.tri.count <= 8192 * 3, n <= 1024 else { throw ImportFehler(text: "Model \(f.shader) is too large.") }
+            let nv = f.st.count, nt = f.tri.count / 3, oTri = 108, oSh = oTri + 12*nt, oSt = oSh + 68, oXyz = oSt + 8*nv, ende = oXyz + 8*nv*n
+            koerper.text("IDP3", 5); koerper.removeLast(); koerper.text("f", 64); koerper.le32(0)
+            for v in [n, 1, nv, nt, oTri, oSh, oSt, oXyz, ende] { koerper.le32(v) }
+            f.tri.forEach { koerper.le32($0) }; koerper.text(f.shader, 64); koerper.le32(0)
+            f.st.forEach { koerper.f($0.0); koerper.f($0.1) }
+            for p in f.bilder {
+                var nor = Array(repeating: SIMD3<Float>.zero, count: nv)
+                for t in stride(from: 0, to: f.tri.count, by: 3) {
+                    let (a, b, c) = (f.tri[t], f.tri[t+1], f.tri[t+2]), k = simd_cross(p[c] - p[a], p[b] - p[a]); nor[a] += k; nor[b] += k; nor[c] += k
+                }
+                // Wicklung unbekannt: Normalen müssen im Mittel nach außen zeigen.
+                let mitte = p.reduce(.zero, +) / Float(max(1, nv)); let aussen = zip(p, nor).reduce(Float(0)) { $0 + simd_dot($1.0 - mitte, $1.1) }
+                for i in 0..<nv {
+                    for k in 0..<3 { koerper.le16(Int(max(-32767, min(32767, p[i][k] * 64)))) }
+                    let v = (aussen < 0 ? -1 : 1) * nor[i], l = simd_length(v), u = l > 0 ? v / l : SIMD3(0, 0, 1)
+                    koerper.append(UInt8(Int(acos(max(-1, min(1, u.z))) * 255 / (2 * .pi)) & 255))
+                    koerper.append(UInt8(Int((atan2(u.y, u.x) + 2 * .pi) * 255 / (2 * .pi)) & 255))
+                }
+            }
+        }
+        o.text("IDP3", 5); o.removeLast(); o.le32(15); o.text("gen", 64); o.le32(0)
+        for v in [n, 0, flaechen.count, 0, 108, ofsFl, ofsFl, ofsFl + koerper.count] { o.le32(v) }
+        for i in 0..<n {
+            let p = flaechen.flatMap { $0.bilder[i] }, e = p.first ?? .zero, mi = p.reduce(e) { simd_min($0, $1) }, ma = p.reduce(e) { simd_max($0, $1) }
+            for v in [mi, ma, .zero] { o.f(v.x); o.f(v.y); o.f(v.z) }
+            o.f(p.map { simd_length($0) }.max() ?? 0); o.text("f\(i)", 16)
+        }
+        return o + koerper
+    }
+}
+
+func mdl(_ b: Bytes, shader: String) throws -> (Modell, [Bild]) {
+    guard b.name(0, 4) == "IDPO" else { throw ImportFehler(text: "\(shader): not a Quake model.") }
+    let sk = SIMD3(b.f32(8), b.f32(12), b.f32(16)), ur = SIMD3(b.f32(20), b.f32(24), b.f32(28))
+    let ns = b.i32(48), sw = b.i32(52), sh = b.i32(56), nv = b.i32(60), nt = b.i32(64), nf = b.i32(68); var o = 84; var skins: [Bild] = []
+    guard sw > 0, sh > 0, nv > 0, nt > 0, nf > 0, nv < 4096, nt < 8192 else { throw ImportFehler(text: "\(shader): damaged model.") }
+    for _ in 0..<ns {
+        var n = 1; if b.i32(o) != 0 { n = b.i32(o + 4); o += 4 + 4*n }; o += 4
+        skins.append(Bild(sw, sh, try b.teil(o, sw * sh))); o += n * sw * sh
+    }
+    let oSt = o, oTri = o + 12*nv; o = oTri + 16*nt
+    // Punkte auf der Naht brauchen für die Rückseite eine zweite Texturkoordinate, deshalb eigene Ecken je (Punkt, Seite).
+    var fl = Modell.Flaeche(shader: shader); var ecken: [Int: Int] = [:]; var quelle: [Int] = []
+    for t in 0..<nt {
+        let vorn = b.i32(oTri + 16*t) != 0
+        for k in 0..<3 {
+            let v = b.i32(oTri + 16*t + 4 + 4*k); guard v >= 0, v < nv else { throw ImportFehler(text: "\(shader): damaged model.") }
+            let versatz = !vorn && b.i32(oSt + 12*v) != 0, key = v * 2 + (versatz ? 1 : 0)
+            if ecken[key] == nil {
+                ecken[key] = quelle.count; quelle.append(v)
+                fl.st.append(((Float(b.i32(oSt + 12*v + 4)) + (versatz ? Float(sw) / 2 : 0) + 0.5) / Float(sw), (Float(b.i32(oSt + 12*v + 8)) + 0.5) / Float(sh)))
+            }
+            fl.tri.append(ecken[key]!)
+        }
+    }
+    for _ in 0..<nf {
+        var n = 1; if b.i32(o) != 0 { n = b.i32(o + 4); o += 4 + 8 + 4*n }; o += 4
+        let p = try b.teil(o + 24, 4 * nv); fl.bilder.append(quelle.map { SIMD3(Float(p[4*$0]), Float(p[4*$0+1]), Float(p[4*$0+2])) * sk + ur }); o += n * (24 + 4*nv)
+    }
+    return (Modell(flaechen: [fl]), skins)
+}
+
+func md2(_ b: Bytes, shader: String) throws -> (Modell, [String]) {
+    guard b.name(0, 4) == "IDP2" else { throw ImportFehler(text: "\(shader): not a Quake 2 model.") }
+    let sw = Float(b.i32(8)), sh = Float(b.i32(12)), fs = b.i32(16), ns = b.i32(20), nv = b.i32(24), nt = b.i32(32), nf = b.i32(40)
+    let oSk = b.i32(44), oSt = b.i32(48), oTri = b.i32(52), oF = b.i32(56)
+    guard nv > 0, nt > 0, nf > 0, nv < 4096, nt < 8192, sw > 0, sh > 0 else { throw ImportFehler(text: "\(shader): damaged model.") }
+    var fl = Modell.Flaeche(shader: shader); var ecken: [Int: Int] = [:]; var quelle: [Int] = []
+    for t in 0..<nt { for k in 0..<3 {
+        let v = b.u16(oTri + 12*t + 2*k), s = b.u16(oTri + 12*t + 6 + 2*k), key = v << 16 | s; guard v < nv else { throw ImportFehler(text: "\(shader): damaged model.") }
+        if ecken[key] == nil { ecken[key] = quelle.count; quelle.append(v); fl.st.append((Float(b.i16(oSt + 4*s)) / sw, Float(b.i16(oSt + 4*s + 2)) / sh)) }
+        fl.tri.append(ecken[key]!)
+    } }
+    for i in 0..<nf {
+        let o = oF + fs*i, m = SIMD3(b.f32(o), b.f32(o+4), b.f32(o+8)), t = SIMD3(b.f32(o+12), b.f32(o+16), b.f32(o+20)), p = try b.teil(o + 40, 4*nv)
+        fl.bilder.append(quelle.map { SIMD3(Float(p[4*$0]), Float(p[4*$0+1]), Float(p[4*$0+2])) * m + t })
+    }
+    return (Modell(flaechen: [fl]), (0..<ns).map { b.name(oSk + 64*$0, 64).lowercased() })
+}
+
+/// Quake 1 speichert Kisten als kleine Maps.
+func kiste(_ b: Bytes, name: (String) -> String) throws -> (Modell, [(String, Bild)]) {
+    func l(_ i: Int) -> (Int, Int) { (b.i32(4 + 8*i), b.i32(8 + 8*i)) }
+    let (oT, _) = l(2), (oV, _) = l(3), (oI, _) = l(6), (oF, nF) = l(7), (oE, _) = l(12), (oS, _) = l(13)
+    var fl: [Int: Modell.Flaeche] = [:]; var bilder: [Int: (String, Bild)] = [:]
+    for f in 0..<(nF / 20) {
+        let o = oF + 20*f, ti = oI + 40 * b.u16(o + 10), m = b.i32(ti + 32)
+        if bilder[m] == nil { bilder[m] = try miptex(b, oT + b.i32(oT + 4 + 4*m)); fl[m] = .init(shader: name(bilder[m]!.0), bilder: [[]]) }
+        let (w, h) = (Float(bilder[m]!.1.w), Float(bilder[m]!.1.h)), start = fl[m]!.st.count, n = b.u16(o + 8)
+        for k in 0..<n {
+            let e = b.i32(oS + 4 * (b.i32(o + 4) + k)), v = e >= 0 ? b.u16(oE + 4*e) : b.u16(oE - 4*e + 2)
+            let p = SIMD3(b.f32(oV + 12*v), b.f32(oV + 12*v + 4), b.f32(oV + 12*v + 8))
+            func k4(_ q: Int) -> Float { p.x * b.f32(q) + p.y * b.f32(q+4) + p.z * b.f32(q+8) + b.f32(q+12) }
+            fl[m]!.bilder[0].append(p); fl[m]!.st.append((k4(ti) / w, k4(ti + 16) / h))
+        }
+        for k in 1..<max(2, n - 1) where n > 2 { fl[m]!.tri += [start, start + k, start + k + 1] }
+    }
+    var mod = Modell(flaechen: fl.keys.sorted().map { fl[$0]! }); mod.zentriere(); return (mod, bilder.keys.sorted().map { bilder[$0]! })
+}
+
+// MARK: Klang
+
+/// Alles wird Mono, 16 Bit. `pegel` gleicht die lauteste Zehntelsekunde an, damit keine Ära lauter schießt.
+func wav(_ werte: [Float], rate: Int, pegel: Float?) -> Bytes {
+    var g: Float = 1
+    if let pegel, !werte.isEmpty {
+        let n = max(1, rate / 10); var laut: Float = 0
+        for s in stride(from: 0, to: werte.count, by: n) { let t = werte[s..<min(s + n, werte.count)]; laut = max(laut, (t.reduce(0) { $0 + $1*$1 } / Float(n)).squareRoot()) }
+        let spitze = werte.map { abs($0) }.max() ?? 1
+        if laut > 0.001 { g = min(pegel / laut, 1 / max(spitze, 0.01)) }
+    }
+    var o = Bytes(); o.text("RIFF", 5); o.removeLast(); o.le32(36 + werte.count * 2); o += Bytes("WAVEfmt ".utf8); o.le32(16); o.le16(1); o.le16(1)
+    o.le32(rate); o.le32(rate * 2); o.le16(2); o.le16(16); o += Bytes("data".utf8); o.le32(werte.count * 2)
+    werte.forEach { o.le16(Int(max(-1, min(1, $0 * g)) * 32767)) }
+    return o
+}
+func leseWav(_ b: Bytes) throws -> ([Float], Int) {
+    guard b.name(0, 4) == "RIFF" else { throw ImportFehler(text: "Damaged sound file.") }
+    var o = 12, rate = 22050, bit = 8, kan = 1
+    while o + 8 <= b.count {
+        let id = b.name(o, 4), n = max(0, b.i32(o + 4)); o += 8
+        if id == "fmt " { kan = max(1, b.u16(o + 2)); rate = b.i32(o + 4); bit = b.u16(o + 14) }
+        if id == "data" {
+            let ende = min(b.count, o + n), schritt = bit / 8 * kan
+            return (stride(from: o, to: ende - schritt + 1, by: schritt).map { bit == 16 ? Float(b.i16($0)) / 32768 : (Float(b[$0]) - 128) / 128 }, rate)
+        }
+        o += n + n % 2
+    }
+    throw ImportFehler(text: "Empty sound file.")
+}

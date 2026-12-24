@@ -447,6 +447,9 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		return;
 	}
 
+	attacker = Era_Killer( self, attacker );
+	Era_Killed( self, attacker );
+
 	// check for an almost capture
 	CheckAlmostCapture( self, attacker );
 	// check for a player that almost brought in cubes
@@ -915,6 +918,12 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	// check for completely getting out of the damage
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
 
+		// Verbündete: Rückstoß ja, Schaden nein. Es zÃ¤hlt die jetzige Ã„ra des SchÃ¼tzen.
+		if ( g_eraFriendly.integer && client && attacker->client && targ != attacker
+			&& Era_OfHit( attacker ) == BG_Era( client->ps.generic1 ) ) {
+			return;
+		}
+
 		// if TF_NO_FRIENDLY_FIRE is set, don't do damage to the target
 		// if the attacker was on the same team
 #ifdef MISSIONPACK
@@ -984,6 +993,11 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	if ( g_debugDamage.integer ) {
 		G_Printf( "%i: client:%i health:%i damage:%i armor:%i\n", level.time, targ->s.number,
 			targ->health, take, asave );
+	}
+
+	if ( client && attacker->client && attacker != targ ) {
+		client->eraHurtBy = attacker->s.number;
+		client->eraHurtTime = level.time;
 	}
 
 	// add to the damage inflicted on a player this frame

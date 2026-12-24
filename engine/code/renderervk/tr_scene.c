@@ -246,6 +246,10 @@ RE_AddDynamicLightToScene
 static void RE_AddDynamicLightToScene( const vec3_t org, float intensity, float r, float g, float b, int additive ) {
 	dlight_t	*dl;
 
+	if ( r_eraLook->integer ) {
+		r = g = b = LUMA( r, g, b );
+	}
+
 	if ( !tr.registered ) {
 		return;
 	}

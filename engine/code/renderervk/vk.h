@@ -33,7 +33,7 @@
 #define USE_DEDICATED_ALLOCATION
 #endif
 //#define MIN_IMAGE_ALIGN (128*1024)
-#define MAX_ATTACHMENTS_IN_POOL (8+VK_NUM_BLOOM_PASSES*2) // depth + msaa + msaa-resolve + depth-resolve + screenmap.msaa + screenmap.resolve + screenmap.depth + bloom_extract + blur pairs
+#define MAX_ATTACHMENTS_IN_POOL (10+VK_NUM_BLOOM_PASSES*2) // depth + msaa + msaa-resolve + depth-resolve + screenmap.msaa + screenmap.resolve + screenmap.depth + bloom_extract + blur pairs
 
 #define VK_DESC_STORAGE      0
 #define VK_DESC_UNIFORM      0
@@ -395,6 +395,7 @@ typedef struct {
 	VkPipelineLayout pipeline_layout_storage;	// flare test shader layout
 	VkPipelineLayout pipeline_layout_post_process;	// post-processing
 	VkPipelineLayout pipeline_layout_blend;		// post-processing
+	VkPipelineLayout pipeline_layout_era;		// era filter
 
 	VkDescriptorSet color_descriptor;
 
@@ -405,6 +406,11 @@ typedef struct {
 	VkImageView bloom_image_view[1+VK_NUM_BLOOM_PASSES*2];
 
 	VkDescriptorSet bloom_image_descriptor[1+VK_NUM_BLOOM_PASSES*2];
+
+	// copies of the finished 3D scene, read by the era filter
+	VkImage era_image[2];			// color, depth
+	VkImageView era_image_view[2];
+	VkDescriptorSet era_descriptor[2];
 
 	VkImage depth_image;
 	VkImageView depth_image_view;
@@ -500,6 +506,7 @@ typedef struct {
 		VkShaderModule color_vs;
 
 		VkShaderModule bloom_fs;
+		VkShaderModule era_fs;
 		VkShaderModule blur_fs;
 		VkShaderModule blend_fs;
 
@@ -572,6 +579,7 @@ typedef struct {
 	VkPipeline bloom_extract_pipeline;
 	VkPipeline blur_pipeline[VK_NUM_BLOOM_PASSES*2]; // horizontal & vertical pairs
 	VkPipeline bloom_blend_pipeline;
+	VkPipeline era_pipeline;
 
 	uint32_t frame_count;
 	qboolean active;

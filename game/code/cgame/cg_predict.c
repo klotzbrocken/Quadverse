@@ -498,6 +498,8 @@ void CG_PredictPlayerState( void ) {
 
 	cg_pmove.pmove_fixed = pmove_fixed.integer;// | cg_pmove_fixed.integer;
 	cg_pmove.pmove_msec = pmove_msec.integer;
+	cg_pmove.eraReal = cgs.eraReal;
+	cg_pmove.eraSSG = cgs.eraSSG;
 
 	// run cmds
 	moved = qfalse;

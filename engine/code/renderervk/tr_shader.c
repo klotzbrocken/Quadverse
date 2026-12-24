@@ -619,7 +619,9 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 				if ( shader.lightmapIndex < 0 || !tr.lightmaps ) {
 					stage->bundle[0].image[0] = tr.whiteImage;
 				} else {
-					stage->bundle[0].image[0] = tr.lightmaps[shader.lightmapIndex];
+					const qboolean gray = !Q_strncmp( shader.name, "gen/d/", 6 ) || !Q_strncmp( shader.name, "gen/q1/", 7 );
+					const qboolean pale = !Q_strncmp( shader.name, "gen/q2/", 7 );
+					stage->bundle[0].image[0] = ( gray ? tr.lightmapsGray : pale ? tr.lightmapsPale : tr.lightmaps )[shader.lightmapIndex];
 				}
 				continue;
 			}

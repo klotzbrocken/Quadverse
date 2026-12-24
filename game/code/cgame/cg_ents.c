@@ -243,6 +243,10 @@ static void CG_Item( centity_t *cent ) {
 		return;
 	}
 
+	if ( CG_EraItem( cent ) ) {
+		return;
+	}
+
 	item = &bg_itemlist[ es->modelindex ];
 	if ( cg_simpleItems.integer && item->giType != IT_TEAM ) {
 		memset( &ent, 0, sizeof( ent ) );
@@ -425,6 +429,10 @@ static void CG_Missile( centity_t *cent ) {
 
 	// calculate the axis
 	VectorCopy( s1->angles, cent->lerpAngles);
+
+	if ( CG_EraMissile( cent ) ) {
+		return;
+	}
 
 	// add trails
 	if ( weapon->missileTrailFunc ) 

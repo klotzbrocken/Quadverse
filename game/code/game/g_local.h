@@ -238,6 +238,9 @@ typedef struct {
 	qboolean	localClient;		// true if "ip" info key is "localhost"
 	qboolean	initialSpawn;		// the first spawn should be at a cool location
 	qboolean	predictItemPickup;	// based on cg_predictItems userinfo
+	int			startEra;			// gewünschte Ära, -1 = egal
+	int			era;				// aktuelle Ära, beim Tod schon die neue
+	int			bonusEra;			// Ära beim Rundenstart, -1 = kein Startbonus
 	qboolean	pmoveFixed;			//
 	char		netname[MAX_NETNAME];
 	int			maxHealth;			// for handicapping
@@ -289,6 +292,7 @@ struct gclient_s {
 	int			lastkilled_client;	// last client that this client killed
 	int			lasthurt_client;	// last client that damaged this client
 	int			lasthurt_mod;		// type of damage the client did
+	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
 
 	// timers
 	int			respawnTime;		// can respawn when time > this, force after g_forcerespwan
@@ -484,6 +488,20 @@ void G_AddEvent( gentity_t *ent, int event, int eventParm );
 void G_SetOrigin( gentity_t *ent, vec3_t origin );
 void AddRemap(const char *oldShader, const char *newShader, float timeOffset);
 const char *BuildShaderStateConfig( void );
+
+//
+// g_era.c
+//
+void Era_Init( void );
+void LogExit( const char *string );
+void Era_RunFrame( void );
+void Era_ClientBegin( gclient_t *client );
+qboolean Era_WeaponsLocked( void );
+qboolean Era_Friends( gentity_t *a, gentity_t *b );
+int Era_OfHit( gentity_t *attacker );
+gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
+void Era_Killed( gentity_t *self, gentity_t *attacker );
+const char *Era_ReplaceItem( const char *classname );
 
 //
 // g_combat.c
@@ -695,6 +713,10 @@ extern	gentity_t		g_entities[MAX_GENTITIES];
 #define	FOFS(x) ((size_t)&(((gentity_t *)0)->x))
 
 extern	vmCvar_t	g_gametype;
+extern	vmCvar_t	g_eraPhysics;
+extern	vmCvar_t	g_eraFriendly;
+extern	vmCvar_t	g_eraRounds;
+extern	vmCvar_t	g_doomSSG;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;
 extern	vmCvar_t	g_maxclients;			// allow this many total, including spectators

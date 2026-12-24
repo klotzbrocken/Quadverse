@@ -1,0 +1,14 @@
+# Third-party software
+
+Quadverse is licensed under the GNU GPL, version 2 or later. The complete source code, including build scripts, is at <https://github.com/klotzbrocken/Quadverse>.
+
+| Component | Where | License |
+|---|---|---|
+| Quake3e, based on Quake III Arena, Copyright (C) 1999-2005 id Software, Inc. | `engine/` | GPL-2.0-or-later, `engine/COPYING.txt` |
+| ioquake3 game code, Copyright (C) 1999-2005 id Software, Inc. and contributors | `game/` | GPL-2.0-or-later, `game/COPYING.txt` |
+| bspc, Copyright (C) 1999-2005 id Software, Inc. | `bspc/` | GPL-2.0-or-later, `bspc/LICENSE` |
+| MoltenVK 1.4.1, Copyright (c) 2015-2025 The Brenwill Workshop Ltd. | `lib/libMoltenVK.dylib` | Apache-2.0, `lib/LICENSE-MoltenVK.txt` |
+| SDL 2 | `engine/code/libsdl` | zlib, `lib/LICENSE-SDL2.txt` |
+| libjpeg. This software is based in part on the work of the Independent JPEG Group. | `engine/code/libjpeg` | IJG |
+| libogg and libvorbis, Copyright (c) Xiph.Org Foundation | `engine/code/libogg`, `engine/code/libvorbis` | BSD-3-Clause, see `COPYING` in each folder |
+| Vulkan headers, Copyright The Khronos Group Inc. | `engine/code/renderercommon/vulkan` | Apache-2.0 |

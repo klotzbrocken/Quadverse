@@ -9,6 +9,9 @@
 #endif
 
 static int vkSamples = VK_SAMPLE_COUNT_1_BIT;
+
+// the era filter reads copies of color and depth, which needs an own, single-sampled color buffer
+#define ERA_FILTER ( r_eraFilter->integer && !r_bloom->integer && r_fbo->integer && vkSamples == VK_SAMPLE_COUNT_1_BIT )
 static int vkMaxSamples = VK_SAMPLE_COUNT_1_BIT;
 
 static VkInstance vk_instance = VK_NULL_HANDLE;
@@ -742,7 +745,7 @@ static void vk_create_render_passes( void )
 	attachments[1].samples = vkSamples;
 	attachments[1].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // Need empty depth buffer before use
 	attachments[1].stencilLoadOp = glConfig.stencilBits ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-	if ( r_bloom->integer ) {
+	if ( r_bloom->integer || ERA_FILTER ) {
 		attachments[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE; // keep it for post-bloom pass
 		attachments[1].stencilStoreOp = glConfig.stencilBits ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
 	} else {
@@ -850,7 +853,7 @@ static void vk_create_render_passes( void )
 	VK_CHECK( qvkCreateRenderPass( device, &desc, NULL, &vk.render_pass.main ) );
 	SET_OBJECT_NAME( vk.render_pass.main, "render pass - main", VK_DEBUG_REPORT_OBJECT_TYPE_RENDER_PASS_EXT );
 
-	if ( r_bloom->integer ) {
+	if ( r_bloom->integer || ERA_FILTER ) {
 
 		// post-bloom pass
 		// color buffer
@@ -867,6 +870,9 @@ static void vk_create_render_passes( void )
 		}
 		VK_CHECK( qvkCreateRenderPass( device, &desc, NULL, &vk.render_pass.post_bloom ) );
 		SET_OBJECT_NAME( vk.render_pass.post_bloom, "render pass - post_bloom", VK_DEBUG_REPORT_OBJECT_TYPE_RENDER_PASS_EXT );
+	}
+
+	if ( r_bloom->integer ) {
 
 		// bloom extraction, using resolved/main fbo as a source
 		desc.attachmentCount = 1;
@@ -2494,6 +2500,22 @@ void vk_update_attachment_descriptors( void ) {
 				qvkUpdateDescriptorSets( vk.device, 1, &desc, 0, NULL );
 			}
 		}
+
+		if ( ERA_FILTER )
+		{
+			uint32_t i;
+
+			sd.gl_mag_filter = sd.gl_min_filter = GL_NEAREST;
+			sd.max_lod_1_0 = qtrue;
+			info.sampler = vk_find_sampler( &sd );
+			for ( i = 0; i < 2; i++ )
+			{
+				info.imageView = vk.era_image_view[i];
+				desc.dstSet = vk.era_descriptor[i];
+
+				qvkUpdateDescriptorSets( vk.device, 1, &desc, 0, NULL );
+			}
+		}
 	}
 }
 
@@ -2562,6 +2584,12 @@ void vk_init_descriptors( void )
 			{
 				VK_CHECK( qvkAllocateDescriptorSets( vk.device, &alloc, &vk.bloom_image_descriptor[i] ) );
 			}
+		}
+
+		if ( ERA_FILTER )
+		{
+			VK_CHECK( qvkAllocateDescriptorSets( vk.device, &alloc, &vk.era_descriptor[0] ) );
+			VK_CHECK( qvkAllocateDescriptorSets( vk.device, &alloc, &vk.era_descriptor[1] ) );
 		}
 
 		alloc.descriptorSetCount = 1;
@@ -2963,6 +2991,7 @@ static void vk_create_shader_modules( void )
 	vk.modules.bloom_fs = SHADER_MODULE( bloom_frag_spv );
 	vk.modules.blur_fs = SHADER_MODULE( blur_frag_spv );
 	vk.modules.blend_fs = SHADER_MODULE( blend_frag_spv );
+	vk.modules.era_fs = SHADER_MODULE( era_frag_spv );
 
 	SET_OBJECT_NAME( vk.modules.bloom_fs, "bloom extraction fragment module", VK_DEBUG_REPORT_OBJECT_TYPE_SHADER_MODULE_EXT );
 	SET_OBJECT_NAME( vk.modules.blur_fs, "gaussian blur fragment module", VK_DEBUG_REPORT_OBJECT_TYPE_SHADER_MODULE_EXT );
@@ -3243,6 +3272,9 @@ void vk_update_post_process_pipelines( void )
 
 			vk_create_post_process_pipeline( 2, glConfig.vidWidth, glConfig.vidHeight ); // bloom blending
 		}
+		if ( ERA_FILTER ) {
+			vk_create_post_process_pipeline( 4, glConfig.vidWidth, glConfig.vidHeight );
+		}
 	}
 }
 
@@ -3485,9 +3517,9 @@ static void create_depth_attachment( uint32_t width, uint32_t height, VkSampleCo
 	create_desc.arrayLayers = 1;
 	create_desc.samples = samples;
 	create_desc.tiling = VK_IMAGE_TILING_OPTIMAL;
-	create_desc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+	create_desc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	if ( allowTransient ) {
-		create_desc.usage |= VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
+		create_desc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
 	}
 	create_desc.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	create_desc.queueFamilyIndexCount = 0;
@@ -3545,6 +3577,15 @@ static void vk_create_attachments( void )
 		create_color_attachment( glConfig.vidWidth, glConfig.vidHeight, VK_SAMPLE_COUNT_1_BIT, vk.color_format,
 			usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &vk.color_image, &vk.color_image_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, qfalse );
 
+		// copies for the era filter
+		if ( ERA_FILTER ) {
+			create_color_attachment( glConfig.vidWidth, glConfig.vidHeight, VK_SAMPLE_COUNT_1_BIT, vk.color_format,
+				VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &vk.era_image[0], &vk.era_image_view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, qfalse );
+			create_color_attachment( glConfig.vidWidth, glConfig.vidHeight, VK_SAMPLE_COUNT_1_BIT, vk.depth_format,
+				VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &vk.era_image[1], &vk.era_image_view[1], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, qfalse );
+			attachments[ num_attachments - 1 ].aspect_flags = VK_IMAGE_ASPECT_DEPTH_BIT;
+		}
+
 		// screenmap-msaa
 		if ( vk.screenMapSamples > VK_SAMPLE_COUNT_1_BIT ) {
 			create_color_attachment( vk.screenMapWidth, vk.screenMapHeight, vk.screenMapSamples, vk.color_format,
@@ -3574,7 +3615,7 @@ static void vk_create_attachments( void )
 	//vk_alloc_attachments();
 
 	create_depth_attachment( glConfig.vidWidth, glConfig.vidHeight, vkSamples, &vk.depth_image, &vk.depth_image_view,
-		(vk.fboActive && r_bloom->integer) ? qfalse : qtrue );
+		(vk.fboActive && (r_bloom->integer || ERA_FILTER)) ? qfalse : qtrue );
 
 	vk_alloc_attachments();
 
@@ -4242,7 +4283,7 @@ void vk_initialize( void )
 		uint32_t i, maxSets;
 
 		pool_size[0].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		pool_size[0].descriptorCount = MAX_DRAWIMAGES + 1 + 1 + 1 + VK_NUM_BLOOM_PASSES * 2; // color, screenmap, bloom descriptors
+		pool_size[0].descriptorCount = MAX_DRAWIMAGES + 1 + 1 + 1 + VK_NUM_BLOOM_PASSES * 2 + 2; // color, screenmap, bloom descriptors
 
 		pool_size[1].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
 		pool_size[1].descriptorCount = NUM_COMMAND_BUFFERS;
@@ -4336,6 +4377,15 @@ void vk_initialize( void )
 
 		VK_CHECK( qvkCreatePipelineLayout( vk.device, &desc, NULL, &vk.pipeline_layout_blend ) );
 
+		push_range.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+		push_range.offset = 0;
+		push_range.size = 24; // 6 floats, see era.frag
+		desc.setLayoutCount = 3;
+		desc.pushConstantRangeCount = 1;
+		desc.pPushConstantRanges = &push_range;
+
+		VK_CHECK( qvkCreatePipelineLayout( vk.device, &desc, NULL, &vk.pipeline_layout_era ) );
+
 		SET_OBJECT_NAME( vk.pipeline_layout, "pipeline layout - main", VK_DEBUG_REPORT_OBJECT_TYPE_PIPELINE_LAYOUT_EXT );
 		SET_OBJECT_NAME( vk.pipeline_layout_post_process, "pipeline layout - post-processing", VK_DEBUG_REPORT_OBJECT_TYPE_PIPELINE_LAYOUT_EXT );
 		SET_OBJECT_NAME( vk.pipeline_layout_blend, "pipeline layout - blend", VK_DEBUG_REPORT_OBJECT_TYPE_PIPELINE_LAYOUT_EXT );
@@ -4399,6 +4449,15 @@ static void vk_destroy_attachments( void )
 			qvkDestroyImageView( vk.device, vk.bloom_image_view[i], NULL );
 			vk.bloom_image[i] = VK_NULL_HANDLE;
 			vk.bloom_image_view[i] = VK_NULL_HANDLE;
+		}
+	}
+
+	for ( i = 0; i < 2; i++ ) {
+		if ( vk.era_image[i] ) {
+			qvkDestroyImage( vk.device, vk.era_image[i], NULL );
+			qvkDestroyImageView( vk.device, vk.era_image_view[i], NULL );
+			vk.era_image[i] = VK_NULL_HANDLE;
+			vk.era_image_view[i] = VK_NULL_HANDLE;
 		}
 	}
 
@@ -4539,6 +4598,11 @@ static void vk_destroy_pipelines( qboolean resetCounter )
 		vk.bloom_blend_pipeline = VK_NULL_HANDLE;
 	}
 
+	if ( vk.era_pipeline != VK_NULL_HANDLE ) {
+		qvkDestroyPipeline( vk.device, vk.era_pipeline, NULL );
+		vk.era_pipeline = VK_NULL_HANDLE;
+	}
+
 	for ( i = 0; i < ARRAY_LEN( vk.blur_pipeline ); i++ ) {
 		if ( vk.blur_pipeline[i] != VK_NULL_HANDLE ) {
 			qvkDestroyPipeline( vk.device, vk.blur_pipeline[i], NULL );
@@ -4583,6 +4647,7 @@ void vk_shutdown( refShutdownCode_t code )
 	qvkDestroyPipelineLayout(vk.device, vk.pipeline_layout_storage, NULL);
 	qvkDestroyPipelineLayout(vk.device, vk.pipeline_layout_post_process, NULL);
 	qvkDestroyPipelineLayout(vk.device, vk.pipeline_layout_blend, NULL);
+	qvkDestroyPipelineLayout(vk.device, vk.pipeline_layout_era, NULL);
 
 #ifdef USE_VBO
 	vk_release_vbo();
@@ -4677,6 +4742,7 @@ void vk_shutdown( refShutdownCode_t code )
 	qvkDestroyShaderModule(vk.device, vk.modules.bloom_fs, NULL);
 	qvkDestroyShaderModule(vk.device, vk.modules.blur_fs, NULL);
 	qvkDestroyShaderModule(vk.device, vk.modules.blend_fs, NULL);
+	qvkDestroyShaderModule(vk.device, vk.modules.era_fs, NULL);
 
 	qvkDestroyShaderModule(vk.device, vk.modules.gamma_vs, NULL);
 	qvkDestroyShaderModule(vk.device, vk.modules.gamma_fs, NULL);
@@ -5212,6 +5278,15 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 			layout = vk.pipeline_layout_post_process;
 			samples = VK_SAMPLE_COUNT_1_BIT;
 			pipeline_name = "capture buffer pipeline";
+			blend = qfalse;
+			break;
+		case 4: // era filter
+			pipeline = &vk.era_pipeline;
+			fsmodule = vk.modules.era_fs;
+			renderpass = vk.render_pass.post_bloom;
+			layout = vk.pipeline_layout_era;
+			samples = VK_SAMPLE_COUNT_1_BIT;
+			pipeline_name = "era filter pipeline";
 			blend = qfalse;
 			break;
 		default: // gamma correction
@@ -7535,7 +7610,7 @@ void vk_end_frame( void )
 	{
 		vk.cmd->last_pipeline = VK_NULL_HANDLE; // do not restore clobbered descriptors in vk_bloom()
 
-		if ( r_bloom->integer )
+		if ( r_bloom->integer || r_eraFilter->integer )
 		{
 			vk_bloom();
 		}
@@ -7942,6 +8017,87 @@ void vk_read_pixels( byte *buffer, uint32_t width, uint32_t height )
 }
 
 
+static void vk_era_barrier( VkImage image, VkImageAspectFlags aspect, VkImageLayout from, VkImageLayout to )
+{
+	VkImageMemoryBarrier barrier;
+
+	Com_Memset( &barrier, 0, sizeof( barrier ) );
+	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+	barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+	barrier.oldLayout = from;
+	barrier.newLayout = to;
+	barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	barrier.image = image;
+	barrier.subresourceRange.aspectMask = aspect;
+	barrier.subresourceRange.levelCount = 1;
+	barrier.subresourceRange.layerCount = 1;
+
+	// shortcut: waits for the whole pipeline, name the exact stages if the filter ever costs measurable time
+	qvkCmdPipelineBarrier( vk.cmd->command_buffer, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, NULL, 0, NULL, 1, &barrier );
+}
+
+
+/*
+================
+vk_era_filter
+
+Runs between the 3D scene and the HUD: pixels, distance shading and palette of Doom and Quake 1.
+Leaves the post-bloom render pass open, like the bloom.
+================
+*/
+static void vk_era_filter( void )
+{
+	const qboolean doom = r_eraLook->integer == 1;
+	const float lines = doom ? r_doomLines->integer : 400;
+	const VkImageLayout src = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	const VkImageLayout read = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, depth = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	const VkImageAspectFlags color = VK_IMAGE_ASPECT_COLOR_BIT;
+	const VkImageAspectFlags depthAll = VK_IMAGE_ASPECT_DEPTH_BIT | ( glConfig.stencilBits > 0 ? VK_IMAGE_ASPECT_STENCIL_BIT : 0 );
+	VkDescriptorSet sets[3];
+	VkImageCopy region;
+	float params[6];
+
+	vk_era_barrier( vk.color_image, color, read, src );
+	vk_era_barrier( vk.depth_image, depthAll, depth, src );
+	vk_era_barrier( vk.era_image[0], color, VK_IMAGE_LAYOUT_UNDEFINED, dst );
+	vk_era_barrier( vk.era_image[1], depthAll, VK_IMAGE_LAYOUT_UNDEFINED, dst );
+
+	Com_Memset( &region, 0, sizeof( region ) );
+	region.srcSubresource.aspectMask = region.dstSubresource.aspectMask = color;
+	region.srcSubresource.layerCount = region.dstSubresource.layerCount = 1;
+	region.extent.width = glConfig.vidWidth;
+	region.extent.height = glConfig.vidHeight;
+	region.extent.depth = 1;
+	qvkCmdCopyImage( vk.cmd->command_buffer, vk.color_image, src, vk.era_image[0], dst, 1, &region );
+	region.srcSubresource.aspectMask = region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+	qvkCmdCopyImage( vk.cmd->command_buffer, vk.depth_image, src, vk.era_image[1], dst, 1, &region );
+
+	vk_era_barrier( vk.color_image, color, src, read );
+	vk_era_barrier( vk.depth_image, depthAll, src, depth );
+	vk_era_barrier( vk.era_image[0], color, dst, read );
+	vk_era_barrier( vk.era_image[1], depthAll, dst, read );
+
+	vk_begin_post_bloom_render_pass();
+
+	params[1] = glConfig.vidHeight / lines;
+	params[0] = params[1] / 1.2f; // both games had pixels taller than wide
+	params[2] = r_znear->value;
+	params[3] = backEnd.viewParms.zFar;
+	params[4] = doom ? 0.35f : 0.0f;
+	params[5] = 1 << tr.overbrightBits;
+
+	sets[0] = vk.era_descriptor[0];
+	sets[1] = vk.era_descriptor[1];
+	sets[2] = tr.eraLut[ doom ? 0 : 1 ]->descriptor;
+
+	qvkCmdBindPipeline( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.era_pipeline );
+	qvkCmdBindDescriptorSets( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.pipeline_layout_era, 0, 3, sets, 0, NULL );
+	qvkCmdPushConstants( vk.cmd->command_buffer, vk.pipeline_layout_era, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof( params ), params );
+	qvkCmdDraw( vk.cmd->command_buffer, 4, 1, 0, 0 );
+}
+
+
 qboolean vk_bloom( void )
 {
 	uint32_t i;
@@ -7954,6 +8110,18 @@ qboolean vk_bloom( void )
 	if ( backEnd.doneBloom || !backEnd.doneSurfaces || !vk.fboActive )
 	{
 		return qfalse;
+	}
+
+	if ( !r_bloom->integer )
+	{
+		if ( vk.era_pipeline == VK_NULL_HANDLE || r_eraLook->integer < 1 || r_eraLook->integer > 2 || !tr.eraLut[ r_eraLook->integer - 1 ] )
+		{
+			return qfalse;
+		}
+
+		vk_end_render_pass(); // end main
+		vk_era_filter();
+		goto restore;
 	}
 
 	vk_end_render_pass(); // end main
@@ -8011,13 +8179,16 @@ qboolean vk_bloom( void )
 		qvkCmdDraw( vk.cmd->command_buffer, 4, 1, 0, 0 );
 	}
 
+restore:
 	// invalidate pipeline state cache
 	//vk.cmd->last_pipeline = VK_NULL_HANDLE;
 
-	if ( vk.cmd->last_pipeline != VK_NULL_HANDLE )
+	// the push constants of the era filter always clobber the matrix, vk_begin_render_pass() has already reset last_pipeline
+	if ( vk.cmd->last_pipeline != VK_NULL_HANDLE || !r_bloom->integer )
 	{
 		// restore last pipeline
-		qvkCmdBindPipeline( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.cmd->last_pipeline );
+		if ( vk.cmd->last_pipeline != VK_NULL_HANDLE )
+			qvkCmdBindPipeline( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.cmd->last_pipeline );
 
 		vk_update_mvp( NULL );
 

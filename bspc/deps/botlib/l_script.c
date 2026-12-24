@@ -1371,7 +1371,7 @@ script_t *LoadScriptFile(const char *filename)
 	fclose(fp);
 #endif
 	//
-	script->length = COM_Compress(script->buffer);
+	{ extern int COM_Compress( char *data_p ); script->length = COM_Compress(script->buffer); }
 
 	return script;
 } //end of the function LoadScriptFile

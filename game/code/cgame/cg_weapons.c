@@ -905,7 +905,7 @@ static int CG_MapTorsoToWeaponFrame( clientInfo_t *ci, int frame ) {
 CG_CalculateWeaponPosition
 ==============
 */
-static void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
+void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
 	float	scale;
 	int		delta;
 	float	fracsin;
@@ -1376,6 +1376,10 @@ void CG_AddViewWeapon( playerState_t *ps ) {
 	}
 
 
+	if ( cg_drawGun.integer && CG_EraViewWeapon( ps ) ) {
+		return;
+	}
+
 	// allow the gun to be completely removed
 	if ( !cg_drawGun.integer ) {
 		vec3_t		origin;
@@ -1711,12 +1715,12 @@ void CG_FireWeapon( centity_t *cent ) {
 	}
 
 	// play a sound
-	for ( c = 0 ; c < 4 ; c++ ) {
+	for ( c = CG_EraFireSound( cent ) ? 4 : 0 ; c < 4 ; c++ ) {
 		if ( !weap->flashSound[c] ) {
 			break;
 		}
 	}
-	if ( c > 0 ) {
+	if ( c > 0 && c < 4 ) {
 		c = rand() % c;
 		if ( weap->flashSound[c] )
 		{
@@ -1725,7 +1729,7 @@ void CG_FireWeapon( centity_t *cent ) {
 	}
 
 	// do brass ejection
-	if ( weap->ejectBrassFunc && cg_brassTime.integer > 0 ) {
+	if ( weap->ejectBrassFunc && cg_brassTime.integer > 0 && CG_ViewEra() == ERA_Q3 ) {
 		weap->ejectBrassFunc( cent );
 	}
 }
@@ -1753,6 +1757,13 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	int				duration;
 	vec3_t			sprOrg;
 	vec3_t			sprVel;
+
+	if ( CG_EraHitWall( weapon, origin, dir ) ) {
+		return;
+	}
+	if ( weapon == WP_GAUNTLET ) {
+		weapon = WP_PLASMAGUN;	// Einschlag eines Q2-Blasters
+	}
 
 	mod = 0;
 	shader = 0;
@@ -2030,22 +2041,22 @@ Perform the same traces the server did to locate the
 hit splashes
 ================
 */
-static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum ) {
+static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum, int era ) {
 	int			i;
-	float		r, u;
+	float		r, u, spreadR, spreadU;
 	vec3_t		end;
 	vec3_t		forward, right, up;
 
 	// derive the right and up vectors from the forward vector, because
 	// the client won't have any other information
 	VectorNormalize2( origin2, forward );
-	PerpendicularVector( right, forward );
-	CrossProduct( forward, right, up );
+	BG_ShotgunAxis( forward, right, up );
+	BG_EraShotgunSpread( era, cgs.eraReal, &spreadR, &spreadU );
 
 	// generate the "random" spread pattern
 	for ( i = 0 ; i < DEFAULT_SHOTGUN_COUNT ; i++ ) {
-		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
-		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
+		r = Q_crandom( &seed ) * spreadR * 16;
+		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, forward, end);
 		VectorMA (end, r, right, end);
 		VectorMA (end, u, up, end);
@@ -2067,7 +2078,7 @@ void CG_ShotgunFire( entityState_t *es ) {
 	VectorNormalize( v );
 	VectorScale( v, 32, v );
 	VectorAdd( es->pos.trBase, v, v );
-	if ( cgs.glconfig.hardwareType != GLHW_RAGEPRO ) {
+	if ( CG_ViewEra() == ERA_Q3 ) {
 		// ragepro can't alpha fade, so don't even bother with smoke
 		vec3_t			up;
 
@@ -2077,7 +2088,7 @@ void CG_ShotgunFire( entityState_t *es ) {
 			CG_SmokePuff( v, up, 32, 1, 1, 1, 0.33f, 900, cg.time, 0, LEF_PUFF_DONT_SCALE, cgs.media.shotgunSmokePuffShader );
 		}
 	}
-	CG_ShotgunPattern( es->pos.trBase, es->origin2, es->eventParm, es->otherEntityNum );
+	CG_ShotgunPattern( es->pos.trBase, es->origin2, es->eventParm, es->otherEntityNum, es->generic1 );
 }
 
 /*

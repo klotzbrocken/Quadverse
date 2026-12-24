@@ -274,6 +274,11 @@ qboolean G_CallSpawn( gentity_t *ent ) {
 		return qfalse;
 	}
 
+	ent->classname = (char *)Era_ReplaceItem( ent->classname );
+	if ( !ent->classname ) {
+		return qfalse;
+	}
+
 	// check item spawn functions
 	for ( item=bg_itemlist+1 ; item->classname ; item++ ) {
 		if ( !strcmp(item->classname, ent->classname) ) {

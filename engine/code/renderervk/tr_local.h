@@ -1186,6 +1186,7 @@ typedef struct {
 	image_t					*defaultImage;
 	image_t					*scratchImage[ MAX_VIDEO_HANDLES ];
 	image_t					*fogImage;
+	image_t					*eraLut[2];		// Doom, Quake 1
 	image_t					*dlightImage;	// inverse-quare highlight for projective adding
 	image_t					*flareImage;
 	image_t					*blackImage;
@@ -1203,6 +1204,8 @@ typedef struct {
 
 	int						numLightmaps;
 	image_t					**lightmaps;
+	image_t					**lightmapsPale;	// Quake 3's light, mostly neutral, for Quake 2 textures
+	image_t					**lightmapsGray;	// Doom and Quake 1 know no colored light
 
 	qboolean				mergeLightmaps;
 	float					lightmapOffset[2];	// current shader lightmap offset
@@ -1333,6 +1336,9 @@ extern cvar_t	*r_vbo;
 extern cvar_t	*r_fbo;
 extern cvar_t	*r_hdr;
 extern cvar_t	*r_bloom;
+extern cvar_t	*r_eraFilter;
+extern cvar_t	*r_eraLook;
+extern cvar_t	*r_doomLines;
 extern cvar_t	*r_bloom_threshold;
 extern cvar_t	*r_bloom_intensity;
 extern cvar_t	*r_bloom_threshold_mode;

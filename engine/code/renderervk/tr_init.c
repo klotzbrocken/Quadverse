@@ -86,6 +86,9 @@ cvar_t	*r_vbo;
 cvar_t	*r_fbo;
 cvar_t	*r_hdr;
 cvar_t	*r_bloom;
+cvar_t	*r_eraFilter;
+cvar_t	*r_eraLook;
+cvar_t	*r_doomLines;
 cvar_t	*r_bloom_threshold;
 cvar_t	*r_bloom_intensity;
 cvar_t	*r_bloom_threshold_mode;
@@ -1795,6 +1798,15 @@ static void R_Register( void )
 	r_bloom = ri.Cvar_Get( "r_bloom", "0", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_bloom, "0", "1", CV_INTEGER );
 	ri.Cvar_SetDescription(r_bloom, "Enables bloom post-processing effect. Requires \\r_fbo 1.");
+
+	r_eraFilter = ri.Cvar_Get( "r_eraFilter", "1", CVAR_ARCHIVE_ND | CVAR_LATCH );
+	ri.Cvar_CheckRange( r_eraFilter, "0", "1", CV_INTEGER );
+	ri.Cvar_SetDescription( r_eraFilter, "Pixels and palette of Doom and Quake 1. Requires \\r_fbo 1, no multisampling and \\r_bloom 0." );
+	r_eraLook = ri.Cvar_Get( "r_eraLook", "0", 0 );
+	ri.Cvar_SetDescription( r_eraLook, "Set by the game: 0 none, 1 Doom, 2 Quake 1." );
+	r_doomLines = ri.Cvar_Get( "r_doomLines", "200", CVAR_ARCHIVE_ND );
+	ri.Cvar_CheckRange( r_doomLines, "200", "400", CV_INTEGER );
+	ri.Cvar_SetDescription( r_doomLines, "Lines of the picture in the Doom era." );
 
 	r_ext_multisample = ri.Cvar_Get( "r_ext_multisample", "0", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_ext_multisample, "0", "64", CV_INTEGER );

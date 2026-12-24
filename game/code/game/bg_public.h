@@ -85,6 +85,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_SHADERSTATE			24
 #define CS_BOTINFO				25
 
+#define	CS_ERA					26		// Quadverse: Rundenstand, siehe g_era.c
 #define	CS_ITEMS				27		// string of 0's and 1's that tell which items are present
 
 #define	CS_MODELS				32
@@ -162,6 +163,39 @@ typedef enum {
 #define	PMF_ALL_TIMES	(PMF_TIME_WATERJUMP|PMF_TIME_LAND|PMF_TIME_KNOCKBACK)
 
 #define	MAXTOUCH	32
+// Quadverse: Ära eines Spielers oder Projektils, übertragen in generic1
+typedef enum {
+	ERA_DOOM,
+	ERA_Q1,
+	ERA_Q2,
+	ERA_Q3,
+	ERA_COUNT
+} era_t;
+
+typedef enum {
+	ROUND_IDLE,
+	ROUND_COUNTDOWN,
+	ROUND_FIGHT,
+	ROUND_RESULT
+} roundPhase_t;
+
+typedef struct {
+	float	speed, side;
+	float	friction, accelerate;
+	float	gravity, jump;
+	float	step;
+	int		viewheight;
+	float	jumpCap;		// Höchsttempo beim Absprung, 0 = keins
+} eraPhysics_t;
+
+int BG_Era( int era );
+const eraPhysics_t *BG_EraPhysics( int era, int real );
+int BG_EraFireTime( int weapon, int era, int ssg );
+float BG_EraMissileSpeed( int weapon, int era, int real );
+void BG_EraShotgunSpread( int era, int real, float *r, float *u );
+void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up );
+void BG_DoomMove( vec3_t velocity, const vec3_t target, float dt );
+
 typedef struct {
 	// state (in / out)
 	playerState_t	*ps;
@@ -189,6 +223,9 @@ typedef struct {
 	// for fixed msec Pmove
 	int			pmove_fixed;
 	int			pmove_msec;
+
+	int			eraReal;			// g_eraPhysics
+	int			eraSSG;				// g_doomSSG
 
 	// callbacks to test the world
 	// these will be different functions during game and cgame

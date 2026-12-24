@@ -2562,10 +2562,12 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 				CG_DrawTimedMenus();
 			}
 #else
-			CG_DrawStatusBar();
+			if ( !CG_EraHud() ) {
+				CG_DrawStatusBar();
+				CG_DrawAmmoWarning();
+			}
 #endif
-      
-			CG_DrawAmmoWarning();
+
 
 #ifdef MISSIONPACK
 			CG_DrawProxWarning();
@@ -2573,7 +2575,9 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 			if(stereoFrame == STEREO_CENTER)
 				CG_DrawCrosshair();
 			CG_DrawCrosshairNames();
-			CG_DrawWeaponSelect();
+			if ( CG_ViewEra() == ERA_Q3 ) {
+				CG_DrawWeaponSelect();
+			}
 
 #ifndef MISSIONPACK
 			CG_DrawHoldableItem();
@@ -2581,6 +2585,8 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 			//CG_DrawPersistantPowerup();
 #endif
 			CG_DrawReward();
+		} else {
+			CG_EraHud();	// Die alten HUDs bleiben auch nach dem Tod stehen
 		}
 	}
 
@@ -2590,6 +2596,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 #endif
 	}
 
+	CG_EraDrawRound();
 	CG_DrawVote();
 	CG_DrawTeamVote();
 
@@ -2604,8 +2611,10 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 #endif
 
 #ifndef MISSIONPACK
-	CG_DrawLowerRight();
-	CG_DrawLowerLeft();
+	if ( CG_ViewEra() == ERA_Q3 ) {
+		CG_DrawLowerRight();
+		CG_DrawLowerLeft();
+	}
 #endif
 
 	if ( !CG_DrawFollow() ) {

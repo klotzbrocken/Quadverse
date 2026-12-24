@@ -1584,6 +1584,73 @@ static void R_CreateDefaultImage( void ) {
 R_CreateBuiltinImages
 ==================
 */
+/*
+================
+R_CreateEraLuts
+
+Nearest palette color for 32 steps of red, green and blue, as a 1024x32 picture.
+Measured in Oklab with the hue counting double, or Doom's orange floors turn pink.
+================
+*/
+static void R_Oklab( const byte *rgb, float *lab ) {
+	const float r = powf( rgb[0] / 255.0f, 2.2f ), g = powf( rgb[1] / 255.0f, 2.2f ), b = powf( rgb[2] / 255.0f, 2.2f );
+	const float l = cbrtf( 0.41222f * r + 0.53633f * g + 0.05145f * b );
+	const float m = cbrtf( 0.21190f * r + 0.68070f * g + 0.10740f * b );
+	const float s = cbrtf( 0.08830f * r + 0.28172f * g + 0.62998f * b );
+
+	lab[0] = 0.21045f * l + 0.79362f * m - 0.00407f * s;
+	lab[1] = 2.0f * ( 1.97800f * l - 2.42859f * m + 0.45060f * s );
+	lab[2] = 2.0f * ( 0.02590f * l + 0.78277f * m - 0.80868f * s );
+}
+
+
+static void R_CreateEraLuts( void ) {
+	static const char *names[2] = { "gen/d.pal", "gen/q1.pal" };
+	static const int colors[2] = { 256, 255 }; // the last color of Quake 1 means transparent
+	byte	*pal, *data, *out, rgb[3];
+	float	lab[256][3], c[3], dist, bestDist;
+	int		n, r, g, b, i, best;
+
+	for ( n = 0; n < 2; n++ ) {
+		tr.eraLut[n] = NULL;
+		if ( ri.FS_ReadFile( names[n], (void **)&pal ) != 768 ) {
+			if ( pal ) {
+				ri.FS_FreeFile( pal );
+			}
+			continue;
+		}
+		data = ri.Hunk_AllocateTempMemory( 1024 * 32 * 4 );
+		for ( i = 0; i < 256; i++ ) {
+			R_Oklab( pal + i * 3, lab[i] );
+		}
+		for ( b = 0; b < 32; b++ ) for ( g = 0; g < 32; g++ ) for ( r = 0; r < 32; r++ ) {
+			rgb[0] = r * 255 / 31;
+			rgb[1] = g * 255 / 31;
+			rgb[2] = b * 255 / 31;
+			R_Oklab( rgb, c );
+			best = 0;
+			bestDist = 1e9f;
+			for ( i = 0; i < colors[n]; i++ ) {
+				dist = Square( c[0] - lab[i][0] ) + Square( c[1] - lab[i][1] ) + Square( c[2] - lab[i][2] );
+				if ( dist < bestDist ) {
+					bestDist = dist;
+					best = i;
+				}
+			}
+			out = data + ( g * 1024 + b * 32 + r ) * 4;
+			out[0] = pal[best*3+0];
+			out[1] = pal[best*3+1];
+			out[2] = pal[best*3+2];
+			out[3] = 255;
+		}
+		tr.eraLut[n] = R_CreateImage( n ? "*eraLutQ1" : "*eraLutDoom", NULL, data, 1024, 32,
+			IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE | IMGFLAG_NOSCALE );
+		ri.Hunk_FreeTempMemory( data );
+		ri.FS_FreeFile( pal );
+	}
+}
+
+
 static void R_CreateBuiltinImages( void ) {
 	int		x,y;
 	byte	data[DEFAULT_SIZE][DEFAULT_SIZE][4];
@@ -1618,6 +1685,7 @@ static void R_CreateBuiltinImages( void ) {
 
 	R_CreateDlightImage();
 	R_CreateFogImage();
+	R_CreateEraLuts();
 }
 
 

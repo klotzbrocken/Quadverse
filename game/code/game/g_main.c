@@ -39,6 +39,10 @@ gentity_t		g_entities[MAX_GENTITIES];
 gclient_t		g_clients[MAX_CLIENTS];
 
 vmCvar_t	g_gametype;
+vmCvar_t	g_eraPhysics;
+vmCvar_t	g_eraFriendly;
+vmCvar_t	g_eraRounds;
+vmCvar_t	g_doomSSG;
 vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
 vmCvar_t	g_timelimit;
@@ -141,6 +145,10 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_speed, "g_speed", "320", 0, 0, qtrue  },
 	{ &g_gravity, "g_gravity", "800", 0, 0, qtrue  },
 	{ &g_knockback, "g_knockback", "1000", 0, 0, qtrue  },
+	{ &g_eraPhysics, "g_eraPhysics", "0", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
+	{ &g_eraFriendly, "g_eraFriendly", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
+	{ &g_eraRounds, "g_eraRounds", "5", CVAR_ARCHIVE, 0, qfalse  },
+	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
 	{ &g_weaponRespawn, "g_weaponrespawn", "5", 0, 0, qtrue  },
 	{ &g_weaponTeamRespawn, "g_weaponTeamRespawn", "30", 0, 0, qtrue },
@@ -174,7 +182,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_proxMineTimeout, "g_proxMineTimeout", "20000", 0, 0, qfalse },
 #endif
 	{ &g_smoothClients, "g_smoothClients", "1", 0, 0, qfalse},
-	{ &pmove_fixed, "pmove_fixed", "0", CVAR_SYSTEMINFO, 0, qfalse},
+	{ &pmove_fixed, "pmove_fixed", "1", CVAR_SYSTEMINFO, 0, qfalse},
 	{ &pmove_msec, "pmove_msec", "8", CVAR_SYSTEMINFO, 0, qfalse},
 
 	{ &g_rankings, "g_rankings", "0", 0, 0, qfalse},
@@ -448,6 +456,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	}
 
 	G_InitWorldSession();
+	Era_Init();
 
 	// initialize all entities for this game
 	memset( g_entities, 0, MAX_GENTITIES * sizeof(g_entities[0]) );
@@ -1360,6 +1369,9 @@ void CheckExitRules( void ) {
 		return;
 	}
 
+	// Zeitlimit und Ende regelt g_era.c je Runde
+	return;
+
 	// check for sudden death
 	if ( ScoreIsTied() ) {
 		// always wait for sudden death
@@ -1868,6 +1880,8 @@ void G_RunFrame( int levelTime ) {
 			ClientEndFrame( ent );
 		}
 	}
+
+	Era_RunFrame();
 
 	// see if it is time to do a tournement restart
 	CheckTournament();
