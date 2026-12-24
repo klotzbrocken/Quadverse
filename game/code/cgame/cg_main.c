@@ -1913,7 +1913,7 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 
 	CG_RegisterGraphics();
 
-	CG_LoadingString( "worlds" );
+	CG_LoadingString( "eras" );
 
 	CG_EraInit();
 

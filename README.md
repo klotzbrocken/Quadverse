@@ -1,28 +1,28 @@
 # Quadverse
 
-**One arena, five games. Whoever frags you drags you into their world.**
+**One arena, five games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for the Mac in which every player sees the same map through a different game: Doom II, Quake, Quake II, Quake III Arena or, if you own it, Unreal Tournament (1999). Your world decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* world. Get fragged, and you respawn in the world of the player who got you.
+Quadverse is an arena shooter for the Mac in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own it, Unreal Tournament (1999). Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
-The same arena in the four Doom and Quake worlds, seen through the eyes of bots during a match:
+The same arena in the four Doom and Quake eras, seen through the eyes of bots during a match:
 
 | Doom II | Quake |
 |---|---|
-| ![Arena Gate in the Doom II world](docs/doom2.jpg) | ![Arena Gate in the Quake world](docs/quake.jpg) |
+| ![Arena Gate in the Doom II era](docs/doom2.jpg) | ![Arena Gate in the Quake era](docs/quake.jpg) |
 | **Quake II** | **Quake III Arena** |
-| ![Arena Gate in the Quake II world](docs/quake2.jpg) | ![Arena Gate in the Quake III world](docs/quake3.jpg) |
+| ![Arena Gate in the Quake II era](docs/quake2.jpg) | ![Arena Gate in the Quake III era](docs/quake3.jpg) |
 
 The launcher:
 
 ![The Quadverse launcher](docs/launcher.png)
 
-> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament is optional and adds a fifth world and two maps. Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
+> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament is optional and adds a fifth era and two maps. Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
 
 ## Status
 
-Quadverse is an early version. Play alone **against bots** or with friends **over the network**, up to 8 players in total. Every map is converted from your own files and can be seen through every world.
+Quadverse is an early version. Play alone **against bots** or with friends **over the network**, up to 8 players in total. Every map is converted from your own files and can be played in every era.
 
 | Map | From | Size |
 |---|---|---|
@@ -55,7 +55,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your world, map and bots, then press **Play**. The first start converts the data, which takes a few seconds.
+3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes a few seconds.
 
 Converted data and settings are stored in `~/Library/Application Support/Quadverse/`. The converted data is made from your games, so please do not share it.
 
@@ -70,20 +70,20 @@ The host decides the arena, the rules and the bots. Leave at least one seat free
 
 ## Rules
 
-- **Goal:** the last world standing wins the round.
-- **Start:** you begin each round in the world you picked in the launcher. Bots set to *Automatic* fill up the smallest world. You can play with up to 7 bots.
-- **Getting fragged:** you respawn in the world the attacker belongs to at that moment. This holds even if the attacker switched worlds while their rocket was still flying.
+- **Goal:** the last era standing wins the round.
+- **Start:** you begin each round in the era you picked in the launcher. Bots set to *Automatic* fill up the smallest era. You can play with up to 7 bots.
+- **Getting fragged:** you respawn in the era the attacker belongs to at that moment. This holds even if the attacker switched eras while their rocket was still flying.
 - **No escape:** if you fall or die in lava within 3 seconds after a hit, it counts as a frag for the player who hit you.
-- **Time limit:** when the time is up, the largest world wins. In a tie, the next frag that breaks the tie decides.
-- **Score:** frags give points. With allies on, everyone who *started* the round in the winning world gets 3 extra points. After the last round, the highest score wins.
-- **Allies:** by default, players in the same world are allies and cannot hurt each other. You can turn this off.
+- **Time limit:** when the time is up, the largest era wins. In a tie, the next frag that breaks the tie decides.
+- **Score:** frags give points. With allies on, everyone who *started* the round in the winning era gets 3 extra points. After the last round, the highest score wins.
+- **Allies:** by default, players in the same era are allies and cannot hurt each other. You can turn this off.
 - **Duel:** with only two players, a match always lasts 15 rounds.
 
-The coloured bar at the top of the screen shows how many players each world has.
+The coloured bar at the top of the screen shows how many players each era has.
 
 ### Fair weapons
 
-By default there are five weapon slots. Each world has its own look and sound for them, but the damage is the same, so no world has better guns.
+By default there are five weapon slots. Each era has its own look and sound for them, but the damage is the same, so no era has better guns.
 
 | Slot | Doom II | Quake | Quake II | Quake III | Unreal Tournament |
 |---|---|---|---|---|---|
@@ -99,12 +99,12 @@ Railguns, grenade launchers and other weapons on the maps are replaced by one of
 
 ### Full arsenal
 
-Switch on **Full arsenal** and every player starts with every weapon of their world: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament. The worlds are then no longer equally strong.
+Switch on **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament. The eras are then no longer equally strong.
 
 ### Speed
 
-- **Balanced** (default): all worlds run at a similar speed. They still differ in sliding, air control and handling.
-- **Original:** every world moves as in its own game. Doom runs at 583 units per second, Quake, Quake III and Unreal Tournament at 320, Quake II at 300. Unreal Tournament's dodge move is not included.
+- **Balanced** (default): all eras run at a similar speed. They still differ in sliding, air control and handling.
+- **Original:** every era moves as in its own game. Doom runs at 583 units per second, Quake, Quake III and Unreal Tournament at 320, Quake II at 300. Unreal Tournament's dodge move is not included.
 
 ## Build from source
 
@@ -117,7 +117,7 @@ make && make engine && make -C bspc && app/bau.sh
 The app ends up in `dist/`. `release.sh` builds the signed and notarized DMG. Code comments are in German.
 
 ```bash
-make test                                              # movement of every world
+make test                                              # movement of every era
 dist/Quadverse.app/Contents/MacOS/Quadverse --test     # launcher logic
 tests/botlauf.sh <folder with baseq3> 60               # bot match without graphics
 tests/netz.sh <folder> <starter.json>                  # two launchers play over the network
@@ -126,8 +126,8 @@ tests/netz.sh <folder> <starter.json>                  # two launchers play over
 | Folder | Contents |
 |---|---|
 | `app/` | launcher and importer (Swift) |
-| `game/` | game rules, movement and everything drawn per world (`bg_era.c`, `g_era.c`, `cg_era.c`) |
-| `engine/` | the engine, with a colour filter per world in the Vulkan renderer |
+| `game/` | game rules, movement and everything drawn per era (`bg_era.c`, `g_era.c`, `cg_era.c`) |
+| `engine/` | the engine, with a colour filter per era in the Vulkan renderer |
 | `bspc/` | computes the bot paths for converted maps |
 
 The first commit contains the unmodified upstream files, so comparing any later version with it shows every change.

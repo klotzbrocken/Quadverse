@@ -26,7 +26,7 @@ struct Einstellungen: Codable, Equatable {
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
-        if !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another world." }
+        if !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
         return nil
     }
 

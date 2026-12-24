@@ -70,7 +70,7 @@ struct StarterView: View {
         VStack(spacing: 0) {
             kopf
             VStack(alignment: .leading, spacing: 22) {
-                block("Your world") { HStack(spacing: 11) { ForEach(Spiel.allCases) { karte($0) } } }
+                block("Your era") { HStack(spacing: 11) { ForEach(Spiel.allCases) { karte($0) } } }
                 if l.e.modus == .gast { beitritt } else {
                 HStack(alignment: .top, spacing: 28) {
                     block("Arena") { arenen }.frame(width: 330)
@@ -110,7 +110,7 @@ struct StarterView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spielname).font(.system(size: 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
-                    Text("Whoever frags you drags you into their world.").font(.title3).foregroundStyle(.white.opacity(0.85))
+                    Text("Whoever frags you drags you into their era.").font(.title3).foregroundStyle(.white.opacity(0.85))
                 }.shadow(color: .black, radius: 6)
                 Spacer()
                 Picker("Match", selection: $l.e.modus) { Text("Play alone").tag(Einstellungen.Modus.allein); Text("Host").tag(Einstellungen.Modus.gastgeber); Text("Join").tag(Einstellungen.Modus.gast) }
@@ -237,27 +237,27 @@ struct StarterView: View {
     private func bot(_ i: Int, _ a: Spiel) -> some View {
         let b = l.e.bots[i], staerke = Einstellungen.staerken[b.skill - 1]
         return Menu {
-            Picker("World", selection: $l.e.bots[i].aera) { Text("Automatic").tag(Spiel?.none); ForEach(Spiel.allCases) { Text($0.titel).tag(Spiel?.some($0)) } }.pickerStyle(.inline)
+            Picker("Era", selection: $l.e.bots[i].aera) { Text("Automatic").tag(Spiel?.none); ForEach(Spiel.allCases) { Text($0.titel).tag(Spiel?.some($0)) } }.pickerStyle(.inline)
             Picker("Skill", selection: $l.e.bots[i].skill) { ForEach(1...5, id: \.self) { Text(Einstellungen.staerken[$0 - 1]).tag($0) } }.pickerStyle(.inline)
             Divider(); Button("Remove", role: .destructive) { l.e.bots.remove(at: i) }
         } label: { platz(Einstellungen.botNamen[i], "\(a.kurz), \(staerke)", a.farbe) }
-            .buttonStyle(.plain).menuIndicator(.hidden).help("Change world and skill")
+            .buttonStyle(.plain).menuIndicator(.hidden).help("Change era and skill")
             .accessibilityLabel("\(Einstellungen.botNamen[i]), \(a.titel)\(b.aera == nil ? ", automatic" : ""), \(staerke)")
     }
 
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         HStack(alignment: .top, spacing: 26) {
-            regel("Speed", l.e.echtesTempo ? "Every world as in the original, Doom runs far ahead" : "All worlds are roughly equally fast") {
+            regel("Speed", l.e.echtesTempo ? "Every era as in the original, Doom runs far ahead" : "All eras are roughly equally fast") {
                 Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented).labelsHidden().frame(width: 200)
             }
             regel("Rounds", duell ? "Always 15 in a duel" : "Highest score at the end wins") {
                 if duell { Text("15").frame(height: 24) } else { Stepper(value: $l.e.runden, in: 1...15) { Text("\(l.e.runden)").monospacedDigit().frame(width: 22, alignment: .leading) } }
             }
-            regel("Time per round", "Then the largest world wins") {
+            regel("Time per round", "Then the largest era wins") {
                 Picker("Time per round", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }.labelsHidden().fixedSize()
             }
-            VStack(alignment: .leading, spacing: 8) { Toggle("Same world is allied", isOn: $l.e.verbuendet); Toggle("Full arsenal", isOn: $l.e.arsenal).help("Everyone starts with every weapon of their world, from the chainsaw to the BFG. Off: five matching weapons in every world."); Toggle("Full screen", isOn: $l.e.vollbild); if l.e.modus == .gastgeber { Toggle("Open to the Internet", isOn: $l.e.internet).help("Asks your router to pass the game port to this Mac. Anyone who knows the address can join.") } }.fixedSize()
+            VStack(alignment: .leading, spacing: 8) { Toggle("Same era is allied", isOn: $l.e.verbuendet); Toggle("Full arsenal", isOn: $l.e.arsenal).help("Everyone starts with every weapon of their era, from the chainsaw to the BFG. Off: five matching weapons in every era."); Toggle("Full screen", isOn: $l.e.vollbild); if l.e.modus == .gastgeber { Toggle("Open to the Internet", isOn: $l.e.internet).help("Asks your router to pass the game port to this Mac. Anyone who knows the address can join.") } }.fixedSize()
         }
     }
     private func regel(_ titel: String, _ hilfe: String, @ViewBuilder _ feld: () -> some View) -> some View {
@@ -288,7 +288,7 @@ struct StarterView: View {
     private var daten: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Game data").font(.title2.bold())
-            Text("Show Quadverse where your games are. Unreal Tournament is optional and adds a fifth world. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Show Quadverse where your games are. Unreal Tournament is optional and adds a fifth era. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases) { datei($0) }
             HStack { Spacer(); Button("Done") { zeigeDaten = false }.keyboardShortcut(.defaultAction) }
         }.padding(24).frame(width: 560)
