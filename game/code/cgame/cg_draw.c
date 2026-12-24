@@ -2252,27 +2252,14 @@ CG_DrawFollow
 =================
 */
 static qboolean CG_DrawFollow( void ) {
-	float		x;
-	vec4_t		color;
-	const char	*name;
+	const char	*s;
 
 	if ( !(cg.snap->ps.pm_flags & PMF_FOLLOW) ) {
 		return qfalse;
 	}
-	color[0] = 1;
-	color[1] = 1;
-	color[2] = 1;
-	color[3] = 1;
-
-
-	CG_DrawBigString( 320 - 9 * 8, 24, "following", 1.0F );
-
-	name = cgs.clientinfo[ cg.snap->ps.clientNum ].name;
-
-	x = 0.5 * ( 640 - GIANT_WIDTH * CG_DrawStrlen( name ) );
-
-	CG_DrawStringExt( x, 40, name, color, qtrue, qtrue, GIANT_WIDTH, GIANT_HEIGHT, 0 );
-
+	// Quadverse: one line below the round display, which ends at y 31. Medals start at 56.
+	s = va( "Following %s", cgs.clientinfo[ cg.snap->ps.clientNum ].name );
+	CG_DrawStringExt( 320 - CG_DrawStrlen( s ) * 6, 36, s, colorWhite, qfalse, qtrue, 12, 16, 0 );
 	return qtrue;
 }
 
