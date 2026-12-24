@@ -100,7 +100,7 @@ struct Spielstart {
         p.environment = ProcessInfo.processInfo.environment.merging(["SDL_VULKAN_LIBRARY": programme.appending(path: "libMoltenVK.dylib").path]) { $1 }
         // 60 statt 20 Serverschritte je Sekunde: Schuss bis sichtbares Geschoss 32 statt 86 ms. com_maxfps bleibt auf 125, darüber kommen die Bilder ungleichmäßig.
         let feste = ["fs_basepath": daten.path, "fs_homepath": persoenlich.path, "fs_game": "quadverse", "sv_pure": "0", "vm_game": "0", "vm_cgame": "0", "vm_ui": "1",
-                     "cl_renderer": "vulkan", "r_fbo": "1", "r_bloom": "0", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
+                     "cl_renderer": "vulkan", "cl_launcher": "1", "r_fbo": "1", "r_bloom": "0", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
                      "com_introplayed": "1", "sv_fps": "60", "snaps": "60", "net_enabled": "0", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
         p.arguments = feste.sorted { $0.key < $1.key }.flatMap { ["+set", $0.key, $0.value] } + zusatz + ["+exec", "start.cfg"]
         fm.createFile(atPath: protokoll.path, contents: nil)

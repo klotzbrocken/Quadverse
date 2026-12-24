@@ -3010,6 +3010,9 @@ void CL_Frame( int msec, int realMsec ) {
 		// bring up the cd error dialog if needed
 		cls.cddialog = qfalse;
 		VM_Call( uivm, 1, UI_SET_ACTIVE_MENU, UIMENU_NEED_CD );
+	} else if ( cls.state == CA_DISCONNECTED && !com_sv_running->integer && Cvar_VariableIntegerValue( "cl_launcher" ) ) {
+		// Quadverse: leaving the arena returns to the launcher instead of the main menu
+		Cbuf_AddText( "quit\n" );
 	} else	if ( cls.state == CA_DISCONNECTED && !( Key_GetCatcher( ) & KEYCATCH_UI )
 		&& !com_sv_running->integer && uivm ) {
 		// if disconnected, bring up the menu

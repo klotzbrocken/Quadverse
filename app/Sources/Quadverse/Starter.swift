@@ -33,7 +33,7 @@ extension Spiel {
             do {
                 let p = try await Task.detached { try start.bereite(e) { a, t in Task { @MainActor in if self.fortschritt != nil { self.fortschritt = (a, t) } } } }.value
                 p.terminationHandler = { p in
-                    let schlecht = p.terminationStatus != 0 || p.terminationReason == .uncaughtSignal
+                    let schlecht = p.terminationStatus != 0 || p.terminationReason == .uncaughtSignal || start.fehlerzeile != nil
                     Task { @MainActor in
                         self.laeuft = false; NSApp.unhide(nil); NSApp.activate()
                         if schlecht { self.meldung = start.fehlerzeile ?? "The game quit unexpectedly. Details: \(start.protokoll.path)" }
@@ -74,8 +74,11 @@ struct StarterView: View {
         .tint(l.e.aera.farbe).preferredColorScheme(.dark)
         .disabled(l.fortschritt != nil || l.laeuft)
         .sheet(isPresented: $zeigeDaten) { daten }
-        .task {   // macOS markiert beim Öffnen den Namen, der erste Tastendruck würde ihn löschen
-            for _ in 0..<40 { if let w = NSApp.keyWindow, w.firstResponder is NSText { w.makeFirstResponder(nil); break }; try? await Task.sleep(for: .milliseconds(25)) }
+        .task {   // macOS markiert beim Öffnen den Namen, der erste Tastendruck würde ihn löschen. Auch dann, wenn das Fenster im Hintergrund aufgeht.
+            for _ in 0..<40 {
+                if let w = NSApp.windows.first(where: { $0.firstResponder is NSText }) { w.makeFirstResponder(nil); break }
+                try? await Task.sleep(for: .milliseconds(25))
+            }
         }
         .onChange(of: l.geprueft) { if l.geprueft, !l.fehler.isEmpty { zeigeDaten = true } }   // ohne Spieldaten geht nichts, also gleich dorthin
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if !l.fehler.isEmpty { l.pruefe() } }  // Laufwerk inzwischen angesteckt?
