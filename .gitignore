@@ -1,0 +1,15 @@
+build/
+.build/
+dist/
+*.o
+*.d
+/bspc/bspc
+.DS_Store
+__pycache__/
+# never commit original or converted game data
+*.wad
+*.WAD
+*.pak
+*.pk3
+*.bsp
+*.aas
