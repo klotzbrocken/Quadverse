@@ -4,6 +4,18 @@
 
 Quadverse is an arena shooter for the Mac in which every player sees the same map through a different game: Doom II, Quake, Quake II or Quake III Arena. Your world decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* world. Get fragged, and you respawn in the world of the player who got you.
 
+## Screenshots
+
+The same arena in all four worlds, seen through the eyes of bots during a match:
+
+| Doom II | Quake |
+|---|---|
+| ![Arena Gate in the Doom II world](docs/doom2.jpg) | ![Arena Gate in the Quake world](docs/quake.jpg) |
+| **Quake II** | **Quake III Arena** |
+| ![Arena Gate in the Quake II world](docs/quake2.jpg) | ![Arena Gate in the Quake III world](docs/quake3.jpg) |
+
+The launcher:
+
 ![The Quadverse launcher](docs/launcher.png)
 
 > **You need your own copies of all four games.** Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
