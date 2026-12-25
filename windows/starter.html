@@ -21,36 +21,39 @@ small, .grau { color: var(--grau); }
 small { font-size: 12px; display: block; }
 header { height: 172px; display: flex; align-items: flex-end; gap: 18px; padding: 0 28px 18px; background-size: cover; background-position: center; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 header > div:first-child { flex: 1; font-size: 17px; }
-header label { font-size: 13px; }
-header input { display: block; width: 190px; margin-top: 4px; }
 main { flex: 1; padding: 18px 28px; display: grid; gap: 22px; align-content: start; }
 .reihe { display: grid; gap: 28px; }
+h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10px; }
 #aeren { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .kachel { display: flex; flex-direction: column; justify-content: flex-start; border-radius: 10px; border: 1px solid #ffffff1f; background: #ffffff0d; padding: 0; text-align: left; overflow: hidden; position: relative; }
 .kachel[aria-pressed=true] { border-color: var(--k, var(--farbe)); box-shadow: inset 0 0 0 1px var(--k, var(--farbe)); background: #ffffff1f; }
 .kachel[aria-pressed=true]::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 9px; background: var(--k, var(--farbe)); color: #000; font: bold 12px/18px sans-serif; text-align: center; }
-.kachel i { display: block; height: 58px; background-size: cover; background-position: center; }
+.kachel i { display: block; height: 76px; background-size: cover; background-position: center; }
 .kachel span { display: block; padding: 8px; }
 .kachel b { display: block; white-space: nowrap; }
 .zeile { display: block; width: 100%; padding: 6px 14px; margin-bottom: 6px; }
 .zeile[aria-pressed=true]::after { top: calc(50% - 9px); }
-#arenen { height: 156px; overflow-y: auto; padding: 2px 10px 0 2px; }
-#arenen small { margin: 4px 0; }
-.plaetze { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.platz { height: 58px; border: 0; border-radius: 8px; background: #ffffff12; padding: 0 9px; display: flex; align-items: center; gap: 8px; text-align: left; overflow: hidden; }
-.platz::before { content: ""; width: 4px; height: 34px; border-radius: 2px; background: var(--k); flex: none; }
-.platz b, .platz small { white-space: nowrap; }
-.neu { background: none; border: 1px dashed #ffffff40; border-radius: 8px; height: 58px; color: var(--grau); }
+#aeren b { font-size: 13px; }
+.fehlt i { opacity: .3; }
+.fehlt b { color: var(--grau); }
+.fehlt em { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 13px; }
+#felder { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.feld { min-height: 84px; justify-content: center; padding: 0 30px 0 14px; }
+.feld b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+.feld small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feld::after { content: "⌄"; position: absolute; right: 14px; top: calc(50% - 15px); font-size: 18px; color: var(--grau); }
+.punkt { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; flex: none; }
+#arenen { display: grid; grid-template-columns: 66px repeat(3, 1fr); gap: 6px; align-items: center; }
+#arenen .zeile { margin: 0; padding: 4px 10px; }
 .kopfzeile { display: flex; justify-content: space-between; align-items: start; }
 fieldset { border: 0; margin: 0; padding: 0; display: inline-flex; background: #ffffff1a; border-radius: 7px; text-shadow: none; }
 fieldset label { position: relative; padding: 6px 13px; border-radius: 6px; font-size: 14px; }
 fieldset label:has(:checked) { background: var(--farbe); color: #000; font-weight: 600; }
 fieldset label:has(:focus-visible) { outline: 2px solid #fff; }
+.breit { display: flex; }
+.breit label { flex: 1; text-align: center; }
 fieldset input { position: absolute; inset: 0; opacity: 0; margin: 0; }
-.regeln { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 20px; margin-top: 12px; }
-.regeln label.titel { display: block; font-weight: 600; margin-bottom: 4px; }
-.regeln select, .regeln input[type=number] { display: block; margin-bottom: 4px; }
-.haken { display: block; margin-bottom: 8px; white-space: nowrap; }
+.haken { display: block; white-space: nowrap; }
 input[type=checkbox] { accent-color: var(--farbe); width: 16px; height: 16px; vertical-align: -3px; }
 footer { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: #0009; min-height: 68px; }
 #auskunft { flex: 1; user-select: text; }
@@ -67,15 +70,15 @@ dialog fieldset { margin: 6px 0; }
 .ende { text-align: right; margin-top: 18px; }
 </style>
 <body>
-<header><div><h1>Quadverse</h1><span id="spruch"></span></div><div id="modus"></div><label>Your name<input type="text" id="name" maxlength="20" spellcheck="false"></label></header>
+<header><div><h1>Quadverse</h1><span>One arena, a different era for everyone.</span></div><div id="modus"></div></header>
 <main id="mitte"></main>
-<footer><button id="kDaten"></button><button id="kSicht" title="Weapon hand, bobbing and crosshair">View options</button><div id="auskunft" role="status"></div><button id="los"></button></footer>
-<dialog id="dDaten" aria-label="Game data"></dialog><dialog id="dSicht" aria-label="View options"></dialog><dialog id="dBot" aria-label="Bot"></dialog>
+<footer><button id="kEin" title="Your name, display and game files">⚙ Settings</button><div id="auskunft" role="status"></div><button id="los"></button></footer>
+<dialog id="fenster"></dialog>
 <script src="angaben.js"></script>
 <script>
 'use strict'
 const A = ANGABEN, $ = i => document.getElementById(i), PORT = 27960, token = new URLSearchParams(location.search).get('t')
-let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, meldung = '', wartet = false
+let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, meldung = '', wartet = false, offen = ''
 
 // Text landet nur über textContent im Dokument: Spielnamen kommen aus dem Netz
 function h(art, eig = {}, ...kinder) {
@@ -101,7 +104,7 @@ function hindernis() {
   if (!/[A-Za-z0-9_.\-äöüÄÖÜß]/.test(e.name)) return 'Please enter a name (letters and digits).'
   if (e.modus === 'gast') return !e.adresse ? 'Pick a game from the list or enter an address.' : adresseGut(e.adresse) ? '' : 'Please enter the address like 192.168.1.20 or 192.168.1.20:27960.'
   if (e.modus === 'gastgeber') return e.bots.length >= A.maxBots ? 'No seat is left for your friends. Remove a bot.' : ''
-  if (e.spielart === 0 && e.bots.length && e.bots.every(b => b.aera === e.aera)) return `Everyone plays ${spiel(e.aera).titel}. Give at least one bot another era.`
+  if ([0, 3].includes(e.spielart) && e.bots.length && e.bots.every(b => b.aera === e.aera)) return `Everyone plays ${spiel(e.aera).titel}. Give at least one bot another era.`
   return ''
 }
 const adresseGut = a => { const t = a.trim().match(/^(?!-)[A-Za-z0-9.\-]{1,253}(?::(\d{1,5}))?$/); return !!t && (!t[1] || +t[1] > 0 && +t[1] < 65536) }
@@ -128,12 +131,12 @@ async function pruefe() {
   geprueft = false; fuss(); await sichern
   const z = paare(await ruf('pruefe')); fehler = {}
   for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (t) fehler[i] = t
-  geprueft = !z.some(x => x[0] === 'fehler'); fuss(); if ($('dDaten').open) datenDialog()
+  geprueft = !z.some(x => x[0] === 'fehler'); fuss(); if ($('fenster').open) zeichneFenster()
 }
 async function waehle(i) {
   const p = await ruf(spiel(i).istDatei ? 'datei' : 'ordner'); if (!p) return
   if (p[0] === '!') { meldung = p.slice(1); fuss(); return }
-  setze({ daten: { ...e.daten, [spiel(i).id]: p } }); datenDialog(); pruefe()
+  setze({ daten: { ...e.daten, [spiel(i).id]: p } }); pruefe()
 }
 async function spiele() {
   wartet = true; meldung = ''; zeichne()
@@ -163,52 +166,45 @@ const immer = (tu, ms) => { const w = async () => { try { await tu() } catch { }
 const belegt = () => wartet || !!+stand.arbeitet || !!+stand.laeuft
 
 // ---- Bausteine
-const wahl = (titel, name, werte, jetzt, tu) => h('fieldset', { 'aria-label': titel }, werte.map(([w, t]) => h('label', {}, h('input', { type: 'radio', name, id: name + w, checked: w === jetzt, onchange: () => tu(w) }), t)))
+const wahl = (titel, name, werte, jetzt, tu, breit) => h('fieldset', { 'aria-label': titel, class: breit && 'breit' }, werte.map(([w, t]) => h('label', {}, h('input', { type: 'radio', name, id: name + w, checked: w === jetzt, onchange: () => tu(w) }), t)))
 const liste = (id, titel, werte, jetzt, tu) => h('select', { id, 'aria-label': titel, onchange: x => tu(werte[x.target.selectedIndex][0]) }, werte.map(([w, t]) => h('option', { selected: w === jetzt }, t)))
 const haken = (id, titel, an, tu) => h('label', { class: 'haken' }, h('input', { type: 'checkbox', id, checked: an, onchange: x => tu(x.target.checked) }), ' ', titel)
-const regel = (titel, hilfe, feld) => h('div', {}, h('label', { class: 'titel', for: feld.id }, titel), feld, h('small', {}, hilfe))
 const kachel = (id, an, tu, eig, ...k) => h('button', { id, class: 'kachel ' + (eig.class || ''), style: eig.style, 'aria-pressed': String(an), disabled: eig.disabled, onclick: tu }, ...k)
-const fertig = d => h('div', { class: 'ende' }, h('button', { onclick: () => $(d).close() }, 'Done'))
+const fertig = () => h('div', { class: 'ende' }, h('button', { id: 'fertig', onclick: () => $('fenster').close() }, 'Done'))
+const zeile = (titel, hilfe, feld) => h('div', { class: 'kopfzeile' }, h('div', {}, h('label', { for: feld.id }, titel), h('small', {}, hilfe)), feld)
+const nameFeld = () => h('input', { type: 'text', id: 'name', 'aria-label': 'Your name', maxlength: 20, spellcheck: 'false', value: e.name, style: 'width:100%', oninput: x => { e.name = x.target.value; fuss() }, onchange: x => setze({ name: x.target.value }) })
 
 function zeichne() {
-  const fokus = document.activeElement?.id, rollt = $('arenen')?.scrollTop, a = spiel(e.aera)
+  const fokus = document.activeElement?.id, a = spiel(e.aera)
   document.documentElement.style.setProperty('--farbe', a.farbe)
   document.querySelector('header').style.backgroundImage = `linear-gradient(90deg, #000b, #0002 50%, #0009), url(raum${e.aera}.png)`
-  $('spruch').textContent = e.modus === 'gast' || e.spielart === 0 ? 'Whoever frags you drags you into their era.' : e.spielart === 1 ? 'One arena, and everyone stays in their own era.' : 'Slip into another era whenever you like.'
   $('modus').replaceChildren(wahl('Match', 'modus', [['allein', 'Play alone'], ['gastgeber', 'Host'], ['gast', 'Join']], e.modus, w => { partien = null; setze({ modus: w }) }))
-  if ($('name') !== document.activeElement) $('name').value = e.name
   $('mitte').replaceChildren(
-    h('section', {}, h('h2', {}, 'Your era'), h('div', { id: 'aeren' }, A.spiele.map((s, i) => kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}` }, h('i', { style: `background-image:url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel), h('small', {}, s.gefuehl)))))),
-    ...(e.modus === 'gast' ? [beitritt()] : [h('section', { class: 'reihe', style: 'grid-template-columns: 330px 1fr' }, h('div', {}, h('h2', {}, 'Arena'), arenen()), spieler()), regeln()]))
+    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl)), h('div', { id: 'aeren' }, A.spiele.map((s, i) => da(i) && (s.freiwillig || daten(i))
+      ? kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}`, title: s.gefuehl }, h('i', { style: `background-image:url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel)))
+      : kachel('aera' + i, e.aera === i, () => oeffne('spiele'), { class: 'fehlt', 'aria-label': 'Add ' + s.titel }, h('i', { style: `background-image:url(raum${i}.png)` }), h('em', {}, '+ Add game'), h('span', {}, h('b', {}, s.kachel)))))),
+    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.'][e.spielart])),
+      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos']], e.spielart, w => setze({ spielart: w, ...(w === 3 && { raketen: false, arsenal: false }) }), true)), felder()]))
   $('mitte').inert = document.querySelector('header').inert = belegt()
-  if ($('arenen')) { if (rollt != null) $('arenen').scrollTop = rollt; else $('map-' + e.map)?.scrollIntoView({ block: 'center' }) }
   if (e.modus === 'gast') partienListe()
-  fuss(); if (fokus && document.activeElement?.id !== fokus && !document.querySelector('dialog[open]')) $(fokus)?.focus({ preventScroll: true })
+  fuss(); if ($('fenster').open) zeichneFenster(); else if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true })
 }
-const arenen = () => h('div', { id: 'arenen' }, A.spiele.map((s, i) => [h('small', {}, 'From ' + s.titel), A.maps.filter(m => m.heimat === i).map(m => kachel('map-' + m.id, e.map === m.id, () => setze({ map: m.id }), { class: 'zeile' }, h('b', {}, m.titel), h('small', {}, m.info)))]).flat(2))
-function spieler() {
-  const aeren = botAeren()
-  return h('div', {}, h('div', { class: 'kopfzeile' }, h('h2', {}, 'Players'), e.bots.length > 1 && liste('alle', 'Skill for all', [[0, 'Skill for all'], ...A.staerken.map((s, i) => [i + 1, s])], 0, n => n && setze({ bots: e.bots.map(b => ({ ...b, skill: n })) }))),
-    h('div', { class: 'plaetze' }, h('div', { class: 'platz', style: `--k:${spiel(e.aera).farbe}` }, h('span', {}, h('b', {}, 'You'), h('small', {}, spiel(e.aera).titel))),
-      e.bots.map((b, i) => h('button', { id: 'bot' + i, class: 'platz', title: 'Change era and skill', style: `--k:${spiel(aeren[i]).farbe}`, onclick: () => botDialog(i) }, h('span', {}, h('b', {}, A.botNamen[i]), h('small', {}, `${spiel(aeren[i]).kurz}, ${A.staerken[b.skill - 1]}`)))),
-      e.bots.length < A.maxBots && h('button', { id: 'botNeu', class: 'neu', 'aria-label': 'Add bot', onclick: () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }) }, '+ Bot')))
-}
-function regeln() {
-  const duell = e.bots.length === 1 && e.modus === 'allein', ueb = e.spielart === 0, waffen = e.raketen ? 2 : e.arsenal ? 1 : 0
-  return h('section', {}, h('h2', {}, 'Rules'),
-    h('div', { style: 'display:flex;gap:14px;align-items:center' }, wahl('Mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream']], e.spielart, w => setze({ spielart: w })),
-      h('span', { class: 'grau' }, ['The last era standing wins the round.', 'Plain deathmatch: everyone keeps their era, the most frags win.', 'Deathmatch where Q and E switch your era while you play.'][e.spielart])),
-    h('div', { class: 'regeln' },
-      regel('Weapons', ['Five matching weapons', 'Every weapon of your era, secondary fire in Unreal', 'Rockets only, no pickups'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Rocket Arena']], waffen, w => setze({ raketen: w === 2, arsenal: w === 1 }))),
-      regel('Speed', e.echtesTempo ? 'Every era as in the original' : 'All eras are about equally fast', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
-      !ueb ? regel('Frag limit', 'Whoever gets there first wins', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
-        : regel('Rounds', duell ? 'Always 15 in a duel' : 'Highest score at the end wins', h('input', { id: 'runden', type: 'number', min: 1, max: 15, value: duell ? 15 : e.runden, disabled: duell, onchange: x => setze({ runden: Math.min(15, Math.max(1, Math.round(+x.target.value) || 5)) }) })),
-      regel(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins' : 'Then the most frags win', liste('zeit', 'Time', [...[5, 10, 15, 20].map(n => [n, n + ' minutes']), [0, 'No limit']], e.zeitlimit, w => setze({ zeitlimit: w }))),
-      h('div', {}, ueb && haken('bund', 'Same era is allied', e.verbuendet, w => setze({ verbuendet: w })), haken('voll', 'Full screen', e.vollbild, w => setze({ vollbild: w })))))
+const karteJetzt = () => A.maps.find(m => m.id === e.map), art = m => m.info.replace(/^[^,]*, /, '')
+const duell = () => e.bots.length === 1 && e.modus === 'allein'
+function felder() {
+  const m = karteJetzt(), n = e.bots.length, frei = A.maxBots - n, gleich = new Set(e.bots.map(b => b.skill)).size === 1, ueb = e.spielart === 0
+  const feld = (id, titel, wert, ...detail) => kachel('feld-' + id, false, () => oeffne(id), { class: 'feld' }, h('small', {}, titel), h('b', {}, wert), h('small', {}, ...detail))
+  const ende = ueb ? `${duell() ? 15 : e.runden} rounds` : e.fraggrenze ? `${e.fraggrenze} frags` : 'no frag limit'
+  return h('div', { id: 'felder' },
+    feld('arena', 'Arena', m?.titel ?? '', !m ? '' : da(m.heimat) ? (e.modus === 'gastgeber' ? '' : spiel(m.heimat).kurz + ', ') + art(m) : 'Needs ' + spiel(m.heimat).titel),
+    feld('bots', 'Bots', n === 0 ? 'None' : n === 1 ? '1 bot' : n + ' bots', botAeren().map(a => h('i', { class: 'punkt', style: `background:${spiel(a).farbe};height:8px;display:inline-block` })),
+      e.modus === 'gastgeber' ? (frei === 1 ? '1 seat for friends' : frei + ' seats for friends') : n === 0 ? 'You are on your own' : gleich ? A.staerken[e.bots[0].skill - 1] : 'Mixed skill'),
+    feld('regeln', 'Rules', e.raketen ? 'Rocket Arena' : e.arsenal ? 'Full arsenal' : 'Fair five', `${ende}, ${e.zeitlimit ? e.zeitlimit + (ueb ? ' min each' : ' minutes') : 'no time limit'}`),
+    e.modus === 'gastgeber' && feld('freunde', 'Invite friends', stand.ip ? `${stand.ip}:${PORT}` : 'No network', 'On this network'))
 }
 const beitritt = () => h('section', { class: 'reihe', style: 'grid-template-columns: 1fr 300px' }, h('div', {}, h('h2', {}, 'Games on this network'), h('div', { id: 'partien' })),
   h('div', {}, h('h2', {}, 'Address'), h('input', { type: 'text', id: 'adresse', 'aria-label': 'Address', placeholder: '192.168.1.20', style: 'width:100%', value: e.adresse, oninput: x => { e.adresse = x.target.value; fuss() }, onchange: x => setze({ adresse: x.target.value.trim() }) }),
-    h('small', { style: 'margin-top:8px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.')))
+    h('small', { style: 'margin-top:8px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.'), h('h2', { style: 'margin-top:20px' }, 'Your name'), nameFeld()))
 function partienListe() {
   const z = $('partien'); if (!z) return
   const fokus = document.activeElement?.id
@@ -220,46 +216,77 @@ function partienListe() {
   if (fokus?.startsWith('partie')) $(fokus)?.focus()
 }
 function fuss() {
-  const n = Object.keys(fehler).length, x = meldung || hindernis(), gast = e.modus === 'gast'
-  $('kDaten').textContent = !geprueft ? 'Checking game data' : n ? `⚠ ${n === 1 ? '1 game' : n + ' games'} missing` : '✓ Game data ready'
-  $('kDaten').disabled = $('kSicht').disabled = belegt()
+  const kaputt = A.spiele.findIndex((_, i) => fehler[i] && daten(i)), x = hindernis(), gast = e.modus === 'gast', m = karteJetzt()
+  const zu = (text, teil) => h('button', { id: 'hilfe', onclick: () => oeffne(teil) }, text)
+  const spieleFehlen = !daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2 || !da(e.aera)
+  $('kEin').disabled = belegt()
+  // Nur melden, was den Start verhindert oder verzögert
   $('auskunft').replaceChildren(...(+stand.arbeitet || wartet ? [h('label', {}, stand.text || 'Preparing', h('progress', { max: 100, value: +stand.prozent || 0 }))]
-    : +stand.laeuft ? [h('span', { class: 'grau' }, 'The game is running.')] : x ? ['⚠ ' + x]
-    : e.modus === 'gastgeber' ? [h('small', {}, stand.ip ? ['On this network: ', h('b', {}, `${stand.ip}:${PORT}`), '. For friends over the Internet, forward UDP ' + PORT + ' to this PC in your router.'] : 'This PC is not connected to a network.')]
-    : geprueft && !n && importNoetig ? [h('small', {}, 'The next start converts the data once. This takes a few minutes.')] : []))
-  $('los').textContent = gast ? 'Join' : 'Play'; $('los').disabled = !geprueft || n > 0 || !!hindernis() || belegt()
+    : +stand.laeuft ? [h('span', { class: 'grau' }, 'The game is running.')] : meldung ? ['⚠ ' + meldung]
+    : !geprueft ? [h('span', { class: 'grau' }, 'Checking your games …')]
+    : kaputt >= 0 ? [`⚠ The files of ${spiel(kaputt).titel} were not found. `, zu('Show games', 'spiele')]
+    : x ? (spieleFehlen ? [x + ' ', zu('Choose games', 'spiele')] : !gast && m && !da(m.heimat) ? [`${m.titel} needs ${spiel(m.heimat).titel}. `, zu('Change arena', 'arena')]
+      : !gast && e.bots.some(b => b.aera != null && !da(b.aera)) ? [x + ' ', zu('Change bots', 'bots')] : [x])
+    : importNoetig ? [h('small', {}, 'The next start converts the data once. This takes a few minutes.')] : []))
+  $('los').textContent = gast ? 'Join' : 'Play'; $('los').disabled = !geprueft || Object.keys(fehler).length > 0 || !!x || belegt()
 }
 
-// ---- Fenster darüber
-function datenDialog() {
-  const d = $('dDaten')
-  d.replaceChildren(h('h2', {}, 'Game data'), h('div', { class: 'grau' }, 'Show Quadverse where your games are. You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this PC.'),
+// ---- Ein Fenster für alles, was sich hinter einer Kachel oder den Einstellungen verbirgt
+const TEILE = { arena: ['Arena', 760, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 580, allgemein], spiele: ['Settings', 580, spieleListe] }
+function oeffne(teil) { offen = teil; zeichneFenster() }
+function zeichneFenster() {
+  const d = $('fenster'), fokus = d.open && document.activeElement?.id, [titel, breite, inhalt] = TEILE[offen], ein = titel === 'Settings'
+  d.style.width = breite + 'px'; d.setAttribute('aria-label', titel)
+  d.replaceChildren(ein ? wahl('Settings', 'reiter', [['allgemein', 'General'], ['spiele', 'Games']], offen, oeffne, true) : h('h2', {}, titel), ...[inhalt()].flat(), fertig())
+  if (!d.open) d.showModal()
+  ;($(fokus) || $('fertig')).focus()
+}
+/// Je Spiel eine Zeile mit seinen drei Arenen. Ein Klick wählt und schließt.
+function arenen() {
+  return h('div', { id: 'arenen' }, A.spiele.map((s, i) => da(i) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
+}
+function bots() {
+  const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) })
+  return [h('div', { class: 'kopfzeile' }, h('div', {}, 'Number of bots: ' + n),
+    h('button', { id: 'botWeg', 'aria-label': 'Remove a bot', disabled: n === 0, onclick: () => setze({ bots: e.bots.slice(0, -1) }) }, '−'),
+    h('button', { id: 'botNeu', 'aria-label': 'Add a bot', disabled: n >= A.maxBots, onclick: () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }) }, '+'),
+    n > 1 && liste('alle', 'Skill for all', [[0, 'Skill for all'], ...A.staerken.map((s, i) => [i + 1, s])], 0, w => w && setze({ bots: e.bots.map(b => ({ ...b, skill: w })) }))),
+    ...e.bots.map((b, i) => h('div', { class: 'kopfzeile', style: 'margin:8px 0' }, h('span', { class: 'punkt', style: `background:${spiel(aeren[i]).farbe}` }), h('div', {}, A.botNamen[i]),
+      liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...A.spiele.map((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
+      liste('bSkill' + i, 'Skill of ' + A.botNamen[i], A.staerken.map((s, k) => [k + 1, s]), b.skill, w => tu(i, { skill: w }))))]
+}
+function regeln() {
+  const ueb = e.spielart === 0, waffen = e.raketen ? 2 : e.arsenal ? 1 : 0
+  return [
+    zeile('Weapons', ['Five matching weapons, no era has better guns.', 'Every weapon of your era, secondary fire in Unreal. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Rocket Arena']], waffen, w => setze({ raketen: w === 2, arsenal: w === 1 }))),
+    zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
+    !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
+      : zeile('Rounds', duell() ? 'Always 15 in a duel.' : 'The highest score at the end wins.', h('input', { id: 'runden', type: 'number', min: 1, max: 15, value: duell() ? 15 : e.runden, disabled: duell(), onchange: x => setze({ runden: Math.min(15, Math.max(1, Math.round(+x.target.value) || 5)) }) })),
+    zeile(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins.' : 'Then the most frags win.', liste('zeit', 'Time', [...[5, 10, 15, 20].map(n => [n, n + ' minutes']), [0, 'No limit']], e.zeitlimit, w => setze({ zeitlimit: w }))),
+    ueb && zeile('Allies', 'Players in the same era cannot hurt each other.', h('input', { type: 'checkbox', id: 'bund', checked: e.verbuendet, onchange: x => setze({ verbuendet: x.target.checked }) }))].filter(Boolean)
+}
+function freunde() { return [h('p', {}, 'Press Play, then send your friends this address.'),
+  h('p', { style: 'user-select:text' }, stand.ip ? ['On this network: ', h('b', {}, `${stand.ip}:${PORT}`)] : 'This PC is not connected to a network.'),
+  h('div', { class: 'grau' }, `For friends over the Internet, forward UDP ${PORT} to this PC in your router. Anyone who knows the address can join.`)] }
+function spieleListe() {
+  return [h('p', { class: 'grau' }, 'You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this PC.'),
     ...A.spiele.map((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': ohne ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking' }, ohne ? '○' : f ? '⚠' : geprueft ? '✓' : '…'),
         h('div', {}, s.titel, h('small', { class: f ? '' : 'pfad', title: windows(daten(i)) }, ohne ? 'Optional' : f || windows(daten(i)))),
-        s.freiwillig && !ohne && h('button', { 'aria-label': 'Play without ' + s.titel, onclick: () => { setze({ daten: { ...e.daten, [s.id]: '' } }); datenDialog(); pruefe() } }, 'Remove'),
-        h('button', { 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei, onclick: () => waehle(i) }, 'Choose …')) }), fertig('dDaten'))
-  if (!d.open) d.showModal()
+        s.freiwillig && !ohne && h('button', { id: 'weg' + i, 'aria-label': 'Play without ' + s.titel, onclick: () => { setze({ daten: { ...e.daten, [s.id]: '' } }); pruefe() } }, 'Remove'),
+        h('button', { id: 'waehle' + i, 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei, onclick: () => waehle(i) }, 'Choose …')) })]
 }
-function sichtDialog() {
-  const d = $('dSicht'), tu = neu => { setze(neu); sichtDialog() }, t = (titel, hilfe, feld) => h('div', { style: 'margin-top:16px' }, h('b', { style: 'display:block' }, titel), feld, h('div', { class: 'grau' }, hilfe)), fokus = document.activeElement?.id
-  d.replaceChildren(h('h2', {}, 'View options'),
-    t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', wahl('Weapon hand', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], e.hand, w => tu({ hand: w }))),
-    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none.' : 'The Quake III crosshair in every era.', wahl('Crosshair', 'kreuz', [[true, 'From the era'], [false, 'Standard']], e.fadenkreuzDerAera, w => tu({ fadenkreuzDerAera: w }))),
-    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => tu({ wackeln: w }))), fertig('dSicht'))
-  if (d.open) $(fokus)?.focus(); else d.showModal()
-}
-function botDialog(i) {
-  const d = $('dBot'), b = e.bots[i], tu = neu => { setze({ bots: e.bots.map((x, k) => k === i ? { ...x, ...neu } : x) }) }
-  d.replaceChildren(h('h2', {}, A.botNamen[i]),
-    h('div', { class: 'kopfzeile' }, h('label', { for: 'bAera' }, 'Era'), liste('bAera', 'Era', [[null, 'Automatic'], ...A.spiele.map((s, k) => [k, s.titel])], b.aera ?? null, w => tu({ aera: w }))),
-    h('div', { class: 'kopfzeile' }, h('label', { for: 'bSkill' }, 'Skill'), liste('bSkill', 'Skill', A.staerken.map((s, k) => [k + 1, s]), b.skill, w => tu({ skill: w }))),
-    h('div', { class: 'ende' }, h('button', { onclick: () => { d.close(); setze({ bots: e.bots.filter((_, k) => k !== i) }) } }, 'Remove'), ' ', h('button', { onclick: () => d.close() }, 'Done')))
-  d.style.width = '340px'; d.showModal()
+function allgemein() {
+  const t = (titel, hilfe, feld) => h('div', { style: 'margin-top:16px' }, h('b', { style: 'display:block' }, titel), feld, h('div', { class: 'grau' }, hilfe))
+  return [h('div', { class: 'kopfzeile', style: 'align-items:end' }, h('div', { style: 'flex:none;width:240px' }, h('b', { style: 'display:block;margin-bottom:6px' }, 'Your name'), nameFeld()), haken('voll', 'Full screen', e.vollbild, w => setze({ vollbild: w }))),
+    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none.' : 'The Quake III crosshair in every era.', wahl('Crosshair', 'kreuz', [[true, 'From the era'], [false, 'Standard']], e.fadenkreuzDerAera, w => setze({ fadenkreuzDerAera: w }), true)),
+    t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', wahl('Weapon hand', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], e.hand, w => setze({ hand: w }), true)),
+    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => setze({ wackeln: w }), true))]
 }
 
-$('name').oninput = x => { e.name = x.target.value; fuss() }; $('name').onchange = x => setze({ name: x.target.value })
-$('kDaten').onclick = datenDialog; $('kSicht').onclick = sichtDialog; $('los').onclick = spiele
+$('kEin').onclick = () => oeffne('allgemein'); $('los').onclick = spiele
+$('fenster').onclose = () => { if (!$('fenster').open) offen = ''; zeichne() }   // kommt erst nach dem Schließen an
+$('fenster').onclick = x => { const r = $('fenster').getBoundingClientRect(); if (x.target === $('fenster') && (x.clientX < r.left || x.clientX > r.right || x.clientY < r.top || x.clientY > r.bottom)) $('fenster').close() }   // Klick daneben schließt
 document.addEventListener('keydown', x => { if (x.key === 'Enter' && !/BUTTON|SELECT/.test(x.target.tagName) && !document.querySelector('dialog[open]')) { x.target.blur?.(); if (!$('los').disabled) spiele() } })
 window.addEventListener('focus', () => { if (geprueft && Object.keys(fehler).length) pruefe() })   // Laufwerk inzwischen angesteckt?
 document.addEventListener('contextmenu', x => x.preventDefault())
@@ -267,6 +294,6 @@ document.addEventListener('contextmenu', x => x.preventDefault())
   const ueber = (a, b) => { for (const k in b) if (k in a && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ueber(a[k], b[k]); else a[k] = b[k]; return a }   // nach einem Update kommen neue Felder aus der Vorgabe
   try { ueber(e, JSON.parse(await ruf('lade'))) } catch { }
   zeichne(); immer(frageStand, 700); immer(suche, 3000)
-  await pruefe(); if (Object.keys(fehler).length) datenDialog()   // ohne Spieldaten geht nichts, also gleich dorthin
+  await pruefe(); if (Object.keys(fehler).length) oeffne('spiele')   // ohne Spieldaten geht nichts, also gleich dorthin
 })()
 </script>

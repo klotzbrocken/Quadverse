@@ -7,12 +7,15 @@
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
 #define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
+#define CHAOS_WARNING	3000	// so lange vorher zählt die Anzeige herunter
+#define CHAOS_REST		300		// ms ohne Schuss nach dem Tausch, bis die neue Waffe auch beim Client gewählt ist
 
 static struct {
 	roundPhase_t	phase;
 	int				endTime;	// Ende von Countdown, Kampf (0 = kein Limit) oder Ergebnis
 	int				round;
 	int				winner;
+	int				chaosTime;	// nächster Tausch in Absolute Chaos
 	qboolean		contested;	// waren in dieser Runde schon mindestens zwei Ären im Spiel?
 	char			published[MAX_INFO_STRING];
 } round_;
@@ -190,15 +193,101 @@ static void Publish( int players ) {
 		digits[i] = Playing( i ) ? '0' + BG_Era( level.clients[i].pers.era ) : '-';
 	}
 	digits[i] = 0;
-	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s", round_.phase, round_.endTime, round_.round,
-		g_eraMode.integer ? 0 : players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits );
+	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i", round_.phase, round_.endTime, round_.round,
+		g_eraMode.integer ? 0 : players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits,
+		g_eraMode.integer == 3 && round_.phase == ROUND_FIGHT && level.time >= round_.chaosTime - CHAOS_WARNING ? round_.chaosTime : 0 );
 	if ( strcmp( s, round_.published ) ) {
 		Q_strncpyz( round_.published, s, sizeof( round_.published ) );
 		trap_SetConfigstring( CS_ERA, s );
 	}
 }
 
-// Ende eines Deathmatchs (g_eraMode 1 und 2): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
+static void Flash( gentity_t *ent ) {
+	gentity_t	*te = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+
+	te->s.clientNum = ent->s.clientNum;
+}
+
+// Zeit bis zum nächsten Tausch. Lange Partien tauschen seltener, aber öfter insgesamt: im Mittel alle 40 s bei 5 Minuten,
+// 60 s bei 10, 100 s bei 20. Jede Pause schwankt um 40 %. Ein Fraglimit zählt ein Viertel als Minuten: 20 Frags sind mit vier Bots nach gut 4 Minuten erreicht.
+static int ChaosPause( void ) {
+	int	time = g_timelimit.integer > 0 ? g_timelimit.integer : 0, frags = g_fraglimit.integer > 0 ? MAX( 1, g_fraglimit.integer / 4 ) : 0;
+	int	minutes = time && frags ? MIN( time, frags ) : time + frags;
+
+	return ( 20 + 4 * ( minutes ? MIN( minutes, 20 ) : 10 ) ) * ( 600 + 800 * random() );
+}
+
+// Zwei Spieler tauschen Ära und Inventar: Waffen, Munition, Rüstung, Powerups. Ort und Leben behält jeder.
+static void ChaosSwap( gentity_t *a, gentity_t *b ) {
+	playerState_t	*p = &a->client->ps, *q = &b->client->ps, old = *p;
+	int				i;
+
+#define SWAP( field )	( p->field = q->field, q->field = old.field )
+	SWAP( generic1 );
+	SWAP( weapon );
+	SWAP( stats[STAT_WEAPONS] );
+	SWAP( stats[STAT_ARMOR] );
+	SWAP( stats[STAT_HOLDABLE_ITEM] );
+	for ( i = 0 ; i < MAX_WEAPONS ; i++ ) {
+		SWAP( ammo[i] );
+	}
+	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
+		SWAP( powerups[i] );
+	}
+#undef SWAP
+	for ( i = 0 ; i < 2 ; i++ ) {
+		gentity_t	*ent = i ? b : a, *other = i ? a : b;
+
+		ent->client->pers.era = ent->client->ps.generic1;
+		ent->client->ps.stats[STAT_LOAD] = 0;
+		ent->client->ps.weaponstate = WEAPON_FIRING;
+		ent->client->ps.weaponTime = CHAOS_REST;
+		Flash( ent );
+		trap_SendServerCommand( ent - g_entities, va( "cp \"%s\nYou swapped with %s\n\"", eraName[BG_Era( ent->client->ps.generic1 )], other->client->pers.netname ) );
+	}
+	G_LogPrintf( "EraSwap: %i %i %i %i %i\n", level.time, a->s.number, b->s.number, a->client->pers.era, b->client->pers.era );
+}
+
+// Lost alle Lebenden zu Paaren aus zwei verschiedenen Ären aus. Einer kommt immer aus der größten Ära, so bleiben möglichst wenige übrig.
+static int ChaosRound( void ) {
+	int	i, big, first, second, pairs = 0, count[ERA_COUNT], era[MAX_CLIENTS];
+
+	memset( count, 0, sizeof( count ) );
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		era[i] = Playing( i ) && g_entities[i].health > 0 ? BG_Era( level.clients[i].pers.era ) : -1;
+		if ( era[i] >= 0 ) {
+			count[era[i]]++;
+		}
+	}
+	while ( 1 ) {
+		int	seenFirst = 0, seenSecond = 0;
+
+		big = 0;
+		for ( i = 1 ; i < ERA_COUNT ; i++ ) {
+			if ( count[i] > count[big] ) {
+				big = i;
+			}
+		}
+		first = second = -1;
+		for ( i = 0 ; i < level.maxclients ; i++ ) {	// jeder Kandidat mit gleicher Wahrscheinlichkeit
+			if ( era[i] == big && rand() % ++seenFirst == 0 ) {
+				first = i;
+			} else if ( era[i] >= 0 && era[i] != big && rand() % ++seenSecond == 0 ) {
+				second = i;
+			}
+		}
+		if ( first < 0 || second < 0 ) {
+			return pairs;
+		}
+		count[era[first]]--;
+		count[era[second]]--;
+		era[first] = era[second] = -1;
+		ChaosSwap( &g_entities[first], &g_entities[second] );
+		pairs++;
+	}
+}
+
+// Ende eines Deathmatchs (g_eraMode 1 bis 3): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
 static qboolean MatchDecided( void ) {
 	int	i, score, best = -9999, leaders = 0;
 
@@ -245,12 +334,16 @@ void Era_RunFrame( void ) {
 			round_.phase = ROUND_FIGHT;
 			G_LogPrintf( "EraFight: %i, %i players\n", round_.round, players );
 			round_.endTime = g_timelimit.integer > 0 ? level.time + g_timelimit.integer * 60000 : 0;
+			round_.chaosTime = level.time + ChaosPause();
 		}
 		break;
 	case ROUND_FIGHT:
 		if ( g_eraMode.integer ) {
 			if ( MatchDecided() ) {
 				LogExit( "Deathmatch decided." );
+			} else if ( g_eraMode.integer == 3 && level.time >= round_.chaosTime ) {
+				// Sind gerade zu viele tot, eine Sekunde später noch einmal. Spielen alle dieselbe Ära, gibt es nichts zu tauschen.
+				round_.chaosTime = level.time + ( ChaosRound() || alive < 2 ? ChaosPause() : 1000 );
 			}
 			break;
 		}
@@ -346,7 +439,6 @@ void Era_Loadout( gclient_t *client ) {
 // Slipstream: Der Spieler wechselt lebend die Ära. Ort, Leben, Rüstung, Waffen und Munition bleiben.
 void Era_Slip( gentity_t *ent, int step ) {
 	gclient_t	*client = ent->client;
-	gentity_t	*te;
 	int			i, era;
 
 	if ( g_eraMode.integer != 2 ) {
@@ -372,8 +464,7 @@ void Era_Slip( gentity_t *ent, int step ) {
 			client->ps.weaponstate = WEAPON_READY;
 		}
 	}
-	te = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
-	te->s.clientNum = ent->s.clientNum;
+	Flash( ent );
 	G_LogPrintf( "EraSlip: %i %i\n", ent->s.number, era );
 }
 

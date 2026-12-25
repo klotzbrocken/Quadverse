@@ -24,6 +24,8 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 	},
 };
 
+const char *const eraName[ERA_COUNT] = { "DOOM", "QUAKE", "QUAKE II", "QUAKE III", "UNREAL", "DUKE NUKEM", "UT2004" };
+
 int BG_Era( int era ) {
 	return era < 0 || era >= ERA_COUNT ? ERA_Q3 : era;
 }

@@ -38,7 +38,10 @@ if args.count == 2, args[1] == "--test" {
     u.map = "q3dm1"; u.aera = .ut; pruef(u.hindernis != nil, "its era as well")
     pruef(Einstellungen.sauber(" Mäx\";quit\\\n$Ø ") == "Maexquit", "name without characters the console would execute")
     var e = vier; e.aera = .q2; e.bots = [.init(aera: .q2)]; pruef(e.hindernis != nil, "everyone in one era does not start")
-    e.spielart = .bleiben; e.waffen = .raketen; pruef(e.hindernis == nil && ["g_eraMode 1", "g_rocketArena 1", "g_arsenal 0", "fraglimit 20"].allSatisfy { e.befehle.contains("set \($0)\n") }, "in a plain deathmatch one era is enough"); e.spielart = .uebernahme; e.waffen = .fair
+    e.spielart = .bleiben; e.waffen = .raketen; pruef(e.hindernis == nil && ["g_eraMode 1", "g_rocketArena 1", "g_arsenal 0", "fraglimit 20"].allSatisfy { e.befehle.contains("set \($0)\n") }, "in a plain deathmatch one era is enough")
+    e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .fair, "Absolute Chaos starts with the fair five")
+    e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .arsenal && (try? JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)))?.waffen == .arsenal, "but keeps another choice, also after a restart")
+    pruef(e.hindernis != nil && e.befehle.contains("set g_eraMode 3\n"), "Absolute Chaos needs two eras to swap"); e.spielart = .uebernahme; e.waffen = .fair
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
     pruef(Einstellungen.maps.allSatisfy { Importer.tabelle($0.id) != nil }, "every arena has its texture table")
     let lang = ["AbaddonHardwareBrush.brushes.ASupLowPanel512", "AbaddonHardwareBrush.brushes.ASupLowPanel256"].map { UT4Karte.kurz($0).split(separator: "/").last! }
@@ -91,7 +94,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
     exit(0)
 }
 if args.count == 3, args[1] == "--icon" { try MainActor.assumeIsolated { try symbol(URL(filePath: args[2])) }; exit(0) }
-if args.count == 4, args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(URL(filePath: args[2]), URL(filePath: args[3])) }; exit(0) }
+if (4...5).contains(args.count), args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(URL(filePath: args[2]), URL(filePath: args[3]), teil: args.count > 4 ? .init(rawValue: args[4]) : nil) }; exit(0) }
 if args.count == 2, args[1] == "--suche" { for p in Netz.frage(nil) { print(p.adresse, p.name, p.karte, p.spieler, separator: " | ") }; exit(0) }   // Spiele im Heimnetz
 // Ohne Fenster: `--start <Ordner> [Engine-Argumente]` nimmt denselben Weg wie der Knopf „Play“ (für Tests).
 if args.count >= 3, args[1] == "--start" {

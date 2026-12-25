@@ -205,6 +205,7 @@ float BG_EraMissileSpeed( int weapon, int era, int real );
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
 int BG_EraPellets( int weapon );
 extern int bg_arsenal;		// g_arsenal, set by game and cgame
+extern const char *const eraName[ERA_COUNT];
 int BG_EraWeapons( int era );
 int BG_EraPool( int weapon, int era, int *cost );
 int BG_EraShots( const playerState_t *ps, int weapon );

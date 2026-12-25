@@ -69,7 +69,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes one to two minutes and about 2 GB of disk space with all seven games.
+3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes one to two minutes and about 2 GB of disk space with all seven games.
 
 Converted data and settings are stored in `~/Library/Application Support/Quadverse/`. The converted data is made from your games, so please do not share it.
 
@@ -87,20 +87,21 @@ The launcher opens in a window of Microsoft Edge or Chrome and talks only to you
 
 Mac and Windows players can join the same game.
 
-Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs at least the games the host has set up. If a friend has fewer, the host can remove the others under **Game data** for that match.
+Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs at least the games the host has set up. If a friend has fewer, the host can remove the others under **Settings**, **Games** for that match.
 
 - **Same network:** one player chooses **Host** and presses **Play**. The others choose **Join** and pick the game from the list, or type the address the host sees in their launcher.
-- **Over the Internet:** the host switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port by hand. On Windows this is always done by hand. Send your friends the address shown in the launcher.
+- **Over the Internet:** the host opens **Invite friends** and switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port by hand. On Windows this is always done by hand. Send your friends the address shown in the launcher.
 
 The host decides the arena, the rules and the bots. Leave at least one seat free for a friend: bots count towards the 8 players.
 
 ## Rules
 
-Pick one of three modes in the launcher:
+Pick one of four modes in the launcher:
 
 - **Takeover** (default): whoever frags you pulls you into their era. The rules are below.
 - **Stay in Era:** plain deathmatch. Everyone keeps the era they picked, and there are no allies. The first player to reach the frag limit wins, or whoever leads when the time is up. In a tie, the next frag decides.
 - **Slipstream:** the same deathmatch, but you change your era yourself. `Q` takes you to the next era, `E` to the previous one, on the spot and as often as you like. You keep your position, health, armour, weapons and ammo. With the full arsenal you hold the matching weapons of the new era. Bots stay in their era.
+- **Absolute Chaos:** the same deathmatch, but every now and then players are paired up at random and swap places in time. You land in the era of the other player and get their weapons, ammo, armour and power-ups, and they get yours. You keep your position, health and score. The game counts down from three first. The swaps come at random, on average every 40 seconds in a 5 minute match, every 60 seconds in a 10 minute match and every 100 seconds in a 20 minute match. A low frag limit makes them come sooner. Whoever is dead at that moment is left out, and with an odd number of players one always is. Picking this mode sets **Weapons** to **Fair five**, because a swap means most when players have collected different things. You can change it back under **Rules**.
 
 ### Takeover
 
@@ -135,7 +136,7 @@ Railguns, grenade launchers and other weapons on the maps are replaced by one of
 
 ### Full arsenal
 
-Switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004. The eras are then no longer equally strong.
+Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004. The eras are then no longer equally strong.
 
 Both Unreal Tournaments also get their **secondary fire** on the right mouse button (`+button12` if you want another key). It never deals more damage per second than the primary fire:
 
@@ -155,7 +156,7 @@ Both Unreal Tournaments also get their **secondary fire** on the right mouse but
 
 ### Rocket Arena
 
-Switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in all three modes.
+Open **Rules**, switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in every mode.
 
 ### Speed
 
@@ -163,6 +164,8 @@ Switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 
 - **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Weapons are put away and drawn as fast as in each original, from instantly in Quake to about a second in Doom, and with the full arsenal the Sniper Rifle of Unreal Tournament hurts more when it hits the head. Bots do not dodge, and no era can crouch.
 
 ### View options
+
+You find these under **Settings**.
 
 - **Weapon hand:** left, centre or right in Quake II and both Unreal Tournaments, where the originals had it. You can also hide the weapon in every era.
 - **Crosshair:** the one of your era, or the Quake III crosshair everywhere. Doom had none.

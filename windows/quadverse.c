@@ -465,7 +465,7 @@ int WINAPI wWinMain( HINSTANCE i, HINSTANCE j, PWSTR befehl, int zeige ) {
 	_snwprintf( url, 200, L"http://127.0.0.1:%d/?t=%hs", port, schluessel );
 	if ( !probe ) {
 		if ( browser( L"msedge.exe", exe ) || browser( L"chrome.exe", exe ) ) {
-			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=980,800 --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, ordner );
+			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=980,710 --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, ordner );
 			h = starte( z, app, NULL, FALSE );
 		}
 		if ( !h ) ShellExecuteW( NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL );

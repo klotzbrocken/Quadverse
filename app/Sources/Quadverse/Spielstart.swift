@@ -13,8 +13,9 @@ struct Einstellungen: Codable, Equatable {
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
     var echtesTempo = false, verbuendet = true, arsenal = false, raketen = false, zeitlimit = 10, runden = 5, vollbild = true
-    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream }   // Reihenfolge wie g_eraMode
-    var spielart = Spielart.uebernahme, fraggrenze = 20   // die Fraggrenze gilt nur ohne Übernahme
+    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos }   // Reihenfolge wie g_eraMode
+    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair } } }   // Vorschlag beim Auswählen: Haben alle alles, tauscht man kaum etwas
+    var fraggrenze = 20   // gilt nur ohne Übernahme
     enum Waffen { case fair, arsenal, raketen }
     var waffen: Waffen { get { raketen ? .raketen : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; arsenal = newValue == .arsenal } }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
@@ -41,7 +42,7 @@ struct Einstellungen: Codable, Equatable {
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
-        if spielart == .uebernahme, !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
+        if spielart == .uebernahme || spielart == .chaos, !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
         return nil
     }
 

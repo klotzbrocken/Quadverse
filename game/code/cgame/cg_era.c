@@ -135,13 +135,12 @@ static dot_t		dots[MAX_DOTS];
 static int			nextFx, nextDot;
 static entAnim_t	anims[MAX_GENTITIES];
 static int			worldEra, lastEra, reloadStep;
-static int			countEra[ERA_COUNT], fightEnd, roundNum, roundMax, roundWinner;
+static int			countEra[ERA_COUNT], fightEnd, roundNum, roundMax, roundWinner, chaosTime;
 static roundPhase_t	phase;
 static char			eraDigits[MAX_CLIENTS + 1];
 static vmCvar_t		r_eraLook;
 static qhandle_t	dotShader;
 
-static const char *eraName[ERA_COUNT] = { "DOOM", "QUAKE", "QUAKE II", "QUAKE III", "UNREAL", "DUKE NUKEM", "UT2004" };
 static const vec4_t eraColor[ERA_COUNT] = {	// wie im Starter
 	{ 0.80f, 0.24f, 0.18f, 1 }, { 0.62f, 0.44f, 0.16f, 1 }, { 0.26f, 0.56f, 0.20f, 1 }, { 0.20f, 0.44f, 0.78f, 1 }, { 0.52f, 0.30f, 0.74f, 1 }, { 0.76f, 0.58f, 0.08f, 1 }, { 0.12f, 0.56f, 0.56f, 1 } };
 
@@ -1528,6 +1527,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	const look_t *look = &looks[era][ps->weapon];
 	refEntity_t	re;
 	vec3_t		angles;
+	float		up;
 
 	if ( era == ERA_Q3 ) {
 		return qfalse;
@@ -1566,7 +1566,13 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	}
 	memset( &re, 0, sizeof( re ) );
 	CG_CalculateWeaponPosition( re.origin, angles );
-	VectorMA( re.origin, ( era == ERA_U4 ? 0 : -24 * WeaponDrop( ps ) ) + ( cg_fov.integer > 90 ? -0.1f * ( cg_fov.integer - 90 ) : 0 ), cg.refdef.viewaxis[2], re.origin );
+	up = era == ERA_U4 ? 0 : -24 * WeaponDrop( ps );
+	if ( era == ERA_Q1 ) {
+		up += 2;	// wie im Original bei voller Statusleiste, sonst verschwinden die Schrotflinten dahinter
+	} else if ( cg_fov.integer > 90 ) {
+		up -= 0.1f * ( cg_fov.integer - 90 );
+	}
+	VectorMA( re.origin, up, cg.refdef.viewaxis[2], re.origin );
 	if ( hand == HAND_CENTER ) {
 		VectorMA( re.origin, ( era == ERA_U4 ? u4Side : utSide )[ps->weapon], cg.refdef.viewaxis[1], re.origin );
 	}
@@ -1984,7 +1990,8 @@ static void Write( int era, const char *s, float x, float y, float kx, float ky,
 // qfalse: Quake 3 zeichnet sein eigenes Fadenkreuz
 qboolean CG_EraCrosshair( void ) {
 	static const vec4_t	green = { 0, 0.94f, 0, 1 };
-	float				cx = cgs.glconfig.vidWidth / 2.0f, cy = cgs.glconfig.vidHeight / 2.0f, k = cgs.glconfig.vidHeight / 240.0f;
+	// Mitte des Sichtfelds: In Quake 1 und Duke endet es über der Statusleiste
+	float				cx = cg.refdef.x + cg.refdef.width / 2.0f, cy = cg.refdef.y + cg.refdef.height / 2.0f, k = cgs.glconfig.vidHeight / 240.0f;
 	const genPic_t		*g = NULL;
 
 	if ( !cg_eraCross.integer ) {
@@ -2530,8 +2537,8 @@ void CG_EraRound( void ) {
 
 	eraDigits[0] = 0;
 	roundWinner = -1;
-	fightEnd = roundNum = roundMax = 0;
-	sscanf( s, "%i %i %i %i %i %64s", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits );
+	fightEnd = roundNum = roundMax = chaosTime = 0;
+	sscanf( s, "%i %i %i %i %i %64s %i", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits, &chaosTime );
 	phase = p;
 	memset( countEra, 0, sizeof( countEra ) );
 	for ( i = 0 ; eraDigits[i] ; i++ ) {
@@ -2588,6 +2595,10 @@ void CG_EraDrawRound( void ) {
 	}
 	CG_DrawStringExt( 320 - strlen( buf ) * 4, 21, buf, colorWhite, qtrue, qtrue, 8, 10, 0 );
 
+	if ( phase == ROUND_FIGHT && chaosTime > cg.time ) {
+		Com_sprintf( buf, sizeof( buf ), "Chaos in %i", ( chaosTime - cg.time ) / 1000 + 1 );
+		CG_DrawStringExt( 320 - strlen( buf ) * 6, 36, buf, colorYellow, qtrue, qtrue, 12, 16, 0 );
+	}
 	if ( phase == ROUND_COUNTDOWN && fightEnd > cg.time ) {
 		Com_sprintf( buf, sizeof( buf ), "%i", ( fightEnd - cg.time ) / 1000 + 1 );
 		CG_DrawStringExt( 320 - strlen( buf ) * 16, 130, buf, colorWhite, qtrue, qtrue, 32, 40, 0 );
@@ -2595,6 +2606,8 @@ void CG_EraDrawRound( void ) {
 		CG_DrawStringExt( 320 - strlen( buf ) * 6, 108, buf, eraColor[CG_ViewEra()], qtrue, qtrue, 12, 16, 0 );
 		if ( cgs.eraMode == 2 ) {
 			CG_DrawStringExt( 320 - 24 * 4, 176, "Q and E change your era", colorWhite, qtrue, qtrue, 8, 10, 0 );
+		} else if ( cgs.eraMode == 3 ) {
+			CG_DrawStringExt( 320 - 37 * 4, 176, "Expect to swap era and gear mid-fight", colorWhite, qtrue, qtrue, 8, 10, 0 );
 		}
 	} else if ( phase == ROUND_RESULT && roundWinner >= 0 && roundWinner < ERA_COUNT ) {
 		Com_sprintf( buf, sizeof( buf ), "%s wins the round", eraName[roundWinner] );
@@ -2630,10 +2643,11 @@ void CG_EraFrame( void ) {
 		cg.landChange = 0;	// Quake 1 federt bei der Landung nicht
 	}
 	if ( era != lastEra ) {
-		if ( lastEra >= 0 && phase == ROUND_FIGHT && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+		if ( lastEra >= 0 && phase == ROUND_FIGHT && cgs.eraMode != 3 && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
 			CG_CenterPrint( va( cgs.eraMode ? "%s" : "Taken over: you are now %s", eraName[era] ), 120, 12 );
 		}
-		if ( !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << cg.weaponSelect ) ) ) {	// Slipstream: diese Waffe gibt es hier nicht
+		// Slipstream: diese Waffe gibt es hier nicht. Absolute Chaos: es gilt die Waffe des anderen
+		if ( cgs.eraMode == 3 || !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << cg.weaponSelect ) ) ) {
 			cg.weaponSelect = cg.snap->ps.weapon;
 		}
 		trap_Cvar_Set( "r_eraLook", era == ERA_DOOM ? "1" : era == ERA_Q1 ? "2" : era == ERA_DUKE ? "3" : "0" );
