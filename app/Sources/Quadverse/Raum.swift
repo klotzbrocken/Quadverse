@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Ein und derselbe erfundene Gang, fünfmal gezeichnet: grobe Pixel und wenige Farben, Rauschen in Braun, farbiges Licht auf Platten, weiche Rundungen, violettes Licht auf Stahl.
+/// Ein und derselbe erfundene Gang, je Spiel einmal gezeichnet: grobe Pixel und wenige Farben, Rauschen in Braun, farbiges Licht auf Platten, weiche Rundungen, violettes Licht auf Stahl.
 /// Alles entsteht hier aus Formeln, es stecken keine Bilder aus den Spielen darin.
 @MainActor enum Raum {
     private static var fertig: [String: CGImage] = [:]
 
     static func bild(_ s: Spiel, breite: Int, hoehe: Int) -> CGImage {
         let k = "\(s.rawValue) \(breite) \(hoehe)"; if let b = fertig[k] { return b }
-        let zeilen = [54, 96, 170, hoehe, 240][s.rawValue], h = min(hoehe, zeilen), w = max(1, breite * h / hoehe)
+        let zeilen = [54, 96, 170, hoehe, 240, 72, hoehe][s.rawValue], h = min(hoehe, zeilen), w = max(1, breite * h / hoehe)
         var px = Bytes(); px.reserveCapacity(w * h * 4)
         for y in 0..<h { for x in 0..<w {
             let u = (Float(x) + 0.5 - Float(w) / 2) / Float(h) * 2, v = 1 - (Float(y) + 0.5) / Float(h) * 2
@@ -27,7 +27,7 @@ import SwiftUI
         if rund, d.y > 0 { z = 2.1 / max((d.x * d.x + d.y * d.y * 1.6).squareRoot(), 1e-4); boden = false }
         let ende: Float = 15; if z > ende { return tor(s, d * ende) }
         let p = d * z, laengs = p.z, quer = boden ? p.x : p.y
-        let feld: Float = [2, 1.5, 1.25, 2.5, 1.8][s.rawValue], fu = laengs / feld - (laengs / feld).rounded(.down), q = quer / (feld * 0.8) + 0.5, fv = q - q.rounded(.down)
+        let feld: Float = [2, 1.5, 1.25, 2.5, 1.8, 1.6, 2.2][s.rawValue], fu = laengs / feld - (laengs / feld).rounded(.down), q = quer / (feld * 0.8) + 0.5, fv = q - q.rounded(.down)
         let fuge = min(min(fu, 1 - fu) * feld, min(fv, 1 - fv) * feld * 0.8), kante: Float = fuge < 0.05 ? 0.45 : fuge < 0.11 ? 1.25 : 1
         let platte = rauschen(Int((laengs / feld).rounded(.down)), Int(q.rounded(.down)) + (boden ? 40 : p.x > 0 ? 80 : 0)) * 0.3 + 0.8
         let korn = rauschen(Int(laengs * 9), Int(quer * 9)) * (s == .q3 ? 0.06 : 0.26) + 0.87
@@ -43,13 +43,13 @@ import SwiftUI
         let r = (p.x * p.x + (p.y - 0.1) * (p.y - 0.1)).squareRoot()
         return r < 0.85 ? torlicht(s) * 1.25 + SIMD3<Float>(repeating: 0.25 * (0.85 - r)) : r < 1.02 ? SIMD3<Float>(repeating: 0.03) : grund(s) * torlicht(s) * (1.5 / (0.6 + r))
     }
-    private static func grund(_ s: Spiel) -> SIMD3<Float> { [SIMD3(0.62, 0.55, 0.50), SIMD3(0.52, 0.42, 0.28), SIMD3(0.48, 0.52, 0.47), SIMD3(0.55, 0.50, 0.56), SIMD3(0.42, 0.42, 0.52)][s.rawValue] }
-    private static func lampe(_ s: Spiel) -> SIMD3<Float> { [SIMD3(1, 0.96, 0.88), SIMD3(1, 0.85, 0.58), SIMD3(1, 0.72, 0.38), SIMD3(0.78, 0.88, 1), SIMD3(1, 0.80, 0.62)][s.rawValue] }
-    private static func torlicht(_ s: Spiel) -> SIMD3<Float> { [SIMD3(0.95, 0.22, 0.14), SIMD3(0.86, 0.58, 0.22), SIMD3(0.40, 0.90, 0.34), SIMD3(0.30, 0.62, 1), SIMD3(0.66, 0.38, 1)][s.rawValue] }
+    private static func grund(_ s: Spiel) -> SIMD3<Float> { [SIMD3(0.62, 0.55, 0.50), SIMD3(0.52, 0.42, 0.28), SIMD3(0.48, 0.52, 0.47), SIMD3(0.55, 0.50, 0.56), SIMD3(0.42, 0.42, 0.52), SIMD3(0.56, 0.40, 0.32), SIMD3(0.44, 0.50, 0.54)][s.rawValue] }
+    private static func lampe(_ s: Spiel) -> SIMD3<Float> { [SIMD3(1, 0.96, 0.88), SIMD3(1, 0.85, 0.58), SIMD3(1, 0.72, 0.38), SIMD3(0.78, 0.88, 1), SIMD3(1, 0.80, 0.62), SIMD3(1, 0.90, 0.60), SIMD3(0.90, 0.96, 1)][s.rawValue] }
+    private static func torlicht(_ s: Spiel) -> SIMD3<Float> { [SIMD3(0.95, 0.22, 0.14), SIMD3(0.86, 0.58, 0.22), SIMD3(0.40, 0.90, 0.34), SIMD3(0.30, 0.62, 1), SIMD3(0.66, 0.38, 1), SIMD3(1, 0.76, 0.12), SIMD3(0.16, 0.86, 0.84)][s.rawValue] }
 
     /// Farbtiefe der Ära: harte Stufen, Stufen mit Raster, feine Stufen, voller Verlauf
     private static func stufen(_ c: SIMD3<Float>, _ s: Spiel, _ x: Int, _ y: Int) -> SIMD3<Float> {
-        let n: Float = [9, 13, 40, 0, 64][s.rawValue]; guard n > 0 else { return c / (c * 0.25 + 0.85) }
+        let n: Float = [9, 13, 40, 0, 64, 11, 0][s.rawValue]; guard n > 0 else { return c / (c * 0.25 + 0.85) }
         let raster = s == .q1 ? Float([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y % 4) * 4 + x % 4]) / 16 : 0.5
         let hell = max(c.max(), 1e-4), neu = (hell * n + raster).rounded(.down) / n
         return c * (neu / hell)

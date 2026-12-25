@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-/// Ein Unreal-Paket (.u, .utx, .uax, .unr), Version 60 bis 69: Namen, Importe, Exporte und die Objekte, die Quadverse braucht.
+/// Ein Unreal-Paket (.u, .utx, .uax, .unr), Version 60 bis 69 (UT99) oder 100 bis 129 (UT2004): Namen, Importe, Exporte und die Objekte, die Quadverse braucht.
 /// Gelesen wird über geprüfte Zugriffe: Außerhalb der Datei kommt 0, nie ein Absturz.
 final class UPaket {
     struct Export { let klasse: Int, gruppe: Int, name: String, flags: Int, laenge: Int, ort: Int }
@@ -13,7 +13,7 @@ final class UPaket {
     init(_ u: URL) throws {
         datei = u; d = try NSData(contentsOf: u, options: .mappedIfSafe); p = UnsafeRawBufferPointer(start: d.bytes, count: d.length)   // `d` hält den Speicher, solange das Paket lebt
         version = p.count > 6 ? Int(p[4]) | Int(p[5]) << 8 : 0
-        guard u32(0) == 0x9E2A83C1, (60...69).contains(version) else { throw kaputt }
+        guard u32(0) == 0x9E2A83C1, (60...69).contains(version) || (90...129).contains(version) else { throw kaputt }
         var o = i32(16); for _ in 0..<min(max(0, i32(12)), p.count) {
             if version >= 64 { let l = ci(&o); namen.append(String(decoding: bytes(o, max(0, l - 1)), as: UTF8.self)); o += l + 4 }
             else { var s = Bytes(); while o < p.count, b(o) != 0 { s.append(UInt8(b(o))); o += 1 }; namen.append(String(decoding: s, as: UTF8.self)); o += 5 }
@@ -54,8 +54,11 @@ final class UPaket {
 
     /// Eigenschaften eines Objekts und die Stelle dahinter.
     func werte(_ e: Export) -> ([String: [Int: Wert]], Int) {
-        var o = e.ort, w: [String: [Int: Wert]] = [:]
-        if e.flags & 0x0200_0000 != 0, ci(&o) != 0 { _ = ci(&o); o += 12; _ = ci(&o) }   // Zustand laufender Skripte
+        var o = e.ort; if e.flags & 0x0200_0000 != 0, ci(&o) != 0 { _ = ci(&o); o += 12; _ = ci(&o) }   // Zustand laufender Skripte
+        return werte(ab: o)
+    }
+    func werte(ab start: Int) -> ([String: [Int: Wert]], Int) {
+        var o = start, w: [String: [Int: Wert]] = [:]
         while o < p.count {
             let n = nam(ci(&o)); if n == "None" { break }
             let i = b(o); o += 1; let art = i & 15, g = i >> 4 & 7; var st = "", feld = 0
@@ -95,10 +98,10 @@ final class Unreal {
     static let palette: Bytes = (0..<32768).flatMap { c in [c >> 10, c >> 5 & 31, c & 31].map { UInt8($0 << 3 | $0 >> 2) } }
     static func farbe(_ r: Int, _ g: Int, _ b: Int) -> Int16 { Int16(min(31, (r + 4) >> 3) << 10 | min(31, (g + 4) >> 3) << 5 | min(31, (b + 4) >> 3)) }
 
-    init(_ ordner: URL) {
-        let app = URL(filePath: "/Applications/UnrealTournament.app/Contents/MacOS")
-        for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
-            for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
+    init(_ ordner: URL, ut4: Bool = false) {
+        let app = URL(filePath: ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
+        for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps", "Animations", "StaticMeshes"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
+            for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
         } }
     }
     func hat(_ n: String) -> Bool { orte[n.lowercased()] != nil }
@@ -111,28 +114,49 @@ final class Unreal {
     // MARK: Bilder
 
     private func offenes(_ n: String) throws -> (UPaket, UPaket.Export) {
-        let t = n.split(separator: ".").map(String.init); let p = try paket(t.first ?? "")
+        let t = n.split(separator: ".").map(String.init); let p = try paket(t.first ?? ""); if p.version >= 90 { let r = try textur(n); return (r.p, r.e) }
         guard let e = p.export(t.last!, "Texture") else { throw ImportFehler(text: "Unreal Tournament: texture \(n) is missing.") }; return (p, e)
     }
     /// „Paket.Name“. Nimmt die größte Stufe bis `bis` Bildpunkte; die Maße in der Welt stehen im Bild.
-    func bild(_ n: String, bis: Int = 256, maske: Bool = false) throws -> Bild { let (p, e) = try offenes(n); return try bild(p, e, bis, maske) }
-    func bild(_ p: UPaket, _ i: Int, bis: Int = 256, maske: Bool = false) throws -> Bild { i > 0 && i <= p.exporte.count ? try bild(p, p.exporte[i - 1], bis, maske) : try bild(p.voll(i), bis: bis, maske: maske) }
-    private func bild(_ p: UPaket, _ e: UPaket.Export, _ bis: Int, _ maske: Bool, _ tiefe: Int = 0) throws -> Bild {
+    func bild(_ n: String, bis: Int = 256, maske: Bool = false, weich: Bool = false) throws -> Bild { let (p, e) = try offenes(n); return try bild(p, e, bis, maske, weich: weich) }
+    func bild(_ p: UPaket, _ i: Int, bis: Int = 256, maske: Bool = false) throws -> Bild {
+        if p.version >= 90 { guard let r = textur(p, i) else { throw ImportFehler(text: "Unreal Tournament 2004: texture \(p.voll(i)) is missing.") }; return try bild(r.p, r.e, bis, maske && r.durch) }
+        return try i > 0 && i <= p.exporte.count ? try bild(p, p.exporte[i - 1], bis, maske) : try bild(p.voll(i), bis: bis, maske: maske) }
+    /// Druckbare Zeichen einer Schrift. Jede Seite ist ein Bild mit einer Liste der Ausschnitte.
+    func schrift(_ n: String) throws -> [(Int, Bild)] {
+        let t = n.split(separator: ".").map(String.init), p = try paket(t[0]); guard let e = p.export(t[1], "Font") else { throw ImportFehler(text: "Unreal Tournament: font \(n) is missing.") }
+        var o = p.werte(e).1, z: [(Int, Bild)] = [], c = 0
+        func zeichen(_ s: Bild, _ o: Int) {
+            let (x, y, w, h) = (p.i32(o), p.i32(o + 4), p.i32(o + 8), p.i32(o + 12)); c += 1
+            guard 33..<127 ~= c - 1, w > 0, h > 0, x >= 0, y >= 0, x + w <= s.w, y + h <= s.h else { return }
+            let i = (0..<w * h).map { (y + $0 / w) * s.w + x + $0 % w }; var b = Bild(w, h); b.px = i.map { s.px[$0] }; if !s.deck.isEmpty { b.deck = i.map { s.deck[$0] } }; z.append((c - 1, b))
+        }
+        if p.version >= 90 {   // erst alle Zeichen mit ihrer Seite, dann die Seiten
+            let n = try p.anzahl(&o), start = o; o += 17 * n
+            let seiten = try (0..<(try p.anzahl(&o))).map { _ -> Bild in let i = p.ci(&o); return i > 0 && i <= p.exporte.count ? try bild(p, p.exporte[i - 1], 4096, false, weich: true) : try bild(p, i, bis: 4096) }
+            for i in 0..<n where p.b(start + 17*i + 16) < seiten.count { zeichen(seiten[p.b(start + 17*i + 16)], start + 17*i) }
+            return z
+        }
+        for _ in 0..<(try p.anzahl(&o)) {
+            let s = try bild(p, p.ci(&o), bis: 4096)
+            for _ in 0..<(try p.anzahl(&o)) { zeichen(s, o); o += 16 }
+        }
+        return z
+    }
+    private func bild(_ p: UPaket, _ e: UPaket.Export, _ bis: Int, _ maske: Bool, _ tiefe: Int = 0, weich: Bool = false) throws -> Bild {
         let (w, start) = p.werte(e); var o = start
         if let q = w.objekt("SourceTexture"), q != 0, tiefe < 4 {   // Wellen und Laufschrift rechnen auf einem ruhenden Bild
             if q > 0, q <= p.exporte.count { return try bild(p, p.exporte[q - 1], bis, maske, tiefe + 1) }; let (p2, e2) = try offenes(p.voll(q)); return try bild(p2, e2, bis, maske, tiefe + 1)
         }
         var b = 0, h = 0, ort = 0, laenge = 0
         for _ in 0..<(try p.anzahl(&o)) { if p.version >= 63 { o += 4 }; laenge = p.ci(&o); ort = o; o += laenge; b = p.i32(o); h = p.i32(o + 4); o += 10; if max(b, h) <= bis { break } }
-        let dxt = w.zahl("Format") == 3; guard b > 0, h > 0, b <= 4096, h <= 4096, laenge >= (dxt ? max(8, b * h / 2) : b * h) else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) cannot be read.") }
-        var z = Bild(b, h); let mass = w.komma("DrawScale") ?? 1; z.weltW = Float(w.zahl("USize") ?? b) * mass; z.weltH = Float(w.zahl("VSize") ?? h) * mass
-        if dxt {
-            for by in 0..<((h + 3) / 4) { for bx in 0..<((b + 3) / 4) {
-                let q = ort + (by * ((b + 3) / 4) + bx) * 8, c0 = p.u16(q), c1 = p.u16(q + 2), bits = p.u32(q + 4)
-                func rgb(_ c: Int) -> SIMD3<Int> { SIMD3((c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31) }
-                let a = rgb(c0), e = rgb(c1), voll = c0 > c1, f = [a, e, voll ? (a &* 2 &+ e) / 3 : (a &+ e) / 2, voll ? (a &+ e &* 2) / 3 : .zero].map { Self.farbe($0.x, $0.y, $0.z) }
-                for k in 0..<16 { let x = bx * 4 + k % 4, y = by * 4 + k / 4, i = bits >> (2 * k) & 3; if x < b, y < h { z.px[y * b + x] = !voll && i == 3 ? -1 : f[i] } }
-            } }
+        // 3: DXT1, 5: RGBA, 7 und 8: DXT3 und DXT5 mit Deckkraft vor den Farben. `weich` behält sie, `maske` schneidet bei der Hälfte.
+        let art = w.zahl("Format") ?? 0, dxt = [3, 7, 8].contains(art), neu = p.version >= 90, vorweg = art > 3 ? 8 : 0
+        guard b > 0, h > 0, b <= 4096, h <= 4096, laenge >= (dxt ? (b + 3) / 4 * ((h + 3) / 4) * (8 + vorweg) : art == 5 ? b * h * 4 : b * h) else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) cannot be read.") }
+        var z = Bild(b, h); if weich { z.deck = Bytes(repeating: 255, count: b * h) }; let mass = w.komma("DrawScale") ?? 1; z.weltW = Float(w.zahl("USize") ?? b) * mass; z.weltH = Float(w.zahl("VSize") ?? h) * mass
+        if dxt { bloecke(p, ort, art, maske, weich, neu, &z)
+        } else if art == 5 {
+            for i in 0..<(b * h) { let q = ort + 4*i, a = p.b(q + 3); z.px[i] = maske && !weich && a < 128 ? -1 : Self.farbe(p.b(q + 2), p.b(q + 1), p.b(q)); if weich { z.deck[i] = UInt8(a) } }
         } else {
             guard let pi = w.objekt("Palette") else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) has no colors.") }
             let (pp, pe) = pi > 0 && pi <= p.exporte.count ? (p, p.exporte[pi - 1]) : try { let t = p.voll(pi).split(separator: ".").map(String.init); let q = try paket(t.first ?? ""); guard let x = q.export(t.last ?? "", "Palette") else { throw p.kaputt }; return (q, x) }()
@@ -142,11 +166,33 @@ final class Unreal {
         return z
     }
 
+    /// Eine Lichtseite aus einer Map von UT2004: DXT1 (3), DXT3 (7) oder DXT5 (8) ohne eigenen Eintrag im Paket
+    func dxt(_ p: UPaket, _ ort: Int, _ w: Int, _ h: Int, _ art: Int, _ laenge: Int) throws -> Bild {
+        guard [3, 7, 8].contains(art), laenge >= (w + 3) / 4 * ((h + 3) / 4) * (art > 3 ? 16 : 8) else { throw p.kaputt }; var z = Bild(w, h); bloecke(p, ort, art, false, false, true, &z); return z
+    }
+    private func bloecke(_ p: UPaket, _ ort: Int, _ art: Int, _ maske: Bool, _ weich: Bool, _ neu: Bool, _ z: inout Bild) {
+        let b = z.w, h = z.h, vorweg = art > 3 ? 8 : 0
+        for by in 0..<((h + 3) / 4) { for bx in 0..<((b + 3) / 4) {
+            let vor = ort + (by * ((b + 3) / 4) + bx) * (8 + vorweg), q = vor + vorweg, c0 = p.u16(q), c1 = p.u16(q + 2), bits = p.u32(q + 4)
+            func rgb(_ c: Int) -> SIMD3<Int> { SIMD3((c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31) }
+            let a = rgb(c0), e = rgb(c1), voll = c0 > c1 || vorweg > 0, f = [a, e, voll ? (a &* 2 &+ e) / 3 : (a &+ e) / 2, voll ? (a &+ e &* 2) / 3 : .zero].map { Self.farbe($0.x, $0.y, $0.z) }
+            for k in 0..<16 { let x = bx * 4 + k % 4, y = by * 4 + k / 4, i = bits >> (2 * k) & 3; if x < b, y < h { z.px[y * b + x] = !voll && i == 3 && (maske || !neu) ? -1 : f[i] } }
+            if vorweg > 0, maske || weich { let a = Self.deckung(p, vor, art); for k in 0..<16 { let i = (by * 4 + k / 4) * b + bx * 4 + k % 4; if bx * 4 + k % 4 < b, by * 4 + k / 4 < h { if weich { z.deck[i] = a[k] } else if a[k] < 128 { z.px[i] = -1 } } } }
+        } }
+    }
+
+    /// Deckkraft von 16 Bildpunkten aus DXT3 (je 4 Bit) oder DXT5 (zwei Werte, dazwischen Stufen)
+    private static func deckung(_ p: UPaket, _ o: Int, _ art: Int) -> Bytes {
+        if art == 7 { return (0..<16).map { UInt8((p.b(o + $0 / 2) >> ($0 % 2 * 4) & 15) * 17) } }
+        let a = p.b(o), b = p.b(o + 1), st = [a, b] + (a > b ? (1...6).map { ((7 - $0) * a + $0 * b) / 7 } : (1...4).map { ((5 - $0) * a + $0 * b) / 5 } + [0, 255]), bits = p.u32(o + 2) | p.u16(o + 6) << 32
+        return (0..<16).map { UInt8(st[bits >> (3 * $0) & 7]) }
+    }
+
     // MARK: Klang
 
     func klang(_ n: String) throws -> ([Float], Int) {
         let t = n.split(separator: ".").map(String.init), p = try paket(t[0]); guard let e = p.export(t.last!, "Sound") else { throw ImportFehler(text: "Unreal Tournament: sound \(n) is missing.") }
-        var o = p.werte(e).1; _ = p.ci(&o); if p.version >= 63 { o += 4 }; let l = p.ci(&o); return try leseWav(p.bytes(o, l))
+        var o = p.werte(e).1; _ = p.ci(&o); if p.version >= 63 { o += p.version >= 90 ? 8 : 4 }; let l = p.ci(&o); return try leseWav(p.bytes(o, l))
     }
 
     // MARK: Modelle
@@ -154,7 +200,9 @@ final class Unreal {
     struct Netz { var folgen: [String: (start: Int, zahl: Int)], texturen: [String], stoffe: [Int], ecken: [(punkt: Int, st: (Float, Float))], dreiecke: [(Int, Int, Int, stoff: Int)], punkte: (Int) -> [V3], bilder: Int, hand: (Int, Int, Int)? }   // hand: Dreieck, an dem die Waffe hängt
     /// LodMesh in Unreal-Einheiten, Blick nach +x, y nach links wie in Quake.
     func netz(_ n: String) throws -> Netz {
-        let t = n.split(separator: ".").map(String.init), p = try paket(t[0]); guard let e = p.export(t[1], "LodMesh") else { throw ImportFehler(text: "Unreal Tournament: model \(n) is missing.") }
+        let t = n.split(separator: ".").map(String.init), p = try paket(t[0])
+        if let e = p.export(t.last!, "SkeletalMesh") { return try Skelett(p, e, self).netz().netz }; if let e = p.export(t.last!, "StaticMesh") { return try festesNetz(p, e) }
+        guard let e = p.export(t[1], "LodMesh") else { throw ImportFehler(text: "Unreal Tournament: model \(n) is missing.") }
         var o = p.werte(e).1 + 25 + 16
         func liste(_ g: Int, faul: Bool = false) throws -> (Int, Int) { if faul, p.version > 61 { o += 4 }; let n = try p.anzahl(&o), s = o; o += n * g; return (s, n) }
         let v = try liste(4, faul: true); _ = try liste(20, faul: true)
@@ -169,8 +217,7 @@ final class Unreal {
         let sonder = p.i32(o + 4); o += 8 + 24; let neu = try liste(2), alt = p.i32(o)
         guard je > 0, bilder > 0, je * bilder <= v.1 || neu.1 > 0 else { throw p.kaputt }
         // Drehung der Vorlage: erst Neigung und Rollen, dann Gier
-        func grad(_ r: Int) -> Float { Float(r) * .pi / 32768 }
-        let q = simd_quatf(angle: grad(dreh.y), axis: V3(0, 0, 1)) * simd_quatf(angle: -grad(dreh.x), axis: V3(0, 1, 0)) * simd_quatf(angle: -grad(dreh.z), axis: V3(1, 0, 0))
+        let q = Pose.dreh(dreh)
         let proBild = neu.1 > 0 ? alt : je
         func punkte(_ f: Int) -> [V3] { (0..<je).map { i in
             let k = neu.1 > 0 ? p.u16(neu.0 + 2 * min(i, neu.1 - 1)) : i, w = p.i32(v.0 + 4 * (f * proBild + k))

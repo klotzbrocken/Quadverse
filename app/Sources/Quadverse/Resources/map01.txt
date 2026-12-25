@@ -1,72 +1,72 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/doom/ashwall3	tile	lm	*	*	*	-	city4_2	e1u1/rocks19_1	gothic_floor/largerblock3b:256	city.Brickwal
-textures/doom/bigdoor1	fit	lm	*	*	*	-	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0	Mine.MDOOR2
-textures/doom/brnsmal1	tile	lm	*	*	*	-	wmet4_2	e1u1/grnmt1_1	gothic_trim/pitted_rust:64	DecayedS.Dark1
-textures/doom/bronze1	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.BASEIRM4
-textures/doom/bronze2	tile	lm	*	*	*	-	cop2_3	e1u1/metal6_1	gothic_trim/pitted_rust:64	Mine.BASEIRM4
-textures/doom/brovine2	tile	lm	*	*	*	-	city2_7	e1u1/grnx2_1	gothic_block/blocks15:128	Mine.Mbrkbase
-textures/doom/brown1	tile	lm	*	*	*	-	cop1_8	e1u1/metal5_1	base_wall/patch10_beatup2:128	Mine.BASEIRM4
-textures/doom/brown96	tile	lm	*	*	*	-	metal1_1	e1u2/metal4_1	gothic_trim/pitted_rust:64	Mine.Rust2
-textures/doom/browngrn	tile	lm	*	*	*	-	wmet1_1	e1u1/metal1_2	base_trim/dirty_pewter:128	UTtech1.metals6
-textures/doom/brownhug	tile	lm	*	*	*	-	wmet4_8	e1u1/color1_5	base_wall/rusted3:64	Mine.Rust2
-textures/doom/cement9	tile	lm	*	*	*	-	wall14_5	e1u1/c_met7_2	base_wall/concrete:128	UTtech1.Cliffbr5
-textures/doom/compspan	tile	lm	*	*	*	-	comp1_1	e1u1/comp1_2	base_wall/comp3:128	UTtech2.ralScrn1
-textures/doom/compwerd	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_1	base_wall/comp3b:128	DecayedS.dscreen2
-textures/doom/doortrak	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	UTtech1.pillarpln
-textures/doom/exitdoor	fit	lm	*	*	*	-	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0	UTcrypt.nudoor1
-textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0	UTcrypt.xlamp12
-textures/doom/lite5	lamp	lm	*	*	*	-	light3_8	e1u1/plite1_1	base_light/light1blue:0	UTtech1.pmbLight3
-textures/doom/midbars3	mask	lm	*	*	*	-	-	-	-	-
-textures/doom/modwall2	tile	lm	*	*	*	-	twall2_1	e1u2/metal9_2	base_wall/greenmet2b:128	UTtech1.metals3
-textures/doom/modwall3	tile	lm	*	*	*	-	twall2_1	e1u2/metal5_1	base_trim/pewter:128	DecayedS.Base2a
-textures/doom/pipe2	tile	lm	*	*	*	-	cop2_1	e1u1/pipe1_1	base_support/wplat1_1:32	UTtech2.rClfTrm2
-textures/doom/pipe4	tile	lm	*	*	*	-	tech02_1	e1u1/pipe1_1	base_support/wplat1_1:32	UTtech2.rClfTrm2
-textures/doom/spacew3	tile	lm	*	*	*	-	comp1_1	e1u1/comp1_2	base_wall/comp3:128	UTtech2.ralScrn1
-textures/doom/spacew4	tile	lm	*	*	*	-	cop1_8	e1u1/metal3_5	base_wall/patch10_beatup2:128	UTtech2.rClfBsY2
-textures/doom/step2	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	base_trim/pewterstep:64	Mine.Msteps
-textures/doom/step6	tile	lm	*	*	*	-	cop1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128	Mine.Steps1
-textures/doom/stone	tile	lm	*	*	*	-	wwall1_1	e1u1/c_met5_1	gothic_block/blocks11b:128	UTtech1.ClifBrk3
-textures/doom/stone7	tile	lm	*	*	*	-	city5_1	e1u1/rocks19_1	gothic_floor/largerblock3b:256	UTcrypt.ut-toc-brick3
-textures/doom/support2	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_trim/basemetalsupport:128	UTtech2.rClfPlr1
-textures/doom/sw1brcom	tile	lm	*	*	*	-	comp1_4	e1u1/comp9_1	base_wall/comp3b:128	DecayedS.dscreen2
-textures/doom/sw1brngn	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_1	base_wall/comp3:128	UTtech2.ralScrn1
-textures/doom/sw1comp	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_2	base_wall/comp3b:128	DecayedS.dscreen2
-textures/doom/sw2brcom	tile	lm	*	*	*	-	comp1_4	e1u1/comp9_1	base_wall/comp3:128	DecayedS.dscreen3
-textures/doom/tekgren1	tile	lm	*	*	*	-	twall1_2	e1u1/c_met5_2	base_wall/atech1_e:128	UTtech2.rClfWl7
-textures/doom/tekgren2	tile	lm	*	*	*	-	twall1_1	e1u1/c_met5_1	base_wall/steed1ge:128	UTtech2.rClfWl3
-textures/doom/tekgren3	tile	lm	*	*	*	-	twall2_6	e1u1/c_met5_2	base_wall/c_met7_2:128	UTtech2.rClfWl5x
-textures/doom/tekgren4	tile	lm	*	*	*	-	twall2_6	e1u1/grnx1_1	base_wall/c_met5_2:128	UTtech2.rClfWl7
-textures/doom/tekgren5	tile	lm	*	*	*	-	twall1_2	e1u1/grnx3_1	base_wall/steed1ge:128	UTtech2.rClfWl1a
-textures/doom/tekwall4	tile	lm	*	*	*	-	tech07_2	e1u1/color1_4	base_wall/basewall02:128	DecayedS.dWallB2
-textures/doom/tekwall6	tile	lm	*	*	*	-	twall1_1	e1u1/grnx1_1	base_wall/atech1_e:128	UTtech2.rClfWl2
-textures/doom/f_ceil1_2	tile	lm	*	*	*	-	ceiling1_3	e1u1/ceil1_1	base_floor/metaltechfloor01final:128	UTtech2.rClfClg2
-textures/doom/f_ceil1_3	tile	lm	*	*	*	-	ceiling1_3	e1u1/ceil1_1	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1
-textures/doom/f_ceil3_1	tile	lm	*	*	*	-	wceiling4	e1u1/metal3_7	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1
-textures/doom/f_ceil3_3	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1
-textures/doom/f_ceil5_1	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	UTtech1.nmceiling5
-textures/doom/f_ceil5_2	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal3_7	base_floor/tilefloor7:128	DecayedS.dCeilng4
-textures/doom/f_flat10	tile	lm	*	*	*	-	sfloor4_5	e1u1/floor1_3	base_floor/pjgrate2:64	UTtech1.floor1a
-textures/doom/f_flat18	tile	lm	*	*	*	-	sfloor1_2	e1u1/floor3_3	base_floor/metfloor1:64	UTtech1.bmFloor2
-textures/doom/f_flat1_1	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates
-textures/doom/f_flat1_2	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates
-textures/doom/f_flat2	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	base_floor/metfloor1:64	UTtech1.bmFloor4
-textures/doom/f_flat20	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	base_floor/concretefloor1:128	UTtech1.bmFloor2
-textures/doom/f_flat23	tile	lm	*	*	*	-	sfloor1_2	e1u1/floor3_1	base_floor/concretefloor1:128	UTtech1.bmFloor4
-textures/doom/f_flat4	tile	lm	*	*	*	-	sfloor4_1	e1u1/floor3_3	base_floor/diamond2:128	UTtech1.pmbfloor-B
-textures/doom/f_flat5	tile	lm	*	*	*	-	metflor2_1	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates
-textures/doom/f_flat5_5	tile	lm	*	*	*	-	sfloor3_2	e1u1/ggrat4_2	base_floor/clang_floor:128	UTtech2.rCFlr12x
-textures/doom/f_floor0_1	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr2_8	base_floor/clang_floor:128	UTtech2.rClfFlr6x
-textures/doom/f_floor0_2	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates
-textures/doom/f_floor1_1	tile	lm	*	*	*	-	sfloor4_1	e1u1/floor3_2	base_floor/diamond2c:128	Mine.mFloor
-textures/doom/f_floor3_3	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr1_5	base_floor/concretefloor1:128	UTtech2.rClfFlr6x
-textures/doom/f_floor4_1	tile	lm	*	*	*	-	sfloor3_2	e1u1/ggrat4_2	base_floor/clangdark:64	UTtech2.rCFlr12x
-textures/doom/f_floor5_3	tile	lm	*	*	*	-	metflor2_1	e1u1/florr2_8	base_floor/pjgrate2:64	RainFX.r-plates
-textures/doom/f_floor5_4	tile	lm	*	*	*	-	sfloor4_5	e1u1/floor1_3	gothic_floor/blocks17floor2:128	Ancient.FLOOR1
-textures/doom/f_floor7_1	tile	lm	*	*	*	-	floor01_5	e1u1/florr1_6	base_floor/clangdark:64	UTtech1.floor1a
-textures/doom/f_fwater4	water	lm	*	*	*	-	*water0	e1u1/bluwter	liquids/pool2:128	GenFluid.WATER3
-textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS
-textures/doom/f_grass1	tile	lm	*	*	*	-	ground1_7	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1
-textures/doom/f_grnlite1	lamp	lm	*	*	*	-	light3_8	e1u1/plite1_1	base_light/light1:0	UTtech1.Xlight2
-textures/doom/f_mflr8_3	tile	lm	*	*	*	-	rock3_7	e1u1/grass1_4	organics/grass3:128	Slums.Gravel1
-textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	stone/pjrock1:256	Mine.rockm2
-textures/doom/f_tlite6_4	lamp	lm	*	*	*	-	tlight02	e1u1/baselt_2	base_light/ceil1_39:0	UTtech2.rClfLit3x
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/doom/ashwall3	tile	lm	*	*	*	-	city4_2	e1u1/rocks19_1	gothic_floor/largerblock3b:256	city.Brickwal	748	DM-Rankin.shaiBricks1b
+textures/doom/bigdoor1	fit	lm	*	*	*	-	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0	Mine.MDOOR2	150	CP_UT2K3_TechSet1.cp_ut2k3_techdoor5_skin
+textures/doom/brnsmal1	tile	lm	*	*	*	-	wmet4_2	e1u1/grnmt1_1	gothic_trim/pitted_rust:64	DecayedS.Dark1	395	AbaddonArchitecture.bas28go
+textures/doom/bronze1	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.BASEIRM4	780	AbaddonArchitecture.bas08go
+textures/doom/bronze2	tile	lm	*	*	*	-	cop2_3	e1u1/metal6_1	gothic_trim/pitted_rust:64	Mine.BASEIRM4	780	AbaddonArchitecture.bas12go
+textures/doom/brovine2	tile	lm	*	*	*	-	city2_7	e1u1/grnx2_1	gothic_block/blocks15:128	Mine.Mbrkbase	748	AbaddonArchitecture.wal01go
+textures/doom/brown1	tile	lm	*	*	*	-	cop1_8	e1u1/metal5_1	base_wall/patch10_beatup2:128	Mine.BASEIRM4	800	AbaddonArchitecture.bas05go
+textures/doom/brown96	tile	lm	*	*	*	-	metal1_1	e1u2/metal4_1	gothic_trim/pitted_rust:64	Mine.Rust2	352	AbaddonArchitecture.bas08go
+textures/doom/browngrn	tile	lm	*	*	*	-	wmet1_1	e1u1/metal1_2	base_trim/dirty_pewter:128	UTtech1.metals6	344	HumanoidArchitecture.bas04HA
+textures/doom/brownhug	tile	lm	*	*	*	-	wmet4_8	e1u1/color1_5	base_wall/rusted3:64	Mine.Rust2	780	AbaddonArchitecture.bas12go
+textures/doom/cement9	tile	lm	*	*	*	-	wall14_5	e1u1/c_met7_2	base_wall/concrete:128	UTtech1.Cliffbr5	812	HumanoidArchitecture.wal01HA
+textures/doom/compspan	tile	lm	*	*	*	-	comp1_1	e1u1/comp1_2	base_wall/comp3:128	UTtech2.ralScrn1	297	AlleriaArchitecture.cel04AL
+textures/doom/compwerd	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_1	base_wall/comp3b:128	DecayedS.dscreen2	305	HumanoidHardwareBrush.wallpaneld01HA
+textures/doom/doortrak	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	UTtech1.pillarpln	286	AlleriaArchitecture.pipesAL
+textures/doom/exitdoor	fit	lm	*	*	*	-	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0	UTcrypt.nudoor1	858	CP_UT2K3_TechSet1.cp_ut2k3_techdoor6_skin
+textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0	UTcrypt.xlamp12	197	AlleriaArchitecture.wal18AL
+textures/doom/lite5	lamp	lm	*	*	*	-	light3_8	e1u1/plite1_1	base_light/light1blue:0	UTtech1.pmbLight3	628	UCGeneric.lit03
+textures/doom/midbars3	mask	lm	*	*	*	-	-	-	-	-	-	-
+textures/doom/modwall2	tile	lm	*	*	*	-	twall2_1	e1u2/metal9_2	base_wall/greenmet2b:128	UTtech1.metals3	396	AbaddonArchitecture.bas28go
+textures/doom/modwall3	tile	lm	*	*	*	-	twall2_1	e1u2/metal5_1	base_trim/pewter:128	DecayedS.Base2a	243	HumanoidArchitecture.bas43HA
+textures/doom/pipe2	tile	lm	*	*	*	-	cop2_1	e1u1/pipe1_1	base_support/wplat1_1:32	UTtech2.rClfTrm2	371	BarrensArchitecture.bdr01BA
+textures/doom/pipe4	tile	lm	*	*	*	-	tech02_1	e1u1/pipe1_1	base_support/wplat1_1:32	UTtech2.rClfTrm2	348	AbaddonArchitecture.bdr02go
+textures/doom/spacew3	tile	lm	*	*	*	-	comp1_1	e1u1/comp1_2	base_wall/comp3:128	UTtech2.ralScrn1	307	AlleriaArchitecture.cel04AL
+textures/doom/spacew4	tile	lm	*	*	*	-	cop1_8	e1u1/metal3_5	base_wall/patch10_beatup2:128	UTtech2.rClfBsY2	397	AlleriaArchitecture.bas24bAL
+textures/doom/step2	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	base_trim/pewterstep:64	Mine.Msteps	755	AbaddonArchitecture.bas16go
+textures/doom/step6	tile	lm	*	*	*	-	cop1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128	Mine.Steps1	302	AlleriaArchitecture.bas04AL
+textures/doom/stone	tile	lm	*	*	*	-	wwall1_1	e1u1/c_met5_1	gothic_block/blocks11b:128	UTtech1.ClifBrk3	819	AbaddonArchitecture.wal11go
+textures/doom/stone7	tile	lm	*	*	*	-	city5_1	e1u1/rocks19_1	gothic_floor/largerblock3b:256	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
+textures/doom/support2	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_trim/basemetalsupport:128	UTtech2.rClfPlr1	287	Shiptech.bdr02CS
+textures/doom/sw1brcom	tile	lm	*	*	*	-	comp1_4	e1u1/comp9_1	base_wall/comp3b:128	DecayedS.dscreen2	294	HumanoidHardwareBrush.wallpaneld01HA
+textures/doom/sw1brngn	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_1	base_wall/comp3:128	UTtech2.ralScrn1	306	HumanoidHardwareBrush.wallpaneld01HA
+textures/doom/sw1comp	tile	lm	*	*	*	-	comp1_2	e1u1/comp1_2	base_wall/comp3b:128	DecayedS.dscreen2	294	HumanoidHardwareBrush.wallpaneld01HA
+textures/doom/sw2brcom	tile	lm	*	*	*	-	comp1_4	e1u1/comp9_1	base_wall/comp3:128	DecayedS.dscreen3	293	HumanoidHardwareBrush.wallpanelc01HA
+textures/doom/tekgren1	tile	lm	*	*	*	-	twall1_2	e1u1/c_met5_2	base_wall/atech1_e:128	UTtech2.rClfWl7	403	HumanoidArchitecture.wal08HA
+textures/doom/tekgren2	tile	lm	*	*	*	-	twall1_1	e1u1/c_met5_1	base_wall/steed1ge:128	UTtech2.rClfWl3	460	HumanoidArchitecture.wal16HA
+textures/doom/tekgren3	tile	lm	*	*	*	-	twall2_6	e1u1/c_met5_2	base_wall/c_met7_2:128	UTtech2.rClfWl5x	312	Shiptech.wal25CS
+textures/doom/tekgren4	tile	lm	*	*	*	-	twall2_6	e1u1/grnx1_1	base_wall/c_met5_2:128	UTtech2.rClfWl7	456	HumanoidArchitecture.wal10HA
+textures/doom/tekgren5	tile	lm	*	*	*	-	twall1_2	e1u1/grnx3_1	base_wall/steed1ge:128	UTtech2.rClfWl1a	449	Shiptech.wal12CS
+textures/doom/tekwall4	tile	lm	*	*	*	-	tech07_2	e1u1/color1_4	base_wall/basewall02:128	DecayedS.dWallB2	403	HumanoidArchitecture.wal10HA
+textures/doom/tekwall6	tile	lm	*	*	*	-	twall1_1	e1u1/grnx1_1	base_wall/atech1_e:128	UTtech2.rClfWl2	403	HumanoidArchitecture.wal10HA
+textures/doom/f_ceil1_2	tile	lm	*	*	*	-	ceiling1_3	e1u1/ceil1_1	base_floor/metaltechfloor01final:128	UTtech2.rClfClg2	382	Shiptech.cel01CS
+textures/doom/f_ceil1_3	tile	lm	*	*	*	-	ceiling1_3	e1u1/ceil1_1	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1	382	AbaddonArchitecture.cel02go
+textures/doom/f_ceil3_1	tile	lm	*	*	*	-	wceiling4	e1u1/metal3_7	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1	182	AbaddonArchitecture.cel05go
+textures/doom/f_ceil3_3	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	gothic_ceiling/woodceiling1a:128	UTtech2.rClfClg1	182	AbaddonArchitecture.cel05go
+textures/doom/f_ceil5_1	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	UTtech1.nmceiling5	183	HumanoidArchitecture.cel01HA
+textures/doom/f_ceil5_2	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal3_7	base_floor/tilefloor7:128	DecayedS.dCeilng4	350	AbaddonArchitecture.cel05go
+textures/doom/f_flat10	tile	lm	*	*	*	-	sfloor4_5	e1u1/floor1_3	base_floor/pjgrate2:64	UTtech1.floor1a	417	AbaddonArchitecture.flr16go
+textures/doom/f_flat18	tile	lm	*	*	*	-	sfloor1_2	e1u1/floor3_3	base_floor/metfloor1:64	UTtech1.bmFloor2	181	HumanoidArchitecture.flr02HA
+textures/doom/f_flat1_1	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates	417	AbaddonArchitecture.flr16go
+textures/doom/f_flat1_2	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates	325	AbaddonArchitecture.flr16go
+textures/doom/f_flat2	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	base_floor/metfloor1:64	UTtech1.bmFloor4	1205	HumanoidArchitecture.flr01HA
+textures/doom/f_flat20	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	base_floor/concretefloor1:128	UTtech1.bmFloor2	181	AlleriaArchitecture.flr07AL
+textures/doom/f_flat23	tile	lm	*	*	*	-	sfloor1_2	e1u1/floor3_1	base_floor/concretefloor1:128	UTtech1.bmFloor4	379	HumanoidArchitecture.flr08HA
+textures/doom/f_flat4	tile	lm	*	*	*	-	sfloor4_1	e1u1/floor3_3	base_floor/diamond2:128	UTtech1.pmbfloor-B	791	AlleriaArchitecture.flr03AL
+textures/doom/f_flat5	tile	lm	*	*	*	-	metflor2_1	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates	1205	AbaddonArchitecture.flr16go
+textures/doom/f_flat5_5	tile	lm	*	*	*	-	sfloor3_2	e1u1/ggrat4_2	base_floor/clang_floor:128	UTtech2.rCFlr12x	815	AbaddonArchitecture.flr04go
+textures/doom/f_floor0_1	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr2_8	base_floor/clang_floor:128	UTtech2.rClfFlr6x	755	ArboreaArchitecture.flr49ar
+textures/doom/f_floor0_2	tile	lm	*	*	*	-	afloor1_4	e1u1/florr2_8	gothic_floor/blocks17floor2:128	RainFX.r-plates	417	AbaddonArchitecture.flr16go
+textures/doom/f_floor1_1	tile	lm	*	*	*	-	sfloor4_1	e1u1/floor3_2	base_floor/diamond2c:128	Mine.mFloor	1204	AlleriaArchitecture.flr04AL
+textures/doom/f_floor3_3	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr1_5	base_floor/concretefloor1:128	UTtech2.rClfFlr6x	1205	ArboreaArchitecture.flr36ar
+textures/doom/f_floor4_1	tile	lm	*	*	*	-	sfloor3_2	e1u1/ggrat4_2	base_floor/clangdark:64	UTtech2.rCFlr12x	755	AbaddonArchitecture.flr04go
+textures/doom/f_floor5_3	tile	lm	*	*	*	-	metflor2_1	e1u1/florr2_8	base_floor/pjgrate2:64	RainFX.r-plates	325	AbaddonArchitecture.flr16go
+textures/doom/f_floor5_4	tile	lm	*	*	*	-	sfloor4_5	e1u1/floor1_3	gothic_floor/blocks17floor2:128	Ancient.FLOOR1	815	AbaddonArchitecture.flr04go
+textures/doom/f_floor7_1	tile	lm	*	*	*	-	floor01_5	e1u1/florr1_6	base_floor/clangdark:64	UTtech1.floor1a	325	AbaddonArchitecture.flr15go
+textures/doom/f_fwater4	water	lm	*	*	*	-	*water0	e1u1/bluwter	liquids/pool2:128	GenFluid.WATER3	336	SC_Animated.SC_Water5
+textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky
+textures/doom/f_grass1	tile	lm	*	*	*	-	ground1_7	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar
+textures/doom/f_grnlite1	lamp	lm	*	*	*	-	light3_8	e1u1/plite1_1	base_light/light1:0	UTtech1.Xlight2	627	UCGeneric.lit03
+textures/doom/f_mflr8_3	tile	lm	*	*	*	-	rock3_7	e1u1/grass1_4	organics/grass3:128	Slums.Gravel1	790	BarrensTerrain.rock01BT
+textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	stone/pjrock1:256	Mine.rockm2	770	AbaddonTerrain.dirt01GO
+textures/doom/f_tlite6_4	lamp	lm	*	*	*	-	tlight02	e1u1/baselt_2	base_light/ceil1_39:0	UTtech2.rClfLit3x	326	cp_Evil3.cp_trimlight18

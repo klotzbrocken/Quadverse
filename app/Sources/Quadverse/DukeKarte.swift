@@ -1,0 +1,217 @@
+import Foundation
+import simd
+
+/// Rechnet eine Map aus Duke Nukem 3D um. Wie Doom kennt sie Grundrisse mit Boden und Decke, dazu Schrägen und Räume übereinander.
+/// 16 Längeneinheiten und 256 Höheneinheiten des Originals sind eine Einheit in Quake 3. Türen stehen offen.
+struct DukeKarte {
+    private struct Flach { var z: Double, art: Int, bild: Int, neigung: Double, schatten: Int, dx: Int, dy: Int }
+    private struct Sektor { let w0: Int, n: Int; var decke: Flach, boden: Flach; let marke: Int }
+    private struct Wand { let p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, rx: Int, ry: Int, dx: Int, dy: Int }
+    private struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
+    private var sektoren: [Sektor], waende: [Wand], dinge: [Ding]
+    private let duke: Duke
+    static func name(_ n: Int) -> String { "textures/duke/t\(n)" }
+
+    init(_ d: Duke, _ map: String) throws {
+        duke = d; let b = try d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "Duke Nukem 3D: \(map) is damaged.") }
+        guard b.i32(0) == 7 else { throw kaputt() }
+        func i8(_ o: Int) -> Int { o < b.count ? Int(Int8(bitPattern: b[o])) : 0 }; func u8(_ o: Int) -> Int { o < b.count ? Int(b[o]) : 0 }
+        let ns = b.u16(20), o1 = 22, nw = b.u16(o1 + 40 * ns), o2 = o1 + 40 * ns + 2, nd = b.u16(o2 + 32 * nw), o3 = o2 + 32 * nw + 2
+        guard ns > 0, nw > 0, o3 + 44 * nd <= b.count else { throw kaputt() }
+        sektoren = (0..<ns).map { let o = o1 + 40 * $0; func f(_ z: Int, _ s: Int, _ k: Int) -> Flach { .init(z: -Double(b.i32(z)) / 256, art: b.u16(s), bild: b.u16(k), neigung: -Double(b.i16(k + 2)) / 4096, schatten: i8(k + 4), dx: u8(k + 6), dy: u8(k + 7)) }
+            return .init(w0: b.u16(o), n: b.u16(o + 2), decke: f(o + 4, o + 12, o + 16), boden: f(o + 8, o + 14, o + 24), marke: b.u16(o + 34)) }
+        waende = (0..<nw).map { let o = o2 + 32 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), naechste: b.u16(o + 8), hinten: b.i16(o + 12), art: b.u16(o + 14), bild: b.u16(o + 16), maske: b.u16(o + 18), schatten: i8(o + 20), rx: u8(o + 22), ry: u8(o + 23), dx: u8(o + 24), dy: u8(o + 25)) }
+        dinge = (0..<nd).map { let o = o3 + 44 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), z: -Double(b.i32(o + 8)) / 256, art: b.u16(o + 12), bild: b.u16(o + 14), schatten: i8(o + 16), rx: u8(o + 20), ry: u8(o + 21), sektor: b.i16(o + 24), winkel: -Double(b.i16(o + 28)) * .pi / 1024, marke: b.i16(o + 38), nummer: b.i16(o + 40)) }.filter { (0..<ns).contains($0.sektor) }
+        guard sektoren.allSatisfy({ $0.n >= 1 && $0.w0 + $0.n <= nw }), waende.allSatisfy({ $0.naechste < nw && $0.hinten < ns }) else { throw kaputt() }
+        // Türen sind Sektoren ohne Höhe. Offen heißt: so hoch wie der niedrigste Nachbar.
+        for (i, s) in sektoren.enumerated() where s.decke.z - s.boden.z < 40 && (s.marke & 0x3fff != 0 || s.decke.z <= s.boden.z) && s.decke.art & 1 == 0 {
+            let n = Set(wandVon(i).map { waende[$0].hinten }).filter { $0 >= 0 }.map { sektoren[$0] }.filter { $0.decke.z - $0.boden.z >= 40 }; guard let u = n.map(\.boden.z).max(), let o = n.map(\.decke.z).min(), o - u >= 56 else { continue }
+            sektoren[i].decke.z = o; sektoren[i].boden.z = min(u, max(s.boden.z, n.map(\.boden.z).min()!)); sektoren[i].decke.neigung = 0
+        }
+    }
+    private func wandVon(_ s: Int) -> Range<Int> { sektoren[s].w0..<(sektoren[s].w0 + sektoren[s].n) }
+    private func ende(_ w: Int) -> SIMD2<Double> { waende[waende[w].naechste].p }
+    /// Höhe an einer Stelle: Schrägen kippen um die erste Wand des Sektors.
+    private func ebene(_ s: Int, _ f: Flach) -> Ebene {
+        guard f.art & 2 != 0, f.neigung != 0 else { return Ebene(n: D3(0, 0, 1), d: f.z) }
+        let a = waende[sektoren[s].w0].p, r = simd_normalize(ende(sektoren[s].w0) - a), q = SIMD2(r.y, -r.x) * f.neigung   // im Original zählt der Abstand nach rechts, y ist gespiegelt
+        let n = D3(-q.x, -q.y, 1), l = simd_length(n); return Ebene(n: n / l, d: (f.z - simd_dot(q, a)) / l)
+    }
+    private static func hoehe(_ e: Ebene, _ p: SIMD2<Double>) -> Double { (e.d - e.n.x * p.x - e.n.y * p.y) / e.n.z }
+    private func drin(_ s: Int, _ q: SIMD2<Double>) -> Bool {
+        wandVon(s).reduce(false) { let a = waende[$1].p, b = ende($1); return (a.y > q.y) != (b.y > q.y) && q.x < a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x) ? !$0 : $0 }
+    }
+    /// Zerlegt den Grundriss an seinen eigenen Wänden in konvexe Stücke. Stücke außerhalb (Säulen) fallen weg.
+    private func stuecke(_ s: Int) -> [[SIMD2<Double>]] {
+        typealias P = SIMD2<Double>
+        func schneide(_ p: [P], _ n: P, _ d: Double) -> [P] {
+            var z: [P] = []; for i in p.indices { let a = p[i], b = p[(i + 1) % p.count], x = simd_dot(n, a) - d, y = simd_dot(n, b) - d; if x <= 0.01 { z.append(a) }; if (x > 0.01 && y < -0.01) || (x < -0.01 && y > 0.01) { z.append(a + (b - a) * (x / (x - y))) } }
+            return z
+        }
+        func flaeche(_ p: [P]) -> Double { p.count < 3 ? 0 : abs(p.indices.reduce(0.0) { let a = p[$1], b = p[($1 + 1) % p.count]; return $0 + a.x * b.y - b.x * a.y }) / 2 }
+        var aus: [[P]] = []
+        func teile(_ region: [P], _ w: [(P, P)], _ tiefe: Int) {
+            guard flaeche(region) > 0.5 else { return }
+            var best: (n: P, d: Double)?, wert = Int.max
+            for (a, b) in w where simd_distance(a, b) > 0.05 {
+                let r = simd_normalize(b - a), n = P(-r.y, r.x), d = simd_dot(n, a), l = region.map { simd_dot(n, $0) - d }
+                guard l.max()! > 0.05, l.min()! < -0.05 else { continue }   // liegt auf dem Rand
+                let quer = w.filter { let x = simd_dot(n, $0.0) - d, y = simd_dot(n, $0.1) - d; return min(x, y) < -0.05 && max(x, y) > 0.05 }.count
+                if quer < wert { wert = quer; best = (n, d) }
+            }
+            guard let (n, d) = best, tiefe < 200 else { let m = region.reduce(P(), +) / Double(region.count); if drin(s, m) { aus.append(region) }; return }
+            for (n, d) in [(n, d), (-n, -d)] {
+                teile(schneide(region, n, d), w.compactMap { let x = simd_dot(n, $0.0) - d, y = simd_dot(n, $0.1) - d; if min(x, y) >= -0.02 { return nil }; if max(x, y) <= 0.02 { return $0 }; let m = $0.0 + ($0.1 - $0.0) * (x / (x - y)); return x < 0 ? ($0.0, m) : (m, $0.1) }, tiefe + 1)
+            }
+        }
+        let w = wandVon(s).map { (waende[$0].p, ende($0)) }, a = w.reduce(w[0].0) { simd_min($0, $1.0) }, b = w.reduce(w[0].0) { simd_max($0, $1.0) }
+        teile([a, P(b.x, a.y), b, P(a.x, b.y)], w, 0); return aus
+    }
+
+    private func hell(_ schatten: Int) -> V3 { V3(repeating: 64 * powf(max(0.08, 1 - Float(max(0, schatten)) / 34), 0.8)) }
+    private func licht(_ s: Int, _ n: Int) -> Q3Bau.Licht { .init(w: 1, h: 1, rgb: [hell(s)], luv: Array(repeating: SIMD2(0, 0), count: n)) }
+
+    func alsQ3() throws -> Bytes {
+        var z = Q3Bau(); let hoch = D3(0, 0, 1)
+        func quer(_ n: SIMD2<Double>, _ p: SIMD2<Double>) -> Ebene { Ebene(n: D3(n.x, n.y, 0), d: simd_dot(n, p)) }
+        func eben(_ h: Double) -> Ebene { Ebene(n: hoch, d: h) }
+        /// Fläche in der richtigen Drehrichtung ablegen
+        func lege(_ p: [D3], _ n: D3, _ shader: String, _ schatten: Int?, flags: Int = 0, _ st: (D3) -> SIMD2<Double>) {
+            var q: [D3] = []; for e in p where q.last.map({ simd_distance($0, e) > 0.02 }) ?? true { q.append(e) }; if q.count > 1, simd_distance(q[0], q.last!) <= 0.02 { q.removeLast() }
+            guard q.count >= 3 else { return }; if simd_dot((1..<(q.count - 1)).reduce(D3()) { $0 + simd_cross(q[$1] - q[0], q[$1 + 1] - q[0]) }, n) > 0 { q.reverse() }
+            z.flaechen.append(.init(shader: shader, flags: flags, normale: V3(n), punkte: q.map { V3($0) }, st: q.map { SIMD2<Float>(st($0)) }, licht: schatten.map { licht($0, q.count) }))
+        }
+        let himmel = "textures/duke/himmel", boeden = sektoren.indices.map { ebene($0, sektoren[$0].boden) }, decken = sektoren.indices.map { ebene($0, sektoren[$0].decke) }, teile = sektoren.indices.map(stuecke)
+        func grenze(_ s: Int, _ e: Ebene) -> (Double, Double) { let h = wandVon(s).map { Self.hoehe(e, waende[$0].p) }; return (h.min()!, h.max()!) }
+        let tief = sektoren.indices.map { grenze($0, boeden[$0]) }, oben = sektoren.indices.map { grenze($0, decken[$0]) }, kisten = sektoren.indices.map { s in let p = wandVon(s).map { waende[$0].p }; return (p.reduce(p[0]) { simd_min($0, $1) }, p.reduce(p[0]) { simd_max($0, $1) }) }
+        /// Liegen zwei Sektoren übereinander? Dann darf der Körper des einen nicht in den Raum des anderen ragen.
+        func ueberlappt(_ a: Int, _ b: Int) -> Bool {
+            guard a != b, simd_reduce_max(simd_max(kisten[a].0, kisten[b].0) - simd_min(kisten[a].1, kisten[b].1)) < -1 else { return false }
+            return teile[a].contains { p in teile[b].contains { q in
+                var r = p.map { D3($0.x, $0.y, 0) }; let m = q.reduce(SIMD2(), +) / Double(q.count)
+                for i in q.indices { let k = q[(i + 1) % q.count] - q[i]; guard simd_length(k) > 0.05 else { continue }; let e = simd_normalize(k); var n = SIMD2(-e.y, e.x); if simd_dot(n, m - q[i]) > 0 { n = -n }; r = Q3Bau.schnitt(r, quer(n, q[i] - n * 0.5)); if r.count < 3 { return false } }
+                return true
+            } }
+        }
+        let zu = sektoren.indices.map { oben[$0].1 <= tief[$0].0 + 0.5 || teile[$0].isEmpty }   // Buchstaben, Trennflächen und entartete Sektoren: massiv
+        var enge = Array(repeating: (-1e9, 1e9), count: sektoren.count)   // so weit reicht der Körper unter dem Boden und über der Decke
+        for s in sektoren.indices {
+            let k = sektoren[s]
+            let nachbar = Set(wandVon(s).map { waende[$0].hinten }).filter { $0 >= 0 }, fremd = sektoren.indices.filter { !nachbar.contains($0) && ueberlappt(s, $0) }
+            var u = nachbar.map { tief[$0].0 }.reduce(tief[s].0, min) - 16, o = nachbar.map { oben[$0].1 }.reduce(oben[s].1, max) + 16
+            for f in fremd { if oben[f].0 <= tief[s].1 { u = max(u, min(oben[f].1, tief[s].0 - 1)) }; if tief[f].1 >= oben[s].0 { o = min(o, max(tief[f].0, oben[s].1 + 1)) } }; enge[s] = (u, o)
+            for p in teile[s] {
+                let m = p.reduce(SIMD2(), +) / Double(p.count); var g: [Ebene] = []
+                for i in p.indices { let kante = p[(i + 1) % p.count] - p[i]; guard simd_length(kante) > 0.05 else { continue }; let e = simd_normalize(kante); var n = SIMD2(-e.y, e.x); if simd_dot(n, m - p[i]) > 0 { n = -n }; g.append(quer(n, p[i])) }
+                if zu[s] { _ = z.brush(g + [eben(o), eben(u).gegen], Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0); continue }
+                _ = z.brush(g + [boeden[s], eben(u).gegen], Q3Bau.fest); _ = z.brush(g + [eben(o), decken[s].gegen], Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0)
+                for (f, e, n) in [(k.boden, boeden[s], boeden[s].n), (k.decke, decken[s], -decken[s].n)] {
+                    let q = p.map { D3($0.x, $0.y, Self.hoehe(e, $0)) }; if f.art & 1 != 0 { lege(q, n, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x, $0.y) / 64 }; continue }
+                    let (w, h) = duke.groesse(f.bild), a = waende[k.w0].p, r = simd_normalize(ende(k.w0) - a), steil = 1 / e.n.z
+                    lege(q, n, Self.name(f.bild), f.schatten) { v in   // Lage der Kacheln wie im Original: 4 tauscht, 8 halbiert, 16 und 32 spiegeln, 64 richtet an der ersten Wand aus
+                        var t = f.art & 64 != 0 ? { let d = SIMD2(v.x, v.y) - a; return SIMD2(simd_dot(d, r), simd_dot(d, SIMD2(r.y, -r.x)) * steil) }() : SIMD2(v.x, -v.y)
+                        if f.art & 4 != 0 { t = SIMD2(t.y, t.x) }; if f.art & 8 != 0 { t *= 2 }; if f.art & 16 != 0 { t.x = -t.x }; if f.art & 32 != 0 { t.y = -t.y }
+                        return SIMD2(t.x / Double(w) + Double(f.dx) / 256, t.y / Double(h) + Double(f.dy) / 256)
+                    }
+                }
+            }
+        }
+
+        // Wände: Flächen und hinter jeder geschlossenen Wand ein dünner Körper, an den Ecken auf Gehrung
+        struct Ort: Hashable { let x: Int, y: Int; init(_ p: SIMD2<Double>) { x = Int((p.x * 16).rounded()); y = Int((p.y * 16).rounded()) } }
+        func aussen(_ w: Int) -> SIMD2<Double> { let r = simd_normalize(ende(w) - waende[w].p); return SIMD2(-r.y, r.x) }
+        var von: [Ort: [Int]] = [:], bis: [Ort: [Int]] = [:]; let echt = waende.indices.filter { simd_distance(waende[$0].p, ende($0)) > 0.05 }
+        for w in echt where waende[w].hinten < 0 { von[Ort(waende[w].p), default: []].append(w); bis[Ort(ende(w)), default: []].append(w) }
+        func gehrung(_ p: SIMD2<Double>, _ w: Int) -> SIMD2<Double> {
+            let n = aussen(w), k = Ort(p); guard von[k]?.count == 1, bis[k]?.count == 1 else { return p + n * 4 }
+            let a = aussen(bis[k]![0]), b = aussen(von[k]![0]), c = 1 + simd_dot(a, b); return c < 0.3 ? p + n * 4 : p + (a + b) / c * 4
+        }
+        for s in sektoren.indices { for w in wandVon(s) where simd_distance(waende[w].p, ende(w)) > 0.05 {
+            let l = waende[w], a = l.p, b = ende(w), lang = simd_distance(a, b), n = aussen(w), innen = D3(-n.x, -n.y, 0), k = sektoren[s]; guard !zu[s] else { continue }
+            func h(_ e: Ebene, _ p: SIMD2<Double>) -> Double { Self.hoehe(e, p) }
+            /// Streifen zwischen zwei Ebenen. Schneiden sie sich, bleibt das Dreieck, in dem die obere oben liegt.
+            func tafel(_ unten: Ebene, _ ob: Ebene, _ q: Wand, _ bild: Int, _ anker: Double, himmlisch: Bool = false, weg: Double = 0) {
+                var p: [D3] = [D3(a.x, a.y, h(unten, a)), D3(b.x, b.y, h(unten, b)), D3(b.x, b.y, h(ob, b)), D3(a.x, a.y, h(ob, a))]
+                let da = p[3].z - p[0].z, db = p[2].z - p[1].z; if da <= 0.02 && db <= 0.02 { return }
+                if da < 0 || db < 0 { let t = da / (da - db), m = a + (b - a) * t, mz = D3(m.x, m.y, h(ob, m)); p = da < 0 ? [mz, p[1], p[2]] : [p[0], mz, p[3]] }
+                if himmlisch { lege(p, innen, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x + $0.y, $0.z) / 64 }; return }
+                let (bw, bh) = duke.groesse(bild)
+                lege(p.map { $0 + innen * weg }, innen, Self.name(bild), q.schatten) { v in
+                    var t = simd_dot(SIMD2(v.x, v.y) - a, b - a) / (lang * lang); if l.art & 8 != 0 { t = 1 - t }; var y = (anker - v.z) * Double(q.ry) / 8; if q.art & 256 != 0 { y = -y }
+                    return SIMD2((t * Double(l.rx) * 8 + Double(q.dx)) / Double(bw), y / Double(bh) + Double(q.dy) / 256)
+                }
+            }
+            if l.hinten < 0 || zu[l.hinten] {
+                tafel(boeden[s], decken[s], l, l.bild, l.art & 4 != 0 ? k.boden.z : k.decke.z)
+                let a2 = gehrung(a, w), b2 = gehrung(b, w); var g = [quer(-n, a), quer(n, a + n * 4), eben(oben[s].1 + 16), eben(tief[s].0 - 16).gegen]
+                for (p, q, i) in [(a, a2, b), (b, b2, a)] { let r = simd_normalize(q - p); var m = SIMD2(-r.y, r.x); if simd_dot(m, i - p) > 0 { m = -m }; g.append(quer(m, p)) }
+                _ = z.brush(g, Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0); continue
+            }
+            let v = sektoren[l.hinten], frei = k.decke.art & 1 != 0 && v.decke.art & 1 != 0
+            // Liegt über oder unter dem Nachbarn ein anderer Raum, fehlt dessen Körper hinter der Stufe. Dann steht hier eine dünne Platte.
+            let laengs = (b - a) / lang, rand = [quer(-n, a), quer(n, a + n), quer(laengs, b + laengs), quer(-laengs, a - laengs)]
+            if enge[l.hinten].1 < oben[s].1, oben[l.hinten].0 < oben[s].1 - 1 { _ = z.brush(rand + [eben(oben[s].1 + 1), decken[l.hinten].gegen], Q3Bau.fest) }
+            if enge[l.hinten].0 > tief[s].0, tief[l.hinten].1 > tief[s].0 + 1 { _ = z.brush(rand + [boeden[l.hinten], eben(tief[s].0 - 1).gegen], Q3Bau.fest) }
+            // Obere Stufe, untere Stufe. Bit 2 heißt: Unten zählt die Wand der Gegenseite.
+            tafel(decken[l.hinten], decken[s], l, l.bild, l.art & 4 != 0 ? k.decke.z : v.decke.z, himmlisch: frei)
+            let gegen = wandVon(l.hinten).first { simd_distance(waende[$0].p, b) < 0.05 && simd_distance(ende($0), a) < 0.05 }, q = l.art & 2 != 0 ? gegen.map { waende[$0] } ?? l : l
+            tafel(boeden[s], boeden[l.hinten], q, q.bild, q.art & 4 != 0 ? k.decke.z : v.boden.z)
+            if l.art & (16 | 32) != 0, l.maske > 0 {   // Gitter und Scheiben. Glas gilt als zerschossen.
+                let u = max(k.boden.z, v.boden.z), o = min(k.decke.z, v.decke.z); if ![503, 663].contains(l.maske) { tafel(eben(u), eben(o), l, l.maske, l.art & 4 != 0 ? u : o, weg: 0.2) }
+            }
+            if l.art & 1 != 0, l.art & 16 != 0, ![503, 663, 560, 1280].contains(l.maske) { let r = (b - a) / lang; _ = z.brush([quer(n, a), quer(-n, a - n), quer(r, b), quer(-r, a), eben(min(oben[s].1, oben[l.hinten].1)), eben(max(tief[s].0, tief[l.hinten].0)).gegen], l.art & 64 != 0 ? Q3Bau.fest : Q3Bau.spielerClip) }
+        } }
+
+        // Bilder an der Wand und auf dem Boden, Bildpunkt je 1/64 der Dehnung
+        for d in dinge where d.art & 48 != 0 && d.art & 0x8000 == 0 && d.rx > 0 && d.bild > 10 {
+            let (bw, bh) = duke.groesse(d.bild), b = Double(bw * d.rx) / 64, h = Double(bh * d.ry) / 64, r = SIMD2(cos(d.winkel), sin(d.winkel)), l = SIMD2(-r.y, r.x), wand = d.art & 48 == 16
+            let mitte = D3(d.p.x + (wand ? r.x * 0.3 : 0), d.p.y + (wand ? r.y * 0.3 : 0), d.z + (wand ? (d.art & 128 != 0 ? -h / 2 : 0) : 0.3)), x = D3(l.x, l.y, 0), y = wand ? hoch : D3(-r.x, -r.y, 0), u0 = wand ? 0.0 : -h / 2
+            let p = [mitte - x * b / 2 + y * u0, mitte + x * b / 2 + y * u0, mitte + x * b / 2 + y * (u0 + h), mitte - x * b / 2 + y * (u0 + h)]
+            for n in d.art & 64 != 0 ? [wand ? D3(r.x, r.y, 0) : hoch] : wand ? [D3(r.x, r.y, 0)] : [hoch, -hoch] {
+                lege(p, n, Self.name(d.bild), d.schatten) { v in let q = v - p[0]; var s = simd_dot(q, x) / b, t = 1 - simd_dot(q, y) / h; if d.art & 4 != 0 { s = 1 - s }; if d.art & 8 != 0 { t = 1 - t }; return SIMD2(s, t) }
+            }
+            if !wand, d.art & 1 != 0 { _ = z.brush([quer(r, d.p + r * h / 2), quer(-r, d.p - r * h / 2), quer(l, d.p + l * b / 2), quer(-l, d.p - l * b / 2), eben(d.z), eben(d.z - 4).gegen], Q3Bau.fest) }
+        }
+        z.raumbaum()
+        z.objekte = Q3Bau.eintrag([("classname", "worldspawn"), ("era_step", "24")]) + tore(&z, boeden, teile) + ware(boeden)
+        z.gitterLicht = { q in
+            let p = SIMD2(Double(q.x), Double(q.y)), h = Double(q.z)
+            for s in sektoren.indices where p.x >= kisten[s].0.x && p.y >= kisten[s].0.y && p.x <= kisten[s].1.x && p.y <= kisten[s].1.y && drin(s, p) && h > Self.hoehe(boeden[s], p) && h < Self.hoehe(decken[s], p) { return hell((sektoren[s].boden.schatten + min(sektoren[s].boden.schatten, sektoren[s].decke.schatten)) / 2) }
+            return nil
+        }
+        return z.datei()
+    }
+
+    /// Transporter und Aufzüge (Marken 7 und 17 am Sprite Nummer 1) führen zu ihrem Gegenstück mit derselben Nummer.
+    private func tore(_ z: inout Q3Bau, _ boeden: [Ebene], _ teile: [[[SIMD2<Double>]]]) -> String {
+        var aus = ""; let paare = dinge.indices.filter { dinge[$0].bild == 1 && [7, 17].contains(dinge[$0].marke) }
+        for i in paare { guard let j = paare.first(where: { $0 != i && dinge[$0].nummer == dinge[i].nummer && dinge[$0].marke == dinge[i].marke }) else { continue }
+            let a = dinge[i], b = dinge[j], unten = Self.hoehe(boeden[a.sektor], a.p), steht = a.z - unten < 32
+            /// Richtung zum offenen Nachbarn: dort kommt man an, das Tor liegt auf der anderen Seite
+            func vorn(_ d: Ding) -> SIMD2<Double> { let w = wandVon(d.sektor).filter { waende[$0].hinten >= 0 }.max { simd_distance(waende[$0].p, ende($0)) < simd_distance(waende[$1].p, ende($1)) }; guard let w else { return SIMD2(cos(d.winkel), sin(d.winkel)) }; let m = (waende[w].p + ende(w)) / 2 - d.p; return simd_length(m) > 1 ? simd_normalize(m) : SIMD2(1, 0) }
+            let r = vorn(a), b0 = z.brushes.count, z0 = steht ? unten : a.z - 32, z1 = steht ? unten + 64 : a.z + 32
+            var lo = V3(repeating: 1e9), hi = V3(repeating: -1e9)
+            for p in teile[a.sektor] { let m = p.reduce(SIMD2(), +) / Double(p.count); var g = [Ebene(n: D3(0, 0, 1), d: z1), Ebene(n: D3(0, 0, -1), d: -z0)]
+                for k in p.indices { let e = p[(k + 1) % p.count] - p[k]; guard simd_length(e) > 0.05 else { continue }; let q = simd_normalize(e); var n = SIMD2(-q.y, q.x); if simd_dot(n, m - p[k]) > 0 { n = -n }; g.append(Ebene(n: D3(n.x, n.y, 0), d: simd_dot(n, p[k]))) }
+                if steht { g.append(Ebene(n: D3(r.x, r.y, 0), d: simd_dot(r, a.p) - 4)) }   // nur die hintere Hälfte, sonst käme man beim Aussteigen gleich zurück
+                if z.brush(g, 0x40000000) != nil { for q in p { lo = simd_min(lo, V3(Float(q.x), Float(q.y), Float(z0))); hi = simd_max(hi, V3(Float(q.x), Float(q.y), Float(z1))) } }
+            }
+            guard z.brushes.count > b0 else { continue }
+            let s = vorn(b), ziel = b.p + s * 24, hoehe = steht ? Self.hoehe(boeden[b.sektor], ziel) + 25 : b.z - 40, f = z.flaechen.count
+            aus += Q3Bau.eintrag([("classname", "trigger_teleport"), ("model", "*\(z.teile.count)"), ("target", "tor\(i)")]) + Q3Bau.eintrag([("classname", "misc_teleporter_dest"), ("targetname", "tor\(i)"), ("origin", "\(Int(ziel.x)) \(Int(ziel.y)) \(Int(hoehe))"), ("angle", "\(Int(atan2(s.y, s.x) * 180 / .pi))")])
+            z.teile.append(.init(min: lo, max: hi, flaechen: f..<f, brushes: b0..<z.brushes.count))
+        }
+        return aus
+    }
+    private func ware(_ boeden: [Ebene]) -> String {
+        let art: [Int: (String, Int?)] = [21: ("ammo_bullets", 48), 22: ("weapon_machinegun", nil), 23: ("weapon_rocketlauncher", nil), 24: ("weapon_plasmagun", nil), 25: ("weapon_railgun", nil), 26: ("weapon_grenadelauncher", nil), 27: ("ammo_grenades", 1), 28: ("weapon_shotgun", nil), 29: ("weapon_bfg", nil), 32: ("weapon_railgun", nil),
+            37: ("ammo_cells", 25), 40: ("ammo_bullets", 12), 41: ("ammo_bullets", 50), 42: ("ammo_bfg", 15), 44: ("ammo_rockets", 5), 45: ("ammo_slugs", 5), 46: ("ammo_slugs", 5), 47: ("weapon_grenadelauncher", nil), 49: ("ammo_shells", 10),
+            51: ("item_health", 10), 52: ("item_health", 30), 53: ("item_health_large", nil), 54: ("item_armor_combat", 100), 100: ("item_health_mega", nil)]
+        return dinge.map { d in
+            let z = Int(max(d.z, Self.hoehe(boeden[d.sektor], d.p)).rounded(.up)), ort = "\(Int(d.p.x)) \(Int(d.p.y)) "
+            if d.bild == 1405 { return d.marke == 0 ? Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", ort + "\(z + 26)"), ("angle", "\(Int(d.winkel * 180 / .pi))")]) : "" }   // Marke 1 gilt nur für das gemeinsame Spiel
+            guard let (n, menge) = art[d.bild] else { return "" }
+            return Q3Bau.eintrag([("classname", n), ("origin", ort + "\(z + 16)"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (menge.map { [("count", "\($0)")] } ?? []))
+        }.joined()
+    }
+}

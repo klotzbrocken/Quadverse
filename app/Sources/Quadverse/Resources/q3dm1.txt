@@ -1,87 +1,87 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/gothic_trim/pitted_rust3	tile	lm	128	128	55	METAL	cop1_8	e1u1/metal3_1	-	UTtech2.rClfBsB2
-textures/skin/tongue_trans	tile	lm	80	32	0	SKIN2	azwall1_5	e1u1/pipe1_1	-	-
-textures/gothic_door/skullarch_c	tile	lm	128	128	15	WOODMET1	cop3_1	e1u1/ggrate7_1	-	city.Brickwal
-textures/gothic_door/skull_door_b	tile	lm	128	128	58	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Slums.Conc18
-textures/gothic_trim/skullsvertgray02b	tile	lm	64	64	64	BIGBRIK2	wizmet1_6	e1u1/wslt1_1	-	Mine.mconcre
-textures/gothic_door/km_arena1archfinald_bot	tile	lm	128	128	46	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTcrypt.ut-toc-brick2
-textures/gothic_door/xian_tourneyarch_inside2	tile	lm	128	128	59	METAL2	wizmet1_1	e1u1/pip04_3	-	UTcrypt.ut-toc-brick3
-textures/gothic_block/blocks18c	tile	lm	128	128	52	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifBrk3
-textures/gothic_door/km_arena1columna2r	tile	lm	48	312	73	MARBLE1	met5_1	e1u1/metal3_5	-	Slums.Brick05
-textures/skin/surface8_trans	tile	lm	64	64	0	SKIN2	azwall1_5	e1u1/pipe1_1	-	-
-textures/skin/chapthroat	tile	lm	128	128	84	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2
-textures/skin/chapthroatooz	tile	lm	128	128	84	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2
-textures/skin/chapthroat2	tile	lm	208	208	80	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2
-textures/gothic_trim/km_arena1tower_short	tile	lm	32	32	72	METAL	cop1_8	e1u1/metal3_1	-	Slums.Brick05
-textures/gothic_block/killblock	tile	lm	128	128	68	STONE2	wwall1_1	e1u1/grnx2_1	-	UTtech1.ClifBrk4
-textures/gothic_block/killblock_i	tile	lm	128	128	64	STONE2	wwall1_1	e1u1/grnx2_1	-	Ancient.WALLA
-textures/gothic_block/blocks15	tile	lm	128	128	69	BRICK7	wall3_4	e1u1/c_met8_2	-	Ancient.BRIXGBAS
-textures/gothic_trim/pitted_rust2	tile	lm	64	64	44	BRONZE1	cop3_1	e1u1/metal1_1	-	Mine.Rust2
-textures/gothic_trim/baseboard09_o3	tile	lm	64	32	70	MARBLE1	met5_1	e1u1/metal3_5	-	UTtech1.Cliffbr5
-textures/gothic_wall/slateroofc	tile	lm	64	80	54	WOOD12	wmet1_1	e1u1/ggrat4_2	-	Mine.mconcre
-textures/gothic_trim/pitted_rust2_trans	tile	lm	64	64	0	BRONZE1	cop3_1	e1u1/metal1_1	-	-
-textures/gothic_floor/blocks17floor2	tile	lm	64	64	67	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTcrypt.ut-toc-brick3
-textures/gothic_trim/baseboard09_e	tile	lm	128	64	50	MARBLE1	met5_1	e1u1/metal3_5	-	Mine.Mbrkbase
-textures/gothic_ceiling/woodceiling1b_dark	tile	lm	128	128	60	WOOD5	wizwood1_4	e1u1/wtroof4_2	-	UTcrypt.nuwood3
-textures/gothic_trim/baseboard09_c3	tile	lm	64	32	52	MARBLE1	met5_1	e1u1/metal3_5	-	Ancient.WALLA
-textures/gothic_door/km_arena1archfinald_mid	tile	lm	128	128	51	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Ancient.WALLA
-textures/gothic_door/km_arena1archfinalc_top	tile	lm	128	32	45	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifBrk4
-textures/gothic_door/skull_door_f	tile	lm	32	64	66	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifBrk3
-textures/gothic_door/skull_door_d	tile	lm	32	64	74	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifCon2
-textures/gothic_door/skull_door_e	tile	lm	128	64	71	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Slums.Conc18
-textures/gothic_door/skull_door_c	tile	lm	32	128	64	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifCon1
-textures/gothic_door/skull_door_a	tile	lm	32	128	71	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifConc
-textures/gothic_floor/largerblock3b	tile	lm	256	256	66	BRICK6	wceiling5	e1u1/metal3_3	-	UTcrypt.ut-toc-brick3
-textures/gothic_trim/metaldemonkillblock	tile	lm	128	128	68	STONE2	wwall1_1	e1u1/grnx2_1	-	DecayedS.Awall1
-textures/skies/tim_hell	sky	vx	128	128	0	RSKY1	sky4	space1	-	ShaneSky.STARS
-textures/sfx/flame1_hell	flame	vx	256	384	0	FIRE	-	-	-	-
-textures/gothic_floor/metalbridge06	tile	lm	64	64	62	~FLAT1	sfloor1_2	e1u1/floor3_1	-	UTtech2.rClfFlr1x
-textures/gothic_floor/metalbridge06broke	tile	lm	64	64	63	~FLAT1	sfloor1_2	e1u1/floor3_1	-	Mine.mFloor
-textures/gothic_trim/metalsupport4b	tile	lm	128	128	54	SUPPORT3	wmet1_1	e1u1/wsupprt1_3	-	UTtech1.ClfPilr1
-textures/gothic_door/skullarch_b	fit	lm	128	128	49	MARBFACE	dem4_1	e1u1/wndow0_3	-	UTtech2.ralScrn2
-textures/gothic_door/skullarch_a	tile	lm	128	32	51	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Ancient.WALLA
-textures/gothic_wall/supportborder_blue_c	tile	lm	32	128	64	METAL2	wizmet1_1	e1u1/pip04_3	-	UTtech2.rClfTrm2
-textures/gothic_wall/supportborder_blue_b	tile	lm	32	128	65	METAL2	wizmet1_1	e1u1/pip04_3	-	UTtech2.rClfTrm3
-textures/gothic_trim/metalsupsolid	tile	lm	64	64	67	METAL	cop1_8	e1u1/metal3_1	-	Mine.Basestel
-textures/gothic_floor/xstepborder3	tile	lm	128	8	59	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Steps1
-textures/gothic_floor/xstairtop4	tile	lm	128	16	84	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Steps1
-textures/gothic_wall/iron01_e	tile	lm	128	128	56	~MFLR8_2	met5_1	e1u1/color1_5	-	UTcrypt.ut-toc-brick2
-textures/gothic_wall/iron01_ntech3	tile	lm	64	128	47	WOODMET2	twall2_6	e1u1/comp1_2	-	Mine.Mbrkbase
-textures/gothic_block/blocks18c_3	tile	lm	128	128	52	GSTONE1	wall14_5	e1u1/c_met7_2	-	Slums.Conc18
-textures/gothic_block/blocks18b	tile	lm	128	128	65	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifConc
-textures/organics/dirt2	tile	lm	64	64	37	~FLAT1	sfloor1_2	e1u1/floor3_1	-	Mine.rockm2
-textures/skin/skin6	tile	lm	128	128	64	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2
-textures/gothic_trim/km_arena1tower4	tile	lm	32	128	71	MARBLE1	met5_1	e1u1/metal3_5	-	Slums.Brick05
-textures/gothic_trim/km_arena1tower4_a	tile	lm	128	32	71	MARBLE1	met5_1	e1u1/metal3_5	-	Ancient.BRIXGBAS
-textures/gothic_wall/skull4	fit	lm	128	128	63	MARBFACE	dem4_1	e1u1/wndow0_3	-	UTtech2.ralScrn2
-textures/gothic_trim/baseboard09_e2	tile	lm	64	32	50	MARBLE1	met5_1	e1u1/metal3_5	-	Mine.Mbrkbase
-textures/gothic_block/killblock_i4	tile	lm	64	64	66	STONE2	wwall1_1	e1u1/grnx2_1	-	Ancient.BRIXGBAS
-textures/gothic_trim/baseboard04	tile	lm	32	8	58	MARBLE1	met5_1	e1u1/metal3_5	-	UTtech1.Cliffbr5
-textures/gothic_trim/pitted_rust	tile	lm	64	64	51	METAL	cop1_8	e1u1/metal3_1	-	Mine.BASEIRM4
-textures/gothic_light/pentagram_light1_1k	light	lm	16	16	0	~TLITE6_5	light1_4	e1u2/metal12_4	-	FractalFX.lanPad01
-textures/gothic_block/demon_block15fx	tile	lm	128	128	69	STONE2	wwall1_1	e1u1/grnx2_1	-	Slums.Brick05
-textures/gothic_trim/baseboard09_l2	tile	lm	64	32	33	MARBLE1	met5_1	e1u1/metal3_5	-	UTcrypt.ut-toc-brick2
-textures/gothic_ceiling/woodceiling1a	tile	lm	128	128	62	WOOD5	wizwood1_4	e1u1/wtroof4_2	-	UTcrypt.nuwood3
-textures/sfx/computer_blocks17	tile	lm	128	128	67	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.Cliffbr5
-textures/gothic_block/blocks17	tile	lm	128	128	71	GSTONE1	wall14_5	e1u1/c_met7_2	-	Slums.Conc18
-textures/gothic_block/blocks11b	tile	lm	128	128	68	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifCon2
-textures/gothic_floor/xstepborder3brn	tile	lm	128	8	61	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Msteps
-textures/gothic_floor/xstairtop4bbrn	tile	lm	128	16	61	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Msteps
-textures/gothic_floor/largerblock3b_ow	tile	lm	128	128	62	BRICK6	wceiling5	e1u1/metal3_3	-	UTcrypt.ut-toc-brick3
-textures/gothic_block/killblockgeomtrn	tile	lm	128	128	56	STONE2	wwall1_1	e1u1/grnx2_1	-	UTtech1.ClifBrk4
-textures/gothic_floor/center2trn	tile	lm	128	128	52	BRICK6	wceiling5	e1u1/metal3_3	-	UTtech2.rCFlr14x
-textures/gothic_block/largerblock3blood	tile	lm	128	128	50	BRICK6	wceiling5	e1u1/metal3_3	-	city.Brickwal
-models/mapobjects/visor_st	tile	vx	136	144	58	MARBLE2	wall14_5	e1u1/c_met5_1	-	Ancient.WALLA
-models/mapobjects/major_st	tile	vx	104	120	69	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTtech1.Cliffbr5
-models/mapobjects/major_h_st	tile	vx	40	24	85	MARBLE2	wall14_5	e1u1/c_met5_1	-	Ancient.BRIXGBAS
-textures/sfx/flame2	flame	vx	16	48	16	FIRE	-	-	-	-
-models/mapobjects/gratelamp/gratetorch2	tile	vx	16	32	36	METAL	cop1_8	e1u1/metal1_2	-	RainFX.Rmetl
-models/mapobjects/gratelamp/gratetorch2b	keep	vx	16	24	33	-	-	-	-	-
-models/mapobjects/wallhead/wallhead02	tile	vx	48	56	41	MARBLE2	wall14_5	e1u1/c_met5_1	-	city.Brickwal
-models/mapobjects/storch/storch_tall	tile	vx	32	56	51	METAL	cop1_8	e1u1/metal1_2	-	Mine.Rust2
-textures/sfx/flame1side	flame	vx	32	56	0	FIRE	-	-	-	-
-models/mapobjects/wallhead/lion	tile	vx	40	72	33	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTcrypt.ut-toc-brick2
-models/mapobjects/wallhead/lion_m	tile	vx	16	32	11	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTcrypt.ut-toc-brick2
-textures/liquids/lavahell_750	lava	vx	64	64	0	~LAVA1	*lava1	e1u2/brlava	-	GenFluid.Lava3
-textures/base_wall/protobanner	cloth	lm	64	168	50	FIREMAG1	azwall1_5	e1u1/tram01_1	-	-
-textures/liquids/lavahellflat_400	lava	vx	64	64	0	~LAVA1	*lava1	e1u2/brlava	-	GenFluid.Lava3
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/gothic_trim/pitted_rust3	tile	lm	128	128	55	METAL	cop1_8	e1u1/metal3_1	-	UTtech2.rClfBsB2	352	AbaddonArchitecture.bas28go
+textures/skin/tongue_trans	tile	lm	80	32	0	SKIN2	azwall1_5	e1u1/pipe1_1	-	-	-	-
+textures/gothic_door/skullarch_c	tile	lm	128	128	15	WOODMET1	cop3_1	e1u1/ggrate7_1	-	city.Brickwal	781	DM-Rankin.shaiBricks1b
+textures/gothic_door/skull_door_b	tile	lm	128	128	58	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Slums.Conc18	461	AbaddonArchitecture.wal51go
+textures/gothic_trim/skullsvertgray02b	tile	lm	64	64	64	BIGBRIK2	wizmet1_6	e1u1/wslt1_1	-	Mine.mconcre	240	BarrensArchitecture.bas07BA
+textures/gothic_door/km_arena1archfinald_bot	tile	lm	128	128	46	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTcrypt.ut-toc-brick2	748	AbaddonArchitecture.wal01go
+textures/gothic_door/xian_tourneyarch_inside2	tile	lm	128	128	59	METAL2	wizmet1_1	e1u1/pip04_3	-	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
+textures/gothic_block/blocks18c	tile	lm	128	128	52	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifBrk3	461	BarrensArchitecture.bas07BA
+textures/gothic_door/km_arena1columna2r	tile	lm	48	312	73	MARBLE1	met5_1	e1u1/metal3_5	-	Slums.Brick05	812	AbaddonArchitecture.wal22go
+textures/skin/surface8_trans	tile	lm	64	64	0	SKIN2	azwall1_5	e1u1/pipe1_1	-	-	-	-
+textures/skin/chapthroat	tile	lm	128	128	84	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2	1139	ArboreaArchitecture.bas03ar
+textures/skin/chapthroatooz	tile	lm	128	128	84	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2	1139	ArboreaArchitecture.bas03ar
+textures/skin/chapthroat2	tile	lm	208	208	80	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2	1140	ArboreaArchitecture.bas03ar
+textures/gothic_trim/km_arena1tower_short	tile	lm	32	32	72	METAL	cop1_8	e1u1/metal3_1	-	Slums.Brick05	750	AbaddonArchitecture.wal51go
+textures/gothic_block/killblock	tile	lm	128	128	68	STONE2	wwall1_1	e1u1/grnx2_1	-	UTtech1.ClifBrk4	191	AbaddonArchitecture.wal10go
+textures/gothic_block/killblock_i	tile	lm	128	128	64	STONE2	wwall1_1	e1u1/grnx2_1	-	Ancient.WALLA	714	AbaddonArchitecture.wal20go
+textures/gothic_block/blocks15	tile	lm	128	128	69	BRICK7	wall3_4	e1u1/c_met8_2	-	Ancient.BRIXGBAS	750	AbaddonArchitecture.wal01go
+textures/gothic_trim/pitted_rust2	tile	lm	64	64	44	BRONZE1	cop3_1	e1u1/metal1_1	-	Mine.Rust2	780	HumanoidArchitecture.bas05bHA
+textures/gothic_trim/baseboard09_o3	tile	lm	64	32	70	MARBLE1	met5_1	e1u1/metal3_5	-	UTtech1.Cliffbr5	714	AbaddonArchitecture.wal50go
+textures/gothic_wall/slateroofc	tile	lm	64	80	54	WOOD12	wmet1_1	e1u1/ggrat4_2	-	Mine.mconcre	819	HumanoidArchitecture.flr07HA
+textures/gothic_trim/pitted_rust2_trans	tile	lm	64	64	0	BRONZE1	cop3_1	e1u1/metal1_1	-	-	-	-
+textures/gothic_floor/blocks17floor2	tile	lm	64	64	67	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
+textures/gothic_trim/baseboard09_e	tile	lm	128	64	50	MARBLE1	met5_1	e1u1/metal3_5	-	Mine.Mbrkbase	748	AbaddonArchitecture.wal20go
+textures/gothic_ceiling/woodceiling1b_dark	tile	lm	128	128	60	WOOD5	wizwood1_4	e1u1/wtroof4_2	-	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T
+textures/gothic_trim/baseboard09_c3	tile	lm	64	32	52	MARBLE1	met5_1	e1u1/metal3_5	-	Ancient.WALLA	748	AbaddonArchitecture.wal50go
+textures/gothic_door/km_arena1archfinald_mid	tile	lm	128	128	51	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Ancient.WALLA	714	AbaddonArchitecture.wal22go
+textures/gothic_door/km_arena1archfinalc_top	tile	lm	128	32	45	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifBrk4	748	AbaddonArchitecture.wal50go
+textures/gothic_door/skull_door_f	tile	lm	32	64	66	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifBrk3	240	AbaddonArchitecture.wal11go
+textures/gothic_door/skull_door_d	tile	lm	32	64	74	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifCon2	240	AbaddonArchitecture.wal10go
+textures/gothic_door/skull_door_e	tile	lm	128	64	71	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Slums.Conc18	461	AbaddonArchitecture.wal10go
+textures/gothic_door/skull_door_c	tile	lm	32	128	64	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifCon1	819	AbaddonArchitecture.wal22go
+textures/gothic_door/skull_door_a	tile	lm	32	128	71	WOODMET1	cop3_1	e1u1/ggrate7_1	-	UTtech1.ClifConc	191	AbaddonArchitecture.wal11go
+textures/gothic_floor/largerblock3b	tile	lm	256	256	66	BRICK6	wceiling5	e1u1/metal3_3	-	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
+textures/gothic_trim/metaldemonkillblock	tile	lm	128	128	68	STONE2	wwall1_1	e1u1/grnx2_1	-	DecayedS.Awall1	757	HumanoidArchitecture.bas04HA
+textures/skies/tim_hell	sky	vx	128	128	0	RSKY1	sky4	space1	-	ShaneSky.STARS	89	dm-rankin
+textures/sfx/flame1_hell	flame	vx	256	384	0	FIRE	-	-	-	-	-	-
+textures/gothic_floor/metalbridge06	tile	lm	64	64	62	~FLAT1	sfloor1_2	e1u1/floor3_1	-	UTtech2.rClfFlr1x	325	AlleriaArchitecture.flr01AL
+textures/gothic_floor/metalbridge06broke	tile	lm	64	64	63	~FLAT1	sfloor1_2	e1u1/floor3_1	-	Mine.mFloor	791	AlleriaArchitecture.flr01AL
+textures/gothic_trim/metalsupport4b	tile	lm	128	128	54	SUPPORT3	wmet1_1	e1u1/wsupprt1_3	-	UTtech1.ClfPilr1	371	AbaddonArchitecture.bdr02go
+textures/gothic_door/skullarch_b	fit	lm	128	128	49	MARBFACE	dem4_1	e1u1/wndow0_3	-	UTtech2.ralScrn2	776	AbaddonArchitecture.wal46go
+textures/gothic_door/skullarch_a	tile	lm	128	32	51	WOODMET1	cop3_1	e1u1/ggrate7_1	-	Ancient.WALLA	714	AbaddonArchitecture.wal51go
+textures/gothic_wall/supportborder_blue_c	tile	lm	32	128	64	METAL2	wizmet1_1	e1u1/pip04_3	-	UTtech2.rClfTrm2	371	HumanoidArchitecture.bdr02HA
+textures/gothic_wall/supportborder_blue_b	tile	lm	32	128	65	METAL2	wizmet1_1	e1u1/pip04_3	-	UTtech2.rClfTrm3	348	AbaddonArchitecture.bdr02go
+textures/gothic_trim/metalsupsolid	tile	lm	64	64	67	METAL	cop1_8	e1u1/metal3_1	-	Mine.Basestel	398	HumanoidArchitecture.bas09HA
+textures/gothic_floor/xstepborder3	tile	lm	128	8	59	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Steps1	302	AlleriaArchitecture.bas04AL
+textures/gothic_floor/xstairtop4	tile	lm	128	16	84	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Steps1	755	HumanoidArchitecture.bas02HA
+textures/gothic_wall/iron01_e	tile	lm	128	128	56	~MFLR8_2	met5_1	e1u1/color1_5	-	UTcrypt.ut-toc-brick2	876	AbaddonArchitecture.wal01go
+textures/gothic_wall/iron01_ntech3	tile	lm	64	128	47	WOODMET2	twall2_6	e1u1/comp1_2	-	Mine.Mbrkbase	750	AbaddonArchitecture.wal20go
+textures/gothic_block/blocks18c_3	tile	lm	128	128	52	GSTONE1	wall14_5	e1u1/c_met7_2	-	Slums.Conc18	461	BarrensArchitecture.bas07BA
+textures/gothic_block/blocks18b	tile	lm	128	128	65	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifConc	461	AbaddonArchitecture.wal51go
+textures/organics/dirt2	tile	lm	64	64	37	~FLAT1	sfloor1_2	e1u1/floor3_1	-	Mine.rockm2	780	ArboreaTerrain.flr02ar
+textures/skin/skin6	tile	lm	128	128	64	SKIN2	azwall1_5	e1u1/pipe1_1	-	DecayedS.Pipes2	1100	ArboreaArchitecture.bas03ar
+textures/gothic_trim/km_arena1tower4	tile	lm	32	128	71	MARBLE1	met5_1	e1u1/metal3_5	-	Slums.Brick05	742	AbaddonArchitecture.wal22go
+textures/gothic_trim/km_arena1tower4_a	tile	lm	128	32	71	MARBLE1	met5_1	e1u1/metal3_5	-	Ancient.BRIXGBAS	876	AbaddonArchitecture.wal51go
+textures/gothic_wall/skull4	fit	lm	128	128	63	MARBFACE	dem4_1	e1u1/wndow0_3	-	UTtech2.ralScrn2	776	DM-Deck17.deck17_screen1_BIGGER
+textures/gothic_trim/baseboard09_e2	tile	lm	64	32	50	MARBLE1	met5_1	e1u1/metal3_5	-	Mine.Mbrkbase	812	AbaddonArchitecture.wal01go
+textures/gothic_block/killblock_i4	tile	lm	64	64	66	STONE2	wwall1_1	e1u1/grnx2_1	-	Ancient.BRIXGBAS	805	AbaddonArchitecture.wal20go
+textures/gothic_trim/baseboard04	tile	lm	32	8	58	MARBLE1	met5_1	e1u1/metal3_5	-	UTtech1.Cliffbr5	812	AbaddonArchitecture.wal50go
+textures/gothic_trim/pitted_rust	tile	lm	64	64	51	METAL	cop1_8	e1u1/metal3_1	-	Mine.BASEIRM4	372	AbaddonArchitecture.bas16go
+textures/gothic_light/pentagram_light1_1k	light	lm	16	16	0	~TLITE6_5	light1_4	e1u2/metal12_4	-	FractalFX.lanPad01	715	AlleriaArchitecture.JumpPad
+textures/gothic_block/demon_block15fx	tile	lm	128	128	69	STONE2	wwall1_1	e1u1/grnx2_1	-	Slums.Brick05	742	AbaddonArchitecture.wal22go
+textures/gothic_trim/baseboard09_l2	tile	lm	64	32	33	MARBLE1	met5_1	e1u1/metal3_5	-	UTcrypt.ut-toc-brick2	748	HumanoidArchitecture.flr07HA
+textures/gothic_ceiling/woodceiling1a	tile	lm	128	128	62	WOOD5	wizwood1_4	e1u1/wtroof4_2	-	UTcrypt.nuwood3	1188	SC_Volcano_T.SC_Wood1_T
+textures/sfx/computer_blocks17	tile	lm	128	128	67	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.Cliffbr5	805	HumanoidArchitecture.bas25HA
+textures/gothic_block/blocks17	tile	lm	128	128	71	GSTONE1	wall14_5	e1u1/c_met7_2	-	Slums.Conc18	461	AbaddonArchitecture.wal51go
+textures/gothic_block/blocks11b	tile	lm	128	128	68	GSTONE1	wall14_5	e1u1/c_met7_2	-	UTtech1.ClifCon2	191	HumanoidArchitecture.bas06HAb
+textures/gothic_floor/xstepborder3brn	tile	lm	128	8	61	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Msteps	755	AbaddonArchitecture.bas16go
+textures/gothic_floor/xstairtop4bbrn	tile	lm	128	16	61	STEP4	wmet1_1	e1u1/stairs1_1	-	Mine.Msteps	302	AbaddonArchitecture.bas16go
+textures/gothic_floor/largerblock3b_ow	tile	lm	128	128	62	BRICK6	wceiling5	e1u1/metal3_3	-	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
+textures/gothic_block/killblockgeomtrn	tile	lm	128	128	56	STONE2	wwall1_1	e1u1/grnx2_1	-	UTtech1.ClifBrk4	819	AbaddonArchitecture.wal50go
+textures/gothic_floor/center2trn	tile	lm	128	128	52	BRICK6	wceiling5	e1u1/metal3_3	-	UTtech2.rCFlr14x	417	AbaddonArchitecture.flr04go
+textures/gothic_block/largerblock3blood	tile	lm	128	128	50	BRICK6	wceiling5	e1u1/metal3_3	-	city.Brickwal	781	DM-Rankin.shaiBricks1b
+models/mapobjects/visor_st	tile	vx	136	144	58	MARBLE2	wall14_5	e1u1/c_met5_1	-	Ancient.WALLA	714	AbaddonArchitecture.wal20go
+models/mapobjects/major_st	tile	vx	104	120	69	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTtech1.Cliffbr5	750	ArboreaArchitecture.wal44ar
+models/mapobjects/major_h_st	tile	vx	40	24	85	MARBLE2	wall14_5	e1u1/c_met5_1	-	Ancient.BRIXGBAS	812	HumanoidArchitecture.bas25HA
+textures/sfx/flame2	flame	vx	16	48	16	FIRE	-	-	-	-	-	-
+models/mapobjects/gratelamp/gratetorch2	tile	vx	16	32	36	METAL	cop1_8	e1u1/metal1_2	-	RainFX.Rmetl	780	AbaddonArchitecture.bas12go
+models/mapobjects/gratelamp/gratetorch2b	keep	vx	16	24	33	-	-	-	-	-	-	-
+models/mapobjects/wallhead/wallhead02	tile	vx	48	56	41	MARBLE2	wall14_5	e1u1/c_met5_1	-	city.Brickwal	812	DM-Rankin.shaiBricks1b
+models/mapobjects/storch/storch_tall	tile	vx	32	56	51	METAL	cop1_8	e1u1/metal1_2	-	Mine.Rust2	829	AbaddonArchitecture.bas05go
+textures/sfx/flame1side	flame	vx	32	56	0	FIRE	-	-	-	-	-	-
+models/mapobjects/wallhead/lion	tile	vx	40	72	33	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTcrypt.ut-toc-brick2	748	BarrensArchitecture.bas07BA
+models/mapobjects/wallhead/lion_m	tile	vx	16	32	11	MARBLE2	wall14_5	e1u1/c_met5_1	-	UTcrypt.ut-toc-brick2	876	BarrensArchitecture.bas07BA
+textures/liquids/lavahell_750	lava	vx	64	64	0	~LAVA1	*lava1	e1u2/brlava	-	GenFluid.Lava3	1082	SC_Volcano_T.SC_Lava1_T
+textures/base_wall/protobanner	cloth	lm	64	168	50	FIREMAG1	azwall1_5	e1u1/tram01_1	-	-	-	-
+textures/liquids/lavahellflat_400	lava	vx	64	64	0	~LAVA1	*lava1	e1u2/brlava	-	GenFluid.Lava3	1082	SC_Volcano_T.SC_Lava1_T

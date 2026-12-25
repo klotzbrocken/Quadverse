@@ -192,6 +192,8 @@ struct DoomKarte {
         var aus = ""
         for i in 0..<dinge.count / 10 {
             let p = i * 10, x = dinge.i16(p), y = dinge.i16(p + 2), art = dinge.i16(p + 6), s = sektoren[ort(SIMD2(Double(x), Double(y)))], z = Int(s.lift ?? s.boden)
+            // In MAP11 liegt Munition außerhalb der Wände, daran scheitern die Wege der Bots. Innen heißt: ein Strahl trifft die Außenwände ungerade oft.
+            guard linien.reduce(false, { let (a, b) = (punkte[$1.a], punkte[$1.b]), h = Double(y) + 0.5; return $1.links < 0 && (a.y > h) != (b.y > h) && Double(x) < a.x + (h - a.y) / (b.y - a.y) * (b.x - a.x) ? !$0 : $0 }) else { continue }
             if art == 11 { aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", "\(x) \(y) \(z + 24)"), ("angle", "\(dinge.i16(p + 4))")]); continue }
             guard let (n, menge) = ware[art], dinge.u16(p + 8) & 2 != 0 else { continue }   // die Fassung für mittlere Schwierigkeit
             aus += Q3Bau.eintrag([("classname", n), ("origin", "\(x) \(y) \(z + 16)"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (menge.map { [("count", "\($0)")] } ?? []))

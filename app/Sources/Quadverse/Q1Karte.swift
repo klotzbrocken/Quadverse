@@ -103,7 +103,7 @@ struct Q1Karte {
             if links && rechts { continue }
             best = z; let l = f.licht!; c = l.rgb.reduce(V3(), +) / Float(l.rgb.count)
         }
-        return simd_max(c, V3(repeating: 10)) * 0.6
+        return simd_max(c, V3(repeating: 90)) * 0.6
     }
     private func fest(_ q: V3) -> Bool {
         var k = d.i32(t[14].0 + 36), s = 0

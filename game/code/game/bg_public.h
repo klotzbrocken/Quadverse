@@ -170,8 +170,12 @@ typedef enum {
 	ERA_Q2,
 	ERA_Q3,
 	ERA_UT,
+	ERA_DUKE,
+	ERA_U4,			// Unreal Tournament 2004
 	ERA_COUNT
 } era_t;
+
+#define UNREAL( era )	( ( era ) == ERA_UT || ( era ) == ERA_U4 )
 
 typedef enum {
 	ROUND_IDLE,
@@ -202,7 +206,8 @@ int BG_EraShots( const playerState_t *ps, int weapon );
 int BG_EraItemWeapon( int weapon, int era );
 int BG_EraMaxAmmo( int pool );
 void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up );
-void BG_DoomMove( vec3_t velocity, const vec3_t target, float dt );
+void BG_DoomMove( vec3_t velocity, const vec3_t target, float k, float dt );
+void BG_UnrealMove( vec3_t velocity, const vec3_t dir, float maxSpeed, float accel, float friction, float dt );
 
 typedef struct {
 	// state (in / out)

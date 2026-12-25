@@ -35,7 +35,7 @@ void G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	float	dot;
 	int		hitTime;
 
-	if ( ent->s.weapon == WP_GRENADE_LAUNCHER && ent->s.generic1 == ERA_UT ) {	// bio gel sticks where it lands
+	if ( ent->s.weapon == WP_GRENADE_LAUNCHER && UNREAL( ent->s.generic1 ) ) {	// bio gel sticks where it lands
 		VectorAdd( trace->endpos, trace->plane.normal, velocity );
 		G_SetOrigin( ent, velocity );
 		return;

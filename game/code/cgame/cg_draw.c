@@ -316,6 +316,10 @@ void CG_DrawHead( float x, float y, float w, float h, int clientNum, vec3_t head
 	vec3_t			origin;
 	vec3_t			mins, maxs;
 
+	if ( CG_EraFace( x, y, w, h, clientNum ) ) {
+		return;
+	}
+
 	ci = &cgs.clientinfo[ clientNum ];
 
 	if ( cg_draw3dIcons.integer ) {
@@ -1878,6 +1882,10 @@ static void CG_DrawCrosshair(void)
 	}
 
 	if ( cg.renderingThirdPerson ) {
+		return;
+	}
+
+	if ( cg.snap->ps.stats[STAT_HEALTH] <= 0 || CG_EraCrosshair() ) {
 		return;
 	}
 

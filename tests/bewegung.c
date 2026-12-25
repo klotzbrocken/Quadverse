@@ -1,4 +1,4 @@
-// Prüft die fünf Bewegungsarten gegen die Spezifikation. Boden ist die Ebene z = steigung * x, hinter kante waagerecht.
+// Prüft die Bewegungsarten aller Ären gegen die Spezifikation. Boden ist die Ebene z = steigung * x, hinter kante waagerecht.
 #include "../game/code/qcommon/q_shared.h"
 #include "../game/code/game/bg_public.h"
 #include <assert.h>
@@ -29,14 +29,14 @@ static void Lauf( int real, int ms, int schritt, int vor, int rechts, int hoch )
 static float Tempo( void ) { return hypot( ps.velocity[0], ps.velocity[1] ); }
 #define PRUEFE( name, ist, soll, tol ) do { float i_ = ist; int ok = fabs( i_ - ( soll ) ) <= ( tol ); printf( "%s %-34s %8.2f (soll %.2f +- %.2f)\n", ok ? "ok  " : "FEHL", name, i_, (float)( soll ), (float)( tol ) ); fehler += !ok; } while ( 0 )
 int main( void ) {
-	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT" }; static const float T[2][5] = { { 380, 320, 320, 320, 320 }, { 583, 320, 300, 320, 320 } }; int fehler = 0;
+	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004" }; static const float T[2][ERA_COUNT] = { { 380, 320, 320, 320, 320, 320, 320 }, { 583, 320, 300, 320, 320, 294, 317 } }; int fehler = 0;
 	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
 		char b[64]; Neu( e ); Lauf( real, 2400, 8, 127, 0, 0 );
 		Com_sprintf( b, sizeof( b ), "%s %s Lauftempo", N[e], real ? "echt" : "ausgewogen" ); PRUEFE( b, Tempo(), T[real][e], 2 );
 		weg = 0; Lauf( real, 3000, 8, 0, 0, 0 ); Com_sprintf( b, sizeof( b ), "%s Ausrollweg", N[e] );
-		if ( real ) PRUEFE( b, weg, ( (float[]){ 170, 68, 42, 45, 37 } )[e], 8 );
+		if ( real ) PRUEFE( b, weg, ( (float[]){ 170, 68, 42, 45, 20, 43, 20 } )[e], 8 );
 		Neu( e ); float hoch = 0; for ( int i = 0; i < 100; i++ ) { Lauf( real, 8, 8, 0, 0, 127 ); if ( ps.origin[2] > hoch ) hoch = ps.origin[2]; }
-		Com_sprintf( b, sizeof( b ), "%s Sprunghoehe", N[e] ); PRUEFE( b, hoch - 24.125, real && e == ERA_UT ? 44.5 : 45.6, 0.6 );
+		Com_sprintf( b, sizeof( b ), "%s Sprunghoehe", N[e] ); PRUEFE( b, hoch - 24.125, ( !real ? 45.6 : ( (float[]){ 45.6, 45.6, 45.6, 45.6, 44.5, 63.8, 43.9 } )[e] ), 0.6 );
 	}
 	Neu( 0 ); Lauf( 1, 3000, 8, 127, 127, 0 ); PRUEFE( "Doom Schraeglauf echt", Tempo(), 747, 2 );
 	Neu( 0 ); Lauf( 0, 3000, 8, 127, 127, 0 ); PRUEFE( "Doom Schraeglauf ausgewogen", Tempo(), 380, 2 );
@@ -47,11 +47,33 @@ int main( void ) {
 		char b[64]; Neu( e ); steigung = 0.3f; Lauf( 1, 1200, 8, 127, 0, 0 ); float vz = ps.velocity[2]; Lauf( 1, 8, 8, 127, 0, 127 ); steigung = 0;
 		Com_sprintf( b, sizeof( b ), "%s Rampensprung echt", N[e] ); PRUEFE( b, ps.velocity[2], e == 3 ? 264 : 264 + vz, 3 ); PRUEFE( "  Schwung vorher", vz, 90, 8 );
 	}
+	// Aufprall nach dem Fall: Ereignis und Schaden wie im Original
+	static const struct { int era, hoehe, schaden; } F[] = { { 0, 900, 0 }, { 1, 200, 0 }, { 1, 300, 5 }, { 2, 100, 0 }, { 2, 300, 9 }, { 4, 300, 0 }, { 4, 600, 25 }, { 5, 90, 0 }, { 5, 200, 10 }, { 6, 500, 0 }, { 6, 800, 21 } };
+	for ( int i = 0; i < ARRAY_LEN( F ); i++ ) { Neu( F[i].era ); ps.origin[2] += F[i].hoehe; ps.groundEntityNum = ENTITYNUM_NONE; Lauf( 1, 2500, 8, 0, 0, 0 );
+		int d = 0; for ( int k = 0; k < MAX_PS_EVENTS; k++ ) if ( ps.events[k] == EV_FALL_MEDIUM || ps.events[k] == EV_FALL_FAR ) d = ps.eventParms[k];
+		char b[64]; Com_sprintf( b, sizeof( b ), "%s Fallschaden aus %i", N[F[i].era], F[i].hoehe ); PRUEFE( b, d, F[i].schaden, 1 ); }
+	// Quake 2: Nach der Landung 144 ms kein Sprung. Quake 3 darf sofort.
+	for ( int e = 2; e < 4; e++ ) { Neu( e ); Lauf( 1, 8, 8, 0, 0, 127 ); while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 0, 127 );
+		PRUEFE( e == 2 ? "Q2 Sprung direkt nach Landung" : "Q3 Sprung direkt nach Landung", ps.groundEntityNum == ENTITYNUM_NONE, e == 3, 0 ); }
+	// Senkrecht aufkommen darf niemanden hochwerfen (hüpfte beim Start)
+	for ( int e = 0; e < ERA_COUNT; e++ ) { float hoch = 0; for ( int h = 1; h < 24; h++ ) { Neu( e ); ps.origin[2] += h; ps.groundEntityNum = ENTITYNUM_NONE; for ( int i = 0; i < 60; i++ ) { Lauf( 1, 8, 8, 0, 0, 0 ); if ( ps.velocity[2] > hoch ) hoch = ps.velocity[2]; } }
+		char b[64]; Com_sprintf( b, sizeof( b ), "%s kein Abprallen beim Spawn", N[e] ); PRUEFE( b, hoch, 0, 1 ); }
+	// Unreal: zweimal tippen springt zur Seite, 1,5-faches Tempo; Landung bremst auf ein Zehntel
+	Neu( 4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 48, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT Ausweichsprung Tempo", Tempo(), 480, 3 ); PRUEFE( "UT Ausweichsprung in der Luft", ps.groundEntityNum == ENTITYNUM_NONE, 1, 0 );
+	while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 0, 0 ); PRUEFE( "UT nach Ausweichsprung", Tempo(), 48, 10 );
+	Neu( 4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 400, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT zu langsam getippt", ps.groundEntityNum != ENTITYNUM_NONE, 1, 0 );
+	// UT2004: zweiter Sprung am Scheitel, aber nur einer; ein Ausweichsprung bremst bei der Landung nicht
+	{ float hoch = 0; int spruenge = 0, alt = 0; Neu( ERA_U4 ); for ( int i = 0; i < 200; i++ ) { Lauf( 1, 8, 8, 0, 0, i % 4 ? 127 : 0 ); if ( ps.origin[2] > hoch ) hoch = ps.origin[2]; if ( ps.velocity[2] > 100 && ps.velocity[2] > alt + 100 ) spruenge++; alt = ps.velocity[2]; if ( i > 5 && ps.groundEntityNum != ENTITYNUM_NONE ) break; }
+		PRUEFE( "UT2004 Doppelsprung Hoehe", hoch - 24.125, 91, 5 ); PRUEFE( "UT2004 Spruenge bis zur Landung", spruenge, 2, 0 ); }
+	Neu( ERA_U4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 48, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT2004 Ausweichsprung Tempo", Tempo(), 476, 3 );
+	while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 127, 0 ); PRUEFE( "UT2004 behaelt den Schwung", Tempo() > 300, 1, 0 );
+	// Duke lenkt in der Luft wie am Boden
+	Neu( ERA_DUKE ); Lauf( 1, 8, 8, 0, 0, 127 ); Lauf( 1, 480, 8, 127, 0, 0 ); PRUEFE( "Duke Lenken in der Luft", Tempo() * ( ps.groundEntityNum == ENTITYNUM_NONE ), 283, 8 );
 	// Niedrige Schwerkraft: Wer eine Rampe hinaufläuft und oben ankommt, bleibt am Boden. Springen geht weiterhin.
 	leicht = 0.21f; steigung = 0.5f; kante = 200; Neu( 4 ); Lauf( 0, 1200, 8, 127, 0, 0 ); PRUEFE( "Leicht: Rampe hebt nicht ab", ps.origin[2], 124.125, 0.5 );
 	Lauf( 0, 200, 8, 127, 0, 127 ); PRUEFE( "Leicht: Springen", ps.origin[2] > 160, 1, 0 ); leicht = 1; steigung = 0; kante = 1e9;
 	// Alle Waffen der Welt: Jede hat einen Vorrat, jedes Fundstück füllt etwas, das die Welt auch verschießen kann
-	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 11 }, cost, luecken = 0;
+	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 11, 8, 10 }, cost, luecken = 0;
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		bg_arsenal = 0; if ( BG_EraWeapons( e ) != 0x12e && BG_EraWeapons( e ) != BG_EraWeapons( 0 ) ) luecken++;
 		bg_arsenal = 1; int n = 0, topf = 0;

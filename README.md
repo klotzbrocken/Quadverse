@@ -1,8 +1,8 @@
 # Quadverse
 
-**One arena, five games. Whoever frags you drags you into their era.**
+**One arena, seven games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for the Mac in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own it, Unreal Tournament (1999). Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
+Quadverse is an arena shooter for the Mac in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own them, Unreal Tournament (1999), Duke Nukem 3D and Unreal Tournament 2004. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
@@ -18,7 +18,7 @@ The launcher:
 
 ![The Quadverse launcher](docs/launcher.png)
 
-> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament is optional and adds a fifth era and two maps. Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
+> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament, Duke Nukem 3D and Unreal Tournament 2004 are optional, and each adds an era and three maps. Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
 
 ## Status
 
@@ -28,15 +28,25 @@ Quadverse is an early version. Play alone **against bots** or with friends **ove
 |---|---|---|
 | Entryway (`MAP01`) | Doom II | small, 2 to 4 players |
 | Dead Simple (`MAP07`) | Doom II | medium, 3 to 8 players |
+| Circle of Death (`MAP11`) | Doom II | large, 4 to 8 players |
 | The Abandoned Base (`DM3`) | Quake | large, 4 to 8 players |
 | The Dark Zone (`DM6`) | Quake | medium, 2 to 6 players |
+| The Bad Place (`DM4`) | Quake | medium, 2 to 6 players |
 | The Edge (`q2dm1`) | Quake II | large, 5 to 8 players |
 | Warehouse (`q2dm8`) | Quake II | large, 4 to 8 players |
+| The Frag Pipe (`q2dm3`) | Quake II | medium, 3 to 6 players |
 | The Longest Yard (`q3dm17`) | Quake III Arena | in space, 3 to 8 players |
 | The Camping Grounds (`q3dm6`) | Quake III Arena | large, 4 to 8 players |
 | Arena Gate (`q3dm1`) | Quake III Arena | small, 2 to 5 players |
 | Deck 16 (`DM-Deck16][`) | Unreal Tournament | large, 4 to 8 players |
 | Morpheus (`DM-Morpheus`) | Unreal Tournament | low gravity, 3 to 8 players |
+| Turbine (`DM-Turbine`) | Unreal Tournament | medium, 3 to 6 players |
+| Hollywood Holocaust (`E1L1`) | Duke Nukem 3D | large, 4 to 8 players |
+| Stadium (`E3L9`) | Duke Nukem 3D | open field, 3 to 8 players |
+| L.A. Rumble (`E3L4`) | Duke Nukem 3D | rooftops, 3 to 8 players |
+| Rankin (`DM-Rankin`) | Unreal Tournament 2004 | medium, 3 to 8 players |
+| Deck 17 (`DM-Deck17`) | Unreal Tournament 2004 | large, 4 to 8 players |
+| Roughinery (`DM-1on1-Roughinery`) | Unreal Tournament 2004 | small, 2 to 4 players |
 
 ## Install
 
@@ -52,16 +62,18 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Quake II | the `baseq2` folder, including its `players` subfolder |
    | Quake III Arena | the `baseq3` folder with `pak0.pk3` to `pak8.pk3` |
    | Unreal Tournament (optional) | the game folder with `Maps`, `Sounds`, `System` and `Textures` |
+   | Duke Nukem 3D (optional) | `DUKE3D.GRP` of the full version, with all three episodes |
+   | Unreal Tournament 2004 (optional) | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
 
-   If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app`, keep that app in Applications. Quadverse looks there too.
+   If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes a few seconds.
+3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes about a minute with all seven games.
 
 Converted data and settings are stored in `~/Library/Application Support/Quadverse/`. The converted data is made from your games, so please do not share it.
 
 ## Play with friends
 
-Everyone needs Quadverse in the same version and their own game files. If the host has Unreal Tournament set up, everyone who joins needs it as well.
+Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs the same optional games as the host.
 
 - **Same network:** one player chooses **Host** and presses **Play**. The others choose **Join** and pick the game from the list, or type the address the host sees in their launcher.
 - **Over the Internet:** the host switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port to your Mac by hand. Send your friends the address shown in the launcher.
@@ -85,13 +97,15 @@ The coloured bar at the top of the screen shows how many players each era has.
 
 By default there are five weapon slots. Each era has its own look and sound for them, but the damage is the same, so no era has better guns.
 
-| Slot | Doom II | Quake | Quake II | Quake III | Unreal Tournament |
+| Era | Starting weapon | Bullets | Shotgun | Energy | Rockets |
 |---|---|---|---|---|---|
-| Starting weapon | Fist | Axe | Blaster | Gauntlet | Impact Hammer |
-| Bullets | Chaingun | Nailgun | Machine gun | Machine gun | Minigun |
-| Shotgun | Super shotgun | Double-barrelled shotgun | Super shotgun | Shotgun | Flak Cannon |
-| Energy | Plasma rifle | Super nailgun | HyperBlaster | Plasma gun | Pulse Gun |
-| Rockets | Rocket launcher | Rocket launcher | Rocket launcher | Rocket launcher | Rocket Launcher |
+| Doom II | Fist | Chaingun | Super shotgun | Plasma rifle | Rocket launcher |
+| Quake | Axe | Nailgun | Double-barrelled shotgun | Super nailgun | Rocket launcher |
+| Quake II | Blaster | Machine gun | Super shotgun | HyperBlaster | Rocket launcher |
+| Quake III | Gauntlet | Machine gun | Shotgun | Plasma gun | Rocket launcher |
+| Unreal Tournament | Impact Hammer | Minigun | Flak Cannon | Pulse Gun | Rocket Launcher |
+| Duke Nukem 3D | Mighty Foot | Chaingun Cannon | Shotgun | Freezethrower | RPG |
+| Unreal Tournament 2004 | Shield Gun | Minigun | Flak Cannon | Link Gun | Rocket Launcher |
 
 There are two exceptions: Doom's super shotgun hits harder but fires more slowly, and Quake II's blaster shoots across a distance for less damage than the melee weapons.
 
@@ -99,12 +113,18 @@ Railguns, grenade launchers and other weapons on the maps are replaced by one of
 
 ### Full arsenal
 
-Switch on **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament. The eras are then no longer equally strong.
+Switch on **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004. The eras are then no longer equally strong.
 
 ### Speed
 
 - **Balanced** (default): all eras run at a similar speed. They still differ in sliding, air control and handling.
-- **Original:** every era moves as in its own game. Doom runs at 583 units per second, Quake, Quake III and Unreal Tournament at 320, Quake II at 300. Unreal Tournament's dodge move is not included.
+- **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Bots do not dodge, and no era can crouch.
+
+### View options
+
+- **Weapon hand:** left, centre or right in Quake II and both Unreal Tournaments, where the originals had it. You can also hide the weapon in every era.
+- **Crosshair:** the one of your era, or the Quake III crosshair everywhere. Doom had none.
+- **Bobbing while running:** as in each original, or off.
 
 ## Build from source
 
@@ -149,4 +169,4 @@ See [THIRD_PARTY.md](THIRD_PARTY.md) for the libraries inside the engine.
 
 Quadverse is free software under the [GNU General Public License](LICENSE), version 2 or later.
 
-Doom, Quake, Quake II and Quake III Arena are trademarks of id Software LLC. Unreal and Unreal Tournament are trademarks of Epic Games, Inc. Quadverse is a fan project. It is not affiliated with, endorsed by or supported by id Software, Bethesda, ZeniMax or Epic Games.
+Doom, Quake, Quake II and Quake III Arena are trademarks of id Software LLC. Unreal and Unreal Tournament are trademarks of Epic Games, Inc. Duke Nukem is a trademark of Gearbox. Quadverse is a fan project. It is not affiliated with, endorsed by or supported by id Software, Bethesda, ZeniMax, Epic Games or Gearbox.

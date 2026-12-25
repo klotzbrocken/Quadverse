@@ -209,8 +209,8 @@ static void CG_CalcVrect (void) {
 	cg.refdef.height = cgs.glconfig.vidHeight*size/100;
 	cg.refdef.height &= ~1;
 	cg.refdef.y = (cgs.glconfig.vidHeight - cg.refdef.height)/2;
-	if ( CG_ViewEra() <= ERA_Q1 && cg.snap->ps.pm_type != PM_INTERMISSION ) {	// Rest ist die Statusleiste
-		cg.refdef.height = ( CG_ViewEra() == ERA_DOOM ? cgs.glconfig.vidHeight * 168 / 200 : cgs.glconfig.vidHeight * 192 / 240 ) & ~1;
+	if ( ( CG_ViewEra() <= ERA_Q1 || CG_ViewEra() == ERA_DUKE ) && cg.snap->ps.pm_type != PM_INTERMISSION ) {	// Rest ist die Statusleiste
+		cg.refdef.height = ( CG_ViewEra() == ERA_DOOM ? cgs.glconfig.vidHeight * 168 / 200 : CG_ViewEra() == ERA_DUKE ? cgs.glconfig.vidHeight * 166 / 200 : cgs.glconfig.vidHeight * 192 / 240 ) & ~1;
 		cg.refdef.y = 0;
 	}
 
@@ -327,7 +327,8 @@ static void CG_OffsetFirstPersonView( void ) {
 	float			f;
 	vec3_t			predictedVelocity;
 	int				timeDelta;
-	
+	static int		deadTime;
+
 	if ( cg.snap->ps.pm_type == PM_INTERMISSION ) {
 		return;
 	}
@@ -337,12 +338,24 @@ static void CG_OffsetFirstPersonView( void ) {
 
 	// if dead, fix the angle and don't add any kick
 	if ( cg.snap->ps.stats[STAT_HEALTH] <= 0 ) {
-		angles[ROLL] = 40;
-		angles[PITCH] = -15;
+		const int era = CG_ViewEra();
+
+		if ( !deadTime ) {
+			deadTime = cg.time;
+		}
+		// Quake 1 lies on the side, Quake 2 tilts, Doom sinks to the floor within a second
+		angles[ROLL] = era == ERA_DOOM || era == ERA_DUKE ? 0 : era == ERA_Q1 ? 80 : 40;
+		angles[PITCH] = era == ERA_DOOM || era == ERA_Q1 || era == ERA_DUKE ? 0 : -15;
 		angles[YAW] = cg.snap->ps.stats[STAT_DEAD_YAW];
-		origin[2] += cg.predictedPlayerState.viewheight;
+		if ( era == ERA_DOOM || era == ERA_DUKE ) {
+			f = 17 - ( cg.time - deadTime ) * 0.035f;
+			origin[2] += f > -18 ? f : -18;
+		} else {
+			origin[2] += cg.predictedPlayerState.viewheight;
+		}
 		return;
 	}
+	deadTime = 0;
 
 	// add angles based on damage kick
 	if ( cg.damageTime ) {
@@ -368,6 +381,7 @@ static void CG_OffsetFirstPersonView( void ) {
 	angles[PITCH] += ratio * cg.fall_value;
 #endif
 
+	if ( !CG_EraViewBob( origin, angles ) ) {
 	// add angles based on velocity
 	VectorCopy( cg.predictedPlayerState.velocity, predictedVelocity );
 
@@ -393,6 +407,15 @@ static void CG_OffsetFirstPersonView( void ) {
 		delta = -delta;
 	angles[ROLL] += delta;
 
+	// add bob height
+	bob = cg.bobfracsin * cg.xyspeed * cg_bobup.value;
+	if (bob > 6) {
+		bob = 6;
+	}
+
+	origin[2] += bob;
+	}
+
 //===================================
 
 	// add view height
@@ -404,15 +427,6 @@ static void CG_OffsetFirstPersonView( void ) {
 		cg.refdef.vieworg[2] -= cg.duckChange 
 			* (DUCK_TIME - timeDelta) / DUCK_TIME;
 	}
-
-	// add bob height
-	bob = cg.bobfracsin * cg.xyspeed * cg_bobup.value;
-	if (bob > 6) {
-		bob = 6;
-	}
-
-	origin[2] += bob;
-
 
 	// add fall height
 	delta = cg.time - cg.landTime;
@@ -808,7 +822,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 	// decide on third person view
 	cg.renderingThirdPerson = cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR
-							&& (cg_thirdPerson.integer || (cg.snap->ps.stats[STAT_HEALTH] <= 0));
+							&& (cg_thirdPerson.integer || (cg.snap->ps.stats[STAT_HEALTH] <= 0 && ( CG_ViewEra() == ERA_Q3 || UNREAL( CG_ViewEra() ) )));
 
 	// build cg.refdef
 	inwater = CG_CalcViewValues();

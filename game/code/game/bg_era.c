@@ -10,6 +10,8 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 8, 10, 800, 270, 18, 26, 450 },
+		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
+		{ 320, 320, 8, 10, 800, 270, 18, 26, 450 },
 	},
 	{	// Echte Ära
 		{ 583, 467, 0, 0, 1225, 334, 24, 17, 0 },
@@ -17,6 +19,8 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 		{ 300, 300, 6, 10, 800, 270, 18, 22, 0 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 0 },
 		{ 320, 320, 8, 10, 760, 260, 20, 28, 0 },	// Unreal mal 0,8 wie die Maps
+		{ 294, 294, 0, 0, 900, 339, 20, 14, 0 },
+		{ 317, 317, 8, 10, 684, 245, 24, 30, 0 },	// UT2004 mal 0,72
 	},
 };
 
@@ -36,18 +40,18 @@ int BG_EraFireTime( int weapon, int era, int ssg ) {
 	case WP_ROCKET_LAUNCHER:
 	case WP_GRENADE_LAUNCHER:	return 800;
 	case WP_RAILGUN:			return era == ERA_UT ? 660 : 1500;
-	case WP_BFG:				return era == ERA_Q3 ? 200 : 1200;
+	case WP_BFG:				return era == ERA_Q3 || era == ERA_DUKE ? 200 : 1200;	// Dukes Devastator feuert Salven
 	case WP_ERA_SHOTGUN:		return era == ERA_UT ? 400 : 700;
-	case WP_ERA_SIDEARM:		return era == ERA_DOOM ? 350 : era == ERA_UT ? 380 : 60;
-	case WP_ERA_EXTRA:			return era == ERA_DOOM ? 110 : era == ERA_UT ? 700 : 900;
+	case WP_ERA_SIDEARM:		return era == ERA_DOOM ? 350 : era == ERA_UT ? 380 : era == ERA_DUKE ? 230 : era == ERA_U4 ? 160 : 60;
+	case WP_ERA_EXTRA:			return era == ERA_DOOM ? 110 : UNREAL( era ) ? 700 : 900;
 	default:					return 100;
 	}
 }
 
 float BG_EraMissileSpeed( int weapon, int era, int real ) {
-	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850 }, { 700, 1000, 650, 900, 720 } };
-	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480 };
-	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000, 1160 } };
+	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850, 900, 850 }, { 700, 1000, 650, 900, 720, 1046, 972 } };
+	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670, 600, 670 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480, 1046, 720 };
+	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000, 1160, 1248, 1800 } };
 	era = BG_Era( era );
 	real = real ? 1 : 0;
 	switch ( weapon ) {
@@ -61,8 +65,8 @@ float BG_EraMissileSpeed( int weapon, int era, int real ) {
 
 // Halbe Streubreite, gleiche Einheit wie DEFAULT_SHOTGUN_SPREAD
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u ) {
-	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 }, { 1000, 1000 } };
-	static const float single[ERA_COUNT][2] = { { 811, 0 }, { 328, 328 }, { 500, 500 }, { 500, 500 }, { 500, 500 } };
+	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 }, { 1000, 1000 }, { 900, 700 }, { 1000, 1000 } };
+	static const float single[ERA_COUNT][2] = { { 811, 0 }, { 328, 328 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 } };
 	const float	*s;
 
 	era = real ? BG_Era( era ) : ERA_Q3;
@@ -91,6 +95,8 @@ int BG_EraWeapons( int era ) {
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( BFG ) | B( ERA_SIDEARM ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 	};
 	return bg_arsenal ? all[BG_Era( era )] : FAIR;
 }
@@ -102,7 +108,7 @@ int BG_EraPool( int weapon, int era, int *cost ) {
 	if ( !bg_arsenal || era == ERA_Q3 ) {
 		return weapon;
 	}
-	if ( era == ERA_UT ) {
+	if ( UNREAL( era ) || era == ERA_DUKE ) {
 		return weapon == WP_ERA_SHOTGUN ? WP_SHOTGUN : weapon == WP_ERA_SIDEARM ? WP_MACHINEGUN : weapon == WP_ERA_EXTRA ? WP_LIGHTNING : weapon;
 	}
 	switch ( weapon ) {
@@ -133,9 +139,9 @@ int BG_EraItemWeapon( int weapon, int era ) {
 	if ( bg_arsenal && !( BG_EraWeapons( era ) & ( 1 << weapon ) ) ) {
 		switch ( weapon ) {
 		case WP_GRENADE_LAUNCHER:	return WP_ERA_SHOTGUN;
-		case WP_LIGHTNING:			return era == ERA_DOOM ? WP_PLASMAGUN : era == ERA_UT ? WP_ERA_EXTRA : WP_ERA_SIDEARM;
+		case WP_LIGHTNING:			return era == ERA_DOOM || era == ERA_DUKE ? WP_PLASMAGUN : UNREAL( era ) ? WP_ERA_EXTRA : WP_ERA_SIDEARM;
 		case WP_RAILGUN:
-		case WP_BFG:				return era == ERA_DOOM ? WP_BFG : WP_LIGHTNING;
+		case WP_BFG:				return era == ERA_DOOM || era == ERA_DUKE ? WP_BFG : WP_LIGHTNING;
 		}
 	}
 	return weapon;
@@ -145,13 +151,31 @@ int BG_EraMaxAmmo( int pool ) {
 	return bg_arsenal && ( pool == WP_ROCKET_LAUNCHER || pool == WP_GRENADE_LAUNCHER || pool == WP_RAILGUN ) ? 50 : 200;
 }
 
-// v(t+dt) = ziel + (v - ziel) * e^(-3,445 dt), unabhängig von der Bildrate
-void BG_DoomMove( vec3_t velocity, const vec3_t target, float dt ) {
+// v(t+dt) = ziel + (v - ziel) * e^(-reibung dt), unabhängig von der Bildrate. Doom: 3,445
+void BG_DoomMove( vec3_t velocity, const vec3_t target, float friction, float dt ) {
 	int		i;
-	float	k = exp( -3.445 * dt );
+	float	k = exp( -friction * dt );
 
 	for ( i = 0 ; i < 3 ; i++ ) {
 		velocity[i] = target[i] + ( velocity[i] - target[i] ) * k;
+	}
+}
+
+// Unreal am Boden: feste Beschleunigung bis zum Höchsttempo, Reibung dreht nur die Richtung. Ohne Taste bremst sie doppelt.
+void BG_UnrealMove( vec3_t velocity, const vec3_t dir, float maxSpeed, float accel, float friction, float dt ) {
+	float	speed = VectorLength( velocity ), k = exp( -friction * dt );
+	int		i;
+
+	if ( maxSpeed < 1 ) {
+		VectorScale( velocity, k * k, velocity );
+		return;
+	}
+	for ( i = 0 ; i < 3 ; i++ ) {
+		velocity[i] = dir[i] * ( speed + accel * dt ) + ( velocity[i] - dir[i] * speed ) * k;
+	}
+	speed = VectorLength( velocity );
+	if ( speed > maxSpeed ) {
+		VectorScale( velocity, maxSpeed / speed, velocity );
 	}
 }
 

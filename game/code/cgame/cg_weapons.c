@@ -909,6 +909,7 @@ void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
 	float	scale;
 	int		delta;
 	float	fracsin;
+	qboolean	ownBob;
 
 	VectorCopy( cg.refdef.vieworg, origin );
 	VectorCopy( cg.refdefViewAngles, angles );
@@ -921,9 +922,12 @@ void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
 	}
 
 	// gun angles from bobbing
-	angles[ROLL] += scale * cg.bobfracsin * 0.005;
-	angles[YAW] += scale * cg.bobfracsin * 0.01;
-	angles[PITCH] += cg.xyspeed * cg.bobfracsin * 0.005;
+	ownBob = CG_EraGunBob( origin );
+	if ( !ownBob ) {
+		angles[ROLL] += scale * cg.bobfracsin * 0.005;
+		angles[YAW] += scale * cg.bobfracsin * 0.01;
+		angles[PITCH] += cg.xyspeed * cg.bobfracsin * 0.005;
+	}
 
 	// drop the weapon when landing
 	delta = cg.time - cg.landTime;
@@ -944,7 +948,10 @@ void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
 	}
 #endif
 
-	// idle drift
+	// idle drift, only in Quake 3
+	if ( ownBob || CG_ViewEra() != ERA_Q3 ) {
+		return;
+	}
 	scale = cg.xyspeed + 40;
 	fracsin = sin( cg.time * 0.001 );
 	angles[ROLL] += scale * fracsin * 0.01;
@@ -1371,7 +1378,7 @@ void CG_AddViewWeapon( playerState_t *ps ) {
 		return;
 	}
 
-	if ( ps->pm_type == PM_INTERMISSION ) {
+	if ( ps->pm_type == PM_INTERMISSION || ps->stats[STAT_HEALTH] <= 0 ) {
 		return;
 	}
 
@@ -1774,6 +1781,9 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 
 	if ( CG_EraHitWall( weapon, origin, dir ) ) {
 		return;
+	}
+	if ( weapon == WP_NONE ) {
+		weapon = WP_MACHINEGUN;	// fist or axe against a wall
 	}
 	if ( weapon == WP_GAUNTLET || weapon == WP_ERA_SHOTGUN ) {
 		weapon = WP_PLASMAGUN;	// Einschlag eines Q2-Blasters

@@ -8,21 +8,26 @@ struct Einstellungen: Codable, Equatable {
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
     var echtesTempo = false, verbuendet = true, arsenal = false, zeitlimit = 10, runden = 5, vollbild = true
+    enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
+    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true
     var bots = [Bot(), Bot(), Bot()]
 
     struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "" }   // datei: Name bei Unreal, wenn er anders lautet
-    static let maps = [Karte(id: "map01", titel: "Entryway", heimat: .doom, info: "MAP01, small, 2 to 4 players"), Karte(id: "map07", titel: "Dead Simple", heimat: .doom, info: "MAP07, medium, 3 to 8 players"),
-                       Karte(id: "dm3", titel: "The Abandoned Base", heimat: .q1, info: "DM3, large, 4 to 8 players"), Karte(id: "dm6", titel: "The Dark Zone", heimat: .q1, info: "DM6, medium, 2 to 6 players"),
-                       Karte(id: "q2dm1", titel: "The Edge", heimat: .q2, info: "Q2DM1, large, 5 to 8 players"), Karte(id: "q2dm8", titel: "Warehouse", heimat: .q2, info: "Q2DM8, large, 4 to 8 players"),
+    static let maps = [Karte(id: "map01", titel: "Entryway", heimat: .doom, info: "MAP01, small, 2 to 4 players"), Karte(id: "map07", titel: "Dead Simple", heimat: .doom, info: "MAP07, medium, 3 to 8 players"), Karte(id: "map11", titel: "Circle of Death", heimat: .doom, info: "MAP11, large, 4 to 8 players"),
+                       Karte(id: "dm3", titel: "The Abandoned Base", heimat: .q1, info: "DM3, large, 4 to 8 players"), Karte(id: "dm6", titel: "The Dark Zone", heimat: .q1, info: "DM6, medium, 2 to 6 players"), Karte(id: "dm4", titel: "The Bad Place", heimat: .q1, info: "DM4, medium, 2 to 6 players"),
+                       Karte(id: "q2dm1", titel: "The Edge", heimat: .q2, info: "Q2DM1, large, 5 to 8 players"), Karte(id: "q2dm8", titel: "Warehouse", heimat: .q2, info: "Q2DM8, large, 4 to 8 players"), Karte(id: "q2dm3", titel: "The Frag Pipe", heimat: .q2, info: "Q2DM3, medium, 3 to 6 players"),
                        Karte(id: "q3dm17", titel: "The Longest Yard", heimat: .q3, info: "Q3DM17, in space, 3 to 8 players"), Karte(id: "q3dm6", titel: "The Camping Grounds", heimat: .q3, info: "Q3DM6, large, 4 to 8 players"), Karte(id: "q3dm1", titel: "Arena Gate", heimat: .q3, info: "Q3DM1, small, 2 to 5 players"),
-                       Karte(id: "dm-deck16", titel: "Deck 16", heimat: .ut, info: "DM-Deck16][, large, 4 to 8 players", datei: "DM-Deck16]["), Karte(id: "dm-morpheus", titel: "Morpheus", heimat: .ut, info: "DM-Morpheus, low gravity, 3 to 8 players", datei: "DM-Morpheus")]
+                       Karte(id: "dm-deck16", titel: "Deck 16", heimat: .ut, info: "DM-Deck16][, large, 4 to 8 players", datei: "DM-Deck16]["), Karte(id: "dm-morpheus", titel: "Morpheus", heimat: .ut, info: "DM-Morpheus, low gravity, 3 to 8 players", datei: "DM-Morpheus"), Karte(id: "dm-turbine", titel: "Turbine", heimat: .ut, info: "DM-Turbine, medium, 3 to 6 players", datei: "DM-Turbine"),
+                       Karte(id: "e1l1", titel: "Hollywood Holocaust", heimat: .duke, info: "E1L1, large, 4 to 8 players"), Karte(id: "e3l9", titel: "Stadium", heimat: .duke, info: "E3L9, open field, 3 to 8 players"), Karte(id: "e3l4", titel: "L.A. Rumble", heimat: .duke, info: "E3L4, rooftops, 3 to 8 players"),
+                       Karte(id: "dm-rankin", titel: "Rankin", heimat: .ut4, info: "DM-Rankin, medium, 3 to 8 players", datei: "DM-Rankin"), Karte(id: "dm-deck17", titel: "Deck 17", heimat: .ut4, info: "DM-Deck17, large, 4 to 8 players", datei: "DM-Deck17"), Karte(id: "dm-1on1-roughinery", titel: "Roughinery", heimat: .ut4, info: "DM-1on1-Roughinery, small, 2 to 4 players", datei: "DM-1on1-Roughinery")]
     static let maxBots = 7
     static let staerken = ["Beginner", "Easy", "Medium", "Hard", "Nightmare"]
     static let botNamen = ["Sarge", "Visor", "Major", "Grunt", "Hunter", "Keel", "Daemia"]
 
     /// Grund, warum es noch nicht losgehen kann.
     var hindernis: String? {
-        if daten.ut.isEmpty, aera == .ut || bots.contains(where: { $0.aera == .ut }) || modus != .gast && Self.maps.contains(where: { $0.id == map && $0.heimat == .ut }) { return "Please choose your Unreal Tournament folder first." }
+        let da = daten.spiele, heimat = Self.maps.first { $0.id == map }?.heimat
+        if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || bots.contains { $0.aera == s } || modus != .gast && heimat == s) }) { return "Please choose your \(s.titel) \(s == .duke ? "file" : "folder") first." }
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
@@ -51,7 +56,7 @@ struct Einstellungen: Codable, Equatable {
 
     /// Konsolenbefehle für den Start. `addbot` braucht eine geladene Map.
     var befehle: String {
-        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
+        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype 0", "set fraglimit 0", "set timelimit \(zeitlimit)",
                  "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(arsenal ? 1 : 0)",

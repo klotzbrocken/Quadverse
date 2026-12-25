@@ -1,4 +1,4 @@
-"""Liest Unreal-Pakete (Version 60 bis 69): Namen, Importe, Exporte, Eigenschaften, Texturen."""
+"""Liest Unreal-Pakete (Version 60 bis 69, dazu 128 von UT2004): Namen, Importe, Exporte, Eigenschaften, Texturen."""
 import struct,sys,os,glob
 class P:
     def __init__(s,f):
@@ -72,7 +72,7 @@ class P:
         return p
     def objs(s,k): return [e for e in s.exp if s.cls(e)==k]
     def textur(s,name):
-        """(Breite, Hoehe, Pixel, Palette) der groessten Stufe bis 256 Pixel. Palette None heisst DXT1 (nachtraegliche HD-Fassungen)."""
+        """(Breite, Hoehe, Pixel, Palette) der groessten Stufe bis 256 Pixel. Palette None heisst DXT1 (nachtraegliche HD-Fassungen), sonst DXT3, DXT5 oder RGB."""
         e=next(e for e in s.exp if e[3].lower()==name.lower() and s.cls(e).endswith('Texture')); return s.bild(e)
     def bild(s,e):
         pr,p=s.props(s.start(e)); d={n:v for n,_,v in pr}
@@ -84,7 +84,8 @@ class P:
         for _ in range(n):
             p+=4 if s.v>=63 else 0; z,p=s.ci(p); px=s.d[p:p+z]; w,h=struct.unpack('<ii',s.d[p+z:p+z+8]); p+=z+10
             if max(w,h)<=256: break
-        if d.get('Format',0)==3: return w,h,px,None
+        if d.get('Format',0) in (3,7,8): return w,h,px,{3:None,7:b'DXT3',8:b'DXT5'}[d['Format']]
+        if d.get('Format',0)==5: return w,h,bytes(x for i in range(0,4*w*h,4) for x in (px[i+2],px[i+1],px[i])),'RGB'
         _,q=s.props(s.start(s.exp[d['Palette'][1]-1])); n,q=s.ci(q); return w,h,px,s.d[q:q+4*n]
 if __name__=='__main__':
     import collections

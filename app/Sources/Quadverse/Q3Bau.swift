@@ -16,6 +16,7 @@ struct Q3Bau {
     struct Flaeche {
         var shader: String, flags = 0, normale: V3, punkte: [V3], st: [SIMD2<Float>]
         var licht: Licht?
+        var dreiecke: [Int]? = nil, farben: [V3] = []   // Bauteil aus freien Dreiecken mit Licht je Ecke statt eines Vielecks
     }
     struct Licht { var w: Int, h: Int, rgb: [V3], luv: [SIMD2<Float>] }   // luv: Lage der Ecken in Lichtpunkten
     struct Blatt { var cluster = -1, area = -1, min = V3(), max = V3(), flaechen: [Int] = [], brushes: [Int] = [] }
@@ -84,31 +85,53 @@ struct Q3Bau {
         brushes.append((fertig.map { ebene($0) }, Array(repeating: s, count: fertig.count), inhalt)); return brushes.count - 1
     }
 
+    /// Raumbaum für Maps ohne eigenen: teilt die Kiste längs der Achsen, bis in jedem Blatt nur noch wenige Körper und Flächen liegen.
+    mutating func raumbaum() {
+        typealias Kiste = (V3, V3)
+        let kb = brushes.map { b -> Kiste in var a = V3(), e = V3(); for k in 0..<3 { a[k] = -Float(ebenen[b.seiten[2*k]].d); e[k] = Float(ebenen[b.seiten[2*k + 1]].d) }; return (a, e) }   // die ersten sechs Seiten sind die Kiste, siehe brush()
+        let kf = flaechen.map { f -> Kiste in (f.punkte.reduce(f.punkte[0]) { simd_min($0, $1) }, f.punkte.reduce(f.punkte[0]) { simd_max($0, $1) }) }
+        let alle = kb + kf, lo = alle.reduce(alle[0].0) { simd_min($0, $1.0) } - 8, hi = alle.reduce(alle[0].1) { simd_max($0, $1.1) } + 8
+        blaetter = [.init()]; knoten = []
+        func teile(_ a: V3, _ b: V3, _ br: [Int], _ fl: [Int], _ tiefe: Int, _ z: inout Q3Bau) -> Int {
+            let g = b - a, k = g.x >= g.y && g.x >= g.z ? 0 : g.y >= g.z ? 1 : 2
+            if br.count + fl.count <= 12 || tiefe >= 16 || g[k] < 48 { z.blaetter.append(.init(cluster: 0, area: 0, min: a, max: b, flaechen: fl, brushes: br)); return -z.blaetter.count }
+            let mitte = ((a[k] + b[k]) / 2).rounded(), nr = z.knoten.count; var n = D3(), b1 = b, a2 = a; n[k] = 1; b1[k] = mitte; a2[k] = mitte
+            z.knoten.append(.init(ebene: z.ebene(Ebene(n: n, d: Double(mitte))), kinder: (0, 0), min: a, max: b))
+            let vorn = teile(a2, b, br.filter { kb[$0].1[k] >= mitte - 1 }, fl.filter { kf[$0].1[k] >= mitte - 1 }, tiefe + 1, &z), hinten = teile(a, b1, br.filter { kb[$0].0[k] <= mitte + 1 }, fl.filter { kf[$0].0[k] <= mitte + 1 }, tiefe + 1, &z)
+            z.knoten[nr].kinder = (vorn, hinten); return nr
+        }
+        _ = teile(lo, hi, Array(brushes.indices), Array(flaechen.indices), 0, &self)
+        self.teile = [.init(min: lo, max: hi, flaechen: 0..<flaechen.count, brushes: 0..<brushes.count)]
+    }
+
     /// Setzt alles zur fertigen Datei zusammen.
     mutating func datei() -> Bytes {
         var o = [Bytes](repeating: [], count: 17)
         func v(_ l: Int, _ p: V3) { for k in 0..<3 { o[l].f(p[k]) } }
         func ganz(_ l: Int, _ w: [Int]) { for x in w { o[l].le32(x) } }
 
-        // Lichtkarten reihenweise auf Seiten mit 128 x 128 packen
-        var seiten: [Bytes] = [], x = 0, y = 0, zeile = 128, punkte = 0, indizes = 0
-        for f in flaechen {
-            var lm = -1, lx = 0, ly = 0, w = 0, h = 0
-            if let l = f.licht, l.w <= 128, l.h <= 128 {
-                if x + l.w > 128 { x = 0; y += zeile; zeile = 0 }
-                if y + l.h > 128 || seiten.isEmpty { seiten.append(Bytes(repeating: 0, count: 128*128*3)); x = 0; y = 0; zeile = 0 }
-                for r in 0..<l.h { for q in 0..<l.w { let c = simd_clamp(l.rgb[r * l.w + q], V3(), V3(repeating: 255)); for k in 0..<3 { seiten[seiten.count - 1][((y + r) * 128 + x + q) * 3 + k] = UInt8(c[k]) } } }
-                lm = seiten.count - 1; lx = x; ly = y; w = l.w; h = l.h; x += l.w; zeile = max(zeile, l.h)
+        // Lichtkarten auf Seiten mit 128 x 128 packen: hohe zuerst, jede in die erste Reihe mit Platz. Ab 226 Seiten zeichnet die Engine Flächen schwarz.
+        var seiten: [Bytes] = [], frei: [Int] = [], reihen: [(seite: Int, y: Int, h: Int, x: Int)] = [], platz: [Int: (Int, Int, Int)] = [:], punkte = 0, indizes = 0
+        for i in flaechen.indices.filter({ (flaechen[$0].licht?.w ?? 999) <= 128 && flaechen[$0].licht!.h <= 128 }).sorted(by: { (flaechen[$0].licht!.h, $1) > (flaechen[$1].licht!.h, $0) }) {
+            let l = flaechen[i].licht!; var r = reihen.firstIndex { $0.x + l.w <= 128 && $0.h >= l.h }
+            if r == nil {
+                let s = frei.firstIndex { $0 >= l.h } ?? { seiten.append(Bytes(repeating: 0, count: 128*128*3)); frei.append(128); return frei.count - 1 }()
+                reihen.append((s, 128 - frei[s], l.h, 0)); frei[s] -= l.h; r = reihen.count - 1
             }
-            let n = f.punkte.count
-            ganz(13, [shader(f.shader, f.flags, 0), -1, 1, punkte, n, indizes, (n - 2) * 3, lm, lx, ly, w, h])
+            let (s, y, _, x) = reihen[r!]; reihen[r!].x += l.w; platz[i] = (s, x, y)
+            for r in 0..<l.h { for q in 0..<l.w { let c = simd_clamp(l.rgb[r * l.w + q], V3(), V3(repeating: 255)); for k in 0..<3 { seiten[s][((y + r) * 128 + x + q) * 3 + k] = UInt8(c[k]) } } }
+        }
+        for (nr, f) in flaechen.enumerated() {
+            let (lm, lx, ly) = platz[nr] ?? (-1, 0, 0), w = lm < 0 ? 0 : f.licht!.w, h = lm < 0 ? 0 : f.licht!.h
+            let n = f.punkte.count, ecken = f.dreiecke ?? (1..<max(1, n - 1)).flatMap { [0, $0, $0 + 1] }
+            ganz(13, [shader(f.shader, f.flags, 0), -1, f.dreiecke == nil ? 1 : 3, punkte, n, indizes, ecken.count, lm, lx, ly, w, h])
             for _ in 0..<9 { o[13].f(0) }; v(13, f.normale); ganz(13, [0, 0])
             for (i, p) in f.punkte.enumerated() {
                 let l = f.licht.map { $0.luv[i] } ?? SIMD2<Float>()
-                v(10, p); o[10].f(f.st[i].x); o[10].f(f.st[i].y); o[10].f((l.x + Float(lx) + 0.5) / 128); o[10].f((l.y + Float(ly) + 0.5) / 128); v(10, f.normale); o[10] += [255, 255, 255, 255]
+                v(10, p); o[10].f(f.st[i].x); o[10].f(f.st[i].y); o[10].f((l.x + Float(lx) + 0.5) / 128); o[10].f((l.y + Float(ly) + 0.5) / 128); v(10, f.normale)
+                if f.farben.isEmpty { o[10] += [255, 255, 255, 255] } else { for k in 0..<3 { o[10].append(UInt8(max(0, min(255, f.farben[i][k])))) }; o[10].append(255) }
             }
-            for k in 1..<(n - 1) { ganz(11, [0, k, k + 1]) }
-            punkte += n; indizes += (n - 2) * 3
+            ganz(11, ecken); punkte += n; indizes += ecken.count
         }
         o[14] = seiten.flatMap { $0 }
 
@@ -127,7 +150,7 @@ struct Q3Bau {
         // Licht für Figuren und Items: Gitter von 64 x 64 x 128 Einheiten, Punkte in der Wand bleiben schwarz
         let g = V3(64, 64, 128), u0 = (teile[0].min / g).rounded(.up), n = (teile[0].max / g).rounded(.down) - u0 + 1
         for iz in 0..<Int(n.z) { for iy in 0..<Int(n.y) { for ix in 0..<Int(n.x) {
-            guard let l = gitterLicht((V3(Float(ix), Float(iy), Float(iz)) + u0) * g) else { o[15] += [0, 0, 0, 0, 0, 0, 0, 0]; continue }
+            guard let l = Self.freiesLicht((V3(Float(ix), Float(iy), Float(iz)) + u0) * g, gitterLicht) else { o[15] += [0, 0, 0, 0, 0, 0, 0, 0]; continue }
             for _ in 0..<2 { for k in 0..<3 { o[15].append(UInt8(max(0, min(255, l[k])))) } }; o[15] += [20, 32]
         } } }
         o[16] = sicht; o[0] = Bytes(objekte.utf8) + [0]; o[1] = schattenLump
@@ -138,6 +161,14 @@ struct Q3Bau {
         return aus
     }
 
+    /// Liegt der Punkt in der Wand, zählt der nächste freie Platz daneben, wie im Werkzeug von Quake 3. Sonst wären Figuren in engen Gängen schwarz.
+    static func freiesLicht(_ q: V3, _ licht: (V3) -> V3?) -> V3? {
+        if let l = licht(q) { return l }
+        for r in [Float(20), 44] { for z in [Float(0), -1, 1] { for (x, y) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (0, 0)] as [(Float, Float)] {
+            if let l = licht(q + V3(x * r, y * r, z * r * 1.4)) { return l }
+        } } }
+        return nil
+    }
     static func eintrag(_ e: [(String, String)]) -> String { "{\n" + e.map { "\"\($0.0)\" \"\($0.1)\"\n" }.joined() + "}\n" }
     /// Zerlegt die Objektliste einer Quake-Map.
     static func objekte(_ t: String) -> [[String: String]] {

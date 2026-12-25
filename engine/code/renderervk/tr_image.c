@@ -1604,6 +1604,11 @@ static void R_Oklab( const byte *rgb, float *lab ) {
 }
 
 
+static qboolean R_Pink( const byte *c ) {
+	return ( c[0] < c[2] ? c[0] : c[2] ) - c[1] > 10;
+}
+
+
 static void R_CreateEraLuts( void ) {
 	static const char *names[2] = { "gen/d.pal", "gen/q1.pal" };
 	static const int colors[2] = { 256, 255 }; // the last color of Quake 1 means transparent
@@ -1632,6 +1637,9 @@ static void R_CreateEraLuts( void ) {
 			bestDist = 1e9f;
 			for ( i = 0; i < colors[n]; i++ ) {
 				dist = Square( c[0] - lab[i][0] ) + Square( c[1] - lab[i][1] ) + Square( c[2] - lab[i][2] );
+				if ( R_Pink( pal + i * 3 ) && !R_Pink( rgb ) ) {
+					dist += 1.0f;	// never invent pink, it shows up as stray dots
+				}
 				if ( dist < bestDist ) {
 					bestDist = dist;
 					best = i;

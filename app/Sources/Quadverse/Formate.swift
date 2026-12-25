@@ -25,7 +25,7 @@ extension Array where Element == UInt8 {
 
 /// Palettenbild; index -1 ist durchsichtig.
 struct Bild {
-    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0; var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
+    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0, deck = Bytes(); var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
     init(_ w: Int, _ h: Int) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = Array(repeating: -1, count: w * h) }
     init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
 
@@ -33,6 +33,17 @@ struct Bild {
         var s: Float = 0, n: Float = 0
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
+    }
+    /// Unbenutzte Stellen einer Skin (Rosa der Palette, bei `ecke` auch die Fläche um die erste Ecke) bekommen die Farbe des nächsten Nachbarn.
+    /// Sonst schimmert die Füllfarbe an den Kanten des Modells durch, siehe R_FloodFillSkin in Quake 2.
+    func ohneFuellfarbe(_ pal: Bytes, ecke: Bool) -> Bild {
+        let rosa = (0..<pal.count / 3).map { i in let r = Int(pal[i*3]), g = Int(pal[i*3+1]), b = Int(pal[i*3+2]); return ecke ? i == 255 : min(r, b) - g > 110 && abs(r - b) < 90 }
+        var leer = px.map { $0 >= 0 && rosa[Int($0)] }
+        func nachbarn(_ i: Int) -> [Int] { let x = i % w; return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w].filter { $0 >= 0 && $0 < px.count } }
+        if ecke, let farbe = px.first { var offen = [0]; leer[0] = true; while let i = offen.popLast() { for j in nachbarn(i) where !leer[j] && px[j] == farbe { leer[j] = true; offen.append(j) } } }
+        var z = self, rand = px.indices.filter { !leer[$0] }; if rand.isEmpty { return self }
+        while !rand.isEmpty { var neu: [Int] = []; for i in rand { for j in nachbarn(i) where leer[j] { leer[j] = false; z.px[j] = z.px[i]; neu.append(j) } }; rand = neu }
+        return z
     }
     /// Harte Pixel: vierfach vergrößert, damit die weiche Filterung der Engine die Kanten erhält.
     /// `rand` füllt auf Zweierpotenzen auf, sonst rechnet der Renderer das Bild um und verwischt es.
@@ -44,7 +55,7 @@ struct Bild {
         let hell = pal.map { UInt8(min(255, Float($0) * faktor)) }
         for y in (0..<H).reversed() { for x in 0..<W {   // TGA läuft von unten nach oben
             let i = x < w * mal && y < h * mal ? Int(px[(y / mal) * w + x / mal]) : -1
-            if i < 0 { o += [0, 0, 0, 0] } else { o.append(hell[i*3+2]); o.append(hell[i*3+1]); o.append(hell[i*3]); o.append(255) }
+            if i < 0 { o += [0, 0, 0, 0] } else { o.append(hell[i*3+2]); o.append(hell[i*3+1]); o.append(hell[i*3]); o.append(deck.isEmpty ? 255 : deck[(y / mal) * w + x / mal]) }
         } }
         return (o, Float(w * mal) / Float(W), Float(h * mal) / Float(H))
     }
@@ -147,12 +158,28 @@ struct Modell {
     struct Flaeche { var shader: String; var tri: [Int] = []; var st: [(Float, Float)] = []; var bilder: [[SIMD3<Float>]] = [] }
     var flaechen: [Flaeche]; var anzahl: Int { flaechen.first?.bilder.count ?? 0 }
 
+    /// Für die linke Hand: an der Blickachse gespiegelt, mit umgedrehten Dreiecken.
+    var gespiegelt: Modell { var m = self; for f in m.flaechen.indices { m.flaechen[f].tri.reverse(); m.flaechen[f].bilder = m.flaechen[f].bilder.map { $0.map { SIMD3($0.x, -$0.y, $0.z) } } }; return m }
+
     mutating func zentriere() {
         let p = flaechen.flatMap { $0.bilder[0] }; guard let e = p.first else { return }
         let mi = p.reduce(e) { simd_min($0, $1) }, ma = p.reduce(e) { simd_max($0, $1) }, m = (mi + ma) / 2
         for f in flaechen.indices { for b in flaechen[f].bilder.indices { for v in flaechen[f].bilder[b].indices { flaechen[f].bilder[b][v] -= SIMD3(m.x, m.y, mi.z) } } }
     }
     func md3() throws -> Bytes {
+        // Die Engine zeichnet höchstens 1000 Ecken und 2000 Dreiecke auf einmal, große Flächen werden geteilt.
+        let flaechen = flaechen.flatMap { f -> [Flaeche] in
+            if f.st.count < 1000, f.tri.count < 6000 { return [f] }
+            var z: [Flaeche] = [], neu: [Int: Int] = [:]
+            for t in stride(from: 0, to: f.tri.count, by: 3) {
+                if z.isEmpty || neu.count > 990 || z[z.count - 1].tri.count > 5990 { z.append(.init(shader: f.shader)); z[z.count - 1].bilder = Array(repeating: [], count: f.bilder.count); neu = [:] }
+                for e in f.tri[t..<(t + 3)] {
+                    if neu[e] == nil { neu[e] = neu.count; z[z.count - 1].st.append(f.st[e]); for b in f.bilder.indices { z[z.count - 1].bilder[b].append(f.bilder[b][e]) } }
+                    z[z.count - 1].tri.append(neu[e]!)
+                }
+            }
+            return z
+        }
         var o = Bytes(); let n = anzahl; let ofsFl = 108 + 56 * n
         var koerper = Bytes()
         for f in flaechen {

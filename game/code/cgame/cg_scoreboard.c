@@ -304,6 +304,9 @@ qboolean CG_DrawOldScoreboard( void ) {
 		fade = *fadeColor;
 	}
 
+	if ( CG_EraScoreboard() ) {
+		return qtrue;
+	}
 
 	// fragged by ... line
 	if ( cg.killerName[0] ) {

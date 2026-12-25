@@ -1,10 +1,10 @@
 import SwiftUI
 
 extension Spiel {
-    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1)][rawValue] }
-    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "Unreal"][rawValue] }
-    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons"][rawValue] }
-    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System"][rawValue] }
+    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1), Color(red: 1, green: 0.84, blue: 0.24), Color(red: 0.32, green: 0.84, blue: 0.82)][rawValue] }
+    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "Unreal", "Duke 3D", "UT2004"][rawValue] }
+    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges"][rawValue] }
+    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps"][rawValue] }
 }
 
 @MainActor @Observable final class Lage {
@@ -64,13 +64,14 @@ extension Spiel {
 struct StarterView: View {
     @State private var l: Lage
     @State private var zeigeDaten = false
+    @State private var zeigeSicht = false
     @MainActor init(lage: Lage? = nil) { _l = State(initialValue: lage ?? Lage()) }
 
     var body: some View {
         VStack(spacing: 0) {
             kopf
             VStack(alignment: .leading, spacing: 22) {
-                block("Your era") { HStack(spacing: 11) { ForEach(Spiel.allCases) { karte($0) } } }
+                block("Your era") { HStack(spacing: 8) { ForEach(Spiel.allCases) { karte($0) } } }
                 if l.e.modus == .gast { beitritt } else {
                 HStack(alignment: .top, spacing: 28) {
                     block("Arena") { arenen }.frame(width: 330)
@@ -91,6 +92,7 @@ struct StarterView: View {
         .tint(l.e.aera.farbe).preferredColorScheme(.dark)
         .disabled(l.fortschritt != nil || l.laeuft)
         .sheet(isPresented: $zeigeDaten) { daten }
+        .sheet(isPresented: $zeigeSicht) { sicht }
         .task {   // macOS markiert beim Öffnen den Namen, der erste Tastendruck würde ihn löschen. Auch dann, wenn das Fenster im Hintergrund aufgeht.
             for _ in 0..<40 {
                 if let w = NSApp.windows.first(where: { $0.firstResponder is NSText }) { w.makeFirstResponder(nil); break }
@@ -134,12 +136,13 @@ struct StarterView: View {
         let an = l.e.aera == s
         return Button { l.e.aera = s } label: {
             VStack(alignment: .leading, spacing: 0) {
-                RaumBild(spiel: s, breite: 168, hoehe: 66)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack { Text(s.titel).font(.system(size: 16, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75); Spacer(minLength: 2); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(s.farbe) } }
-                    Text(s.gefuehl).font(.callout).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
-                }.padding(10)
-            }.frame(width: 168)
+                RaumBild(spiel: s, breite: 119, hoehe: 58)
+                    .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s == .ut4 ? "UT 2004" : s.titel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(s.gefuehl).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
+                }.padding(8)
+            }.frame(width: 119)
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).accessibilityLabel("\(s.titel). \(s.gefuehl)").accessibilityAddTraits(an ? .isSelected : [])
     }
 
@@ -274,27 +277,51 @@ struct StarterView: View {
                 else if l.fehler.isEmpty { Label("Game data ready", systemImage: "checkmark.circle") }
                 else { Label(l.fehler.count == 1 ? "1 game missing" : "\(l.fehler.count) games missing", systemImage: "exclamationmark.triangle.fill") }
             }.help("View or change the folders of your games")
+            Button { zeigeSicht = true } label: { Label("View options", systemImage: "scope") }.help("Weapon hand, bobbing and crosshair")
             if let (a, t) = l.fortschritt { ProgressView(value: a) { Text(t).font(.callout) }.frame(maxWidth: 340) }
             else if let m = l.meldung ?? l.e.hindernis { Label(m, systemImage: "exclamationmark.triangle.fill").font(.callout).lineLimit(3).textSelection(.enabled) }
             else if l.laeuft { Text("The game is running.").foregroundStyle(.secondary) }
             else if l.e.modus == .gastgeber { einladung }
-            else if l.geprueft, l.fehler.isEmpty, l.start.importNoetig(l.e.daten) { Text("The next start converts the data once. This takes a few seconds.").font(.callout).foregroundStyle(.secondary) }
+            else if l.geprueft, l.fehler.isEmpty, l.start.importNoetig(l.e.daten) { Text("The next start converts the data once. This takes about a minute.").font(.callout).foregroundStyle(.secondary) }
             Spacer()
             Button { l.spiele() } label: { Text(l.e.modus == .gast ? "Join" : "Play").font(.system(size: 17, weight: .bold)).foregroundStyle(l.bereit ? .black : .white.opacity(0.6)).frame(width: 150, height: 40).background(l.bereit ? AnyShapeStyle(l.e.aera.farbe) : AnyShapeStyle(.white.opacity(0.12)), in: .rect(cornerRadius: 9)) }
                 .buttonStyle(.plain).keyboardShortcut(.defaultAction).disabled(!l.bereit)
         }.frame(minHeight: 40)
     }
 
+    /// Gilt nur für das eigene Bild, deshalb auch beim Beitreten wählbar.
+    private var sicht: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("View options").font(.title2.bold())
+            wahl("Weapon hand", "Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.") {
+                Picker("Weapon hand", selection: $l.e.hand) { Text("Left").tag(Einstellungen.Hand.links); Text("Centre").tag(Einstellungen.Hand.mitte); Text("Right").tag(Einstellungen.Hand.rechts); Text("Hidden").tag(Einstellungen.Hand.aus) }
+            }
+            wahl("Crosshair", l.e.fadenkreuzDerAera ? "Each era shows its own. Doom had none." : "The Quake III crosshair in every era.") {
+                Picker("Crosshair", selection: $l.e.fadenkreuzDerAera) { Text("From the era").tag(true); Text("Standard").tag(false) }
+            }
+            wahl("Bobbing while running", l.e.wackeln ? "View and weapon sway as in each original." : "View and weapon stay still.") {
+                Picker("Bobbing while running", selection: $l.e.wackeln) { Text("On").tag(true); Text("Off").tag(false) }
+            }
+            HStack { Spacer(); Button("Done") { zeigeSicht = false }.keyboardShortcut(.defaultAction) }
+        }.padding(24).frame(width: 480)
+    }
+    private func wahl(_ titel: String, _ hilfe: String, @ViewBuilder _ feld: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(titel).font(.headline); feld().pickerStyle(.segmented).labelsHidden()
+            Text(hilfe).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var daten: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Game data").font(.title2.bold())
-            Text("Show Quadverse where your games are. Unreal Tournament is optional and adds a fifth era. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Show Quadverse where your games are. The last three are optional, each adds an era with three arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases) { datei($0) }
             HStack { Spacer(); Button("Done") { zeigeDaten = false }.keyboardShortcut(.defaultAction) }
         }.padding(24).frame(width: 560)
     }
     private func datei(_ s: Spiel) -> some View {
-        let f = l.fehler[s], ohne = s == .ut && l.e.daten.ut.isEmpty   // freiwillig
+        let f = l.fehler[s], ohne = s.freiwillig && l.e.daten[s].isEmpty   // freiwillig
         return HStack(spacing: 10) {
             Image(systemName: ohne ? "circle.dashed" : f != nil ? "exclamationmark.triangle.fill" : l.geprueft ? "checkmark.circle.fill" : "circle.dotted")
                 .foregroundStyle(ohne ? Color.secondary : f != nil ? .orange : l.geprueft ? .green : .secondary)
@@ -304,14 +331,14 @@ struct StarterView: View {
                 Text(ohne ? "Optional" : f ?? l.e.daten[s]).font(.caption).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
             }
             Spacer()
-            if s == .ut, !ohne { Button("Remove") { l.e.daten.ut = "" }.accessibilityLabel("Play without \(s.titel)") }
+            if s.freiwillig, !ohne { Button("Remove") { l.e.daten[s] = "" }.accessibilityLabel("Play without \(s.titel)") }
             Button("Choose …") { waehle(s) }.accessibilityLabel("\(s.titel): choose \(s.datei)")
         }
     }
 
     private func waehle(_ s: Spiel) {
         let p = NSOpenPanel()
-        p.canChooseFiles = s == .doom; p.canChooseDirectories = s != .doom
+        p.canChooseFiles = s == .doom || s == .duke; p.canChooseDirectories = !p.canChooseFiles
         p.message = "\(s.titel): choose \(s.datei)"; p.prompt = "Choose"
         if !l.e.daten[s].isEmpty { p.directoryURL = URL(filePath: l.e.daten[s]).deletingLastPathComponent() }
         if p.runModal() == .OK, let u = p.url { l.e.daten[s] = u.path }

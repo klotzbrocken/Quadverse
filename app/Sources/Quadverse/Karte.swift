@@ -168,10 +168,10 @@ struct Q2Karte {
         var aus = Bytes(); aus.reserveCapacity(nx * ny * nz * 8)
         for iz in 0..<nz { for iy in 0..<ny { for ix in 0..<nx {
             let q: SIMD3<Float> = (SIMD3<Float>(Float(ix), Float(iy), Float(iz)) + u0) * g
-            // Punkte in der Wand bleiben schwarz, die Engine lässt sie beim Mischen weg.
-            if fest(q) { aus += [0, 0, 0, 0, 0, 0, 0, 0]; continue }
+            // Mitten in der Wand bleibt es schwarz, die Engine lässt solche Punkte beim Mischen weg.
             let unten = boden[iy * nx + ix].filter { $0.0 <= q.z + 8 }.max { $0.0 < $1.0 }?.1
-            let l: SIMD3<Float> = simd_max(unten ?? SIMD3<Float>(repeating: 40), SIMD3<Float>(repeating: 10)) * Float(0.6)
+            guard Q3Bau.freiesLicht(q, { fest($0) ? nil : .zero }) != nil else { aus += [0, 0, 0, 0, 0, 0, 0, 0]; continue }
+            let l: SIMD3<Float> = simd_max(unten ?? SIMD3<Float>(repeating: 40), SIMD3<Float>(repeating: 90)) * Float(0.6)
             for _ in 0..<2 { for k in 0..<3 { aus.append(UInt8(min(255, l[k]))) } }
             aus += [20, 32]   // Licht schräg von oben
         } } }

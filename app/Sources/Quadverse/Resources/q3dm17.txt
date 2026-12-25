@@ -1,51 +1,51 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/base_wall/metalfloor_wall_10	tile	lm	128	128	49	TEKWALL4	tech05_1	e1u1/color1_3	-	UTtech2.rClfWl2
-textures/base_floor/diamond2c	tile	lm	128	128	59	~FLAT1	sfloor1_2	e1u1/floor3_3	-	Mine.mFloor
-textures/base_wall/metalblack03	tile	lm	128	128	45	COMPSPAN	twall1_1	e1u1/c_met5_1	-	UTtech2.rClfWl4
-textures/base_support/cable	tile	lm	64	64	37	METAL2	wmet1_1	e1u1/ggrate7_1	-	UTtech2.rClfTrm3
-textures/base_wall/c_met5_2	tile	lm	64	64	69	TEKGREN2	twall1_1	e1u1/c_met5_2	-	UTtech2.rClfWl3
-textures/base_trim/pewter_shiney	tile	lm	64	64	55	METAL4	wmet1_1	e1u2/metal5_1	-	Mine.Basestel
-textures/base_light/baslt4_1_4k	light	lm	32	128	94	~CEIL1_2	light3_8	e1u1/baslt3_1	-	UTtech2.rClfLit3x
-textures/sfx/launchpad_diamond	fit	lm	128	144	84	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01
-textures/base_light/lt2_8000	light	lm	32	32	102	~GRNLITE1	light1_4	e1u1/plite1_1	-	UTcrypt.xlamp12
-textures/sfx/diamond2cjumppad	fit	lm	128	128	67	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01
-textures/base_trim/border11b	tile	lm	32	16	87	BIGDOOR1	tech08_2	e1u1/c_met5_2	-	UTtech2.rClfWl1a
-textures/base_wall/metaltech13final	tile	lm	128	128	90	GRAYBIG	twall1_1	e1u1/c_met5_1	-	UTtech2.rClfWl5x
-textures/base_wall/metaltech12final	tile	lm	128	128	63	COMPSPAN	twall1_2	e1u1/c_met5_1	-	UTtech1.drtpanel3
-textures/base_wall/atech1_a	tile	lm	128	128	44	TEKWALL4	tech09_3	e1u1/color1_4	-	DecayedS.dWallB2
-textures/base_trim/basemetalsupport	tile	lm	128	64	80	METAL6	twall1_1	e1u1/pip04_3	-	UTtech2.rClfPlr1
-textures/base_wall/steed1gf	tile	lm	32	16	78	TEKGREN2	tech07_2	e1u1/c_met5_2	-	UTtech2.rClfWl3
-textures/base_wall/metalfloor_wall_15	tile	lm	128	128	82	STARTAN3	tech08_1	e1u1/grnx3_1	-	UTtech2.rClfWl2
-textures/base_wall/c_met7_2	tile	lm	64	88	69	TEKWALL6	twall2_6	e1u1/c_met5_1	-	UTtech2.rClfWl7
-textures/base_trim/border11light	light	lm	152	16	81	~CEIL1_2	light3_5	e1u1/ceil1_28	-	UTtech2.rClfLit3x
-textures/base_trim/spiderbit4	tile	lm	64	32	49	TEKWALL6	twall1_2	e1u1/grnx1_1	-	DecayedS.dWallB2
-textures/base_light/lt2_2000	light	lm	32	32	102	~GRNLITE1	light1_4	e1u1/plite1_1	-	UTtech1.Xlight2
-textures/base_wall/steed1ge	tile	lm	80	80	84	STARG2	tech03_1	e1u1/c_met5_2	-	UTtech2.rClfWl4
-textures/base_wall/atech1_e	tile	lm	64	64	51	TEKWALL6	twall2_6	e1u1/grnx1_1	-	DecayedS.dWallA1
-textures/base_wall/metfloor_block_3	tile	lm	128	128	85	~SLIME14	sfloor1_2	e1u1/grate2_1	-	UTtech2.rClfFlr1x
-textures/base_wall/metaltech06final	tile	lm	128	128	60	TEKGREN1	twall1_1	e1u1/grnx2_2	-	UTtech2.rClfWl2
-textures/sfx/pentfloor_diamond2c	fit	lm	128	128	73	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01
-textures/skies/blacksky	sky	vx	16	16	0	RSKY1	sky4	space1	-	ShaneSky.STARS
-textures/base_wall/metalfloor_wall_15ow	tile	lm	64	64	71	BIGDOOR1	tech08_2	e1u1/grnx3_1	-	UTtech2.rClfWl7
-textures/base_floor/diamond2c_ow	tile	lm	128	128	56	~SLIME15	sfloor1_2	e1u1/grate2_1	-	UTtech1.pmbfloor-B
-textures/base_light/light5_5k	light	vx	8	112	130	LITE5	light3_8	e1u1/plite1_1	-	UTtech1.pmbLight3
-textures/base_wall/main_q3abanner	keep	lm	384	112	12	-	-	-	-	-
-textures/sfx/beam	keep	vx	40	152	23	-	-	-	-	-
-models/mapobjects/teleporter/energy	keep	vx	144	120	27	-	-	-	-	-
-models/mapobjects/teleporter/teleporter	keep	vx	80	144	71	-	-	-	-	-
-models/mapobjects/teleporter/teleporter_edge	keep	vx	48	112	63	-	-	-	-	-
-models/mapobjects/teleporter/pad	keep	vx	96	96	42	-	-	-	-	-
-models/mapobjects/teleporter/transparency	keep	vx	32	72	4	-	-	-	-	-
-models/mapobjects/teleporter/widget	keep	vx	32	72	5	-	-	-	-	-
-models/mapobjects/kmlamp1	keep	vx	48	48	60	-	-	-	-	-
-models/mapobjects/kmlamp_white	keep	vx	48	40	65	-	-	-	-	-
-models/mapobjects/lamps/flare03	keep	vx	40	40	26	-	-	-	-	-
-models/mapobjects/lamps/bot_lamp	keep	vx	104	112	40	-	-	-	-	-
-models/mapobjects/lamps/bot_lamp2	keep	vx	64	56	77	-	-	-	-	-
-models/mapobjects/lamps/bot_flare2	keep	vx	32	112	21	-	-	-	-	-
-models/mapobjects/lamps/bot_flare	keep	vx	256	248	23	-	-	-	-	-
-models/mapobjects/lamps/bot_wing	keep	vx	96	56	26	-	-	-	-	-
-models/mapobjects/spotlamp/spotlamp	keep	vx	40	96	34	-	-	-	-	-
-models/mapobjects/spotlamp/spotlamp_l	keep	vx	24	16	83	-	-	-	-	-
-models/mapobjects/spotlamp/beam	keep	vx	16	120	26	-	-	-	-	-
-flareshader	keep	lm	128	128	60	-	-	-	-	-
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/base_wall/metalfloor_wall_10	tile	lm	128	128	49	TEKWALL4	tech05_1	e1u1/color1_3	-	UTtech2.rClfWl2	454	HumanoidArchitecture.wal11HA
+textures/base_floor/diamond2c	tile	lm	128	128	59	~FLAT1	sfloor1_2	e1u1/floor3_3	-	Mine.mFloor	791	AlleriaArchitecture.flr03AL
+textures/base_wall/metalblack03	tile	lm	128	128	45	COMPSPAN	twall1_1	e1u1/c_met5_1	-	UTtech2.rClfWl4	315	Shiptech.wal25CS
+textures/base_support/cable	tile	lm	64	64	37	METAL2	wmet1_1	e1u1/ggrate7_1	-	UTtech2.rClfTrm3	371	AbaddonArchitecture.bdr08go
+textures/base_wall/c_met5_2	tile	lm	64	64	69	TEKGREN2	twall1_1	e1u1/c_met5_2	-	UTtech2.rClfWl3	460	HumanoidArchitecture.wal16HA
+textures/base_trim/pewter_shiney	tile	lm	64	64	55	METAL4	wmet1_1	e1u2/metal5_1	-	Mine.Basestel	367	HumanoidArchitecture.bas04HA
+textures/base_light/baslt4_1_4k	light	lm	32	128	94	~CEIL1_2	light3_8	e1u1/baslt3_1	-	UTtech2.rClfLit3x	326	cp_Evil3.cp_trimlight18
+textures/sfx/launchpad_diamond	fit	lm	128	144	84	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01	709	AlleriaArchitecture.JumpPad
+textures/base_light/lt2_8000	light	lm	32	32	102	~GRNLITE1	light1_4	e1u1/plite1_1	-	UTcrypt.xlamp12	627	AlleriaArchitecture.wal18AL
+textures/sfx/diamond2cjumppad	fit	lm	128	128	67	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01	709	AlleriaArchitecture.JumpPad
+textures/base_trim/border11b	tile	lm	32	16	87	BIGDOOR1	tech08_2	e1u1/c_met5_2	-	UTtech2.rClfWl1a	150	Shiptech.wal12CS
+textures/base_wall/metaltech13final	tile	lm	128	128	90	GRAYBIG	twall1_1	e1u1/c_met5_1	-	UTtech2.rClfWl5x	151	AlleriaArchitecture.wal22AL
+textures/base_wall/metaltech12final	tile	lm	128	128	63	COMPSPAN	twall1_2	e1u1/c_met5_1	-	UTtech1.drtpanel3	312	AlleriaArchitecture.wal19AL
+textures/base_wall/atech1_a	tile	lm	128	128	44	TEKWALL4	tech09_3	e1u1/color1_4	-	DecayedS.dWallB2	403	HumanoidArchitecture.wal11HA
+textures/base_trim/basemetalsupport	tile	lm	128	64	80	METAL6	twall1_1	e1u1/pip04_3	-	UTtech2.rClfPlr1	287	BarrensArchitecture.bdr01BA
+textures/base_wall/steed1gf	tile	lm	32	16	78	TEKGREN2	tech07_2	e1u1/c_met5_2	-	UTtech2.rClfWl3	151	AlleriaArchitecture.wal22AL
+textures/base_wall/metalfloor_wall_15	tile	lm	128	128	82	STARTAN3	tech08_1	e1u1/grnx3_1	-	UTtech2.rClfWl2	449	HumanoidArchitecture.wal16HA
+textures/base_wall/c_met7_2	tile	lm	64	88	69	TEKWALL6	twall2_6	e1u1/c_met5_1	-	UTtech2.rClfWl7	460	HumanoidArchitecture.wal08HA
+textures/base_trim/border11light	light	lm	152	16	81	~CEIL1_2	light3_5	e1u1/ceil1_28	-	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL
+textures/base_trim/spiderbit4	tile	lm	64	32	49	TEKWALL6	twall1_2	e1u1/grnx1_1	-	DecayedS.dWallB2	456	HumanoidArchitecture.wal10HA
+textures/base_light/lt2_2000	light	lm	32	32	102	~GRNLITE1	light1_4	e1u1/plite1_1	-	UTtech1.Xlight2	627	UCGeneric.lit03
+textures/base_wall/steed1ge	tile	lm	80	80	84	STARG2	tech03_1	e1u1/c_met5_2	-	UTtech2.rClfWl4	447	HumanoidArchitecture.wal16HA
+textures/base_wall/atech1_e	tile	lm	64	64	51	TEKWALL6	twall2_6	e1u1/grnx1_1	-	DecayedS.dWallA1	403	HumanoidArchitecture.wal10HA
+textures/base_wall/metfloor_block_3	tile	lm	128	128	85	~SLIME14	sfloor1_2	e1u1/grate2_1	-	UTtech2.rClfFlr1x	417	Shiptech.flr05CS
+textures/base_wall/metaltech06final	tile	lm	128	128	60	TEKGREN1	twall1_1	e1u1/grnx2_2	-	UTtech2.rClfWl2	454	HumanoidArchitecture.wal10HA
+textures/sfx/pentfloor_diamond2c	fit	lm	128	128	73	~GATE4	tele_top	e1u1/timpod	-	FractalFX.lanPad01	715	AlleriaArchitecture.JumpPad
+textures/skies/blacksky	sky	vx	16	16	0	RSKY1	sky4	space1	-	ShaneSky.STARS	89	dm-1on1-roughinery
+textures/base_wall/metalfloor_wall_15ow	tile	lm	64	64	71	BIGDOOR1	tech08_2	e1u1/grnx3_1	-	UTtech2.rClfWl7	447	HumanoidArchitecture.wal08HA
+textures/base_floor/diamond2c_ow	tile	lm	128	128	56	~SLIME15	sfloor1_2	e1u1/grate2_1	-	UTtech1.pmbfloor-B	325	AlleriaArchitecture.flr01AL
+textures/base_light/light5_5k	light	vx	8	112	130	LITE5	light3_8	e1u1/plite1_1	-	UTtech1.pmbLight3	628	UCGeneric.lit03
+textures/base_wall/main_q3abanner	keep	lm	384	112	12	-	-	-	-	-	-	-
+textures/sfx/beam	keep	vx	40	152	23	-	-	-	-	-	-	-
+models/mapobjects/teleporter/energy	keep	vx	144	120	27	-	-	-	-	-	-	-
+models/mapobjects/teleporter/teleporter	keep	vx	80	144	71	-	-	-	-	-	-	-
+models/mapobjects/teleporter/teleporter_edge	keep	vx	48	112	63	-	-	-	-	-	-	-
+models/mapobjects/teleporter/pad	keep	vx	96	96	42	-	-	-	-	-	-	-
+models/mapobjects/teleporter/transparency	keep	vx	32	72	4	-	-	-	-	-	-	-
+models/mapobjects/teleporter/widget	keep	vx	32	72	5	-	-	-	-	-	-	-
+models/mapobjects/kmlamp1	keep	vx	48	48	60	-	-	-	-	-	-	-
+models/mapobjects/kmlamp_white	keep	vx	48	40	65	-	-	-	-	-	-	-
+models/mapobjects/lamps/flare03	keep	vx	40	40	26	-	-	-	-	-	-	-
+models/mapobjects/lamps/bot_lamp	keep	vx	104	112	40	-	-	-	-	-	-	-
+models/mapobjects/lamps/bot_lamp2	keep	vx	64	56	77	-	-	-	-	-	-	-
+models/mapobjects/lamps/bot_flare2	keep	vx	32	112	21	-	-	-	-	-	-	-
+models/mapobjects/lamps/bot_flare	keep	vx	256	248	23	-	-	-	-	-	-	-
+models/mapobjects/lamps/bot_wing	keep	vx	96	56	26	-	-	-	-	-	-	-
+models/mapobjects/spotlamp/spotlamp	keep	vx	40	96	34	-	-	-	-	-	-	-
+models/mapobjects/spotlamp/spotlamp_l	keep	vx	24	16	83	-	-	-	-	-	-	-
+models/mapobjects/spotlamp/beam	keep	vx	16	120	26	-	-	-	-	-	-	-
+flareshader	keep	lm	128	128	60	-	-	-	-	-	-	-

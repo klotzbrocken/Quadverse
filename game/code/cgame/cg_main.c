@@ -94,6 +94,9 @@ vmCvar_t	cg_centertime;
 vmCvar_t	cg_runpitch;
 vmCvar_t	cg_runroll;
 vmCvar_t	cg_bobup;
+vmCvar_t	cg_eraBob;
+vmCvar_t	cg_eraHand;
+vmCvar_t	cg_eraCross;
 vmCvar_t	cg_bobpitch;
 vmCvar_t	cg_bobroll;
 vmCvar_t	cg_swingSpeed;
@@ -244,6 +247,9 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_runpitch, "cg_runpitch", "0.002", CVAR_ARCHIVE},
 	{ &cg_runroll, "cg_runroll", "0.005", CVAR_ARCHIVE },
 	{ &cg_bobup , "cg_bobup", "0.005", CVAR_CHEAT },
+	{ &cg_eraBob, "cg_eraBob", "1", CVAR_ARCHIVE },
+	{ &cg_eraHand, "cg_eraHand", "0", CVAR_ARCHIVE },
+	{ &cg_eraCross, "cg_eraCross", "1", CVAR_ARCHIVE },
 	{ &cg_bobpitch, "cg_bobpitch", "0.002", CVAR_ARCHIVE },
 	{ &cg_bobroll, "cg_bobroll", "0.002", CVAR_ARCHIVE },
 	{ &cg_swingSpeed, "cg_swingSpeed", "0.3", CVAR_CHEAT },

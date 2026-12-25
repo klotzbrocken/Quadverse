@@ -153,7 +153,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_eraRounds, "g_eraRounds", "5", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
-	{ &g_eraWorlds, "g_eraWorlds", "31", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
+	{ &g_eraWorlds, "g_eraWorlds", "127", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
 	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
 	{ &g_weaponRespawn, "g_weaponrespawn", "5", 0, 0, qtrue  },

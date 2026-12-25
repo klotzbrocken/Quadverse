@@ -68,6 +68,8 @@ static void EraMissile( gentity_t *ent, gentity_t *m, int weapon ) {
 }
 
 // Bolzen ohne Splash: Q2-Blaster und die fliegenden Nägel aus Quake 1
+qboolean CheckGauntletAttack( gentity_t *ent );
+
 static gentity_t *EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
 	gentity_t	*m = fire_plasma( ent, muzzle, forward );
 
@@ -78,9 +80,14 @@ static gentity_t *EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
 	return m;
 }
 
+// Quake 3 checks the gauntlet before the move (g_active.c). Every other era swings first and hits then.
 void Weapon_Gauntlet( gentity_t *ent ) {
-	if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
+	int	era = BG_Era( ent->client->ps.generic1 );
+
+	if ( era == ERA_Q2 ) {
 		EraBolt( ent, WP_GAUNTLET, 15, MOD_PLASMA );
+	} else if ( era != ERA_Q3 ) {
+		CheckGauntletAttack( ent );
 	}
 }
 
@@ -94,14 +101,15 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	vec3_t		end;
 	gentity_t	*tent;
 	gentity_t	*traceEnt;
-	int			damage;
+	int			damage, era = BG_Era( ent->client->ps.generic1 );
 
 	// set aiming directions
 	AngleVectors (ent->client->ps.viewangles, forward, right, up);
 
 	CalcMuzzlePoint ( ent, forward, right, up, muzzle );
 
-	VectorMA (muzzle, 32, forward, end);
+	// Doom and Quake 1 reach 64 units from the player's middle, the muzzle is 14 in front of it
+	VectorMA (muzzle, era == ERA_Q3 ? 32 : 50, forward, end);
 
 	trap_Trace (&tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT);
 	if ( tr.surfaceFlags & SURF_NOIMPACT ) {
@@ -119,7 +127,12 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		tent = G_TempEntity( tr.endpos, EV_MISSILE_HIT );
 		tent->s.otherEntityNum = traceEnt->s.number;
 		tent->s.eventParm = DirToByte( tr.plane.normal );
-		tent->s.weapon = ent->s.weapon;
+		tent->s.weapon = era == ERA_Q3 ? ent->s.weapon : WP_NONE;
+		tent->s.generic1 = era;
+	} else if ( era != ERA_Q3 && tr.fraction < 1 ) {
+		tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
+		tent->s.eventParm = DirToByte( tr.plane.normal );
+		tent->s.weapon = WP_NONE;	// melee
 	}
 
 	if ( !traceEnt->takedamage) {
@@ -272,10 +285,10 @@ void BFG_Fire ( gentity_t *ent ) {
 
 	m = fire_bfg (ent, muzzle, forward);
 	EraMissile( ent, m, WP_BFG );
-	if ( BG_Era( ent->client->ps.generic1 ) != ERA_Q3 ) {	// one big ball instead of a stream, see also Era_Bfg
+	if ( BG_EraFireTime( WP_BFG, BG_Era( ent->client->ps.generic1 ), 0 ) > 200 ) {	// one big ball instead of a stream, see also Era_Bfg
 		m->damage = 200;
 		m->splashDamage = 150;
-		m->splashRadius = BG_Era( ent->client->ps.generic1 ) == ERA_UT ? 300 : 200;	// Redeemer
+		m->splashRadius = UNREAL( BG_Era( ent->client->ps.generic1 ) ) ? 300 : 200;	// Redeemer
 	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
@@ -950,14 +963,18 @@ void FireWeapon( gentity_t *ent ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 15, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
 		} else {
 			Bullet_Fire( ent, 500, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
 		}
 		break;
-	case WP_ERA_EXTRA:	// the chainsaw bites in CheckGauntletAttack
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
+	case WP_ERA_EXTRA:	// Doom: chainsaw
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM ) {
+			CheckGauntletAttack( ent );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
 			weapon_grenadelauncher_fire( ent );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
+		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) ) {
 			weapon_railgun_fire( ent );
 		}
 		break;

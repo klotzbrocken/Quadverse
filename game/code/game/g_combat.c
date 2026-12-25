@@ -601,7 +601,18 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 	self->s.angles[0] = 0;
 	self->s.angles[2] = 0;
-	LookAtKiller (self, inflictor, attacker);
+	i = BG_Era( self->client->ps.generic1 );
+	if ( i == ERA_Q1 || UNREAL( i ) ) {	// these fall the way they stood
+		self->client->ps.stats[STAT_DEAD_YAW] = self->client->ps.viewangles[YAW];
+		self->s.angles[YAW] = self->client->ps.viewangles[YAW];
+	} else {
+		LookAtKiller (self, inflictor, attacker);
+	}
+	if ( i == ERA_Q1 && self->client->ps.velocity[2] < 10 ) {
+		self->client->ps.velocity[2] += random() * 300;	// PlayerDie in Quake 1
+	}
+	// Which death animation, 1 to 60. 100 = the special one: killed with the axe in hand (Quake 1), ducked (Quake 2).
+	self->s.frame = ( i == ERA_Q1 && self->client->ps.weapon == WP_GAUNTLET ) || ( i == ERA_Q2 && ( self->client->ps.pm_flags & PMF_DUCKED ) ) ? 100 : 1 + rand() % 60;
 
 	VectorCopy( self->s.angles, self->client->ps.viewangles );
 

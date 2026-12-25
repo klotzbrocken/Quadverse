@@ -566,6 +566,9 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 			} else {
 				damage = 5;
 			}
+			if ( client->ps.eventParms[i & (MAX_PS_EVENTS-1)] ) {
+				damage = client->ps.eventParms[i & (MAX_PS_EVENTS-1)];	// PM_EraLand
+			}
 			ent->pain_debounce_time = level.time + 200;	// no normal pain sound
 			G_Damage (ent, NULL, NULL, NULL, NULL, damage, 0, MOD_FALLING);
 			break;
@@ -873,7 +876,7 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// check for the hit-scan gauntlet, don't let the action
 	// go through as an attack unless it actually hits something
-	if ( ( client->ps.weapon == WP_GAUNTLET ? BG_Era( client->ps.generic1 ) != ERA_Q2 : client->ps.weapon == WP_ERA_EXTRA && BG_Era( client->ps.generic1 ) == ERA_DOOM ) && !( ucmd->buttons & BUTTON_TALK ) &&
+	if ( client->ps.weapon == WP_GAUNTLET && BG_Era( client->ps.generic1 ) == ERA_Q3 && !( ucmd->buttons & BUTTON_TALK ) &&
 		( ucmd->buttons & BUTTON_ATTACK ) && client->ps.weaponTime <= 0 ) {
 		pm.gauntletHit = CheckGauntletAttack( ent );
 	}

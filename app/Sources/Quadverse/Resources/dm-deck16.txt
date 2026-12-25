@@ -1,50 +1,50 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/ut/decayeds_awall1	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_2	base_wall/metaltech06final:128	-
-textures/ut/decayeds_base1c	tile	lm	*	*	*	BROWN96	wmet4_8	e1u1/grnmt1_1	base_wall/rusted3:64	-
-textures/ut/decayeds_base2a	tile	lm	*	*	*	METAL2	wmet1_1	e1u2/metal5_1	base_trim/pewter:128	-
-textures/ut/decayeds_basesml1	tile	lm	*	*	*	BROWNHUG	cop3_1	e1u1/color1_5	base_trim/deeprust:64	-
-textures/ut/decayeds_dark1	tile	lm	*	*	*	METAL	nmetal2_1	e1u1/metal14_1	gothic_trim/pitted_rust:64	-
-textures/ut/decayeds_dterbas1	tile	lm	*	*	*	BROWNGRN	wmet1_1	e1u1/metal3_2	base_trim/pewter:128	-
-textures/ut/decayeds_dbase2b	tile	lm	*	*	*	BROWN144	metal4_4	e1u1/metal5_1	base_wall/patch10_beatup2:128	-
-textures/ut/decayeds_dclgbas2	tile	lm	*	*	*	~CEIL3_5	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	-
-textures/ut/decayeds_dslimebs	tile	lm	*	*	*	BROWNGRN	nmetal2_1	e1u1/metal3_1	base_trim/dirty_pewter:128	-
-textures/ut/decayeds_dceilng4	tile	lm	*	*	*	~FLAT5_5	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	-
-textures/ut/decayeds_dwindow4	tile	lm	*	*	*	METAL3	twall2_1	e1u1/metal2_1	base_wall/greenmet2b:128	-
-textures/ut/decayeds_dhull1	tile	lm	*	*	*	METAL4	twall2_1	e1u1/metal1_2	base_wall/greenmet2b:128	-
-textures/ut/decayeds_dhull2a	tile	lm	*	*	*	METAL3	metal4_4	e1u1/metal1_3	base_trim/dirty_pewter:128	-
-textures/ut/decayeds_dsewer1c	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/ggrate7_1	base_support/support1shiny:64	-
-textures/ut/decayeds_floor8e	tile	lm	*	*	*	~FLOOR7_1	sfloor4_2	e1u1/ggrat4_2	base_floor/clangdark:64	-
-textures/ut/decayeds_floor8f	tile	lm	*	*	*	~FLOOR5_1	sfloor4_2	e1u1/ggrat4_2	base_floor/tilefloor7:128	-
-textures/ut/decayeds_dmflor1a	tile	lm	*	*	*	~SLIME14	metflor2_1	e1u1/florr1_5	base_floor/clangdark:64	-
-textures/ut/decayeds_dmflor1b	tile	lm	*	*	*	~FLAT4	sfloor4_1	e1u1/floor3_3	base_floor/pjgrate1:64	-
-textures/ut/decayeds_dmflor1c	tile	lm	*	*	*	~FLOOR3_3	sfloor3_2	e1u1/grate2_1	base_floor/clang_floor:128	-
-textures/ut/decayeds_dmflor3c	tile	lm	*	*	*	~FLOOR0_1	sfloor3_2	e1u1/grate2_1	base_floor/clang_floor:128	-
-textures/ut/decayeds_light5	lamp	lm	*	*	*	~TLITE6_4	tlight11	e1u1/baselt_3	base_light/ceil1_39:0	-
-textures/ut/decayeds_dmesh1am	mask	lm	*	*	*	-	-	-	-	-
-textures/ut/decayeds_dmesh1m	mask	lm	*	*	*	-	-	-	-	-
-textures/ut/decayeds_dwall51	tile	lm	*	*	*	METAL2	wizmet1_1	e1u1/ggrate7_1	base_support/support1shiny:64	-
-textures/ut/decayeds_dtrim2	tile	lm	*	*	*	METAL2	twall1_1	e1u1/pip04_3	gothic_trim/metalsupport4b:128	-
-textures/ut/decayeds_dtrim3	tile	lm	*	*	*	SUPPORT3	wmet1_1	e1u1/wsupprt1_3	base_support/support1shiny:64	-
-textures/ut/decayeds_lopanelb	tile	lm	*	*	*	TEKGREN1	twall1_1	e1u1/c_met5_1	base_wall/c_met7_2:128	-
-textures/ut/decayeds_dwalla3	tile	lm	*	*	*	TEKWALL4	twall2_6	e1u1/grnx3_1	base_wall/basewall01:128	-
-textures/ut/decayeds_dwallb2	tile	lm	*	*	*	PIPEWAL2	twall1_2	e1u1/grnx1_1	base_wall/basewall02:128	-
-textures/ut/decayeds_dcable1a	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/ggrate7_1	gothic_trim/metalsupport4b:128	-
-textures/ut/genfx_lens1	keep	lm	*	*	*	-	-	-	-	-
-textures/ut/mine_mmcrate2	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/crate1_1	base_object/boxq3_3b:64	-
-textures/ut/mine_mmcrate3	fit	lm	*	*	*	CRATE1	crate1_side	e1u1/crate1_3	base_object/boxq3_3b:64	-
-textures/ut/spacefx_worm3b	water	lm	*	*	*	~FWATER1	*teleport	e1u1/bluwter	liquids/pool2:64	-
-textures/ut/uttech2_rclfbsb2	tile	lm	*	*	*	METAL4	cop1_8	e1u1/metal3_5	gothic_trim/pitted_rust3:128	-
-textures/ut/uttech2_rclfclg2	tile	lm	*	*	*	~CEIL3_5	ceiling1_3	e1u1/metal2_4	base_floor/metaltechfloor01final:128	-
-textures/ut/uttech2_rclfbox2	fit	lm	*	*	*	CRATWIDE	crate0_side	e1u1/box1_5	base_object/boxq3_4b:64	-
-textures/ut/uttech2_rclfboxx	fit	lm	*	*	*	CRATE1	crate0_top	e1u1/box1_5	base_object/boxq3_4b:64	-
-textures/ut/uttech2_rclfflr9x	tile	lm	*	*	*	~SLIME15	sfloor1_2	e1u1/floor3_1	gothic_floor/metalbridge06:64	-
-textures/ut/uttech2_rclflit2x	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0	-
-textures/ut/uttech2_rclftrm3	tile	lm	*	*	*	METAL2	wmet1_1	e1u1/pip04_3	base_support/wplat1_1:32	-
-textures/ut/uttech2_rclfwl1a	tile	lm	*	*	*	STARTAN3	tech08_2	e1u1/c_met5_2	base_wall/metalfloor_wall_15:128	-
-textures/ut/uttech2_rclfwl2	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_1	base_wall/metaltech06final:128	-
-textures/ut/uttech2_rclfwl3	tile	lm	*	*	*	TEKGREN2	twall1_2	e1u1/c_met5_2	base_wall/c_met5_2:128	-
-textures/ut/uttech2_rclfwl5x	tile	lm	*	*	*	TEKGREN1	twall2_6	e1u1/c_met5_1	base_wall/c_met7_2:128	-
-textures/ut/uttech2_rclfwl7	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_2	base_wall/atech1_e:128	-
-textures/ut/uttech2_rclfplr3	tile	lm	*	*	*	WOODMET1	wizmet1_1	e1u1/wsupprt1_3	gothic_trim/metalsupport4b:128	-
-textures/ut/uttech3_rnd_lite2	lamp	lm	*	*	*	~CEIL1_2	light3_5	e1u1/baslt3_1	base_light/proto_light:0	-
-textures/ut/hubeffects_goop3	water	lm	*	*	*	~NUKAGE1	*slime0	e1u1/sewer1	liquids/slime7:128	-
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/ut/decayeds_awall1	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_2	base_wall/metaltech06final:128	-	460	HumanoidArchitecture.wal10HA
+textures/ut/decayeds_base1c	tile	lm	*	*	*	BROWN96	wmet4_8	e1u1/grnmt1_1	base_wall/rusted3:64	-	780	AbaddonArchitecture.bas08go
+textures/ut/decayeds_base2a	tile	lm	*	*	*	METAL2	wmet1_1	e1u2/metal5_1	base_trim/pewter:128	-	367	HumanoidArchitecture.bas43HA
+textures/ut/decayeds_basesml1	tile	lm	*	*	*	BROWNHUG	cop3_1	e1u1/color1_5	base_trim/deeprust:64	-	780	AbaddonArchitecture.bas12go
+textures/ut/decayeds_dark1	tile	lm	*	*	*	METAL	nmetal2_1	e1u1/metal14_1	gothic_trim/pitted_rust:64	-	395	AbaddonArchitecture.bas28go
+textures/ut/decayeds_dterbas1	tile	lm	*	*	*	BROWNGRN	wmet1_1	e1u1/metal3_2	base_trim/pewter:128	-	372	HumanoidArchitecture.bas04HA
+textures/ut/decayeds_dbase2b	tile	lm	*	*	*	BROWN144	metal4_4	e1u1/metal5_1	base_wall/patch10_beatup2:128	-	352	AbaddonArchitecture.bas16go
+textures/ut/decayeds_dclgbas2	tile	lm	*	*	*	~CEIL3_5	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	-	350	AbaddonArchitecture.cel02go
+textures/ut/decayeds_dslimebs	tile	lm	*	*	*	BROWNGRN	nmetal2_1	e1u1/metal3_1	base_trim/dirty_pewter:128	-	376	AbaddonArchitecture.bas16go
+textures/ut/decayeds_dceilng4	tile	lm	*	*	*	~FLAT5_5	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	-	183	AbaddonArchitecture.cel02go
+textures/ut/decayeds_dwindow4	tile	lm	*	*	*	METAL3	twall2_1	e1u1/metal2_1	base_wall/greenmet2b:128	-	243	HumanoidArchitecture.bas04HA
+textures/ut/decayeds_dhull1	tile	lm	*	*	*	METAL4	twall2_1	e1u1/metal1_2	base_wall/greenmet2b:128	-	344	HumanoidArchitecture.bas04HA
+textures/ut/decayeds_dhull2a	tile	lm	*	*	*	METAL3	metal4_4	e1u1/metal1_3	base_trim/dirty_pewter:128	-	396	AbaddonArchitecture.bas28go
+textures/ut/decayeds_dsewer1c	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/ggrate7_1	base_support/support1shiny:64	-	371	AbaddonArchitecture.bdr08go
+textures/ut/decayeds_floor8e	tile	lm	*	*	*	~FLOOR7_1	sfloor4_2	e1u1/ggrat4_2	base_floor/clangdark:64	-	325	AbaddonArchitecture.flr04go
+textures/ut/decayeds_floor8f	tile	lm	*	*	*	~FLOOR5_1	sfloor4_2	e1u1/ggrat4_2	base_floor/tilefloor7:128	-	417	AbaddonArchitecture.flr04go
+textures/ut/decayeds_dmflor1a	tile	lm	*	*	*	~SLIME14	metflor2_1	e1u1/florr1_5	base_floor/clangdark:64	-	325	AbaddonArchitecture.flr04go
+textures/ut/decayeds_dmflor1b	tile	lm	*	*	*	~FLAT4	sfloor4_1	e1u1/floor3_3	base_floor/pjgrate1:64	-	791	AlleriaArchitecture.flr03AL
+textures/ut/decayeds_dmflor1c	tile	lm	*	*	*	~FLOOR3_3	sfloor3_2	e1u1/grate2_1	base_floor/clang_floor:128	-	417	AbaddonArchitecture.flr15go
+textures/ut/decayeds_dmflor3c	tile	lm	*	*	*	~FLOOR0_1	sfloor3_2	e1u1/grate2_1	base_floor/clang_floor:128	-	815	Shiptech.flr05CS
+textures/ut/decayeds_light5	lamp	lm	*	*	*	~TLITE6_4	tlight11	e1u1/baselt_3	base_light/ceil1_39:0	-	326	cp_Evil3.cp_trimlight18
+textures/ut/decayeds_dmesh1am	mask	lm	*	*	*	-	-	-	-	-	-	-
+textures/ut/decayeds_dmesh1m	mask	lm	*	*	*	-	-	-	-	-	-	-
+textures/ut/decayeds_dwall51	tile	lm	*	*	*	METAL2	wizmet1_1	e1u1/ggrate7_1	base_support/support1shiny:64	-	348	AbaddonArchitecture.bdr08go
+textures/ut/decayeds_dtrim2	tile	lm	*	*	*	METAL2	twall1_1	e1u1/pip04_3	gothic_trim/metalsupport4b:128	-	371	AbaddonArchitecture.bdr02go
+textures/ut/decayeds_dtrim3	tile	lm	*	*	*	SUPPORT3	wmet1_1	e1u1/wsupprt1_3	base_support/support1shiny:64	-	348	HumanoidArchitecture.bdr02HA
+textures/ut/decayeds_lopanelb	tile	lm	*	*	*	TEKGREN1	twall1_1	e1u1/c_met5_1	base_wall/c_met7_2:128	-	403	Shiptech.wal25CS
+textures/ut/decayeds_dwalla3	tile	lm	*	*	*	TEKWALL4	twall2_6	e1u1/grnx3_1	base_wall/basewall01:128	-	454	HumanoidArchitecture.wal11HA
+textures/ut/decayeds_dwallb2	tile	lm	*	*	*	PIPEWAL2	twall1_2	e1u1/grnx1_1	base_wall/basewall02:128	-	456	HumanoidArchitecture.wal10HA
+textures/ut/decayeds_dcable1a	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/ggrate7_1	gothic_trim/metalsupport4b:128	-	371	AbaddonArchitecture.bdr02go
+textures/ut/genfx_lens1	keep	lm	*	*	*	-	-	-	-	-	-	-
+textures/ut/mine_mmcrate2	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/crate1_1	base_object/boxq3_3b:64	-	1188	Construction_S.Spoon_wood_crate
+textures/ut/mine_mmcrate3	fit	lm	*	*	*	CRATE1	crate1_side	e1u1/crate1_3	base_object/boxq3_3b:64	-	1188	Construction_S.Spoon_wood_crate
+textures/ut/spacefx_worm3b	water	lm	*	*	*	~FWATER1	*teleport	e1u1/bluwter	liquids/pool2:64	-	336	SC_Animated.SC_Water5
+textures/ut/uttech2_rclfbsb2	tile	lm	*	*	*	METAL4	cop1_8	e1u1/metal3_5	gothic_trim/pitted_rust3:128	-	398	AbaddonArchitecture.bas16go
+textures/ut/uttech2_rclfclg2	tile	lm	*	*	*	~CEIL3_5	ceiling1_3	e1u1/metal2_4	base_floor/metaltechfloor01final:128	-	182	HumanoidArchitecture.cel03HA
+textures/ut/uttech2_rclfbox2	fit	lm	*	*	*	CRATWIDE	crate0_side	e1u1/box1_5	base_object/boxq3_4b:64	-	4098	GlacierTextures.rah_box02
+textures/ut/uttech2_rclfboxx	fit	lm	*	*	*	CRATE1	crate0_top	e1u1/box1_5	base_object/boxq3_4b:64	-	4098	GlacierTextures.rah_box02
+textures/ut/uttech2_rclfflr9x	tile	lm	*	*	*	~SLIME15	sfloor1_2	e1u1/floor3_1	gothic_floor/metalbridge06:64	-	815	HumanoidArchitecture.flr03HA
+textures/ut/uttech2_rclflit2x	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0	-	120	HourMoria.lampwur2
+textures/ut/uttech2_rclftrm3	tile	lm	*	*	*	METAL2	wmet1_1	e1u1/pip04_3	base_support/wplat1_1:32	-	348	HumanoidArchitecture.bdr02HA
+textures/ut/uttech2_rclfwl1a	tile	lm	*	*	*	STARTAN3	tech08_2	e1u1/c_met5_2	base_wall/metalfloor_wall_15:128	-	449	HumanoidArchitecture.wal14HA
+textures/ut/uttech2_rclfwl2	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_1	base_wall/metaltech06final:128	-	454	HumanoidArchitecture.wal10HA
+textures/ut/uttech2_rclfwl3	tile	lm	*	*	*	TEKGREN2	twall1_2	e1u1/c_met5_2	base_wall/c_met5_2:128	-	460	HumanoidArchitecture.wal08HA
+textures/ut/uttech2_rclfwl5x	tile	lm	*	*	*	TEKGREN1	twall2_6	e1u1/c_met5_1	base_wall/c_met7_2:128	-	454	AlleriaArchitecture.wal22AL
+textures/ut/uttech2_rclfwl7	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_2	base_wall/atech1_e:128	-	403	Shiptech.wal25CS
+textures/ut/uttech2_rclfplr3	tile	lm	*	*	*	WOODMET1	wizmet1_1	e1u1/wsupprt1_3	gothic_trim/metalsupport4b:128	-	371	AlleriaArchitecture.pipesAL
+textures/ut/uttech3_rnd_lite2	lamp	lm	*	*	*	~CEIL1_2	light3_5	e1u1/baslt3_1	base_light/proto_light:0	-	1206	cp_Evil3.cp_trimlight18
+textures/ut/hubeffects_goop3	water	lm	*	*	*	~NUKAGE1	*slime0	e1u1/sewer1	liquids/slime7:128	-	200	CorrosionTextures.GreenSlime1

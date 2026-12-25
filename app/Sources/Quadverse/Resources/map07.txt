@@ -1,22 +1,22 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/doom/brick4	tile	lm	*	*	*	-	wall3_4	e1u1/metal3_5	gothic_block/blocks15:128	Ancient.BRIXGBAS
-textures/doom/bronze1	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	gothic_trim/pitted_rust:64	Mine.BASEIRM4
-textures/doom/bronze3	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.BASEIRM4
-textures/doom/brown1	tile	lm	*	*	*	-	cop1_8	e1u1/metal6_1	base_wall/patch10_beatup2:128	Mine.BASEIRM4
-textures/doom/doortrak	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	UTtech1.pillarpln
-textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0	UTcrypt.xlamp12
-textures/doom/metal2	tile	lm	*	*	*	-	wmet1_1	e1u1/metal14_1	base_trim/dirty_pewter:128	UTtech1.metals3
-textures/doom/step1	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128	Mine.Msteps
-textures/doom/stone	tile	lm	*	*	*	-	wwall1_1	e1u1/c_met5_1	gothic_block/blocks11b:128	UTtech1.ClifBrk3
-textures/doom/sw1dirt	tile	lm	*	*	*	-	city6_7	e1u1/metal3_5	gothic_block/blocks18c:128	Ancient.WALLA
-textures/doom/sw1garg	tile	lm	*	*	*	-	wall16_7	e1u1/grnx2_1	base_wall/concrete_dark:128	Ancient.WALLA
-textures/doom/sw1satyr	tile	lm	*	*	*	-	city6_7	e1u2/wall1_2	gothic_block/blocks18c:128	Ancient.WALLA
-textures/doom/sw1skin	tile	lm	*	*	*	-	dem4_1	e1u1/pipe1_1	skin/skin6:128	DecayedS.Pipes2
-textures/doom/f_ceil5_1	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	UTtech1.nmceiling5
-textures/doom/f_flat5_5	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr2_8	gothic_floor/blocks17floor2:128	UTtech2.rCFlr12x
-textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS
-textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128	Mine.rockm2
-textures/doom/f_rrock15	tile	lm	*	*	*	-	rock3_7	e1u1/rocks19_1	organics/dirt2:128	Mine.Mud1
-textures/doom/f_rrock19	tile	lm	*	*	*	-	ground1_7	e1u1/grass1_4	organics/grass3:128	Ancient.FLORROK1
-textures/doom/f_rrock20	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1
-textures/doom/f_slime15	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	gothic_floor/metalbridge06:64	UTtech2.rClfFlr1x
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
+textures/doom/brick4	tile	lm	*	*	*	-	wall3_4	e1u1/metal3_5	gothic_block/blocks15:128	Ancient.BRIXGBAS	750	AbaddonArchitecture.wal01go
+textures/doom/bronze1	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	gothic_trim/pitted_rust:64	Mine.BASEIRM4	780	AbaddonArchitecture.bas08go
+textures/doom/bronze3	tile	lm	*	*	*	-	cop2_3	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.BASEIRM4	780	AbaddonArchitecture.bas12go
+textures/doom/brown1	tile	lm	*	*	*	-	cop1_8	e1u1/metal6_1	base_wall/patch10_beatup2:128	Mine.BASEIRM4	800	AbaddonArchitecture.bas05go
+textures/doom/doortrak	tile	lm	*	*	*	-	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	UTtech1.pillarpln	286	AlleriaArchitecture.pipesAL
+textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0	UTcrypt.xlamp12	197	AlleriaArchitecture.wal18AL
+textures/doom/metal2	tile	lm	*	*	*	-	wmet1_1	e1u1/metal14_1	base_trim/dirty_pewter:128	UTtech1.metals3	372	AbaddonArchitecture.bas28go
+textures/doom/step1	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128	Mine.Msteps	755	AbaddonArchitecture.bas16go
+textures/doom/stone	tile	lm	*	*	*	-	wwall1_1	e1u1/c_met5_1	gothic_block/blocks11b:128	UTtech1.ClifBrk3	819	AbaddonArchitecture.wal11go
+textures/doom/sw1dirt	tile	lm	*	*	*	-	city6_7	e1u1/metal3_5	gothic_block/blocks18c:128	Ancient.WALLA	748	AbaddonArchitecture.wal50go
+textures/doom/sw1garg	tile	lm	*	*	*	-	wall16_7	e1u1/grnx2_1	base_wall/concrete_dark:128	Ancient.WALLA	748	BarrensArchitecture.bas07BA
+textures/doom/sw1satyr	tile	lm	*	*	*	-	city6_7	e1u2/wall1_2	gothic_block/blocks18c:128	Ancient.WALLA	748	AbaddonArchitecture.wal20go
+textures/doom/sw1skin	tile	lm	*	*	*	-	dem4_1	e1u1/pipe1_1	skin/skin6:128	DecayedS.Pipes2	1139	ArboreaArchitecture.bas03ar
+textures/doom/f_ceil5_1	tile	lm	*	*	*	-	ceiling1_3	e1u1/metal2_4	base_floor/tilefloor7:128	UTtech1.nmceiling5	183	HumanoidArchitecture.cel01HA
+textures/doom/f_flat5_5	tile	lm	*	*	*	-	sfloor3_2	e1u1/florr2_8	gothic_floor/blocks17floor2:128	UTtech2.rCFlr12x	417	AbaddonArchitecture.flr16go
+textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky
+textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128	Mine.rockm2	770	AbaddonTerrain.dirt01GO
+textures/doom/f_rrock15	tile	lm	*	*	*	-	rock3_7	e1u1/rocks19_1	organics/dirt2:128	Mine.Mud1	780	AbaddonTerrain.dirt02GO
+textures/doom/f_rrock19	tile	lm	*	*	*	-	ground1_7	e1u1/grass1_4	organics/grass3:128	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar
+textures/doom/f_rrock20	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1	803	ArboreaTerrain.Sand01AR
+textures/doom/f_slime15	tile	lm	*	*	*	-	sfloor1_2	e1u1/grate2_1	gothic_floor/metalbridge06:64	UTtech2.rClfFlr1x	325	AlleriaArchitecture.flr01AL

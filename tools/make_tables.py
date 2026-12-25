@@ -1,15 +1,16 @@
 """Schreibt die Texturtabellen der Maps: Welche Textur steht in welcher Welt fuer welche?
 Ordnet nach Art (Stein, Metall, Boden ...) und nimmt dann aus dem Vorrat der Welt die farblich naechste.
 Die Tabellen enthalten nur Namen und Messwerte, keine Bilder. Zeilen in make_tables.fest gehen vor.
-Aufruf: make_tables.py <Ordner mit Doom, Quake, Quake2-Yamagi, Quake 3 Arena, UT99> <Zielordner> [Map ...]"""
+Aufruf: make_tables.py <Ordner mit Doom, Quake, Quake2-Yamagi, Quake 3 Arena, UT99, Duke3D, UT2004> <Zielordner> [Map ...]
+Welche Texturen eine Map aus UT2004 braucht, weiss nur der Umrechner: vorher `Quadverse --stoffe <UT2004> <Datei>`, dann U4LISTE=<Datei>."""
 import sys,struct,zipfile,re,io,glob,os,math,statistics as st,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from unreal import P
 G=sys.argv[1]; ZIEL=sys.argv[2]; NUR=sys.argv[3:]
-WELTEN=['d','q1','q2','q3','ut']
-MAPS={'map01':'d','map07':'d','dm3':'q1','dm6':'q1','q2dm1':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut'}
-UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus'}
+WELTEN=['d','q1','q2','q3','ut','duke','u4']
+MAPS={'map01':'d','map07':'d','map11':'d','dm3':'q1','dm4':'q1','dm6':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4'}
+UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus','dm-turbine':'DM-Turbine'}
 
 # Vorrat je Welt. S Stein, M Metall, T Technik, P Geraete, F Boden, G Erde und Fels, C Decke, W Holz, B Traeger und Leisten, R Stufen, K Kiste, L Licht, D Tuer, Z Sprung- und Teleportplatte, H Haut, N Schild
 VORRAT={
@@ -92,11 +93,43 @@ L: UTtech2.rClfLit1 UTtech2.rClfLit1x UTtech2.rClfLit2x UTtech2.rClfLit3x UTtech
 D: UTtech1.doorC2 Mine.MDOOR1 Mine.MDOOR2 UTcrypt.nudoor1 DecayedS.T-Door
 Z: FractalFX.lanPad01
 H: DecayedS.Pipes2
-N: UTtech2.ralScrn2 city.Danger'''}
+N: UTtech2.ralScrn2 city.Danger''',
+'duke':'''S: 750 748 461 191 240 478 239 303 241 741 742 805 781 812 819 714 876
+M: 397 398 352 372 376 344 800 392 233 248 367 395 396 243 1107 829 757 780
+T: 150 151 312 315 318 317 454 460 447 449 456 403 246
+P: 301 305 306 307 294 297 293 275
+F: 181 183 380 381 417 414 755 791 815 1205 1204 325 379
+C: 182 183 350 382 302
+G: 200 803 1219 770 780 853 893 790 782
+W: 370 880 884 1188 2921 786 735 745
+B: 223 286 287 348 371 378 319 355
+R: 302 755
+K: 242 4098 1188
+L: 126 197 120 310 326 1206 627 628
+D: 158 159 242 150 390 156 858
+Z: 626 715 709
+H: 1140 1139 1100 333 1137
+N: 776 818 3392 721''',
+'u4':'''S: HumanoidArchitecture.bas06HA HumanoidArchitecture.bas06HAb HumanoidArchitecture.bas02HA HumanoidArchitecture.bas10HA HumanoidArchitecture.bas11HA HumanoidArchitecture.bas13HA HumanoidArchitecture.bas22HA HumanoidArchitecture.bas25HA HumanoidArchitecture.wal01HA HumanoidArchitecture.wal13HA HumanoidArchitecture.flr07HA AbaddonArchitecture.wal10go AbaddonArchitecture.wal11go AbaddonArchitecture.wal20go AbaddonArchitecture.wal50go AbaddonArchitecture.wal01go AbaddonArchitecture.wal51go AbaddonArchitecture.wal22go ArboreaArchitecture.wal44ar ArboreaArchitecture.wal24ar ArboreaArchitecture.wal17ar ArboreaArchitecture.wal12ar BarrensArchitecture.bas07BA BarrensArchitecture.bas06BA BarrensArchitecture.bas03BA BarrensArchitecture.wal08BA DM-Rankin.shaiBricks1b
+M: AlleriaArchitecture.bas02AL AlleriaArchitecture.bas04AL AlleriaArchitecture.bas05AL AlleriaArchitecture.bas06AL AlleriaArchitecture.bas13AL AlleriaArchitecture.bas17AL AlleriaArchitecture.bas24bAL AlleriaArchitecture.wal02AL AbaddonArchitecture.bas05go AbaddonArchitecture.bas08go AbaddonArchitecture.bas12go AbaddonArchitecture.bas14go AbaddonArchitecture.bas15go AbaddonArchitecture.bas16go AbaddonArchitecture.bas18go AbaddonArchitecture.bas28go HumanoidArchitecture.bas05bHA HumanoidArchitecture.bas09HA HumanoidArchitecture.bas04HA HumanoidArchitecture.bas16HA HumanoidArchitecture.bas43HA Shiptech.bas06CS Shiptech.bas15CS Shiptech.bas38CS Shiptech.bas14CS Shiptech.bas10CS
+T: AlleriaArchitecture.wal06AL AlleriaArchitecture.wal07AL AlleriaArchitecture.wal07ALb AlleriaArchitecture.wal08AL AlleriaArchitecture.wal09AL AlleriaArchitecture.wal12AL AlleriaArchitecture.wal15AL AlleriaArchitecture.wal16AL AlleriaArchitecture.wal19AL AlleriaArchitecture.wal21AL AlleriaArchitecture.wal22AL HumanoidArchitecture.wal08HA HumanoidArchitecture.wal09HA HumanoidArchitecture.wal10HA HumanoidArchitecture.wal11HA HumanoidArchitecture.wal14HA HumanoidArchitecture.wal16HA Shiptech.wal16CS Shiptech.wal25CS Shiptech.wal26CS Shiptech.wal28CS Shiptech.wal29CS Shiptech.wal12CS
+P: HumanoidHardwareBrush.wallpanelc01HA HumanoidHardwareBrush.wallpanelb01HA HumanoidHardwareBrush.wallpaneld01HA AlleriaArchitecture.wal11AL AlleriaArchitecture.cel04AL
+F: HumanoidArchitecture.flr01HA HumanoidArchitecture.flr02HA HumanoidArchitecture.flr03HA HumanoidArchitecture.flr04HA HumanoidArchitecture.flr08HA AlleriaArchitecture.flr01AL AlleriaArchitecture.flr02AL AlleriaArchitecture.flr03AL AlleriaArchitecture.flr04AL AlleriaArchitecture.flr07AL AbaddonArchitecture.flr03go AbaddonArchitecture.flr04go AbaddonArchitecture.flr16go AbaddonArchitecture.flr15go ArboreaArchitecture.flr36ar ArboreaArchitecture.flr51ar ArboreaArchitecture.flr49ar Shiptech.flr05CS Shiptech.flr01CS Shiptech.flr09CS Shiptech.flr02CS BarrensArchitecture.flr05BA
+C: HumanoidArchitecture.cel01HA HumanoidArchitecture.cel03HA AlleriaArchitecture.cel02AL AlleriaArchitecture.cel04AL AbaddonArchitecture.cel05go AbaddonArchitecture.cel02go Shiptech.cel01CS Shiptech.cel03CS Shiptech.cel04CS
+G: ArboreaTerrain.flr02ar ArboreaTerrain.flr09ar ArboreaTerrain.flr13ar ArboreaTerrain.flr16ar ArboreaTerrain.Sand01AR AbaddonTerrain.dirt01GO AbaddonTerrain.dirt02GO AbaddonTerrain.dirt06GO AlleriaTerrain.rock01AL BarrensTerrain.rock01BT BarrensTerrain.rock07BT BarrensTerrain.dirt04BT BarrensTerrain.cliff04BT BarrensTerrain.dirt01BT
+W: BarrensArchitecture.step01BA BarrensArchitecture.cel03BA Construction_S.Spoon_wood_plank SC_Volcano_T.SC_Wood1_T H_E_L_Ltx.cp_cursewood1
+B: AlleriaArchitecture.bdr01AL AlleriaArchitecture.pipesAL AbaddonArchitecture.bdr08go AbaddonArchitecture.bdr02go HumanoidArchitecture.bdr02HA Shiptech.bdr01CS Shiptech.bdr02CS Shiptech.bdr10CS Shiptech.bdr07CS BarrensArchitecture.bdr01BA
+R: AlleriaArchitecture.bas04AL HumanoidArchitecture.bas02HA AbaddonArchitecture.bas16go
+K: DM-Deck17.fut_deck16_NEWboxside1 Construction_S.Spoon_wood_crate GlacierTextures.rah_box02 GlacierTextures.rah_box03
+L: UCGeneric.lit02CS UCGeneric.lit03 cp_Evil3.cp_trimlight7 cp_Evil3.cp_trimlight8 cp_Evil3.cp_trimlight10 cp_Evil3.cp_trimlight18 HourMoria.lampwur2 AlleriaArchitecture.wal18AL
+D: AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor CP_UT2K3_TechSet1.cp_ut2k3_techdoor5_skin CP_UT2K3_TechSet1.cp_ut2k3_techdoor6_skin AlleriaArchitecture.wal05AL
+Z: AlleriaArchitecture.JumpPad
+H: ArboreaArchitecture.bas03ar AbaddonArchitecture.bas33go
+N: DM-Deck17.deck17_screen1_BIGGER AbaddonArchitecture.wal46go'''}
 SONDER={  # Art: Textur je Welt
-'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3'),
-'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava3'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm'),
-'tele':('~FWATER1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6'),'flame':('FIRE','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger')}
+'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5'),
+'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava3','1082','SC_Volcano_T.SC_Lava1_T'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1'),
+'tele':('~FWATER1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5'),'flame':('FIRE','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed')}
 # Textur der Map -> Art. Die erste passende Regel gilt. „keep“ bleibt in jeder Welt, wie es ist, „skip“ ist unsichtbar.
 REGELN={
 'd':[('^~f_sky','sky'),('fwater','water'),('nukage|slime0','slime'),('lava','lava'),('midbars|midgrate','mask'),('bigdoor|spcdoor|exitdoor','D'),('gate','Z'),('comp|spacew3|^sw[12](comp|brcom|brngn)','P'),('lite|exitsign','L'),('^~ceil','C'),('^~(rrock|grass|mflr8_3)','G'),('^~','F'),('step','R'),('support|pipe|doortrak','B'),('tek|star','T'),('skin|sp_face','H'),('crat','K'),('stone|brick|ash|marb|cement|sw1(garg|satyr|skin|dirt)|vine','S'),('wood','W'),('','M')],
@@ -106,6 +139,11 @@ REGELN={
       ('jumppad|launchpad|bounce|padwall|pent','Z'),('_light/|light|proto_light|lt2_','L'),('q3abanner|skull4|skullarch_b','N'),('door/.*(tall|small)door','D'),('skin/|tongue','H'),('stair|step','R'),('support|archpart|xian_dm3arch|cable','B'),
       ('metalfloor_wall|steed|atech|metaltech|c_met|metalblack|spiderbit|border1','T'),('base_floor|metalbridge|metfloor|metalfloor|center2|clang|largerblock3b3','F'),('ceiling','W'),('dirt|grass|rock','G'),('pewter|rust|metal|gratetorch|storch','M'),('block|wall|iron|trim|door|mapobjects','S'),('','M')],
 'ut':[('mask|mesh','mask'),('lens|flare|haze|dot_|fibretst|gradient','keep'),('skybox|earth|newneb|moon|nghsky|horizon|skyline','keep'),('goop','slime'),('water','water'),('light|lit[0-9e]|^.*lt_','L'),('lanpad|jptrim|davejump','Z'),('movie|news|scroll|bill|danger|dangass|xan|screen|win-','N'),('crate|box','K'),('worm','tele'),('floor|flor|flr|plates|runway|pavmt','F'),('ceil|clg','C'),('trim|trm|pillar|plr|cable|sewer','B'),('conc|brick|alley','S'),('wall|panel|wl[0-9]','T'),('','M')]}
+_kacheln={'sky':'89','water':'336','lava':'1082','slime':'200','P':'260 268 294 297 327 421 422 423 451 875','L':'128 197 443 701 702 704 707 785 1206','D':'151 245 354 459 462 879','K':'242 744','B':'225 353 355 442 473','Z':'626 709','M':'340 371 372 382 897 1192',
+ 'T':'161 318 346 395 396 435 739 743 797 877','F':'332 342 417 755 756 790 811 814 815 823 857 876 898 899 900 1204 1205','G':'770 772 780 796 800 803 852 893 3401','W':'735 745 749 786 880 884','N':'264 784 789 821 822 871 872 965 966 1075 1306 3392 3402 3403','mask':'198 407 501 504 561 575 1280 1289'}
+REGELN['duke']=[('^m','mask')]+[('^(%s)$'%v.replace(' ','|'),k) for k,v in _kacheln.items()]+[('','S')]
+REGELN['u4']=[('defaulttexture|lampshine|moon|star|nebula|sky|cloud|branch|spider|spinne','keep'),('water','water'),('magma|lava','lava'),('nameplate|caution|screen','N'),('lit0|light|lamp','L'),('door','D'),('box|crate|barrel|pickup','K'),('wood|bark','W'),('brick','S'),('terrain|rock|geowall|cliff','G'),
+      ('flr|floor|grt|grat|walkway','F'),('cel[0-9]|cieling|ceil','C'),('bdr|trim|pipe|pillar|girder|rail|brace','B'),('lift|charger|weaponbase','M'),('humanoidarchitecture2?\\..*bas|concrete|nightmare|window','S'),('wal|panel','T'),('','M')]
 FEST={}  # map -> {name: Art}, wenn die Regel danebenliegt
 ARTEN={'L':'lamp','D':'fit','K':'fit','Z':'fit','N':'fit'}
 
@@ -129,6 +167,15 @@ UT=finde('UT99/Unreal Tournament'); pakete={}
 def paket(n):
     if n.lower() not in pakete: pakete[n.lower()]=P(next(p for p in glob.glob(UT+'/Textures/*.utx') if os.path.basename(p).lower()==n.lower()+'.utx'))
     return pakete[n.lower()]
+
+grp=open(finde('Duke3D/DUKE3D.GRP'),'rb').read(); gd={}; o=16+16*struct.unpack('<i',grp[12:16])[0]; KACHEL={}
+for i in range(16,o,16): l,=struct.unpack('<i',grp[i+12:i+16]); gd[grp[i:i+12].split(b'\0')[0].decode()]=grp[o:o+l]; o+=l
+for i in range(20):
+    a=gd.get(f'TILES{i:03}.ART')
+    if a:
+        von,bis=struct.unpack('<ii',a[8:16]); n=bis-von+1; W=struct.unpack(f'<{n}h',a[16:16+2*n]); H=struct.unpack(f'<{n}h',a[16+2*n:16+4*n]); q=16+8*n
+        for k in range(n): KACHEL[von+k]=(W[k],H[k],a[q:q+W[k]*H[k]]); q+=W[k]*H[k]
+PG=bytes(min(255,c*255//63) for c in gd['PALETTE.DAT'][:768])
 
 # ---------- Messwerte: Breite, Hoehe, Mittel, Streuung ----------
 def mass(w,h,px,pal):
@@ -172,9 +219,17 @@ def quake3(n):
     return (128,128,[60]*3,10)
 def unreal(n):
     a=n.split('.'); w,h,px,pal=paket(a[0]).textur(a[-1])
-    if pal is None: return stat(Image.open(io.BytesIO(struct.pack('<4s7I44x2I4s5I4I4x',b'DDS ',124,0x81007,h,w,len(px),0,1,32,4,b'DXT1',0,0,0,0,0,0x1000,0,0,0)+px)))
+    if pal is None: return dds(w,h,px,b'DXT1')
     return mass(w,h,px,b''.join(pal[i:i+3] for i in range(0,1024,4)))
-MESS=dict(zip(WELTEN,(doom,quake1,quake2,quake3,unreal))); cache={}
+def dds(w,h,px,art): return stat(Image.open(io.BytesIO(struct.pack('<4s7I44x2I4s5I4I4x',b'DDS ',124,0x81007,h,w,len(px),0,1,32,4,art,0,0,0,0,0,0x1000,0,0,0)+px)))
+U4=finde('UT2004'); u4p={}
+def ut4(n):
+    a=n.split('.'); k=a[0].lower()
+    if k not in u4p: u4p[k]=P(next(p for p in glob.glob(U4+'/Textures/*.utx')+glob.glob(U4+'/Maps/*.ut2')+glob.glob(U4+'/StaticMeshes/*.usx') if os.path.basename(p).lower().rsplit('.',1)[0]==k))
+    w,h,px,pal=u4p[k].textur(a[-1])
+    return stat(Image.frombytes('RGB',(w,h),px)) if pal=='RGB' else dds(w,h,px,pal or b'DXT1') if pal is None or len(pal)==4 else mass(w,h,px,b''.join(pal[i:i+3] for i in range(0,1024,4)))
+def duke(n): w,h,px=KACHEL[int(n)]; return mass(w,h,bytes(px[x*h+y] for y in range(h) for x in range(w)),PG)   # spaltenweise abgelegt
+MESS=dict(zip(WELTEN,(doom,quake1,quake2,quake3,unreal,duke,ut4))); cache={}
 def mess(w,n):
     if (w,n) not in cache: cache[w,n]=MESS[w](n)
     return cache[w,n]
@@ -204,6 +259,19 @@ def texturen(m,w):
         return [('textures/q1/'+re.sub(r'[^a-z0-9_]','-',n),n,'lm','*','*') for n in N]
     if w=='q2':
         b=q2[f'maps/{m}.bsp']; o,l=struct.unpack('<ii',b[48:56]); return [('textures/'+n,n,'lm','*','*') for n in sorted({b[i+40:i+72].split(b'\0')[0].decode() for i in range(o,o+l,76)})]
+    if w=='duke':
+        b=gd[m.upper()+'.MAP']; n,=struct.unpack('<H',b[20:22]); q=22; a=set(); f=set()
+        for i in range(n): a|=set(struct.unpack('<h',b[q+16:q+18])+struct.unpack('<h',b[q+24:q+26])); q+=40
+        n,=struct.unpack('<H',b[q:q+2]); q+=2
+        for i in range(n):
+            c,t,u=struct.unpack('<3h',b[q+14:q+20]); a.add(t); q+=32
+            if c&48 and u>0: f.add(u)
+        n,=struct.unpack('<H',b[q:q+2]); q+=2
+        for i in range(n):
+            c,t=struct.unpack('<2h',b[q+12:q+16]); q+=44
+            if c&48 and t>10: f.add(t)
+        return [(f'textures/duke/t{n}',str(n),'lm','*','*') for n in sorted(a)]+[(f'textures/duke/t{n}','m'+str(n),'lm','*','*') for n in sorted(f-a)]+[('textures/duke/himmel','89','lm','*','*','*')[:5]]
+    if w=='u4': return [(a,b,'lm','*','*') for k,a,b in (z.rstrip('\n').split('\t') for z in open(os.environ['U4LISTE'])) if k==m]
     if w=='ut':
         x=P(f'{UT}/Maps/{UTMAP[m]}.unr'); N=sorted({x.voll(-i-1) for i,e in enumerate(x.imp) if e[1].endswith('Texture')})
         return [('textures/ut/'+re.sub(r'[^a-z0-9_]','-',(n.split('.')[0]+'_'+n.split('.')[-1]).lower()),n,'lm','*','*') for n in N]
@@ -224,24 +292,28 @@ for m,w in MAPS.items():
     ziel=f'{ZIEL}/{m}.txt'; alt={}
     if m in('q3dm1','q2dm1'):   # von Hand zugeordnet, hier kommt nur fehlendes dazu
         for z in open(ziel):
-            if z[0]!='#': z=z.rstrip('\n').split('\t'); alt[z[0]]=z+['-']*(11-len(z))
+            if z[0]!='#': z=z.rstrip('\n').split('\t'); alt[z[0]]=z+['-']*(6+len(WELTEN)-len(z))
     aus=[]; genutzt.clear()
     for name,eigen,licht,b,h in texturen(m,w):
         kurz=eigen.lower(); art=FEST.get(m,{}).get(kurz) or next(a for r,a in REGELN[w] if re.search(r,kurz))
         if art=='skip' or name.startswith('textures/common/'): continue
         try: v=mess(w,eigen)
-        except (KeyError,StopIteration): v=(64,64,[60]*3,10)
+        except (KeyError,StopIteration,ValueError): v=(64,64,[60]*3,10)
         hell=round(.3*v[2][0]+.59*v[2][1]+.11*v[2][2]) if w=='q3' else '*'
-        if art in('keep','mask'): sp=['-']*5; typ=art
+        if art in('keep','mask'): sp=['-']*len(WELTEN); typ=art
         elif art in SONDER: sp=['-' if x==w else y for x,y in zip(WELTEN,SONDER[art])]; typ={'slime':'water','tele':'water'}.get(art,art)
         else: sp=['-' if x==w else passend(x,art,v) for x in WELTEN]; typ=ARTEN.get(art,'tile')
         if w=='q3' and typ=='lamp': typ='light'
         z=[name,typ,licht,str(b),str(h),str(hell)]+sp
         if name in alt:
-            a=alt[name]; a[10]=sp[4] if a[1] not in('keep',) else '-'; z=a
+            a=alt[name]
+            for i in range(4,len(WELTEN)): a[6+i]=sp[i] if a[1]!='keep' and a[6+i]=='-' else a[6+i]
+            z=a
         aus.append(z)
-    if m=='dm-morpheus': aus.append(['textures/ut/himmel','sky','lm','*','*','*',*SONDER['sky'][:4],'-'])   # der Himmelsraum
+    if m=='dm-morpheus' or w=='u4': aus.append([f'textures/{w}/himmel','sky','lm','*','*','*',*(('-' if x==w else y) for x,y in zip(WELTEN,SONDER['sky']))])   # der Himmelsraum
+    if m in('q3dm17','dm-morpheus'):   # im Weltraum: Sterne statt See
+        for z in aus: z[-1]='dm-1on1-roughinery' if z[1]=='sky' else z[-1]
     with open(ziel,'w') as f:
-        f.write('# Name\tArt\tLicht\tBreite\tHoehe\tHelligkeit\tDoom\tQuake 1\tQuake 2\tQuake 3:Einheiten je Wiederholung (0 = einmal je Original)\tUT. * = steht in der eigenen Textur, - = bleibt wie im Original\n')
+        f.write('# Name\tArt\tLicht\tBreite\tHoehe\tHelligkeit\tDoom\tQuake 1\tQuake 2\tQuake 3:Einheiten je Wiederholung (0 = einmal je Original)\tUT\tDuke\tUT2004. * = steht in der eigenen Textur, - = bleibt wie im Original\n')
         f.writelines('\t'.join(z)+'\n' for z in aus)
     print(m,len(aus))

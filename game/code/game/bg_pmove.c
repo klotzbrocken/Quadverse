@@ -162,6 +162,99 @@ void PM_ClipVelocity( vec3_t in, vec3_t normal, vec3_t out, float overbounce ) {
 }
 
 
+#define UNREAL_ACCEL	( BG_Era( pm->ps->generic1 ) == ERA_U4 ? 1475 : 1638 )	// AccelRate 2048, in our units
+
+static qboolean PM_Real( int era ) {
+	return pm->eraReal && BG_Era( pm->ps->generic1 ) == era;
+}
+
+static qboolean PM_Unreal( void ) {
+	return PM_Real( ERA_UT ) || PM_Real( ERA_U4 );
+}
+
+// Doom and Duke slide towards the wanted speed, this is how quickly. 0 = friction and push like Quake
+static float PM_Slide( void ) {
+	return BG_Era( pm->ps->generic1 ) == ERA_DOOM ? 3.445f : PM_Real( ERA_DUKE ) ? 6.8f : 0;
+}
+
+// Quake 1 brakes twice as hard at the edge of a drop, so you do not slide off
+static float PM_EdgeFriction( float speed ) {
+	vec3_t	start, stop;
+	trace_t	trace;
+
+	if ( !PM_Real( ERA_Q1 ) ) {
+		return 1;
+	}
+	start[0] = stop[0] = pm->ps->origin[0] + pm->ps->velocity[0] / speed * 16;
+	start[1] = stop[1] = pm->ps->origin[1] + pm->ps->velocity[1] / speed * 16;
+	start[2] = pm->ps->origin[2] + MINS_Z;
+	stop[2] = start[2] - 34;
+	pm->trace( &trace, start, vec3_origin, vec3_origin, stop, pm->ps->clientNum, pm->tracemask );
+	return trace.fraction == 1 ? 2 : 1;
+}
+
+/*
+Unreal's dodge: tap a direction twice within a quarter of a second. The state travels in grapplePoint, which
+nothing else uses in these eras: [0] keys held (4 bits), pending direction (3 bits), in the air by a dodge; [1] time
+of the first tap; [2] no dodge before this time. UT2004 adds a second jump at the top of the first one and
+a dodge off a wall, both once until you land.
+*/
+#define DODGE_AIR	256
+#define DOUBLE_JUMP	512
+#define WALL_DODGE	1024
+#define DODGE_BITS	( DODGE_AIR | DOUBLE_JUMP | WALL_DODGE )
+
+static qboolean PM_WallBehind( const vec3_t dir ) {
+	vec3_t	end;
+	trace_t	trace;
+
+	VectorMA( pm->ps->origin, -24, dir, end );
+	pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, end, pm->ps->clientNum, pm->tracemask );
+	return trace.fraction < 1 && fabs( trace.plane.normal[2] ) < 0.3f;
+}
+
+static void PM_Dodge( void ) {
+	int		state = pm->ps->grapplePoint[0], held = state & 15, pending = ( state >> 4 ) & 7, i;
+	int		keys = ( pm->cmd.forwardmove > 0 ) | ( pm->cmd.forwardmove < 0 ) << 1 | ( pm->cmd.rightmove > 0 ) << 2 | ( pm->cmd.rightmove < 0 ) << 3;
+	int		pressed = keys & ~held;
+	vec3_t	flat, side, dir;
+
+	if ( PM_Real( ERA_U4 ) && !pml.walking && !pm->waterlevel && pm->cmd.upmove >= 10 && !( pm->ps->pm_flags & ( PMF_JUMP_HELD | PMF_RESPAWNED ) )
+		&& !( state & DOUBLE_JUMP ) && fabs( pm->ps->velocity[2] ) < 72 ) {
+		pm->ps->velocity[2] = pm_era->jump + 18;	// MultiJumpBoost 25
+		pm->ps->pm_flags |= PMF_JUMP_HELD;
+		state |= DOUBLE_JUMP;
+		PM_AddEvent( EV_JUMP );
+	}
+
+	for ( i = 0 ; i < 4 ; i++ ) {
+		if ( !( pressed & ( 1 << i ) ) ) {
+			continue;
+		}
+		if ( pending == i + 1 && pm->ps->commandTime - pm->ps->grapplePoint[1] <= 250 && pm->ps->commandTime >= pm->ps->grapplePoint[2] ) {
+			AngleVectors( (vec3_t){ 0, pm->ps->viewangles[YAW], 0 }, flat, side, NULL );
+			VectorScale( i < 2 ? flat : side, i & 1 ? -1 : 1, dir );
+			pending = 0;
+			if ( !pml.walking ) {
+				if ( !PM_Real( ERA_U4 ) || ( state & WALL_DODGE ) || !PM_WallBehind( dir ) ) {
+					continue;
+				}
+				state |= WALL_DODGE;
+			}
+			VectorScale( dir, 1.5f * pm_era->speed, pm->ps->velocity );
+			pm->ps->velocity[2] = PM_Real( ERA_U4 ) ? 151 : 168;	// 210 Unreal units
+			pm->ps->groundEntityNum = ENTITYNUM_NONE;
+			pml.groundPlane = pml.walking = qfalse;
+			PM_AddEvent( EV_JUMP );
+			state |= DODGE_AIR;
+		} else {
+			pending = i + 1;
+			pm->ps->grapplePoint[1] = pm->ps->commandTime;
+		}
+	}
+	pm->ps->grapplePoint[0] = ( state & DODGE_BITS ) | pending << 4 | keys;
+}
+
 /*
 ==================
 PM_Friction
@@ -198,14 +291,14 @@ static void PM_Friction( void ) {
 			// if getting knocked back, no friction
 			if ( ! (pm->ps->pm_flags & PMF_TIME_KNOCKBACK) ) {
 				control = speed < pm_stopspeed ? pm_stopspeed : speed;
-				drop += control*pm_era->friction*pml.frametime;
+				drop += control*pm_era->friction*pml.frametime*PM_EdgeFriction( speed );
 			}
 		}
 	}
 
 	// apply water friction even if just wading
 	if ( pm->waterlevel ) {
-		drop += speed*pm_waterfriction*pm->waterlevel*pml.frametime;
+		drop += speed*( PM_Real( ERA_Q1 ) ? 4.0f / 3 : pm_waterfriction )*pm->waterlevel*pml.frametime;
 	}
 
 	// apply flying friction
@@ -373,6 +466,10 @@ static qboolean PM_CheckJump( void ) {
 		return qfalse;
 	}
 
+	if ( PM_Real( ERA_Q2 ) && ( pm->ps->pm_flags & PMF_TIME_LAND ) ) {
+		return qfalse;		// Quake 2 has no jump right after a hard landing
+	}
+
 	pml.groundPlane = qfalse;		// jumping away
 	pml.walking = qfalse;
 	pm->ps->pm_flags |= PMF_JUMP_HELD;
@@ -525,11 +622,11 @@ static void PM_WaterMove( void ) {
 	VectorCopy (wishvel, wishdir);
 	wishspeed = VectorNormalize(wishdir);
 
-	if ( wishspeed > pm->ps->speed * pm_swimScale ) {
-		wishspeed = pm->ps->speed * pm_swimScale;
+	if ( wishspeed > pm->ps->speed * ( PM_Real( ERA_Q1 ) ? 0.7f : pm_swimScale ) ) {
+		wishspeed = pm->ps->speed * ( PM_Real( ERA_Q1 ) ? 0.7f : pm_swimScale );
 	}
 
-	PM_Accelerate (wishdir, wishspeed, pm_wateraccelerate);
+	PM_Accelerate (wishdir, wishspeed, PM_Real( ERA_Q1 ) || PM_Real( ERA_Q2 ) ? 10 : pm_wateraccelerate);
 
 	// make sure we can go up slopes easily under water
 	if ( pml.groundPlane && DotProduct( pm->ps->velocity, pml.groundTrace.plane.normal ) < 0 ) {
@@ -652,6 +749,23 @@ static void PM_AirMove( void ) {
 		if ( add > 0 ) {
 			VectorMA( pm->ps->velocity, acc > add ? add : acc, wishdir, pm->ps->velocity );
 		}
+	} else if ( PM_Real( ERA_DUKE ) ) {	// Duke steers in the air as well as on the ground
+		float	up = pm->ps->velocity[2];
+
+		VectorScale( wishdir, wishspeed, wishvel );
+		BG_DoomMove( pm->ps->velocity, wishvel, PM_Slide(), pml.frametime );
+		pm->ps->velocity[2] = up;
+	} else if ( PM_Unreal() ) {
+		// Unreal: 35 % of the ground's push, but never faster than running unless a dodge made it so
+		float	before = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] ), after;
+
+		VectorMA( pm->ps->velocity, wishspeed / pm_era->speed * UNREAL_ACCEL * 0.35f * pml.frametime, wishdir, pm->ps->velocity );
+		after = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
+		before = before > pm_era->speed ? before : pm_era->speed;
+		if ( after > before ) {
+			pm->ps->velocity[0] *= before / after;
+			pm->ps->velocity[1] *= before / after;
+		}
 	} else if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM || !pm->eraReal ) {
 		// Doom does not steer in the air at all. Balanced lends it Quake 3's control, or every gap would be a trap.
 		PM_Accelerate (wishdir, wishspeed, pm_airaccelerate);
@@ -738,7 +852,7 @@ static void PM_WalkMove( void ) {
 		return;
 	}
 
-	if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+	if ( !PM_Slide() && !PM_Unreal() ) {
 		PM_Friction ();
 	}
 
@@ -798,7 +912,11 @@ static void PM_WalkMove( void ) {
 		accelerate = pm_era->accelerate;
 	}
 
-	if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM ) {
+	if ( PM_Unreal() ) {
+		if ( accelerate != pm_airaccelerate ) {
+			BG_UnrealMove( pm->ps->velocity, wishdir, wishspeed, UNREAL_ACCEL, pm_era->friction, pml.frametime );
+		}
+	} else if ( !PM_Slide() ) {
 		PM_Accelerate (wishdir, wishspeed, accelerate);
 	} else if ( !( pml.groundTrace.surfaceFlags & SURF_SLICK ) && !( pm->ps->pm_flags & PMF_TIME_KNOCKBACK ) ) {
 		vec3_t	target;
@@ -814,7 +932,7 @@ static void PM_WalkMove( void ) {
 		if ( pm->waterlevel ) {
 			VectorScale( target, 1.0 - ( 1.0 - pm_swimScale ) * pm->waterlevel / 3.0, target );
 		}
-		BG_DoomMove( pm->ps->velocity, target, pml.frametime );
+		BG_DoomMove( pm->ps->velocity, target, PM_Slide(), pml.frametime );
 		if ( len < 1 && VectorLength( pm->ps->velocity ) < 1 ) {
 			VectorClear( pm->ps->velocity );
 		}
@@ -828,6 +946,13 @@ static void PM_WalkMove( void ) {
 	} else {
 		// don't reset the z velocity for slopes
 //		pm->ps->velocity[2] = 0;
+	}
+
+	// Falling straight down, the rescaling below turns the impact around ("overbounce"): players spawned hopping.
+	// Only real Quake 3 physics keep it, for real falls.
+	if ( !pm->ps->velocity[0] && !pm->ps->velocity[1] && !( pm->eraReal && BG_Era( pm->ps->generic1 ) == ERA_Q3 && pm->ps->velocity[2] < -300 ) ) {
+		pm->ps->velocity[2] = 0;
+		return;
 	}
 
 	vel = VectorLength(pm->ps->velocity);
@@ -981,6 +1106,49 @@ PM_CrashLand
 Check for hard landings that generate sound events
 =================
 */
+// Landing the way each era did it. The event carries the damage, 0 = the usual.
+static qboolean PM_EraLand( float speed ) {
+	const int	era = BG_Era( pm->ps->generic1 );
+	float		hurt = 0;
+	qboolean	loud;
+
+	if ( pm->waterlevel || ( pml.groundTrace.surfaceFlags & SURF_NODAMAGE ) ) {
+		return qfalse;
+	}
+	switch ( era ) {
+	case ERA_DOOM:			// oof, but never any damage
+		loud = speed > 280;
+		break;
+	case ERA_Q1:
+		loud = speed > 300;
+		hurt = speed > 650 ? 5 : 0;
+		break;
+	case ERA_Q2:
+		loud = speed > 387;
+		hurt = ( speed * speed * 0.0001f - 30 ) / 2;
+		break;
+	case ERA_DUKE:			// one point per tic of falling, after nine tics too fast
+		loud = speed > 208;
+		hurt = ( speed - 244 ) / 34.6f;
+		hurt = hurt > 9 ? hurt : 0;
+		break;
+	case ERA_U4:			// TakeFallingDamage: from 1200 of its units on, ours times 1.39
+		loud = speed > 342;
+		hurt = 100 * ( speed * 1.39f / 1200 - 1 );
+		break;
+	default:				// Unreal, its units are 1.25 times ours
+		loud = speed > 364;
+		hurt = 0.15f * ( speed * 1.25f - 1025 );
+		break;
+	}
+	if ( hurt > 0 && pm->ps->stats[STAT_HEALTH] > 0 ) {
+		BG_AddPredictableEventToPlayerstate( hurt > 12 ? EV_FALL_FAR : EV_FALL_MEDIUM, hurt < 1 ? 1 : hurt > 250 ? 250 : (int)hurt, pm->ps );
+	} else {
+		PM_AddEvent( loud ? EV_FALL_SHORT : PM_FootstepForSurface() );
+	}
+	return qtrue;
+}
+
 static void PM_CrashLand( void ) {
 	float		delta;
 	float		dist;
@@ -1013,6 +1181,10 @@ static void PM_CrashLand( void ) {
 	t = (-b - sqrt( den ) ) / ( 2 * a );
 
 	delta = vel + t * acc;
+	if ( pm->eraReal && BG_Era( pm->ps->generic1 ) != ERA_Q3 && PM_EraLand( -delta ) ) {
+		pm->ps->bobCycle = 0;
+		return;
+	}
 	delta = delta*delta * 0.0001;
 
 	// ducking while falling doubles damage
@@ -1042,9 +1214,7 @@ static void PM_CrashLand( void ) {
 	// SURF_NODAMAGE is used for bounce pads where you don't ever
 	// want to take damage or play a crunch sound
 	if ( !(pml.groundTrace.surfaceFlags & SURF_NODAMAGE) )  {
-		if ( delta > 7 && pm->eraReal && BG_Era( pm->ps->generic1 ) == ERA_DOOM ) {
-			PM_AddEvent( EV_FALL_SHORT );		// Doom kennt keinen Fallschaden
-		} else if ( delta > 60 ) {
+		if ( delta > 60 ) {
 			PM_AddEvent( EV_FALL_FAR );
 		} else if ( delta > 40 ) {
 			// this is a pain grunt, so don't play it if dead
@@ -1241,12 +1411,20 @@ static void PM_GroundTrace( void ) {
 		}
 		
 		PM_CrashLand();
+		if ( PM_Unreal() && ( (int)pm->ps->grapplePoint[0] & DODGE_BITS ) ) {
+			if ( PM_Real( ERA_UT ) ) {	// Unreal Tournament stops you after a dodge, UT2004 does not
+				pm->ps->velocity[0] *= 0.1f;
+				pm->ps->velocity[1] *= 0.1f;
+			}
+			pm->ps->grapplePoint[0] = (int)pm->ps->grapplePoint[0] & 15;
+			pm->ps->grapplePoint[2] = pm->ps->commandTime + 350;
+		}
 
 		// don't do landing time if we were just going down a slope
 		if ( pml.previous_velocity[2] < -200 ) {
 			// don't allow another jump for a little while
 			pm->ps->pm_flags |= PMF_TIME_LAND;
-			pm->ps->pm_time = 250;
+			pm->ps->pm_time = !PM_Real( ERA_Q2 ) ? 250 : pml.previous_velocity[2] < -400 ? 200 : 144;
 		}
 	}
 
@@ -1339,7 +1517,7 @@ static void PM_CheckDuck (void)
 	if (pm->ps->pm_type == PM_DEAD)
 	{
 		pm->maxs[2] = DEAD_HEIGHT;
-		pm->ps->viewheight = DEAD_VIEWHEIGHT;
+		pm->ps->viewheight = BG_Era( pm->ps->generic1 ) == ERA_Q1 ? -8 : BG_Era( pm->ps->generic1 ) == ERA_Q2 ? -2 : DEAD_VIEWHEIGHT;
 		return;
 	}
 
@@ -2017,6 +2195,10 @@ void PmoveSingle (pmove_t *pmove) {
 	}
 
 	PM_DropTimers();
+
+	if ( PM_Unreal() && pm->ps->pm_type == PM_NORMAL ) {
+		PM_Dodge();
+	}
 
 #ifdef MISSIONPACK
 	if ( pm->ps->powerups[PW_INVULNERABILITY] ) {
