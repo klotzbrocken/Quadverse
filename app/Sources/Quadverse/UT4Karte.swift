@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Map aus Unreal Tournament 2004 um. Der Raumbaum gibt nur noch die groben Räume vor, das meiste steckt in platzierten Bauteilen (StaticMesh).
 /// Die Räume bringen fertige Lichtkarten mit, die Bauteile eine Farbe je Ecke.
@@ -235,11 +237,18 @@ struct UT4Karte {
         return oben * (1 - c) + unten * c
     }
 
+    private static func gleichzeitig(_ n: Int, _ tu: (Int) -> Void) {
+        #if os(WASI)
+        for i in 0..<n { tu(i) }
+        #else
+        DispatchQueue.concurrentPerform(iterations: n, execute: tu)
+        #endif
+    }
     /// Der Himmel ist ein eigener kleiner Raum mit Kamera. Quake 3 bekommt sechs Bilder davon.
     private func himmel(_ d: [(V3, V3, V3, [SIMD2<Float>], [V3], Bild, Bool)], _ auge: V3) -> [Bild] {
         let seiten: [(V3, V3, V3)] = [(V3(1, 0, 0), V3(0, -1, 0), V3(0, 0, -1)), (V3(-1, 0, 0), V3(0, 1, 0), V3(0, 0, -1)), (V3(0, 1, 0), V3(1, 0, 0), V3(0, 0, -1)), (V3(0, -1, 0), V3(-1, 0, 0), V3(0, 0, -1)), (V3(0, 0, 1), V3(0, -1, 0), V3(1, 0, 0)), (V3(0, 0, -1), V3(0, -1, 0), V3(-1, 0, 0))], g = 512
         var z = [Int16](repeating: 0, count: 6 * g * g)
-        z.withUnsafeMutableBufferPointer { ziel in nonisolated(unsafe) let ziel = ziel; DispatchQueue.concurrentPerform(iterations: 6 * g) { zeile in
+        z.withUnsafeMutableBufferPointer { ziel in nonisolated(unsafe) let ziel = ziel; Self.gleichzeitig(6 * g) { zeile in
             let s = seiten[zeile / g]
             for x in 0..<g {
                 let r = s.0 + s.1 * ((Float(x) + 0.5) / Float(g) * 2 - 1) + s.2 * ((Float(zeile % g) + 0.5) / Float(g) * 2 - 1); var treffer: [(Float, V3, Bool)] = []

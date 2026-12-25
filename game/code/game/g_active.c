@@ -512,7 +512,7 @@ ClientIntermissionThink
 */
 void ClientIntermissionThink( gclient_t *client ) {
 	client->ps.eFlags &= ~EF_TALK;
-	client->ps.eFlags &= ~EF_FIRING;
+	client->ps.eFlags &= ~( EF_FIRING | EF_ALTFIRE );
 
 	// the level will exit when everyone wants to or after timeouts
 
@@ -574,7 +574,7 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 			break;
 
 		case EV_FIRE_WEAPON:
-			FireWeapon( ent );
+			FireWeapon( ent, client->ps.eventParms[i & (MAX_PS_EVENTS-1)] );
 			break;
 
 		case EV_USE_ITEM1:		// teleporter
@@ -850,7 +850,7 @@ void ClientThink_real( gentity_t *ent ) {
 	client->ps.speed = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->speed;
 
 	if ( Era_WeaponsLocked() ) {
-		ucmd->buttons &= ~BUTTON_ATTACK;
+		ucmd->buttons &= ~( BUTTON_ATTACK | BUTTON_ALT );
 	}
 
 #ifdef MISSIONPACK

@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Doom-Map um. Doom kennt nur Grundrisse mit Boden- und Deckenhöhen; jedes Unterstück wird zu einem Boden- und einem Deckenkörper.
 struct DoomKarte {

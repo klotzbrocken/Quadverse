@@ -700,6 +700,13 @@ void FinishSpawningItem( gentity_t *ent ) {
 		G_SetOrigin( ent, tr.endpos );
 	}
 
+	if ( g_rocketArena.integer ) {	// nothing to pick up, but bots still use the places as waypoints
+		ent->s.eFlags |= EF_NODRAW;
+		ent->touch = NULL;
+		trap_LinkEntity( ent );
+		return;
+	}
+
 	// team members and targeted items aren't present at start
 	if ( ( ent->flags & FL_TEAMMEMBER ) || ent->targetname ) {
 		ent->s.eFlags |= EF_NODRAW;

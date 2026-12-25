@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(dnssd)
 import dnssd
+#endif
 
 /// Antwort eines Spiels auf „getinfo“.
 struct Partie: Identifiable, Equatable {
@@ -28,7 +30,17 @@ struct Partie: Identifiable, Equatable {
 
 enum Netz {
     static let port: UInt16 = 27960
+    /// „Rechner“ oder „Rechner:Port“, nur IPv4 wie die Engine.
+    static func zerlege(_ s: String) -> (String, UInt16)? {
+        let t = s.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard let h = t.first, !h.isEmpty, h.count < 254, t.count <= 2, !h.hasPrefix("-"), h.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }) else { return nil }
+        if t.count == 1 { return (h, port) }
+        guard let p = UInt16(t[1]), p > 0 else { return nil }; return (h, p)
+    }
+}
 
+#if canImport(dnssd)   // unter Windows fragt der Starter selbst ins Netz
+extension Netz {
     /// Fragt Spiele ab: mit Adresse genau eins, ohne Adresse alle im Heimnetz. Dauert höchstens `frist` Sekunden.
     static func frage(_ ziel: String?, frist: Double = 1.2) -> [Partie] {
         let s = socket(AF_INET, SOCK_DGRAM, 0); guard s >= 0 else { return [] }; defer { close(s) }
@@ -51,13 +63,6 @@ enum Netz {
         }
         let doppelt = eigene.map { "\($0):" }   // das eigene Spiel antwortet auf zwei Wegen
         return ziel == nil ? gefunden.filter { p in p.werte["game"] == "quadverse" && !(p.adresse.hasPrefix("127.") && gefunden.contains { doppelt.map($0.adresse.hasPrefix) ?? false && $0.werte["hostname"] == p.werte["hostname"] }) }.sorted { $0.adresse < $1.adresse } : gefunden
-    }
-    /// „Rechner“ oder „Rechner:Port“, nur IPv4 wie die Engine.
-    static func zerlege(_ s: String) -> (String, UInt16)? {
-        let t = s.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false).map(String.init)
-        guard let h = t.first, !h.isEmpty, h.count < 254, t.count <= 2, !h.hasPrefix("-"), h.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }) else { return nil }
-        if t.count == 1 { return (h, port) }
-        guard let p = UInt16(t[1]), p > 0 else { return nil }; return (h, p)
     }
     private static func aufloesen(_ s: String) -> sockaddr_in? {
         guard let (h, p) = zerlege(s) else { return nil }
@@ -93,3 +98,4 @@ final class Freigabe {
     }
     deinit { if let dienst { DNSServiceRefDeallocate(dienst) } }
 }
+#endif

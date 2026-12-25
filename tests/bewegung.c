@@ -15,13 +15,15 @@ static void Boden( trace_t *t, const vec3_t a, const vec3_t mi, const vec3_t ma,
 }
 static int Leer( const vec3_t p, int e ) { return 0; }
 static playerState_t ps; static float weg;
+static int knopf, nimm = WP_MACHINEGUN;
+static int Schuss( void ) { int p = -1; for ( int i = 0; i < MAX_PS_EVENTS; i++ ) if ( ps.events[i] == EV_FIRE_WEAPON && ps.eventParms[i] > p ) p = ps.eventParms[i]; return p; }	// -1: keiner
 static void Neu( int era ) { memset( &ps, 0, sizeof( ps ) ); ps.generic1 = era; ps.stats[STAT_HEALTH] = 100; ps.origin[2] = 24.125; ps.weapon = WP_MACHINEGUN; ps.commandTime = 1; weg = 0; }
 static void Lauf( int real, int ms, int schritt, int vor, int rechts, int hoch ) {
 	int ende = ps.commandTime + ms;
 	while ( ps.commandTime < ende ) {
 		pmove_t pm; memset( &pm, 0, sizeof( pm ) ); vec3_t alt; VectorCopy( ps.origin, alt );
 		const eraPhysics_t *e = BG_EraPhysics( ps.generic1, real ); ps.speed = e->speed; ps.gravity = e->gravity * leicht;
-		pm.ps = &ps; pm.cmd.serverTime = ps.commandTime + schritt; pm.cmd.forwardmove = vor; pm.cmd.rightmove = rechts; pm.cmd.upmove = hoch; pm.cmd.weapon = WP_MACHINEGUN;
+		pm.ps = &ps; pm.cmd.serverTime = ps.commandTime + schritt; pm.cmd.forwardmove = vor; pm.cmd.rightmove = rechts; pm.cmd.upmove = hoch; pm.cmd.weapon = nimm; pm.cmd.buttons = knopf;
 		pm.trace = Boden; pm.pointcontents = Leer; pm.tracemask = 1; pm.eraReal = real; pm.pmove_fixed = 1; pm.pmove_msec = schritt; Pmove( &pm );
 		weg += hypot( ps.origin[0] - alt[0], ps.origin[1] - alt[1] );
 	}
@@ -83,6 +85,20 @@ int main( void ) {
 	}
 	PRUEFE( "Fundstuecke ohne Waffe", luecken, 0, 0 );
 	Neu( 0 ); ps.weapon = WP_BFG; ps.ammo[WP_PLASMAGUN] = 85; PRUEFE( "Doom BFG aus 85 Zellen", BG_EraShots( &ps, WP_BFG ), 2, 0 );
-	bg_arsenal = 0;
+	// Zweitfeuer aus Unreal: nur mit allen Waffen, nur in den beiden Welten. Laden, loslassen, ein Schuss. Durchs Zielfernrohr fällt keiner.
+	#define DRUECKE( ms, b ) do { knopf = b; Lauf( 1, ms, 8, 0, 0, 0 ); knopf = 0; } while ( 0 )
+	#define WAFFE( e, w, t, n ) do { Neu( e ); ps.weapon = nimm = w; ps.stats[STAT_WEAPONS] = -1; ps.ammo[t] = n; } while ( 0 )
+	WAFFE( ERA_UT, WP_ROCKET_LAUNCHER, WP_ROCKET_LAUNCHER, 10 ); DRUECKE( 1600, BUTTON_ALT ); PRUEFE( "UT Raketen geladen", ps.stats[STAT_LOAD], 3, 0 ); PRUEFE( "  noch nicht geschossen", Schuss(), -1, 0 );
+	DRUECKE( 700, 0 ); PRUEFE( "  losgelassen: alle auf einmal", Schuss(), 4, 0 ); PRUEFE( "  einmal bezahlt", ps.ammo[WP_ROCKET_LAUNCHER], 7, 0 ); PRUEFE( "  leer", ps.stats[STAT_LOAD], 0, 0 );
+	WAFFE( ERA_U4, WP_ROCKET_LAUNCHER, WP_ROCKET_LAUNCHER, 2 ); DRUECKE( 2200, BUTTON_ALT ); PRUEFE( "UT2004 laedt nur, was da ist", Schuss(), 3, 0 ); PRUEFE( "  Vorrat", ps.ammo[WP_ROCKET_LAUNCHER], 0, 0 );
+	WAFFE( ERA_UT, WP_RAILGUN, WP_RAILGUN, 5 ); DRUECKE( 400, BUTTON_ALT ); PRUEFE( "Zielfernrohr schiesst nicht", Schuss(), -1, 0 ); PRUEFE( "  haelt", !!( ps.eFlags & EF_ALTFIRE ), 1, 0 );
+	DRUECKE( 48, BUTTON_ALT | BUTTON_ATTACK ); PRUEFE( "  schiesst mit dem ersten Feuer", Schuss(), 0, 0 ); PRUEFE( "  haelt dabei", !!( ps.eFlags & EF_ALTFIRE ), 1, 0 );
+	WAFFE( ERA_Q2, WP_ROCKET_LAUNCHER, WP_ROCKET_LAUNCHER, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Quake 2 hat kein Zweitfeuer", Schuss(), -1, 0 );
+	bg_arsenal = 0; WAFFE( ERA_UT, WP_SHOTGUN, WP_SHOTGUN, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Fuenf Waffen: kein Zweitfeuer", Schuss(), -1, 0 );
+	// Waffenwechsel: ausgewogen 450 ms, echt je nach Spiel
+	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
+		WAFFE( e, WP_MACHINEGUN, WP_SHOTGUN, 5 ); nimm = WP_SHOTGUN; int t = 0; do { Lauf( real, 8, 8, 0, 0, 0 ); t += 8; } while ( t < 2000 && !( ps.weapon == WP_SHOTGUN && ps.weaponstate == WEAPON_READY ) );
+		char b[64]; Com_sprintf( b, sizeof( b ), "%s Waffenwechsel %s", N[e], real ? "echt" : "ausgewogen" ); PRUEFE( b, t, real ? ( (float[]){ 914, 0, 900, 450, 450, 700, 660 } )[e] : 450, 30 );
+	}
 	return fehler;
 }

@@ -261,7 +261,7 @@ CG_TouchItem
 static void CG_TouchItem( centity_t *cent ) {
 	gitem_t		*item;
 
-	if ( !cg_predictItems.integer ) {
+	if ( !cg_predictItems.integer || ( cent->currentState.eFlags & EF_NODRAW ) ) {
 		return;
 	}
 	if ( !BG_PlayerTouchesItem( &cg.predictedPlayerState, &cent->currentState, cg.time ) ) {

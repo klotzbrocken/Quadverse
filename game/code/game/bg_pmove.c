@@ -1703,6 +1703,8 @@ PM_BeginWeaponChange
 ===============
 */
 static void PM_BeginWeaponChange( int weapon ) {
+	int		drop, raise;
+
 	if ( weapon <= WP_NONE || weapon >= WP_NUM_WEAPONS ) {
 		return;
 	}
@@ -1717,7 +1719,8 @@ static void PM_BeginWeaponChange( int weapon ) {
 
 	PM_AddEvent( EV_CHANGE_WEAPON );
 	pm->ps->weaponstate = WEAPON_DROPPING;
-	pm->ps->weaponTime += 200;
+	BG_EraSwitchTime( pm->ps->generic1, pm->eraReal, &drop, &raise );
+	pm->ps->weaponTime += drop;
 	PM_StartTorsoAnim( TORSO_DROP );
 }
 
@@ -1728,7 +1731,7 @@ PM_FinishWeaponChange
 ===============
 */
 static void PM_FinishWeaponChange( void ) {
-	int		weapon;
+	int		weapon, drop, raise;
 
 	weapon = pm->cmd.weapon;
 	if ( weapon < WP_NONE || weapon >= WP_NUM_WEAPONS ) {
@@ -1741,7 +1744,8 @@ static void PM_FinishWeaponChange( void ) {
 
 	pm->ps->weapon = weapon;
 	pm->ps->weaponstate = WEAPON_RAISING;
-	pm->ps->weaponTime += 250;
+	BG_EraSwitchTime( pm->ps->generic1, pm->eraReal, &drop, &raise );
+	pm->ps->weaponTime += raise;
 	PM_StartTorsoAnim( TORSO_RAISE );
 }
 
@@ -1772,7 +1776,8 @@ Generates weapon events and modifes the weapon counter
 ==============
 */
 static void PM_Weapon( void ) {
-	int		addTime, cost, pool;
+	int		addTime, cost, pool, parm = 0;
+	const eraAlt_t	*alt = NULL;
 
 	// don't allow attack until all buttons are up
 	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
@@ -1816,7 +1821,13 @@ static void PM_Weapon( void ) {
 	// check for weapon change
 	// can't change if weapon is firing, but can change
 	// again if lowering or raising
-	if ( pm->ps->weaponTime <= 0 || pm->ps->weaponstate != WEAPON_FIRING ) {
+	if ( pm->ps->stats[STAT_LOAD] || ( pm->cmd.buttons & ( BUTTON_ALT | BUTTON_ATTACK ) ) == BUTTON_ALT ) {
+		alt = BG_EraAlt( pm->ps->weapon, pm->ps->generic1 );
+	}
+	if ( !alt || !alt->load ) {
+		pm->ps->stats[STAT_LOAD] = 0;	// Ära gewechselt
+	}
+	if ( !pm->ps->stats[STAT_LOAD] && ( pm->ps->weaponTime <= 0 || pm->ps->weaponstate != WEAPON_FIRING ) ) {
 		if ( pm->ps->weapon != pm->cmd.weapon ) {
 			PM_BeginWeaponChange( pm->cmd.weapon );
 		}
@@ -1843,7 +1854,7 @@ static void PM_Weapon( void ) {
 	}
 
 	// check for fire
-	if ( ! (pm->cmd.buttons & BUTTON_ATTACK) ) {
+	if ( alt ? !alt->time : !( pm->cmd.buttons & BUTTON_ATTACK ) ) {
 		pm->ps->weaponTime = 0;
 		pm->ps->weaponstate = WEAPON_READY;
 		return;
@@ -1869,7 +1880,23 @@ static void PM_Weapon( void ) {
 
 	// check for out of ammo
 	pool = BG_EraPool( pm->ps->weapon, pm->ps->generic1, &cost );
-	if ( !BG_EraShots( pm->ps, pm->ps->weapon ) ) {
+	if ( alt ) {
+		int	*load = &pm->ps->stats[STAT_LOAD], ammo = pm->ps->ammo[pool];
+
+		if ( alt->load && ( pm->cmd.buttons & BUTTON_ALT ) && *load < alt->load && ( ammo < 0 || ammo >= alt->cost ) ) {
+			if ( ammo > 0 ) {
+				pm->ps->ammo[pool] -= alt->cost;
+			}
+			++*load;
+			PM_AddEvent( EV_ERA_LOAD );
+			pm->ps->weaponTime += alt->loadTime;
+			return;
+		}
+		cost = *load ? 0 : alt->cost;	// Geladenes ist schon bezahlt
+		parm = 1 + *load;
+		*load = 0;
+	}
+	if ( alt ? pm->ps->ammo[pool] >= 0 && pm->ps->ammo[pool] < cost : !BG_EraShots( pm->ps, pm->ps->weapon ) ) {
 		PM_AddEvent( EV_NOAMMO );
 		pm->ps->weaponTime += 500;
 		return;
@@ -1881,7 +1908,7 @@ static void PM_Weapon( void ) {
 	}
 
 	// fire weapon
-	PM_AddEvent( EV_FIRE_WEAPON );
+	BG_AddPredictableEventToPlayerstate( EV_FIRE_WEAPON, parm, pm->ps );	// 0 = erstes Feuer, 1 = zweites, mehr = geladene Schüsse + 1
 
 	switch( pm->ps->weapon ) {
 	default:
@@ -1913,6 +1940,10 @@ static void PM_Weapon( void ) {
 		addTime = 30;
 		break;
 #endif
+	}
+
+	if ( alt ) {
+		addTime = alt->time;
 	}
 
 #ifdef MISSIONPACK
@@ -2096,6 +2127,14 @@ void PmoveSingle (pmove_t *pmove) {
 		pm->ps->eFlags |= EF_FIRING;
 	} else {
 		pm->ps->eFlags &= ~EF_FIRING;
+	}
+	if ( !( pm->ps->pm_flags & PMF_RESPAWNED ) && pm->ps->pm_type == PM_NORMAL && ( pm->cmd.buttons & BUTTON_ALT )
+		&& ( pm->ps->weapon == WP_RAILGUN || !( pm->cmd.buttons & BUTTON_ATTACK ) )	// durchs Zielfernrohr wird geschossen
+		&& ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_FIRING )
+		&& BG_EraAlt( pm->ps->weapon, pm->ps->generic1 ) && BG_EraShots( pm->ps, pm->ps->weapon ) ) {
+		pm->ps->eFlags |= EF_ALTFIRE;
+	} else {
+		pm->ps->eFlags &= ~EF_ALTFIRE;
 	}
 
 	// clear the respawned flag if attack and use are cleared

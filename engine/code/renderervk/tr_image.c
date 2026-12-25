@@ -1610,13 +1610,13 @@ static qboolean R_Pink( const byte *c ) {
 
 
 static void R_CreateEraLuts( void ) {
-	static const char *names[2] = { "gen/d.pal", "gen/q1.pal" };
-	static const int colors[2] = { 256, 255 }; // the last color of Quake 1 means transparent
+	static const char *names[3] = { "gen/d.pal", "gen/q1.pal", "gen/duke.pal" };
+	static const int colors[3] = { 256, 255, 255 }; // the last color of Quake 1 and Duke means transparent
 	byte	*pal, *data, *out, rgb[3];
 	float	lab[256][3], c[3], dist, bestDist;
 	int		n, r, g, b, i, best;
 
-	for ( n = 0; n < 2; n++ ) {
+	for ( n = 0; n < 3; n++ ) {
 		tr.eraLut[n] = NULL;
 		if ( ri.FS_ReadFile( names[n], (void **)&pal ) != 768 ) {
 			if ( pal ) {
@@ -1651,7 +1651,7 @@ static void R_CreateEraLuts( void ) {
 			out[2] = pal[best*3+2];
 			out[3] = 255;
 		}
-		tr.eraLut[n] = R_CreateImage( n ? "*eraLutQ1" : "*eraLutDoom", NULL, data, 1024, 32,
+		tr.eraLut[n] = R_CreateImage( va( "*eraLut%i", n ), NULL, data, 1024, 32,
 			IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE | IMGFLAG_NOSCALE );
 		ri.Hunk_FreeTempMemory( data );
 		ri.FS_FreeFile( pal );

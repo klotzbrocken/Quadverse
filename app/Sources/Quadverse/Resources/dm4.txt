@@ -1,16 +1,16 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/q1/mmetal1_3	tile	lm	*	*	*	METAL2	-	e1u1/metal1_1	base_wall/greenmet2b:128	UTtech1.metals3	396	HumanoidArchitecture.bas04HA
-textures/q1/cop1_2	tile	lm	*	*	*	METAL4	-	e1u1/metal14_1	base_trim/dirty_pewter:128	DecayedS.Dark1	395	AbaddonArchitecture.bas28go
-textures/q1/metal1_6	tile	lm	*	*	*	SHAWN2	-	e1u2/metal5_1	base_trim/pewter:128	UTtech1.bmetalbase	367	AlleriaArchitecture.wal02AL
-textures/q1/metal6_1	tile	lm	*	*	*	METAL3	-	e1u1/metal2_1	base_trim/dirty_pewter:128	UTtech1.metals3	395	AbaddonArchitecture.bas28go
-textures/q1/metal1_4	tile	lm	*	*	*	METAL4	-	e1u1/metal1_3	gothic_trim/pitted_rust3:128	UTtech1.metals3	395	AbaddonArchitecture.bas16go
-textures/q1/light3_7	lamp	lm	*	*	*	~CEIL1_2	-	e1u1/plite1_1	base_light/proto_light:0	UTtech1.Xlight2	326	cp_Evil3.cp_trimlight18
-textures/q1/-lava1	lava	lm	*	*	*	~LAVA1	-	e1u2/brlava	liquids/lavahell:128	GenFluid.Lava3	1082	SC_Volcano_T.SC_Lava1_T
-textures/q1/metal5_8	tile	lm	*	*	*	BROWNHUG	-	e1u1/color1_5	base_wall/rusted3:64	Mine.Rust2	780	AbaddonArchitecture.bas12go
-textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky
-textures/q1/metal1_3	tile	lm	*	*	*	MODWALL1	-	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.Rust2	780	AbaddonArchitecture.bas08go
-textures/q1/metal6_2	tile	lm	*	*	*	METAL3	-	e1u1/metal1_2	base_wall/greenmet2b:128	DecayedS.Awall1	344	HumanoidArchitecture.bas04HA
-textures/q1/cop1_7	tile	lm	*	*	*	MODWALL1	-	e1u1/grnmt1_1	base_trim/deeprust:64	Mine.Mcmetz	372	HumanoidArchitecture.bas05bHA
-textures/q1/cop3_4	tile	lm	*	*	*	BRONZE1	-	e1u1/metal6_1	base_wall/rusted3:64	Mine.Rust2	800	AbaddonArchitecture.bas05go
-textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64	GenFluid.water6	336	SC_Animated.SC_Water5
-textures/q1/z_exit	fit	lm	*	*	*	EXITSIGN	-	e1u1/endsign2	gothic_wall/skull4:0	city.Danger	3392	AbaddonArchitecture.wal46go
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/q1/mmetal1_3	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:1:0
+textures/q1/cop1_2	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	1:0:1:0
+textures/q1/metal1_6	tile	lm	*	*	*	~CEIL3_5!	-	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	HumanoidArchitecture.cel01HA!	1:0:1:0
+textures/q1/metal6_1	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:1:0
+textures/q1/metal1_4	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:0.25:0.75
+textures/q1/light3_7	lamp	lm	*	*	*	~CEIL1_2	-	e1u1/plite1_1	base_light/proto_light:0:78	Mine.mLantern	326	cp_Evil3.cp_trimlight18	1:0:1:0
+textures/q1/-lava1	lava	lm	*	*	*	~LAVA1	-	e1u2/brlava	liquids/lavahell:128:61	GenFluid.Lava1	1082	SC_Volcano_T.SC_Lava1_T	1:0:1:0
+textures/q1/metal5_8	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:0.5:0.5
+textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	0.75:0.38:1:0
+textures/q1/metal1_3	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:0.5:0.5
+textures/q1/metal6_2	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Mironfx3	398	HumanoidArchitecture.bas05bHA	1:0:2:0
+textures/q1/cop1_7	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:1:0
+textures/q1/cop3_4	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	1:0:1:0
+textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	1:0:1:0
+textures/q1/z_exit	fit	lm	*	*	*	EXITSIGN	-	e1u1/endsign2	gothic_wall/skull4:0:63	city.Danger	3392	AbaddonArchitecture.wal46go	2:0:2:0

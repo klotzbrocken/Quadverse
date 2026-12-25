@@ -1186,7 +1186,7 @@ typedef struct {
 	image_t					*defaultImage;
 	image_t					*scratchImage[ MAX_VIDEO_HANDLES ];
 	image_t					*fogImage;
-	image_t					*eraLut[2];		// Doom, Quake 1
+	image_t					*eraLut[3];		// Doom, Quake 1, Duke Nukem 3D
 	image_t					*dlightImage;	// inverse-quare highlight for projective adding
 	image_t					*flareImage;
 	image_t					*blackImage;

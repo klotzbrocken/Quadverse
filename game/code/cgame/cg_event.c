@@ -521,7 +521,7 @@ also called by CG_CheckPlayerstateEvents
 #define	DEBUGNAME(x) if(cg_debugEvents.integer){CG_Printf(x"\n");}
 void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 	entityState_t	*es;
-	int				event;
+	int				event, weapon;
 	vec3_t			dir;
 	const char		*s;
 	int				clientNum;
@@ -811,6 +811,11 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			trap_S_StartSound (NULL, es->number, CHAN_AUTO, cgs.media.selectSound );
 		}
 		break;
+	case EV_ERA_LOAD:
+		DEBUGNAME("EV_ERA_LOAD");
+		CG_EraLoad( es->number );
+		break;
+
 	case EV_FIRE_WEAPON:
 		DEBUGNAME("EV_FIRE_WEAPON");
 		CG_FireWeapon( cent );
@@ -996,6 +1001,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 
 	case EV_RAILTRAIL:
 		DEBUGNAME("EV_RAILTRAIL");
+		weapon = es->weapon;
 		cent->currentState.weapon = WP_RAILGUN;
 		
 		if(es->clientNum == cg.snap->ps.clientNum && !cg.renderingThirdPerson)
@@ -1006,7 +1012,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 				VectorMA(es->origin2, 4, cg.refdef.viewaxis[1], es->origin2);
 		}
 
-		if ( !CG_EraRail( es->origin2, es->pos.trBase ) ) {
+		if ( !CG_EraRail( es->origin2, es->pos.trBase, weapon ) ) {
 			CG_RailTrail(ci, es->origin2, es->pos.trBase);
 		}
 

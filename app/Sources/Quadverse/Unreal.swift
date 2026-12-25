@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Ein Unreal-Paket (.u, .utx, .uax, .unr), Version 60 bis 69 (UT99) oder 100 bis 129 (UT2004): Namen, Importe, Exporte und die Objekte, die Quadverse braucht.
 /// Gelesen wird über geprüfte Zugriffe: Außerhalb der Datei kommt 0, nie ein Absturz.
@@ -11,9 +13,9 @@ final class UPaket {
     private(set) var namen: [String] = [], importe: [(klasse: String, gruppe: Int, name: String)] = [], exporte: [Export] = []
 
     init(_ u: URL) throws {
-        datei = u; d = try NSData(contentsOf: u, options: .mappedIfSafe); p = UnsafeRawBufferPointer(start: d.bytes, count: d.length)   // `d` hält den Speicher, solange das Paket lebt
+        datei = u; d = try Quadverse.datei(u); p = UnsafeRawBufferPointer(start: d.bytes, count: d.length)   // `d` hält den Speicher, solange das Paket lebt
         version = p.count > 6 ? Int(p[4]) | Int(p[5]) << 8 : 0
-        guard u32(0) == 0x9E2A83C1, (60...69).contains(version) || (90...129).contains(version) else { throw kaputt }
+        guard UInt32(truncatingIfNeeded: u32(0)) == 0x9E2A83C1, (60...69).contains(version) || (90...129).contains(version) else { throw kaputt }
         var o = i32(16); for _ in 0..<min(max(0, i32(12)), p.count) {
             if version >= 64 { let l = ci(&o); namen.append(String(decoding: bytes(o, max(0, l - 1)), as: UTF8.self)); o += l + 4 }
             else { var s = Bytes(); while o < p.count, b(o) != 0 { s.append(UInt8(b(o))); o += 1 }; namen.append(String(decoding: s, as: UTF8.self)); o += 5 }
@@ -30,7 +32,7 @@ final class UPaket {
     func u16(_ o: Int) -> Int { b(o) | b(o + 1) << 8 }
     func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
     func i32(_ o: Int) -> Int { Int(Int32(truncatingIfNeeded: u32(o))) }
-    func f32(_ o: Int) -> Float { Float(bitPattern: UInt32(u32(o))) }
+    func f32(_ o: Int) -> Float { Float(bitPattern: UInt32(truncatingIfNeeded: u32(o))) }
     func vek(_ o: Int) -> V3 { V3(f32(o), f32(o + 4), f32(o + 8)) }
     func bytes(_ o: Int, _ n: Int) -> Bytes { o >= 0 && n >= 0 && o + n <= p.count ? Bytes(p[o..<(o + n)]) : [] }
     /// Kompakte Zahl: 6, dann je 7 Bit.
@@ -99,7 +101,11 @@ final class Unreal {
     static func farbe(_ r: Int, _ g: Int, _ b: Int) -> Int16 { Int16(min(31, (r + 4) >> 3) << 10 | min(31, (g + 4) >> 3) << 5 | min(31, (b + 4) >> 3)) }
 
     init(_ ordner: URL, ut4: Bool = false) {
+        #if os(WASI)
+        let app = ordner
+        #else
         let app = URL(filePath: ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
+        #endif
         for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps", "Animations", "StaticMeshes"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
             for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
         } }
@@ -122,6 +128,11 @@ final class Unreal {
     func bild(_ p: UPaket, _ i: Int, bis: Int = 256, maske: Bool = false) throws -> Bild {
         if p.version >= 90 { guard let r = textur(p, i) else { throw ImportFehler(text: "Unreal Tournament 2004: texture \(p.voll(i)) is missing.") }; return try bild(r.p, r.e, bis, maske && r.durch) }
         return try i > 0 && i <= p.exporte.count ? try bild(p, p.exporte[i - 1], bis, maske) : try bild(p.voll(i), bis: bis, maske: maske) }
+    /// Feine Struktur, die das Spiel aus der Nähe über eine Textur legt. `mal`: Wiederholungen je Textur (UT2004), 0 = nach der eigenen Größe (UT99).
+    func detail(_ n: String) throws -> (name: String, mal: Float)? {
+        let (p, e) = try offenes(n), w = p.werte(e).0; guard let i = w.objekt("DetailTexture") ?? w.objekt("Detail"), i != 0 else { return nil }
+        return ((i > 0 ? p.datei.deletingPathExtension().lastPathComponent + "." : "") + p.voll(i), p.version >= 90 ? w.komma("DetailScale") ?? 8 : 0)
+    }
     /// Druckbare Zeichen einer Schrift. Jede Seite ist ein Bild mit einer Liste der Ausschnitte.
     func schrift(_ n: String) throws -> [(Int, Bild)] {
         let t = n.split(separator: ".").map(String.init), p = try paket(t[0]); guard let e = p.export(t[1], "Font") else { throw ImportFehler(text: "Unreal Tournament: font \(n) is missing.") }
@@ -184,8 +195,8 @@ final class Unreal {
     /// Deckkraft von 16 Bildpunkten aus DXT3 (je 4 Bit) oder DXT5 (zwei Werte, dazwischen Stufen)
     private static func deckung(_ p: UPaket, _ o: Int, _ art: Int) -> Bytes {
         if art == 7 { return (0..<16).map { UInt8((p.b(o + $0 / 2) >> ($0 % 2 * 4) & 15) * 17) } }
-        let a = p.b(o), b = p.b(o + 1), st = [a, b] + (a > b ? (1...6).map { ((7 - $0) * a + $0 * b) / 7 } : (1...4).map { ((5 - $0) * a + $0 * b) / 5 } + [0, 255]), bits = p.u32(o + 2) | p.u16(o + 6) << 32
-        return (0..<16).map { UInt8(st[bits >> (3 * $0) & 7]) }
+        let a = p.b(o), b = p.b(o + 1), st = [a, b] + (a > b ? (1...6).map { ((7 - $0) * a + $0 * b) / 7 } : (1...4).map { ((5 - $0) * a + $0 * b) / 5 } + [0, 255]), bits = Int64(p.u16(o + 2)) | Int64(p.u16(o + 4)) << 16 | Int64(p.u16(o + 6)) << 32   // Int hat in WebAssembly 32 Bit
+        return (0..<16).map { UInt8(st[Int(bits >> (3 * $0) & 7)]) }
     }
 
     // MARK: Klang
@@ -220,7 +231,7 @@ final class Unreal {
         let q = Pose.dreh(dreh)
         let proBild = neu.1 > 0 ? alt : je
         func punkte(_ f: Int) -> [V3] { (0..<je).map { i in
-            let k = neu.1 > 0 ? p.u16(neu.0 + 2 * min(i, neu.1 - 1)) : i, w = p.i32(v.0 + 4 * (f * proBild + k))
+            let k = neu.1 > 0 ? p.u16(neu.0 + 2 * min(i, neu.1 - 1)) : i, w = Int64(p.i32(v.0 + 4 * (f * proBild + k)))
             let r = V3(Float((w << 53) >> 53), Float((w << 42) >> 53), Float((w << 32) >> 54)), a = q.act((r - mitte) * mass); return V3(a.x, -a.y, a.z)
         } }
         return Netz(folgen: folgen, texturen: tex, stoffe: (0..<st.1).map { p.i32(st.0 + 8*$0 + 4) }, ecken: (0..<ec.1).map { (sonder + p.u16(ec.0 + 4*$0), ((Float(p.b(ec.0 + 4*$0 + 2)) + 0.5) / 256, (Float(p.b(ec.0 + 4*$0 + 3)) + 0.5) / 256)) },

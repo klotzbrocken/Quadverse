@@ -4,3 +4,5 @@ G=${GAMES:?Ordner mit den Spielen fehlt}; cd ${0:a:h}/../app && swift build -c r
 # Die Bildfolgen der UT2004-Waffen stehen im Import und in cg_era.c: Schuss, 1 Ruhe, 5 Ziehen, 5 Wegstecken
 [ -d $1/gen/u4 ] && sed -n '/gleiche Namen wie oben/,/^\t},/p' ../game/code/cgame/cg_era.c | sed -nE 's/.*"(v_[a-z]+)".*\{ 0, [0-9]+ \}, \{ ([0-9]+), .*/\1 \2/p' | while read v ruhe; do
   n=$((`od -An -t d4 -j 76 -N 4 $1/gen/u4/$v.md3`)); [ $n -eq $((ruhe + 11)) ] || { echo "FAILED $v: $n Bilder, das Spiel erwartet $((ruhe + 11))"; exit 1 }; done && echo "ok weapon animations"
+# Bauteile der UT2004-Maps tragen ihr Licht in den Ecken, eine Lichtkarte macht sie schwarz
+awk '/^gen\/.*_v$/{n=$1} /^}/{n=""} n!="" && /\$lightmap/{print "FAILED lightmap on " n; f=1; exit} END{exit f}' $1/scripts/gen.shader && echo "ok vertex light"

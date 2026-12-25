@@ -1,7 +1,28 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 struct ImportFehler: LocalizedError { let text: String; var errorDescription: String? { text } }
+
+/// Große Datei, nur zum Lesen. WebAssembly kann keine Dateien einblenden und liest höchstens Stücke, dort kommt sie ganz in den Speicher.
+func datei(_ u: URL) throws -> NSData {
+    #if os(WASI)
+    guard let f = fopen(u.path, "rb") else { throw ImportFehler(text: "\(u.lastPathComponent) cannot be opened.") }; defer { fclose(f) }
+    fseek(f, 0, SEEK_END); let n = Int(ftell(f)); rewind(f)
+    guard n >= 0, let p = malloc(max(1, n)) else { throw ImportFehler(text: "\(u.lastPathComponent) is too large.") }
+    var o = 0; while o < n { let k = fread(p + o, 1, min(n - o, 1 << 24), f); if k == 0 { free(p); throw ImportFehler(text: "\(u.lastPathComponent) cannot be read.") }; o += k }
+    return NSData(bytesNoCopy: p, length: n, freeWhenDone: true)
+    #else
+    return try NSData(contentsOf: u, options: .mappedIfSafe)
+    #endif
+}
+
+/// Ein Stück einer Datei. nil, wenn sie nicht so weit reicht.
+func stueck(_ u: URL, _ o: Int, _ n: Int) -> Bytes? {
+    guard o >= 0, n >= 0, let f = fopen(u.path, "rb") else { return nil }; defer { fclose(f) }
+    var b = Bytes(repeating: 0, count: n); return fseek(f, o, SEEK_SET) == 0 && fread(&b, 1, n, f) == n ? b : nil
+}
 
 typealias Bytes = [UInt8]
 extension Array where Element == UInt8 {
@@ -50,12 +71,14 @@ struct Bild {
     func tga(_ pal: Bytes, mal: Int = 4, faktor: Float = 1, rand: Bool = false) -> (Bytes, Float, Float) {
         func pot(_ n: Int) -> Int { var p = 1; while p < n { p *= 2 }; return p }
         let W = rand ? pot(w * mal) : w * mal, H = rand ? pot(h * mal) : h * mal
+        let dicht = deck.isEmpty && W == w * mal && H == h * mal && !px.contains { $0 < 0 }   // ohne Löcher reichen drei Bytes je Bildpunkt
         var o = Bytes(); o.reserveCapacity(18 + W * H * 4)
-        o += [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]; o.le16(W); o.le16(H); o += [32, 8]
-        let hell = pal.map { UInt8(min(255, Float($0) * faktor)) }
+        o += [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]; o.le16(W); o.le16(H); o += dicht ? [24, 0] : [32, 8]
+        // Der hellste Kanal begrenzt den Faktor, sonst verschiebt sich der Farbton heller Stellen.
+        let hell = pal.indices.map { i in let k = i / 3 * 3; return UInt8(min(255, Float(pal[i]) * min(faktor, 255 / max(1, Float(max(pal[k], pal[k + 1], pal[k + 2])))))) }
         for y in (0..<H).reversed() { for x in 0..<W {   // TGA läuft von unten nach oben
             let i = x < w * mal && y < h * mal ? Int(px[(y / mal) * w + x / mal]) : -1
-            if i < 0 { o += [0, 0, 0, 0] } else { o.append(hell[i*3+2]); o.append(hell[i*3+1]); o.append(hell[i*3]); o.append(deck.isEmpty ? 255 : deck[(y / mal) * w + x / mal]) }
+            if i < 0 { o += [0, 0, 0, 0] } else { o.append(hell[i*3+2]); o.append(hell[i*3+1]); o.append(hell[i*3]); if !dicht { o.append(deck.isEmpty ? 255 : deck[(y / mal) * w + x / mal]) } }
         } }
         return (o, Float(w * mal) / Float(W), Float(h * mal) / Float(H))
     }
@@ -84,26 +107,23 @@ struct Wad {
 
 /// Spielordner mit PAK-Dateien. Lose Dateien haben Vorrang, wie im Original.
 struct Paks {
-    let ordner: URL; var inhalt: [String: (Data, Int, Int)] = [:]
+    let ordner: URL; var inhalt: [String: (URL, Int, Int)] = [:]
     init(_ ordner: URL) throws {
         self.ordner = ordner
         let paks = ((try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension.lowercased() == "pak" && $0.lastPathComponent.lowercased().hasPrefix("pak") }
             .sorted { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }
         for p in paks {
-            let d = try Data(contentsOf: p, options: .mappedIfSafe)
-            guard d.count > 12, d.prefix(4) == Data("PACK".utf8) else { continue }
-            let k = Bytes(d[4..<12]), o = k.i32(0), n = k.i32(4)
-            guard o >= 0, n >= 0, o + n <= d.count else { throw ImportFehler(text: "\(p.lastPathComponent) is damaged.") }
-            let v = Bytes(d[o..<(o+n)])
-            for i in stride(from: 0, to: n - 63, by: 64) { inhalt[v.name(i, 56).lowercased()] = (d, v.i32(i + 56), v.i32(i + 60)) }
+            guard let k = stueck(p, 0, 12), k.starts(with: Bytes("PACK".utf8)) else { continue }
+            guard let v = stueck(p, k.i32(4), k.i32(8)) else { throw ImportFehler(text: "\(p.lastPathComponent) is damaged.") }
+            for i in stride(from: 0, to: v.count - 63, by: 64) { inhalt[v.name(i, 56).lowercased()] = (p, v.i32(i + 56), v.i32(i + 60)) }
         }
     }
     func hat(_ n: String) -> Bool { inhalt[n] != nil || FileManager.default.fileExists(atPath: ordner.appending(path: n).path) }
     func lies(_ n: String) throws -> Bytes {
         if let d = try? Data(contentsOf: ordner.appending(path: n)) { return Bytes(d) }
-        guard let (d, o, l) = inhalt[n], o >= 0, l >= 0, o + l <= d.count else { throw ImportFehler(text: "\(n) is missing from \(ordner.lastPathComponent).") }
-        return Bytes(d[o..<(o+l)])
+        guard let (d, o, l) = inhalt[n], let b = stueck(d, o, l) else { throw ImportFehler(text: "\(n) is missing from \(ordner.lastPathComponent).") }
+        return b
     }
 }
 

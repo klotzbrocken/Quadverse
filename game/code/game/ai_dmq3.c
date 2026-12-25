@@ -1740,6 +1740,9 @@ void BotUpdateInventory(bot_state_t *bs) {
 	bs->inventory[INVENTORY_CELLS] = BG_EraShots( &bs->cur_ps, WP_PLASMAGUN );
 	bs->inventory[INVENTORY_LIGHTNINGAMMO] = BG_EraShots( &bs->cur_ps, WP_LIGHTNING );
 	bs->inventory[INVENTORY_ROCKETS] = BG_EraShots( &bs->cur_ps, WP_ROCKET_LAUNCHER );
+	if ( bs->inventory[INVENTORY_ROCKETS] < 0 ) {	// rocket arena: endless
+		bs->inventory[INVENTORY_ROCKETS] = 200;
+	}
 	bs->inventory[INVENTORY_SLUGS] = BG_EraShots( &bs->cur_ps, WP_RAILGUN );
 	bs->inventory[INVENTORY_BFGAMMO] = BG_EraShots( &bs->cur_ps, WP_BFG );
 #ifdef MISSIONPACK

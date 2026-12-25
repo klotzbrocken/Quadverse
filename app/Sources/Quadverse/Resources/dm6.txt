@@ -1,12 +1,12 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/q1/city2_6	tile	lm	*	*	*	BRICK10	-	e1u1/metal3_5	gothic_block/blocks18c:128	Ancient.WALLA	748	BarrensArchitecture.bas07BA
-textures/q1/city2_7	tile	lm	*	*	*	TANROCK4	-	e1u1/grnx2_1	gothic_block/blocks15:128	Mine.Mbrkbase	461	AbaddonArchitecture.wal01go
-textures/q1/wmet4_8	tile	lm	*	*	*	BROWN96	-	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.Rust2	780	AbaddonArchitecture.bas08go
-textures/q1/city2_8	tile	lm	*	*	*	BIGBRIK1	-	e1u1/rocks19_1	gothic_floor/largerblock3b:256	UTcrypt.ut-toc-brick3	781	DM-Rankin.shaiBricks1b
-textures/q1/city4_2	tile	lm	*	*	*	BIGBRIK1	-	e1u1/rocks19_1	gothic_floor/largerblock3b:256	city.Brickwal	781	DM-Rankin.shaiBricks1b
-textures/q1/cop1_1	tile	lm	*	*	*	MODWALL1	-	e1u1/grnmt1_1	base_wall/rusted3:64	Mine.Rust2	780	AbaddonArchitecture.bas08go
-textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky
-textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64	GenFluid.water6	336	SC_Animated.SC_Water5
-textures/q1/metal4_4	tile	lm	*	*	*	BROWN144	-	e1u2/metal4_1	gothic_trim/pitted_rust:64	DecayedS.Dark1	395	AbaddonArchitecture.bas28go
-textures/q1/cop1_7	tile	lm	*	*	*	MODWALL1	-	e1u1/metal6_1	base_trim/deeprust:64	Mine.Mcmetz	372	HumanoidArchitecture.bas05bHA
-textures/q1/ground1_5	tile	lm	*	*	*	~FLAT10	-	e1u1/rocks16_2	base_floor/dirt:128	Mine.Mud1	1219	ArboreaTerrain.flr02ar
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/q1/city2_6	tile	lm	*	*	*	STONE6	-	e2u1/rrock1_2	gothic_block/blocks18c:128:52	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	1:0:1:0
+textures/q1/city2_7	tile	lm	*	*	*	~FLOOR7_1	-	e1u1/florr1_8	base_floor/tilefloor7:128:29	Ancient.FLOOR1	417	AbaddonArchitecture.flr17go	1:0:1:0
+textures/q1/wmet4_8	tile	lm	*	*	*	BROWNHUG	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	1:0:1:0
+textures/q1/city2_8	tile	lm	*	*	*	~FLOOR7_1!	-	e1u1/florr1_8!	base_floor/tilefloor7:128:29!	Ancient.UNCARVD1!	372!	AbaddonArchitecture.wal20go!	1:0:1:0
+textures/q1/city4_2	tile	lm	*	*	*	BIGBRIK1	-	e2u1/rocks17_2	gothic_block/blocks18c:128:52	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	1:0:1:0
+textures/q1/cop1_1	tile	lm	*	*	*	BROWNHUG	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	1:0:1:0
+textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	1:0:1:0
+textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	0.75:0.75:1:0
+textures/q1/metal4_4	tile	lm	*	*	*	BROWNHUG	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	1:0:1:0
+textures/q1/cop1_7	tile	lm	*	*	*	~FLOOR7_1!	-	e1u1/florr1_8!	base_floor/tilefloor7:128:29!	Ancient.UNCARVD1!	372!	AbaddonArchitecture.wal20go!	1:0:1:0
+textures/q1/ground1_5	tile	lm	*	*	*	~FLAT10	-	e1u1/rocks16_2	base_floor/dirt:128:30	Mine.Mud1	1219	ArboreaTerrain.flr02ar	1:0:1:0

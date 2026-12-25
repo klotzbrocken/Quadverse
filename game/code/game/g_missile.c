@@ -35,7 +35,7 @@ void G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	float	dot;
 	int		hitTime;
 
-	if ( ent->s.weapon == WP_GRENADE_LAUNCHER && UNREAL( ent->s.generic1 ) ) {	// bio gel sticks where it lands
+	if ( ent->s.weapon == WP_GRENADE_LAUNCHER && ent->s.frame != ERA_SHELL && UNREAL( ent->s.generic1 ) ) {	// bio gel sticks where it lands
 		VectorAdd( trace->endpos, trace->plane.normal, velocity );
 		G_SetOrigin( ent, velocity );
 		return;
@@ -77,6 +77,9 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
 	SnapVector( origin );
 	G_SetOrigin( ent, origin );
+	if ( ent->count ) {
+		ent->s.weapon = ent->count;
+	}
 
 	// we don't have a valid direction, so just point straight up
 	dir[0] = dir[1] = 0;
@@ -410,6 +413,10 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		trap_LinkEntity( nent );
 
 		return;
+	}
+
+	if ( ent->count ) {		// secondary fire that flies like one weapon and explodes like another
+		ent->s.weapon = ent->count;
 	}
 
 	// is it cheaper in bandwidth to just remove this ent and create a new

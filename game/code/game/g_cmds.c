@@ -1786,7 +1786,10 @@ void ClientCommand( int clientNum ) {
 		Cmd_Notarget_f (ent);
 	else if (Q_stricmp (cmd, "noclip") == 0)
 		Cmd_Noclip_f (ent);
-	else if (Q_stricmp (cmd, "kill") == 0)
+	else if (Q_stricmp (cmd, "slip") == 0) {
+		trap_Argv( 1, cmd, sizeof( cmd ) );
+		Era_Slip( ent, atoi( cmd ) < 0 ? -1 : 1 );
+	} else if (Q_stricmp (cmd, "kill") == 0)
 		Cmd_Kill_f (ent);
 	else if (Q_stricmp (cmd, "teamtask") == 0)
 		Cmd_TeamTask_f (ent);

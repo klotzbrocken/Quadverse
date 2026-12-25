@@ -1,19 +1,30 @@
-# Baut Spiellogik (Server) und Darstellung (Client) als native Mac-Bibliotheken.
+# Baut Spiellogik (Server) und Darstellung (Client) als native Mac-Bibliotheken, mit `make WIN=1` für Windows.
 Q := game/code
+ifdef WIN
+CC := x86_64-w64-mingw32-gcc
+ARCH := x86_64
+LIB := dll
+OUT := build/win
+LDSHARED := -shared -static-libgcc -Wl,--dynamicbase,--nxcompat
+else
 ARCH := aarch64
+LIB := dylib
 OUT := build
-CFLAGS := -arch arm64 -O2 -g -fvisibility=hidden -fno-strict-aliasing -fsigned-char -Wall -Wno-unknown-pragmas -MMD -MP -DPRODUCT_VERSION=\"quadverse\"
+ZIEL := -arch arm64
+LDSHARED := $(ZIEL) -dynamiclib
+endif
+CFLAGS := $(ZIEL) -O2 -g -fvisibility=hidden -fno-strict-aliasing -fsigned-char -Wall -Wno-unknown-pragmas -MMD -MP -DPRODUCT_VERSION=\"quadverse\"
 SHARED := $(Q)/qcommon/q_math.c $(Q)/qcommon/q_shared.c
 GAME := $(filter-out %/bg_lib.c %/g_rankings.c,$(wildcard $(Q)/game/*.c)) $(SHARED)
 CGAME := $(filter-out %/cg_newdraw.c,$(wildcard $(Q)/cgame/*.c)) $(Q)/game/bg_era.c $(Q)/game/bg_misc.c $(Q)/game/bg_pmove.c $(Q)/game/bg_slidemove.c $(SHARED)
 GOBJ := $(GAME:$(Q)/%.c=$(OUT)/qagame/%.o)
 COBJ := $(CGAME:$(Q)/%.c=$(OUT)/cgame/%.o)
 
-all: $(OUT)/qagame$(ARCH).dylib $(OUT)/cgame$(ARCH).dylib
-$(OUT)/qagame$(ARCH).dylib: $(GOBJ)
-	$(CC) -arch arm64 -dynamiclib -o $@ $^
-$(OUT)/cgame$(ARCH).dylib: $(COBJ)
-	$(CC) -arch arm64 -dynamiclib -o $@ $^
+all: $(OUT)/qagame$(ARCH).$(LIB) $(OUT)/cgame$(ARCH).$(LIB)
+$(OUT)/qagame$(ARCH).$(LIB): $(GOBJ)
+	$(CC) $(LDSHARED) -o $@ $^
+$(OUT)/cgame$(ARCH).$(LIB): $(COBJ)
+	$(CC) $(LDSHARED) -o $@ $^
 $(OUT)/qagame/%.o: $(Q)/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -DQAGAME -c $< -o $@
@@ -22,9 +33,15 @@ $(OUT)/cgame/%.o: $(Q)/%.c
 	$(CC) $(CFLAGS) -DCGAME -c $< -o $@
 engine:
 	$(MAKE) -C engine -j8 BUILD_SERVER=1 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
+engine-win:   # ohne SDL und curl, die Engine spricht Windows direkt an
+	$(MAKE) -C engine -j8 PLATFORM=mingw64 COMPILE_ARCH=x86_64 ARCH=x86_64 USE_SDL=0 USE_CURL=0 USE_SYSTEM_OGG=0 USE_SYSTEM_VORBIS=0 BUILD_SERVER=0 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
+# Die Quelldateien stehen in bspc/Makefile. Die alten Windows-Zweige mischen Griffe (HWND statt HANDLE), das ist hier harmlos.
+$(OUT)/bspc.exe: $(wildcard bspc/*.c bspc/deps/*/*.c)
+	@mkdir -p $(@D)
+	cd bspc && $(CC) -Dstricmp=_stricmp -DCom_Memcpy=memcpy -DCom_Memset=memset -DMAC_STATIC= -DQDECL= -DWIN32 -DBSPC -DNDEBUG -std=gnu17 -fno-common -I. -Ideps -w -Wno-incompatible-pointer-types -O3 -ffast-math -static -s -o ../$@ $$(make -pn 2>/dev/null | sed -n 's/^GAME_OBJS = //p' | sed 's/\.o/.c/g')
 clean:
 	rm -rf $(OUT)
-.PHONY: all engine clean
+.PHONY: all engine engine-win clean
 -include $(GOBJ:.o=.d) $(COBJ:.o=.d)
 
 test: all

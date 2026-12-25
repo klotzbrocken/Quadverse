@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Quake-1-Map (BSP 29) um. Sie enthält keine Brushes: Jedes feste Blatt des Raumbaums ist ein konvexer Körper und wird einer.
 struct Q1Karte {

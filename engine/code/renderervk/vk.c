@@ -1762,10 +1762,12 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 			device_extension_list[ device_extension_count++ ] = VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME;
 		}
 
+#ifndef _WIN32	// Quadverse: only names objects for debuggers, and Wine/CrossOver crashes on it
 		if ( debugMarker ) {
 			device_extension_list[ device_extension_count++ ] = VK_EXT_DEBUG_MARKER_EXTENSION_NAME;
 			vk.debugMarkers = qtrue;
 		}
+#endif
 #ifdef _DEBUG
 		if ( timelineSemaphore ) {
 			device_extension_list[ device_extension_count++ ] = VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME;
@@ -8048,7 +8050,7 @@ Leaves the post-bloom render pass open, like the bloom.
 */
 static void vk_era_filter( void )
 {
-	const qboolean doom = r_eraLook->integer == 1;
+	const qboolean doom = r_eraLook->integer != 2; // Duke Nukem 3D: same pixels and shading, own palette
 	const float lines = doom ? r_doomLines->integer : 400;
 	const VkImageLayout src = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 	const VkImageLayout read = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, depth = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
@@ -8089,7 +8091,7 @@ static void vk_era_filter( void )
 
 	sets[0] = vk.era_descriptor[0];
 	sets[1] = vk.era_descriptor[1];
-	sets[2] = tr.eraLut[ doom ? 0 : 1 ]->descriptor;
+	sets[2] = tr.eraLut[ r_eraLook->integer - 1 ]->descriptor;
 
 	qvkCmdBindPipeline( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.era_pipeline );
 	qvkCmdBindDescriptorSets( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.pipeline_layout_era, 0, 3, sets, 0, NULL );
@@ -8114,7 +8116,7 @@ qboolean vk_bloom( void )
 
 	if ( !r_bloom->integer )
 	{
-		if ( vk.era_pipeline == VK_NULL_HANDLE || r_eraLook->integer < 1 || r_eraLook->integer > 2 || !tr.eraLut[ r_eraLook->integer - 1 ] )
+		if ( vk.era_pipeline == VK_NULL_HANDLE || r_eraLook->integer < 1 || r_eraLook->integer > 3 || !tr.eraLut[ r_eraLook->integer - 1 ] )
 		{
 			return qfalse;
 		}

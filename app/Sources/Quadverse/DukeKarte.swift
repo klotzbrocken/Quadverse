@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Map aus Duke Nukem 3D um. Wie Doom kennt sie Grundrisse mit Boden und Decke, dazu Schrägen und Räume übereinander.
 /// 16 Längeneinheiten und 256 Höheneinheiten des Originals sind eine Einheit in Quake 3. Türen stehen offen.

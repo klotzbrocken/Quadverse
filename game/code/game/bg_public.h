@@ -196,6 +196,11 @@ typedef struct {
 int BG_Era( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );
+// Zweitfeuer: Abstand der Schüsse (0: wird nur gehalten, wie Schild und Zielfernrohr), Kosten, wie viele Schüsse sich laden lassen und wie lange einer dauert
+#define	ERA_SHELL	255		// entityState_t.frame eines Geschosses: Flak-Schale oder Granate, kein Bio-Gel. Sonst zählt es geladenes Gel.
+typedef struct { int time, cost, load, loadTime; } eraAlt_t;
+const eraAlt_t *BG_EraAlt( int weapon, int era );
+void BG_EraSwitchTime( int era, int real, int *drop, int *raise );
 float BG_EraMissileSpeed( int weapon, int era, int real );
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
 int BG_EraPellets( int weapon );
@@ -266,6 +271,7 @@ typedef enum {
 	STAT_ARMOR,				
 	STAT_DEAD_YAW,					// look this direction when dead (FIXME: get rid of?)
 	STAT_CLIENTS_READY,				// bit mask of clients wishing to exit the intermission (FIXME: configstring?)
+	STAT_LOAD,						// rockets, grenades or gel loaded with secondary fire
 	STAT_MAX_HEALTH					// health / armor limit, changeable by handicap
 } statIndex_t;
 
@@ -304,6 +310,7 @@ typedef enum {
 #define EF_PLAYER_EVENT		0x00000010
 #define	EF_BOUNCE			0x00000010		// for missiles
 #define	EF_BOUNCE_HALF		0x00000020		// for missiles
+#define	EF_ALTFIRE			EF_BOUNCE_HALF	// for players: holds secondary fire (beam, shield)
 #define	EF_AWARD_GAUNTLET	0x00000040		// draw a gauntlet sprite
 #define	EF_NODRAW			0x00000080		// may have an event, but no model (unspawned items)
 #define	EF_FIRING			0x00000100		// for lightning gun
@@ -508,7 +515,9 @@ typedef enum {
 	EV_TAUNT_FOLLOWME,
 	EV_TAUNT_GETFLAG,
 	EV_TAUNT_GUARDBASE,
-	EV_TAUNT_PATROL
+	EV_TAUNT_PATROL,
+
+	EV_ERA_LOAD				// one more shot loaded with secondary fire
 
 } entity_event_t;
 

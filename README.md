@@ -2,7 +2,7 @@
 
 **One arena, seven games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for the Mac in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own them, Unreal Tournament (1999), Duke Nukem 3D and Unreal Tournament 2004. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
+Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own them, Unreal Tournament (1999), Duke Nukem 3D and Unreal Tournament 2004. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
@@ -18,7 +18,7 @@ The launcher:
 
 ![The Quadverse launcher](docs/launcher.png)
 
-> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament, Duke Nukem 3D and Unreal Tournament 2004 are optional, and each adds an era and three maps. Quadverse contains no original game data. It reads your files, converts them on your Mac and never changes or uploads them.
+> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament, Duke Nukem 3D and Unreal Tournament 2004 are optional, and each adds an era and three maps. Quadverse contains no original game data. It reads your files, converts them on your own computer and never changes or uploads them. Where a game has no fitting crate or wall panel, Quadverse draws the shape itself and fills it with metal, stone or wood from your copy of that game. Only the drawing code is included, never the finished picture.
 
 ## Status
 
@@ -50,6 +50,8 @@ Quadverse is an early version. Play alone **against bots** or with friends **ove
 
 ## Install
 
+### Mac
+
 Requires a Mac with Apple silicon and macOS 14 or later.
 
 1. Download the DMG from [Releases](https://github.com/klotzbrocken/Quadverse/releases) and drag Quadverse to Applications. It is signed and notarized by Apple.
@@ -67,20 +69,40 @@ Requires a Mac with Apple silicon and macOS 14 or later.
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes about a minute with all seven games.
+3. Pick your era, map and bots, then press **Play**. The first start converts the data, which takes one to two minutes and about 2 GB of disk space with all seven games.
 
 Converted data and settings are stored in `~/Library/Application Support/Quadverse/`. The converted data is made from your games, so please do not share it.
 
+### Windows
+
+Requires Windows 10 or 11 (64 bit), a graphics card with a current Vulkan driver, and about 4 GB of free memory for the first start.
+
+1. Download the Windows zip from [Releases](https://github.com/klotzbrocken/Quadverse/releases) and unpack the whole folder.
+2. Start `Quadverse.exe`. It is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**, if you trust the download.
+3. Choose your game files as in the table above and press **Play**. The first start converts the data, which takes a few minutes and about 2 GB of disk space.
+
+The launcher opens in a window of Microsoft Edge or Chrome and talks only to your own PC. Converted data and settings are in `%LOCALAPPDATA%\Quadverse`. The Windows version is new and has so far been tested under CrossOver on a Mac, not on a wide range of PCs.
+
 ## Play with friends
+
+Mac and Windows players can join the same game.
 
 Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs the same optional games as the host.
 
 - **Same network:** one player chooses **Host** and presses **Play**. The others choose **Join** and pick the game from the list, or type the address the host sees in their launcher.
-- **Over the Internet:** the host switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port to your Mac by hand. Send your friends the address shown in the launcher.
+- **Over the Internet:** the host switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port by hand. On Windows this is always done by hand. Send your friends the address shown in the launcher.
 
 The host decides the arena, the rules and the bots. Leave at least one seat free for a friend: bots count towards the 8 players.
 
 ## Rules
+
+Pick one of three modes in the launcher:
+
+- **Takeover** (default): whoever frags you pulls you into their era. The rules are below.
+- **Stay in Era:** plain deathmatch. Everyone keeps the era they picked, and there are no allies. The first player to reach the frag limit wins, or whoever leads when the time is up. In a tie, the next frag decides.
+- **Slipstream:** the same deathmatch, but you change your era yourself. `Q` takes you to the next era, `E` to the previous one, on the spot and as often as you like. You keep your position, health, armour, weapons and ammo. With the full arsenal you hold the matching weapons of the new era. Bots stay in their era.
+
+### Takeover
 
 - **Goal:** the last era standing wins the round.
 - **Start:** you begin each round in the era you picked in the launcher. Bots set to *Automatic* fill up the smallest era. You can play with up to 7 bots.
@@ -113,18 +135,38 @@ Railguns, grenade launchers and other weapons on the maps are replaced by one of
 
 ### Full arsenal
 
-Switch on **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004. The eras are then no longer equally strong.
+Switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004. The eras are then no longer equally strong.
+
+Both Unreal Tournaments also get their **secondary fire** on the right mouse button (`+button12` if you want another key). It never deals more damage per second than the primary fire:
+
+| Weapon | Unreal Tournament | Unreal Tournament 2004 |
+|---|---|---|
+| Impact Hammer / Shield Gun | weaker, faster blow | shield that stops three quarters of the damage from the front |
+| Enforcer / Assault Rifle | faster, less accurate | grenade |
+| Bio Rifle | hold to load a bigger blob | same |
+| Shock Rifle | slow ball; hit it with your beam for the Shock Combo | same |
+| Pulse Gun / Link Gun | short beam | same |
+| Ripper | blade that explodes | (no Ripper) |
+| Minigun | faster, less accurate | slower, harder |
+| Flak Cannon | shell that explodes | same |
+| Rocket Launcher | hold to load up to six grenades | hold to load up to three rockets |
+| Sniper Rifle / Lightning Gun | scope | scope |
+| Redeemer | keep holding to steer the missile with your crosshair | same |
+
+### Rocket Arena
+
+Switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in all three modes.
 
 ### Speed
 
 - **Balanced** (default): all eras run at a similar speed. They still differ in sliding, air control and handling.
-- **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Bots do not dodge, and no era can crouch.
+- **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Weapons are put away and drawn as fast as in each original, from instantly in Quake to about a second in Doom, and with the full arsenal the Sniper Rifle of Unreal Tournament hurts more when it hits the head. Bots do not dodge, and no era can crouch.
 
 ### View options
 
 - **Weapon hand:** left, centre or right in Quake II and both Unreal Tournaments, where the originals had it. You can also hide the weapon in every era.
 - **Crosshair:** the one of your era, or the Quake III crosshair everywhere. Doom had none.
-- **Bobbing while running:** as in each original, or off.
+- **Bobbing while running:** as in each original, or off. This also covers the view kick when firing in Quake, Quake II and Unreal.
 
 ## Build from source
 
@@ -134,7 +176,7 @@ You need the Xcode command line tools.
 make && make engine && make -C bspc && app/bau.sh
 ```
 
-The app ends up in `dist/`. `release.sh` builds the signed and notarized DMG. Code comments are in German.
+The app ends up in `dist/`. `release.sh` builds the signed and notarized DMG. `windows/bau.sh` cross-compiles the Windows version on a Mac; its first lines list what it needs. Code comments are in German.
 
 ```bash
 make test                                              # movement of every era
@@ -149,6 +191,7 @@ tests/netz.sh <folder> <starter.json>                  # two launchers play over
 | `game/` | game rules, movement and everything drawn per era (`bg_era.c`, `g_era.c`, `cg_era.c`) |
 | `engine/` | the engine, with a colour filter per era in the Vulkan renderer |
 | `bspc/` | computes the bot paths for converted maps |
+| `windows/` | launcher for Windows (C and HTML); the importer is the Swift code from `app/`, compiled to WebAssembly |
 
 The first commit contains the unmodified upstream files, so comparing any later version with it shows every change.
 
@@ -161,7 +204,8 @@ The first commit contains the unmodified upstream files, so comparing any later 
 | [ioquake3](https://github.com/ioquake/ioq3) | game code, commit `2d3151f` | GPL-2.0-or-later |
 | [bspc](https://github.com/TTimo/bspc) | bot paths, commit `10d23c5` | GPL-2.0-or-later |
 | [MoltenVK](https://github.com/KhronosGroup/MoltenVK) 1.4.1 | Vulkan on Metal | Apache-2.0 |
-| [SDL 2](https://github.com/libsdl-org/SDL) | window, input and sound | zlib |
+| [SDL 2](https://github.com/libsdl-org/SDL) | window, input and sound on the Mac | zlib |
+| [Wasmtime](https://github.com/bytecodealliance/wasmtime) 52.0.1 | runs the importer on Windows | Apache-2.0 with LLVM exception |
 
 See [THIRD_PARTY.md](THIRD_PARTY.md) for the libraries inside the engine.
 

@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Figur, Waffen, Waren, Anzeige und Klänge aus Unreal Tournament 2004. Namen und Bildfolgen kennt cg_era.c.
 extension Importer {
@@ -19,7 +21,7 @@ extension Importer {
         return ["shieldfinal": s("flamme", spiegel, "tcMod rotate 30", hell), "shieldpanfinal": s("streif", dazu, "tcMod scroll -1 0", hell), "finalhealthglass": s("glas", dazu, spiegel, hell), "finalhealthcore": kern,
                 "finaldamshader": s("dam", "blendFunc blend", spiegel, hell) + s("linien", dazu, "tcMod scroll 0 0.5", "rgbGen const ( 0.47 0.25 0.46 )"),
                 "brpickupc": s("goo", "tcMod scroll 0.3 0", hell), "biorifleglassref": s("bio", "blendFunc blend", "rgbGen lightingDiffuse") + s("geo", dazu, spiegel, "rgbGen const ( 0.4 0.4 0.4 )"),
-                "powerpulseshader": strom, "linkglassshader": s("geo", dazu, spiegel, hell), "shockpowerfinal": schock, "purpleshockfinal": schock]
+                "powerpulseshader": strom, "linkprojgreenfb": s("muz_link", dazu, hell), "linkglassshader": s("geo", dazu, spiegel, hell), "shockpowerfinal": schock, "purpleshockfinal": schock]
     }()
     /// Waffe: Bild, Knochen an der Mündung, Größe als Teil des Abstands vom Auge
     static let blitze4: [String: (String, String, Float)] = ["mini": ("mini", "bone flash", 0.34), "flak": ("flak", "bone_flash", 0.48), "eight": ("flak", "bone_flash", 0.37), "bio": ("bio", "bone_flash", 0.34), "sniper": ("sniper", "bone_flash", 0.34), "enforcer": ("mini", "bone_flash b", 0.29), "shock": ("shock", "bone flasha", 0.34), "pulse": ("link", "bone flasha", 0.34)]
@@ -34,7 +36,7 @@ extension Importer {
                 let art = (t > 0 && t <= p.exporte.count ? p.exporte[t - 1].name : p.voll(t).split(separator: ".").last.map(String.init) ?? "").lowercased()
                 if let k = Self.stoffe4[art] { let n = "gen/u4/m_" + art; if erledigt[n] == nil { erledigt[n] = n; shader += "\(n)\n{\n cull disable\n\(k)}\n" }; return n }
                 guard let r = u.textur(p, t), let i = r.p.exporte.firstIndex(where: { $0.ort == r.e.ort }) else { return nil }
-                let n = haut(r.p.datei.deletingPathExtension().lastPathComponent + "." + r.p.voll(i + 1)); if haeute[n] == nil { haeute[n] = try? u.bild(r.p, i + 1, bis: 512) }; return haeute[n] == nil ? nil : n
+                let n = haut(r.p.datei.deletingPathExtension().lastPathComponent + "." + r.p.voll(i + 1)); if haeute[n] == nil { haeute[n] = try? u.bild(r.p, i + 1, bis: 1024) }; return haeute[n] == nil ? nil : n
             }
             guard !fertig.flaechen.isEmpty else { throw ImportFehler(text: "Unreal Tournament 2004: model \(name) has no texture.") }
             fertig.flaechen += dazu
@@ -91,7 +93,7 @@ extension Importer {
         }
         for (n, q, m) in [("medbox", "E_Pickups.MidHealth", 0.3), ("medbox_l", "E_Pickups.MidHealth", 0.4), ("vial", "XPickups_rc.MiniHealthPack", 0.06), ("keg", "E_Pickups.SuperKeg", 0.4), ("shard", "E_Pickups.RegShield", 0.4), ("thigh", "E_Pickups.RegShield", 0.8), ("armor", "E_Pickups.SuperShield", 0.6), ("udamage", "E_Pickups.Udamage", 0.9),
                           ("a_mini", "WeaponStaticMesh.MinigunAmmoPickup", 1), ("a_flak", "WeaponStaticMesh.FlakAmmoPickup", 0.8), ("a_pulse", "WeaponStaticMesh.LinkAmmoPickup", 1), ("a_rocket", "WeaponStaticMesh.RocketAmmoPickup", 0.7), ("a_bio", "WeaponStaticMesh.BioAmmoPickup", 1), ("a_sniper", "WeaponStaticMesh.SniperAmmoPickup", 1), ("a_shock", "WeaponStaticMesh.ShockAmmoPickup", 0.8), ("a_war", "WeaponStaticMesh.RedeemerPickup", 0.9),
-                          ("rocket", "WeaponStaticMesh.RocketProj", 1), ("warhead", "WeaponStaticMesh.RedeemerMissile", 0.5), ("gib1", "Humangibs.head", 1), ("gib2", "Humangibs.forearm", 1), ("gib3", "Humangibs.calf", 1), ("gib4", "Humangibs.torso", 1)] as [(String, String, Float)] { try nimm(n, q, m) }
+                          ("rocket", "WeaponStaticMesh.RocketProj", 1), ("warhead", "WeaponStaticMesh.RedeemerMissile", 0.5), ("chunk", "WeaponStaticMesh.FlakChunk", 14), ("link", "WeaponStaticMesh.LinkProjectile", 1.8), ("gib1", "Humangibs.head", 1), ("gib2", "Humangibs.forearm", 1), ("gib3", "Humangibs.calf", 1), ("gib4", "Humangibs.torso", 1)] as [(String, String, Float)] { try nimm(n, q, m) }
         try modell("u4", "gel", Self.kugel(7, haut("XEffectMat.goop.goop_green_a")), [(haut("XEffectMat.goop.goop_green_a"), u.bild("XEffectMat.goop.goop_green_a", bis: 128))])
 
         // Mündungsfeuer: der passende Ausschnitt aus den Bildtafeln

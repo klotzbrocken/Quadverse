@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import SwiftUI
 
 extension Spiel {
@@ -112,7 +113,7 @@ struct StarterView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spielname).font(.system(size: 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
-                    Text("Whoever frags you drags you into their era.").font(.title3).foregroundStyle(.white.opacity(0.85))
+                    Text(l.e.modus == .gast || l.e.spielart == .uebernahme ? "Whoever frags you drags you into their era." : l.e.spielart == .bleiben ? "One arena, and everyone stays in their own era." : "Slip into another era whenever you like.").font(.title3).foregroundStyle(.white.opacity(0.85))
                 }.shadow(color: .black, radius: 6)
                 Spacer()
                 Picker("Match", selection: $l.e.modus) { Text("Play alone").tag(Einstellungen.Modus.allein); Text("Host").tag(Einstellungen.Modus.gastgeber); Text("Join").tag(Einstellungen.Modus.gast) }
@@ -250,24 +251,39 @@ struct StarterView: View {
 
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
-        HStack(alignment: .top, spacing: 26) {
-            regel("Speed", l.e.echtesTempo ? "Every era as in the original, Doom runs far ahead" : "All eras are roughly equally fast") {
-                Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented).labelsHidden().frame(width: 200)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                Picker("Mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream) }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                Text(["The last era standing wins the round.", "Plain deathmatch: everyone keeps their era, the most frags win.", "Deathmatch where Q and E switch your era while you play."][l.e.spielart.rawValue]).font(.callout).foregroundStyle(.secondary)
             }
-            regel("Rounds", duell ? "Always 15 in a duel" : "Highest score at the end wins") {
-                if duell { Text("15").frame(height: 24) } else { Stepper(value: $l.e.runden, in: 1...15) { Text("\(l.e.runden)").monospacedDigit().frame(width: 22, alignment: .leading) } }
+            HStack(alignment: .top, spacing: 22) {
+                regel("Weapons", ["Five matching weapons", "Every weapon of your era, secondary fire in Unreal", "Rockets only, no pickups"][l.e.raketen ? 2 : l.e.arsenal ? 1 : 0]) {
+                    Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Rocket Arena").tag(Einstellungen.Waffen.raketen) }.labelsHidden().fixedSize()
+                }
+                regel("Speed", l.e.echtesTempo ? "Every era as in the original" : "All eras are about equally fast") {
+                    Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }.labelsHidden().fixedSize()
+                }
+                if l.e.spielart != .uebernahme {
+                    regel("Frag limit", "Whoever gets there first wins") {
+                        Picker("Frag limit", selection: $l.e.fraggrenze) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) frags").tag($0) }; Text("No limit").tag(0) }.labelsHidden().fixedSize()
+                    }
+                } else {
+                    regel("Rounds", duell ? "Always 15 in a duel" : "Highest score at the end wins") {
+                        if duell { Text("15").frame(height: 24) } else { Stepper(value: $l.e.runden, in: 1...15) { Text("\(l.e.runden)").monospacedDigit().frame(width: 22, alignment: .leading) } }
+                    }
+                }
+                regel(l.e.spielart == .uebernahme ? "Time per round" : "Time limit", l.e.spielart == .uebernahme ? "Then the largest era wins" : "Then the most frags win") {
+                    Picker("Time", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }.labelsHidden().fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) { if l.e.spielart == .uebernahme { Toggle("Same era is allied", isOn: $l.e.verbuendet) }; Toggle("Full screen", isOn: $l.e.vollbild); if l.e.modus == .gastgeber { Toggle("Open to the Internet", isOn: $l.e.internet).help("Asks your router to pass the game port to this Mac. Anyone who knows the address can join.") } }.fixedSize()
             }
-            regel("Time per round", "Then the largest era wins") {
-                Picker("Time per round", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }.labelsHidden().fixedSize()
-            }
-            VStack(alignment: .leading, spacing: 8) { Toggle("Same era is allied", isOn: $l.e.verbuendet); Toggle("Full arsenal", isOn: $l.e.arsenal).help("Everyone starts with every weapon of their era, from the chainsaw to the BFG. Off: five matching weapons in every era."); Toggle("Full screen", isOn: $l.e.vollbild); if l.e.modus == .gastgeber { Toggle("Open to the Internet", isOn: $l.e.internet).help("Asks your router to pass the game port to this Mac. Anyone who knows the address can join.") } }.fixedSize()
         }
     }
     private func regel(_ titel: String, _ hilfe: String, @ViewBuilder _ feld: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(titel).font(.callout.weight(.medium)); feld().frame(height: 24)
             Text(hilfe).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
-        }.frame(maxWidth: 200, alignment: .leading)
+        }.frame(width: 160, alignment: .leading)
     }
 
     private var fuss: some View {
@@ -367,3 +383,4 @@ struct StarterApp: App {
     f.appearance = NSAppearance(named: .darkAqua); f.contentView = v; f.setContentSize(.init(width: 940, height: 734)); f.setFrameOrigin(.init(x: -5000, y: 0)); f.orderFront(nil); RunLoop.main.run(until: .now + 2); f.makeFirstResponder(nil); v.layoutSubtreeIfNeeded()
     let z = f.attachedSheet?.contentView ?? v, b = z.bitmapImageRepForCachingDisplay(in: z.bounds)!; z.cacheDisplay(in: z.bounds, to: b); try b.representation(using: .png, properties: [:])!.write(to: ziel)
 }
+#endif

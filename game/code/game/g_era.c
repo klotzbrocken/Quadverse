@@ -6,6 +6,7 @@
 #define REVENGE_TIME	3000	// Sturz oder Lava kurz nach einem Treffer zählt für den Gegner
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
+#define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
 
 static struct {
 	roundPhase_t	phase;
@@ -56,7 +57,7 @@ qboolean Era_WeaponsLocked( void ) {
 }
 
 qboolean Era_Friends( gentity_t *a, gentity_t *b ) {
-	return g_eraFriendly.integer && a != b && a->client && b->client
+	return g_eraFriendly.integer && !g_eraMode.integer && a != b && a->client && b->client
 		&& BG_Era( a->client->ps.generic1 ) == BG_Era( b->client->ps.generic1 );
 }
 
@@ -68,7 +69,7 @@ int Era_OfHit( gentity_t *attacker ) {
 
 void Era_ClientBegin( gclient_t *client ) {
 	// Mitten in der Runde kommt jeder in die kleinste noch lebende Ära und erhält keinen Startbonus
-	qboolean late = round_.phase == ROUND_FIGHT || round_.phase == ROUND_RESULT;
+	qboolean late = !g_eraMode.integer && ( round_.phase == ROUND_FIGHT || round_.phase == ROUND_RESULT );
 
 	client->pers.bonusEra = -1;
 	client->pers.connected = CON_CONNECTING;	// sich selbst nicht mitzählen
@@ -99,7 +100,7 @@ void Era_Killed( gentity_t *self, gentity_t *attacker ) {
 	era = Era_OfHit( attacker );
 	G_LogPrintf( "EraKill: %i %i %i %i %i\n", level.time, era, attacker->s.weapon,
 		BG_Era( self->client->pers.era ), (int)Distance( self->r.currentOrigin, attacker->r.currentOrigin ) );
-	if ( round_.phase == ROUND_FIGHT ) {
+	if ( round_.phase == ROUND_FIGHT && !g_eraMode.integer ) {
 		self->client->pers.era = era;
 	}
 }
@@ -190,11 +191,30 @@ static void Publish( int players ) {
 	}
 	digits[i] = 0;
 	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s", round_.phase, round_.endTime, round_.round,
-		players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits );
+		g_eraMode.integer ? 0 : players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits );
 	if ( strcmp( s, round_.published ) ) {
 		Q_strncpyz( round_.published, s, sizeof( round_.published ) );
 		trap_SetConfigstring( CS_ERA, s );
 	}
+}
+
+// Ende eines Deathmatchs (g_eraMode 1 und 2): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
+static qboolean MatchDecided( void ) {
+	int	i, score, best = -9999, leaders = 0;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( !Playing( i ) ) {
+			continue;
+		}
+		score = level.clients[i].ps.persistant[PERS_SCORE];
+		if ( score > best ) {
+			best = score;
+			leaders = 0;
+		}
+		leaders += score == best;
+	}
+	return ( g_fraglimit.integer > 0 && best >= g_fraglimit.integer )
+		|| ( round_.endTime && level.time >= round_.endTime && leaders == 1 );
 }
 
 void Era_RunFrame( void ) {
@@ -228,6 +248,12 @@ void Era_RunFrame( void ) {
 		}
 		break;
 	case ROUND_FIGHT:
+		if ( g_eraMode.integer ) {
+			if ( MatchDecided() ) {
+				LogExit( "Deathmatch decided." );
+			}
+			break;
+		}
 		round_.contested |= alive > 1;
 		if ( round_.contested && alive == 1 ) {
 			EndRound( best );
@@ -286,20 +312,69 @@ static int AmmoGift( int pool, int era ) {
 	return 0;
 }
 
-void Era_Loadout( gclient_t *client ) {
+// Alle Waffen der jetzigen Ära. Ein Vorrat wird je Leben nur einmal gefüllt, sonst gäbe jeder Slip neue Munition.
+static void GiveArsenal( gclient_t *client ) {
 	int	w, cost, pool, era = client->ps.generic1;
 
 	client->ps.stats[STAT_WEAPONS] = BG_EraWeapons( era );
-	memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
-	client->ps.ammo[WP_GAUNTLET] = -1;
 	for ( w = WP_MACHINEGUN ; w < WP_NUM_WEAPONS ; w++ ) {
 		if ( client->ps.stats[STAT_WEAPONS] & ( 1 << w ) ) {
 			pool = BG_EraPool( w, era, &cost );
-			if ( pool != WP_GAUNTLET ) {	// Kettensäge
+			if ( pool != WP_GAUNTLET && !( client->slipPools & ( 1 << pool ) ) ) {	// Kettensäge
+				client->slipPools |= 1 << pool;
 				client->ps.ammo[pool] = pool == WP_MACHINEGUN ? 100 : pool == WP_SHOTGUN ? 20 : pool == WP_PLASMAGUN ? 50 : AmmoGift( pool, era );
 			}
 		}
 	}
+}
+
+void Era_Loadout( gclient_t *client ) {
+	client->slipPools = 0;
+	if ( g_rocketArena.integer ) {
+		memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
+		client->ps.stats[STAT_WEAPONS] = 1 << WP_ROCKET_LAUNCHER;
+		client->ps.ammo[WP_ROCKET_LAUNCHER] = -1;
+		client->ps.stats[STAT_ARMOR] = 100;
+		return;
+	}
+
+	memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
+	client->ps.ammo[WP_GAUNTLET] = -1;
+	GiveArsenal( client );
+}
+
+// Slipstream: Der Spieler wechselt lebend die Ära. Ort, Leben, Rüstung, Waffen und Munition bleiben.
+void Era_Slip( gentity_t *ent, int step ) {
+	gclient_t	*client = ent->client;
+	gentity_t	*te;
+	int			i, era;
+
+	if ( g_eraMode.integer != 2 ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Changing the era needs the Slipstream mode.\n\"" );
+		return;
+	}
+	if ( client->sess.sessionTeam == TEAM_SPECTATOR || ent->health <= 0 || level.intermissiontime || level.time < client->slipTime + SLIP_PAUSE ) {
+		return;
+	}
+	era = BG_Era( client->ps.generic1 );
+	for ( i = 1 ; i < ERA_COUNT ; i++ ) {
+		era = ( era + step + ERA_COUNT ) % ERA_COUNT;
+		if ( g_eraWorlds.integer & ( 1 << era ) ) {
+			break;
+		}
+	}
+	client->slipTime = level.time;
+	client->pers.era = client->ps.generic1 = era;
+	if ( bg_arsenal ) {
+		GiveArsenal( client );
+		if ( !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ) {
+			client->ps.weapon = WP_MACHINEGUN;
+			client->ps.weaponstate = WEAPON_READY;
+		}
+	}
+	te = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
+	te->s.clientNum = ent->s.clientNum;
+	G_LogPrintf( "EraSlip: %i %i\n", ent->s.number, era );
 }
 
 void Era_GiveAmmo( gentity_t *item, gentity_t *other ) {
@@ -381,9 +456,14 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	playerState_t	*ps = &ent->client->ps;
 	vec3_t			angles, forward, right, wish, v;
 	int				i;
+	const eraAlt_t	*alt;
 
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
 		return;
+	}
+	// Jede vierte Zeitspanne von zwei Sekunden schießen Bots mit dem Zweitfeuer, sofern sie eines haben
+	if ( ( cmd->buttons & BUTTON_ATTACK ) && ( level.time / 2000 + ent->s.number ) % 4 == 0 && ( alt = BG_EraAlt( ps->weapon, ps->generic1 ) ) != NULL && alt->time ) {
+		cmd->buttons ^= BUTTON_ATTACK | BUTTON_ALT;
 	}
 	if ( ps->groundEntityNum == ENTITYNUM_NONE ) {
 		VectorSet( v, 0, 0, ps->velocity[2] );

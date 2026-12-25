@@ -1,12 +1,12 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/duke/t89	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky
-textures/duke/t184	tile	lm	*	*	*	STONE3	wwall1_1	e1u1/c_met7_2	gothic_block/blocks11b:128	Slums.Conc18	-	AbaddonArchitecture.wal50go
-textures/duke/t442	tile	lm	*	*	*	SUPPORT2	wmet1_1	e1u1/wsupprt1_3	base_support/support1shiny:64	UTtech2.rClfPlr1	-	Shiptech.bdr01CS
-textures/duke/t814	tile	lm	*	*	*	~FLOOR3_3	sfloor3_2	e1u1/grate2_1	base_floor/clang_floor:128	UTtech2.rCFlr12x	-	Shiptech.flr05CS
-textures/duke/t885	tile	lm	*	*	*	CEMENT7	wall14_5	e1u1/c_met8_2	base_wall/concrete:128	UTtech1.Cliffbr5	-	ArboreaArchitecture.wal24ar
-textures/duke/t3392	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/endsign2	base_wall/q3tourney1:0	city.Danger	-	AbaddonArchitecture.wal46go
-textures/duke/t3401	tile	lm	*	*	*	~RROCK19	ground1_7	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1	-	ArboreaTerrain.flr02ar
-textures/duke/t3402	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/sign1_1	gothic_wall/skull4:0	city.Danger	-	AbaddonArchitecture.wal46go
-textures/duke/t3403	fit	lm	*	*	*	MARBFACE	skill1	e1u1/wndow0_3	gothic_wall/skull4:0	city.Danger	-	AbaddonArchitecture.wal46go
-textures/duke/t1038	mask	lm	*	*	*	-	-	-	-	-	-	-
-textures/duke/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/duke/t89	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	*
+textures/duke/t184	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	8:0:2:0
+textures/duke/t442	tile	lm	*	*	*	SUPPORT2!	wmet1_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech1.ClfPilr1!	-	HumanoidArchitecture.bas21HA!	1:0:6:0
+textures/duke/t814	tile	lm	*	*	*	~FLOOR0_1	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	8:3:6:4
+textures/duke/t885	tile	lm	*	*	*	GRAY7	wall3_4	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech1.ClifCon8	-	HumanoidArchitecture.bas39HA	1:0:0.5:0
+textures/duke/t3392	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/sign1_1	gothic_wall/skull4:0:63	city.Danger	-	AbaddonArchitecture.wal46go	1:0:1:0
+textures/duke/t3401	tile	lm	*	*	*	~RROCK19	ground1_7	e1u1/grass1_4	organics/dirt:128:64	Ancient.FLORROK1	-	ArboreaTerrain.flr02ar	1:0:1:0
+textures/duke/t3402	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/sign1_1	gothic_wall/skull4:0:63	city.Danger	-	AbaddonArchitecture.wal46go	1:0:0.5:0
+textures/duke/t3403	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/sign1_1	gothic_wall/skull4:0:63	city.Danger	-	AbaddonArchitecture.wal46go	1:0:0.5:0
+textures/duke/t1038	mask	lm	*	*	*	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	8:3:2:0

@@ -358,7 +358,7 @@ static void CG_OffsetFirstPersonView( void ) {
 	deadTime = 0;
 
 	// add angles based on damage kick
-	if ( cg.damageTime ) {
+	if ( cg.damageTime && CG_ViewEra() != ERA_DOOM && CG_ViewEra() != ERA_DUKE ) {	// Doom und Duke kippen den Blick nicht
 		ratio = cg.time - cg.damageTime;
 		if ( ratio < DAMAGE_DEFLECT_TIME ) {
 			ratio /= DAMAGE_DEFLECT_TIME;
@@ -381,6 +381,7 @@ static void CG_OffsetFirstPersonView( void ) {
 	angles[PITCH] += ratio * cg.fall_value;
 #endif
 
+	CG_EraKick( origin, angles );
 	if ( !CG_EraViewBob( origin, angles ) ) {
 	// add angles based on velocity
 	VectorCopy( cg.predictedPlayerState.velocity, predictedVelocity );

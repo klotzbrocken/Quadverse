@@ -48,6 +48,10 @@ void CG_CheckAmmo( void ) {
 			continue;
 		}
 		if ( BG_EraShots( &cg.snap->ps, i ) < 0 ) {
+			if ( i == WP_ROCKET_LAUNCHER ) {	// rocket arena: endless
+				cg.lowAmmoWarning = 0;
+				return;
+			}
 			continue;
 		}
 		switch ( i ) {

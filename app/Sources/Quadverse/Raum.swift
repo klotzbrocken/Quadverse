@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import SwiftUI
 
 /// Ein und derselbe erfundene Gang, je Spiel einmal gezeichnet: grobe Pixel und wenige Farben, Rauschen in Braun, farbiges Licht auf Platten, weiche Rundungen, violettes Licht auf Stahl.
@@ -71,5 +72,7 @@ struct RaumBild: View {
     let r = CGRect(x: 100, y: 100, width: 824, height: 824)
     c.addPath(CGPath(roundedRect: r, cornerWidth: 185, cornerHeight: 185, transform: nil)); c.clip(); c.setFillColor(.black); c.fill(r); c.interpolationQuality = .none
     for s in Spiel.allCases.prefix(4) { c.draw(Raum.bild(s, breite: 408, hoehe: 408), in: CGRect(x: s.rawValue % 2 == 0 ? 100 : 516, y: s.rawValue < 2 ? 516 : 100, width: 408, height: 408)) }
-    try NSBitmapImageRep(cgImage: c.makeImage()!).representation(using: .png, properties: [:])!.write(to: ziel)
+    try png(c.makeImage()!).write(to: ziel)
 }
+func png(_ b: CGImage) -> Data { NSBitmapImageRep(cgImage: b).representation(using: .png, properties: [:])! }
+#endif

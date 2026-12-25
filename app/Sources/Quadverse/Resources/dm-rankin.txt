@@ -1,47 +1,47 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/u4/2k4chargers_weaponbasetex	tile	lm	*	*	*	METAL3	wmet1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128	UTtech2.rClfBsB2	243	-
-textures/u4/abaddonarchitecture_bas13go	tile	lm	*	*	*	BROWN144	cop1_8	e1u1/metal5_1	base_wall/patch10_beatup2:128	DecayedS.Awall1	352	-
-textures/u4/abaddonarchitecture_bas15go	tile	lm	*	*	*	SHAWN2	twall2_1	e1u2/metal5_1	base_trim/tin:64	Slums.Metalr09	1107	-
-textures/u4/abaddonarchitecture_bas16go	tile	lm	*	*	*	METAL	nmetal2_1	e1u1/metal6_1	gothic_trim/pitted_rust:64	UTtech2.rClfBsB2	398	-
-textures/u4/abaddonarchitecture_bas28go	tile	lm	*	*	*	MODWALL1	metal4_4	e1u2/metal4_1	gothic_trim/pitted_rust:64	DecayedS.Dark1	372	-
-textures/u4/alleriaarchitecture_bas04al	tile	lm	*	*	*	SPACEW2	cop1_8	e1u1/metal3_1	base_support/metal3_3:64	UTtech2.rClfBsY2	757	-
-textures/u4/arboreaterrain_flr02ar	tile	lm	*	*	*	~RROCK09	rock3_7	e1u1/grass1_4	organics/dirt:128	Ancient.FLORROK1	803	-
-textures/u4/dm-rankin_houregeelmapmedingezeik	tile	lm	*	*	*	SHAWN2	wmet1_1	e1u1/metal3_2	base_trim/tin:64	UTtech2.rClfBsY2	248	-
-textures/u4/dm-rankin_hourelamp1blued	lamp	lm	*	*	*	LITE3	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0	UTtech2.rClfLit2x	120	-
-textures/u4/dm-rankin_hourelamp1yellowed	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/wsupprt1_12:0	UTtech2.rClfLit2x	120	-
-textures/u4/dm-rankin_hourelattnaa	tile	lm	*	*	*	SHAWN2	wmet4_2	e1u2/metal5_1	base_trim/tin:64	Slums.Metalr09	233	-
-textures/u4/dm-rankin_hourepillarcorreced	tile	lm	*	*	*	PIPE4	cop2_1	e1u1/pipe1_1	base_support/wplat1_1:32	UTtech2.rClfTrm2	371	-
-textures/u4/dm-rankin_houreroxxor	tile	lm	*	*	*	SHAWN2	twall2_1	e1u1/metal1_1	base_support/metal1_1:64	UTtech1.bmetalbase	1107	-
-textures/u4/dm-rankin_hourerustybarrelwur	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_2	base_object/boxq3_3b:64	UTtech2.rClfBox2	1188	-
-textures/u4/dm-rankin_hourewooood	tile	lm	*	*	*	SPACEW2	cop1_8	e1u1/grnmt1_1	gothic_trim/pitted_rust3:128	Mine.BASEIRM4	829	-
-textures/u4/dm-rankin_shaibricks1b	tile	lm	*	*	*	BSTONE1	wceiling5	e1u1/rocks19_1	gothic_floor/largerblock3b:256	UTcrypt.ut-toc-brick3	781	-
-textures/u4/engine_defaulttexture	keep	lm	*	*	*	-	-	-	-	-	-	-
-textures/u4/geothermaltextures_geowalla	tile	lm	*	*	*	~MFLR8_4	ground1_7	e1u1/flat1_2	organics/grass3:128	UTtech1.ClifRok2	790	-
-textures/u4/humanoidarchitecture2_wal19ha	tile	lm	*	*	*	STARGR2	twall1_1	e1u1/c_met5_1	base_wall/patch10:128	UTtech2.rClfWl1a	246	-
-textures/u4/humanoidarchitecture_bas01ha	tile	lm	*	*	*	GRAY7	wall14_5	e1u1/c_met7_2	base_wall/concrete:128	UTtech1.Cliffbr5	478	-
-textures/u4/humanoidarchitecture_bas02ha	tile	lm	*	*	*	GRAY5	wwall1_1	e1u1/c_met8_2	base_wall/concrete:128	UTtech1.ClifCon2	303	-
-textures/u4/humanoidarchitecture_bas02hab	tile	lm	*	*	*	GRAY7	wall14_5	e1u1/metal3_3	base_wall/concrete:128	UTtech1.ClifCon1	191	-
-textures/u4/humanoidarchitecture_bas03ha	tile	lm	*	*	*	STONE3	wall16_7	e1u1/c_met8_2	gothic_block/blocks18c:128	Mine.mconcre	461	-
-textures/u4/humanoidarchitecture_bas04ha	tile	lm	*	*	*	STONE3	wwall1_1	e1u1/c_met7_2	gothic_block/blocks18b:128	Slums.Conc18	461	-
-textures/u4/humanoidarchitecture_bas05bha	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/grnx2_1	gothic_block/blocks15:128	Mine.Mbrkbase	750	-
-textures/u4/humanoidarchitecture_bas06hab	tile	lm	*	*	*	GRAY5	wall14_5	e1u1/c_met5_1	gothic_block/blocks11b:128	UTtech1.ClifConc	303	-
-textures/u4/humanoidarchitecture_bas12ha	tile	lm	*	*	*	GRAY7	wwall1_1	e1u1/metal3_3	gothic_block/killblock:128	Slums.Brick05	478	-
-textures/u4/humanoidarchitecture_bas13ha	tile	lm	*	*	*	GRAY5	wizmet1_6	e1u1/c_met7_2	base_wall/concrete:128	Ancient.BRIXGBAS	303	-
-textures/u4/humanoidarchitecture_bas20ha	tile	lm	*	*	*	CEMENT7	wwall1_1	e1u2/wall1_1	gothic_block/blocks17:128	UTtech1.Cliffbr5	805	-
-textures/u4/humanoidarchitecture_bas27ha	tile	lm	*	*	*	STONE4	stone1_7	e1u1/c_met5_1	gothic_block/blocks11b:128	Ancient.A_bs2	240	-
-textures/u4/humanoidarchitecture_bas28ha	tile	lm	*	*	*	GRAY5	wall3_4	e1u1/metal3_5	base_wall/concrete:128	Slums.Brick05	241	-
-textures/u4/humanoidarchitecture_bas38ha	tile	lm	*	*	*	GRAY5	stone1_7	e1u1/c_met8_2	base_wall/concrete_dark:128	Slums.Conc18	241	-
-textures/u4/humanoidarchitecture_bas43ha	tile	lm	*	*	*	BIGBRIK2	wizmet1_6	e1u1/metal3_3	gothic_block/killblock:128	UTtech1.ClifBrk4	240	-
-textures/u4/humanoidarchitecture_bdr02ha	tile	lm	*	*	*	METAL6	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	UTtech2.rClfTrm3	348	-
-textures/u4/humanoidarchitecture_flr02ha	tile	lm	*	*	*	~FLAT20	sfloor1_2	e1u1/grate2_1	base_floor/concretefloor1:128	UTtech1.bmFloor2	181	-
-textures/u4/humanoidarchitecture_flr03ha	tile	lm	*	*	*	~SLIME14	sfloor1_2	e1u1/floor3_1	base_floor/clang_floor:128	UTtech1.rClfFlr9	417	-
-textures/u4/humanoidarchitecture_flr04ha	tile	lm	*	*	*	~FLAT18	sfloor1_2	e1u1/grate2_1	base_floor/metfloor1:64	UTtech2.rClfFlr9x	755	-
-textures/u4/humanoidarchitecture_wal17ha	tile	lm	*	*	*	TEKWALL6	twall1_2	e1u1/c_met5_2	base_wall/c_met7_2:128	UTtech2.rClfWl4	454	-
-textures/u4/humanoidhardwarebrush_wallw_47226	tile	lm	*	*	*	TEKWALL6	twall2_6	e1u1/grnx1_1	base_wall/atech1_e:128	UTtech2.rClfWl7	456	-
-textures/u4/skyline-epic_skyline-skycap	keep	lm	*	*	*	-	-	-	-	-	-	-
-textures/u4/towerterrain_barksimple	tile	lm	*	*	*	WOOD5	wood1_5	e1u1/box3_1	gothic_ceiling/woodceiling1b_dark:128	Mine.Woodmai2	880	-
-textures/u4/x_mechstandard_sc-bronz2	tile	lm	*	*	*	BROWNHUG	cop3_1	e1u1/color1_5	base_wall/rusted3:64	Mine.Rust2	780	-
-textures/u4/x_mechstandard_sc-bronzpipeskin	tile	lm	*	*	*	WOODMET1	dr05_2	e1u1/support1_3	base_support/support1rust:64	UTtech2.rClfTrm2	371	-
-textures/u4/x_mechstandard_sc-bronzpipeskin2	tile	lm	*	*	*	WOODMET1	cop2_1	e1u1/support1_1	base_support/support1rust:64	UTtech2.rClfTrm2	371	-
-textures/u4/x_mechstandard_sc-walkwaybrace	tile	lm	*	*	*	~FLOOR5_1	sfloor4_1	e1u1/floor3_3	base_trim/slots1_1:64	UTtech2.rClfFlr1x	417	-
-textures/u4/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	-
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/u4/2k4chargers_weaponbasetex	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/abaddonarchitecture_bas13go	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/abaddonarchitecture_bas15go	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:0.852:0.06
+textures/u4/abaddonarchitecture_bas16go	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/abaddonarchitecture_bas28go	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/alleriaarchitecture_bas04al	tile	lm	*	*	*	~CEIL3_5!	metal2_2!	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	-	1:0:1:0
+textures/u4/arboreaterrain_flr02ar	tile	lm	*	*	*	~MFLR8_4	ground1_7	e1u1/grass1_4	organics/grass3:128:60	UTtech1.ClifRok2	790	-	*
+textures/u4/dm-rankin_houregeelmapmedingezeik	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:0.87:0.93
+textures/u4/dm-rankin_hourelamp1blued	lamp	lm	*	*	*	LITE3	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0:87	Mine.mmlight3	120	-	1:0:1:0
+textures/u4/dm-rankin_hourelamp1yellowed	lamp	lm	*	*	*	LITE3	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0:87	Mine.mmlight3	120	-	1:0:1:0
+textures/u4/dm-rankin_hourelattnaa	tile	lm	*	*	*	~CEIL3_5!	metal2_2!	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	-	0.042:0.48:0.856:0.07
+textures/u4/dm-rankin_hourepillarcorreced	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	Mine.MIRONBR2!	371!	-	1:0:0.5:1
+textures/u4/dm-rankin_houreroxxor	tile	lm	*	*	*	~SLIME15	sfloor4_2	e1u1/floor3_3	base_floor/diamond2c:128:59	Mine.mFloor	815	-	1:0:1:0
+textures/u4/dm-rankin_hourerustybarrelwur	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_2	base_object/boxq3_4:0:99	UTtech1.bmBox	242	-	1:0:1:0
+textures/u4/dm-rankin_hourewooood	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/dm-rankin_shaibricks1b	tile	lm	*	*	*	BROWN1	wall16_7	e1u1/metal3_5	gothic_wall/iron01_e:128:55	Mine.Pinkwal1	461	-	1:0:1:0
+textures/u4/engine_defaulttexture	keep	lm	*	*	*	-	-	-	-	-	-	-	0.333:0.21:1:0
+textures/u4/geothermaltextures_geowalla	tile	lm	*	*	*	~MFLR8_4	ground1_7	e1u1/grass1_4	organics/grass3:128:60	UTtech1.ClifRok2	790	-	0.113:0.33:0.719:0.09
+textures/u4/humanoidarchitecture2_wal19ha	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	Mine.Ironwal!	367!	-	0.208:0.99:0.833:0.11
+textures/u4/humanoidarchitecture_bas01ha	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	0.208:0.39:0.469:0.75
+textures/u4/humanoidarchitecture_bas02ha	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	1:0:1:0
+textures/u4/humanoidarchitecture_bas02hab	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	0.75:0.12:0.344:0.66
+textures/u4/humanoidarchitecture_bas03ha	tile	lm	*	*	*	STONE3	wall16_7	e1u1/c_met8_2	gothic_wall/iron01_e:128:55	Mine.Brkwall1	461	-	1:0:0.114:0.69
+textures/u4/humanoidarchitecture_bas04ha	tile	lm	*	*	*	STONE3	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	461	-	1:0:0.96:0.03
+textures/u4/humanoidarchitecture_bas05bha	tile	lm	*	*	*	BROWN1	wall16_7	e1u1/metal3_5	gothic_wall/iron01_e:128:55	Mine.Pinkwal1	461	-	0.999:0:0.999:0
+textures/u4/humanoidarchitecture_bas06hab	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	0.281:0.05:0.346:0.66
+textures/u4/humanoidarchitecture_bas12ha	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	1:0:1:0
+textures/u4/humanoidarchitecture_bas13ha	tile	lm	*	*	*	~CEIL3_5!	metal2_2!	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	-	0.969:0.56:0.875:0.22
+textures/u4/humanoidarchitecture_bas20ha	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	1:0:1:0
+textures/u4/humanoidarchitecture_bas27ha	tile	lm	*	*	*	~CEIL3_5!	metal2_2!	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	-	1:0:0.75:0.75
+textures/u4/humanoidarchitecture_bas28ha	tile	lm	*	*	*	~CEIL3_5!	metal2_2!	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	-	0.188:0.81:1:0
+textures/u4/humanoidarchitecture_bas38ha	tile	lm	*	*	*	GRAY5	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	191	-	0.031:0.03:0.25:0.75
+textures/u4/humanoidarchitecture_bas43ha	tile	lm	*	*	*	STONE3	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	Mine.Brkwall1	461	-	1:0:1:0
+textures/u4/humanoidarchitecture_bdr02ha	tile	lm	*	*	*	SUPPORT3!	wmet1_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	Mine.MIRONBR1!	371!	-	1:0:0.26:0.75
+textures/u4/humanoidarchitecture_flr02ha	tile	lm	*	*	*	~SLIME15	sfloor4_2	e1u1/floor3_3	base_floor/diamond2c:128:59	Mine.mFloor	815	-	1:0:1:0
+textures/u4/humanoidarchitecture_flr03ha	tile	lm	*	*	*	~SLIME15	sfloor4_2	e1u1/floor3_3	base_floor/clang_floor:128:73	Mine.mFloor	815	-	1:0:1:0
+textures/u4/humanoidarchitecture_flr04ha	tile	lm	*	*	*	~SLIME15	sfloor4_2	e1u1/floor3_3	base_floor/clang_floor:128:73	Mine.mFloor	815	-	1:0:1:0
+textures/u4/humanoidarchitecture_wal17ha	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	Mine.Ironwal!	367!	-	1:0:1:0
+textures/u4/humanoidhardwarebrush_wallw_47226	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	Mine.Ironwal!	367!	-	1:0:1:0
+textures/u4/skyline-epic_skyline-skycap	keep	lm	*	*	*	-	-	-	-	-	-	-	*
+textures/u4/towerterrain_barksimple	tile	lm	*	*	*	WOOD5	wood1_5	e1u1/box3_1	gothic_ceiling/woodceiling1b_dark:128:60	Mine.Woodmai2	880	-	1:0:1:0
+textures/u4/x_mechstandard_sc-bronz2	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	1:0:1:0
+textures/u4/x_mechstandard_sc-bronzpipeskin	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	Mine.MIRONBR2!	371!	-	1:0:0.237:0
+textures/u4/x_mechstandard_sc-bronzpipeskin2	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	Mine.MIRONBR2!	371!	-	1:0:1:0
+textures/u4/x_mechstandard_sc-walkwaybrace	tile	lm	*	*	*	BROWN144	metal1_1	e1u1/metal3_5	base_wall/patch10_beatup2:128:64	Mine.Mironfx3	398	-	0.38:0.44:0.259:0.01
+textures/u4/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	-	*

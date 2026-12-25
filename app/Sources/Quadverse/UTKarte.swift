@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Map aus Unreal Tournament um. Ihr Raumbaum trennt fest und leer wie der von Quake 1: Jedes feste Blatt wird ein Brush.
 /// Unreal misst 400 Einheiten Laufweg je Sekunde, Quake 320. Mit Faktor 0,8 passen Wege, Sprünge und Türen zueinander.
@@ -65,7 +67,7 @@ struct UTKarte {
             let bunt = simd_clamp(V3(abs(h - 3) - 1, 2 - abs(h - 2), 2 - abs(h - 4)), V3(), V3(repeating: 1))
             lampen[i + 1] = Lampe(ort: ort(w), farbe: (bunt + (V3(repeating: 1) - bunt) * s) * l, radius: 25 * (Float(w.zahl("LightRadius") ?? 64) + 1) * Self.mass, effekt: w.zahl("LightEffect") ?? 0, richtung: Self.blick(w.dreh("Rotation") ?? SIMD3()), kegel: Float(w.zahl("LightCone") ?? 128) / 255)
         }
-        var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>)] = [:], licht: [Int: [V3]] = [:]
+        var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>)] = [:], licht: [Int64: [V3]] = [:]
         func stoff(_ i: Int) throws -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let b = try u.bild(p, i), m = (Self.sauber(p.voll(i)), SIMD2(b.weltW, b.weltH)); masse[i] = m; return m }
 
         /// Eine Fläche je sichtbarem Knoten. Liefert je Knoten die Nummer oder -1.
@@ -80,7 +82,7 @@ struct UTKarte {
                 let (name, m) = himmel ? ("textures/ut/himmel", SIMD2<Float>(256, 256)) : try stoff(s.bild)
                 var f = Q3Bau.Flaeche(shader: name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: roh.map { ($0 + s.versatz) / m })
                 if !himmel, s.flags & 0x400000 == 0, t.schatten.indices.contains(s.licht) {
-                    let l = t.schatten[s.licht], key = schluessel << 24 | s.licht
+                    let l = t.schatten[s.licht], key = Int64(schluessel) << 24 | Int64(s.licht)
                     if licht[key] == nil { licht[key] = lichtkarte(t, s, l, lampen) }
                     let q = roh.map { ($0 - SIMD2(l.start.x, l.start.y)) / l.schritt }, a = simd_max(q.reduce(q[0]) { simd_min($0, $1) }.rounded(.down), .zero), b = simd_min(q.reduce(q[0]) { simd_max($0, $1) }.rounded(.up), SIMD2(Float(l.w - 1), Float(l.h - 1)))
                     let w = Int(b.x - a.x) + 1, h = Int(b.y - a.y) + 1

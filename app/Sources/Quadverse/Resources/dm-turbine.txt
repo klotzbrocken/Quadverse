@@ -1,41 +1,41 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/ut/decayeds_awall1	tile	lm	*	*	*	TEKWALL6	twall1_1	e1u1/c_met5_2	base_wall/metaltech06final:128	-	460	HumanoidArchitecture.wal10HA
-textures/ut/decayeds_t-grate2	mask	lm	*	*	*	-	-	-	-	-	-	-
-textures/ut/genfx_6	keep	lm	*	*	*	-	-	-	-	-	-	-
-textures/ut/indus1_ralpanbk	tile	lm	*	*	*	BROWNGRN	twall2_1	e1u2/metal5_1	base_trim/pewter:128	-	367	HumanoidArchitecture.bas04HA
-textures/ut/liquids_liquid9	tile	lm	*	*	*	BROWNGRN	twall2_1	e1u1/metal1_1	base_trim/tin:64	-	396	AbaddonArchitecture.bas14go
-textures/ut/metalmys_mysirn11	tile	lm	*	*	*	METAL2	wmet1_1	e1u2/metal9_2	base_trim/dirty_pewter:128	-	395	AbaddonArchitecture.bas28go
-textures/ut/metalmys_mysiron1	tile	lm	*	*	*	METAL4	nmetal2_1	e1u1/metal2_1	base_trim/dirty_pewter:128	-	395	AbaddonArchitecture.bas28go
-textures/ut/metalmys_mysmetl3	tile	lm	*	*	*	BROWNHUG	cop3_1	e1u1/color1_5	base_wall/redmet:128	-	800	HumanoidArchitecture.bas09HA
-textures/ut/metalmys_nazibox4	fit	lm	*	*	*	CRATE1	crate0_top	e1u1/box1_5	base_object/boxq3_4b:64	-	4098	Construction_S.Spoon_wood_crate
-textures/ut/mine_baseirm3	tile	lm	*	*	*	MODWALL1	met5_1	e1u1/metal6_1	gothic_trim/pitted_rust:64	-	372	AbaddonArchitecture.bas16go
-textures/ut/mine_ironwalx	tile	lm	*	*	*	METAL2	wmet1_1	e1u1/metal3_2	base_support/metal14_1:64	-	344	HumanoidArchitecture.bas04HA
-textures/ut/mine_bridge	tile	lm	*	*	*	~FLOOR0_1	sfloor4_2	e1u1/ggrat4_2	base_floor/clangdark:64	-	325	AbaddonArchitecture.flr04go
-textures/ut/mine_duct	tile	lm	*	*	*	SUPPORT2	twall1_1	e1u1/pip04_3	base_support/support1shiny:64	-	319	AlleriaArchitecture.bdr01AL
-textures/ut/mine_mironbr1	tile	lm	*	*	*	METAL2	wmet1_1	e1u1/wsupprt1_3	gothic_trim/metalsupport4b:128	-	371	AlleriaArchitecture.pipesAL
-textures/ut/mine_mironf_3	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/ggrate7_1	base_support/wplat1_1:32	-	371	AbaddonArchitecture.bdr08go
-textures/ut/mine_irnwall2	tile	lm	*	*	*	COMPSPAN	twall2_6	e1u1/c_met5_1	base_wall/atech1_e:128	-	454	HumanoidArchitecture.wal10HA
-textures/ut/mine_girderm3	tile	lm	*	*	*	WOODMET1	cop2_1	e1u1/support1_3	base_support/support1rust:64	-	348	AbaddonArchitecture.bdr08go
-textures/ut/mine_irnedge	tile	lm	*	*	*	WOODMET1	dr05_2	e1u1/support1_1	base_support/support1rust:64	-	371	AbaddonArchitecture.bdr08go
-textures/ut/rainfx_rtrim1a	tile	lm	*	*	*	WOODMET1	wizmet1_1	e1u1/pipe1_1	base_support/x_support:64	-	348	AbaddonArchitecture.bdr02go
-textures/ut/rainfx_mtl-bmps2	tile	lm	*	*	*	BRONZE1	cop2_3	e1u1/color1_5	base_wall/rusted3:64	-	780	HumanoidArchitecture.bas05bHA
-textures/ut/slums_pavmtcr2	tile	lm	*	*	*	~FLAT1	sfloor1_2	e1u1/grate2_1	base_floor/diamond2:128	-	791	AlleriaArchitecture.flr03AL
-textures/ut/ut_cementf1	tile	lm	*	*	*	METAL3	wmet1_1	e1u1/metal3_1	base_trim/pewter:128	-	367	HumanoidArchitecture.bas43HA
-textures/ut/uttech1_clifrok2	tile	lm	*	*	*	SHAWN2	wmet1_1	e1u2/metal5_1	base_support/metal1_1:64	-	376	AbaddonArchitecture.bas18go
-textures/ut/uttech1_metals6	tile	lm	*	*	*	BROWNGRN	metal4_4	e1u1/metal1_2	base_wall/patch10_beatup2:128	-	352	AbaddonArchitecture.bas16go
-textures/ut/uttech1_panelbase2	tile	lm	*	*	*	COMPSPAN	twall1_1	e1u1/c_met5_1	base_wall/metaltech12final:128	-	315	AlleriaArchitecture.wal19AL
-textures/ut/uttech1_grate1	tile	lm	*	*	*	METAL4	twall2_1	e1u1/metal1_3	base_wall/greenmet2b:128	-	396	HumanoidArchitecture.bas43HA
-textures/ut/uttech1_hash-ice-32	tile	lm	*	*	*	~SLIME14	sfloor3_2	e1u1/florr1_5	base_floor/clang_floor:128	-	417	AbaddonArchitecture.flr15go
-textures/ut/uttech1_xlight2	lamp	lm	*	*	*	~CEIL1_2	light3_8	e1u1/ceil1_28	base_light/proto_light:0	-	1206	cp_Evil3.cp_trimlight18
-textures/ut/uttech1_xlight3x	lamp	lm	*	*	*	~TLITE6_4	tlight07	e1u1/ceil1_4	base_light/ceil1_4:0	-	326	cp_Evil3.cp_trimlight8
-textures/ut/uttech1_pmblight3	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/ceil1_38:0	-	126	HourMoria.lampwur2
-textures/ut/uttech1_pmblight3or	lamp	lm	*	*	*	~TLITE6_4	tlight02	e1u1/baselt_3	base_light/ceil1_4:0	-	326	cp_Evil3.cp_trimlight8
-textures/ut/uttech1_rcliflt2	lamp	lm	*	*	*	LITE5	light3_8	e1u2/wslt1_5	base_light/wsupprt1_12:0	-	126	UCGeneric.lit03
-textures/ut/uttech1_ylight3c	lamp	lm	*	*	*	LITE5	light3_8	e1u1/ceil1_7	base_light/light1blue:0	-	120	cp_Evil3.cp_trimlight18
-textures/ut/uttech1_unrfloor	tile	lm	*	*	*	~FLAT4	sfloor1_2	e1u1/floor3_3	base_floor/diamond2c:128	-	791	AlleriaArchitecture.flr03AL
-textures/ut/uttech1_utdirt1	tile	lm	*	*	*	METAL	nmetal2_1	e1u1/metal5_1	gothic_trim/pitted_rust3:128	-	398	AbaddonArchitecture.bas28go
-textures/ut/uttech1_clifcon2	tile	lm	*	*	*	TEKGREN2	twall1_2	e1u1/c_met5_2	base_wall/steed1ge:128	-	151	AlleriaArchitecture.wal22AL
-textures/ut/uttech1_clifconc	tile	lm	*	*	*	STONE3	wall14_5	e1u1/c_met7_2	base_wall/concrete:128	-	461	AbaddonArchitecture.wal10go
-textures/ut/uttech1_clfpilr2	tile	lm	*	*	*	SUPPORT3	wizmet1_1	e1u1/pip04_3	base_support/support1shiny:64	-	371	HumanoidArchitecture.bdr02HA
-textures/ut/uttech1_clfpilr3	tile	lm	*	*	*	PIPE4	cop2_1	e1u1/support1_3	base_support/support1rust:64	-	348	BarrensArchitecture.bdr01BA
-textures/ut/utcrypt_bluxlamp13	lamp	lm	*	*	*	~TLITE6_1	light3_5	e1u1/ceil1_7	base_light/light1blue:0	-	310	UCGeneric.lit02CS
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/ut/decayeds_awall1	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	-	367!	HumanoidArchitecture.wal11HA!	1:0:0.5:0.28
+textures/ut/decayeds_t-grate2	mask	lm	*	*	*	-	-	-	-	-	-	-	1:0:2:0
+textures/ut/genfx_6	keep	lm	*	*	*	-	-	-	-	-	-	-	*
+textures/ut/indus1_ralpanbk	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	base_wall/patch10_beatup2:128:64	-	376	HumanoidArchitecture.bas43HA	1:0:1:0
+textures/ut/liquids_liquid9	water	lm	*	*	*	~FWATER1	*water0	e1u1/bluwter	liquids/pool2:128:20	-	336	SC_Animated.SC_Water5	1:0:1:0
+textures/ut/metalmys_mysirn11	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	gothic_trim/pitted_rust3:128:55	-	376	HumanoidArchitecture.bas43HA	0.75:0:0.75:0.15
+textures/ut/metalmys_mysiron1	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	gothic_trim/pitted_rust3:128:55	-	376	HumanoidArchitecture.bas43HA	1:0:0.375:0.75
+textures/ut/metalmys_mysmetl3	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	gothic_trim/pitted_rust3:128:55	-	376	HumanoidArchitecture.bas05bHA	1:0:1:0
+textures/ut/metalmys_nazibox4	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_1	base_object/boxq3_4:0:99	-	242	+kiste+AlleriaArchitecture.bas24bAL+Shiptech.bas04CS	1:0:1:0
+textures/ut/mine_baseirm3	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	gothic_trim/pitted_rust3:128:55	-	376	HumanoidArchitecture.bas05bHA	0.75:0.62:1:0
+textures/ut/mine_ironwalx	tile	lm	*	*	*	~CEIL3_5!	metal1_3!	e1u1/metal14_1!	base_trim/dirty_pewter:128:46!	-	182!	HumanoidArchitecture.cel01HA!	1:0:1:0
+textures/ut/mine_bridge	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/clang_floor:128:73	-	815	HumanoidArchitecture.flr03HA	*
+textures/ut/mine_duct	tile	lm	*	*	*	SUPPORT3!	wmet1_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas21HA+HumanoidArchitecture.bas21HA!	1:0:1:0
+textures/ut/mine_mironbr1	tile	lm	*	*	*	SUPPORT3!	wmet1_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas21HA+HumanoidArchitecture.bas21HA!	1:0:2:0
+textures/ut/mine_mironf_3	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	0.5:0:0.5:0.5
+textures/ut/mine_irnwall2	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	-	367!	HumanoidArchitecture.wal11HA!	1:0:0.125:0.88
+textures/ut/mine_girderm3	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	2:0:1:0
+textures/ut/mine_irnedge	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	1:0:1:0
+textures/ut/rainfx_rtrim1a	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	1:0:1:0
+textures/ut/rainfx_mtl-bmps2	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	gothic_trim/pitted_rust3:128:55	-	376	HumanoidArchitecture.bas05bHA	*
+textures/ut/slums_pavmtcr2	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/diamond2c:128:59	-	815	HumanoidArchitecture.flr03HA	1:0:1:0
+textures/ut/ut_cementf1	tile	lm	*	*	*	~CEIL3_5!	metal1_3!	e1u1/metal14_1!	base_trim/dirty_pewter:128:46!	-	182!	HumanoidArchitecture.cel01HA!	1:0:1:0
+textures/ut/uttech1_clifrok2	tile	lm	*	*	*	~CEIL3_5!	metal1_3!	e1u1/metal14_1!	base_trim/dirty_pewter:128:46!	-	182!	HumanoidArchitecture.cel01HA!	0.5:0:0.25:0.75
+textures/ut/uttech1_metals6	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal1_2	base_wall/patch10_beatup2:128:64	-	376	HumanoidArchitecture.bas43HA	0.31:1:0.711:0.31
+textures/ut/uttech1_panelbase2	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	-	367!	+wand+HumanoidArchitecture.bas10HA+HumanoidArchitecture.bas05bHA!	0.28:0:0.258:0.75
+textures/ut/uttech1_grate1	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/diamond2c:128:59	-	815	HumanoidArchitecture.flr03HA	0.25:0.95:1:0
+textures/ut/uttech1_hash-ice-32	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/clang_floor:128:73	-	815	HumanoidArchitecture.flr03HA	1:0:1:0
+textures/ut/uttech1_xlight2	lamp	lm	*	*	*	~CEIL1_2	light3_8	e1u1/baslt3_1	base_light/proto_light:0:78	-	326	cp_Evil3.cp_trimlight18	1:0:1:0
+textures/ut/uttech1_xlight3x	lamp	lm	*	*	*	~TLITE6_4	tlight02	e1u1/baslt3_1	base_light/ceil1_4:0:77	-	326	cp_Evil3.cp_trimlight8	1:0:1:0
+textures/ut/uttech1_pmblight3	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/proto_light:0:78	-	126	cp_Evil3.cp_trimlight18	1:0:1:0
+textures/ut/uttech1_pmblight3or	lamp	lm	*	*	*	~TLITE6_4	tlight02	e1u1/baslt3_1	base_light/ceil1_4:0:77	-	326	cp_Evil3.cp_trimlight8	1:0:1:0
+textures/ut/uttech1_rcliflt2	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/proto_light:0:78	-	126	cp_Evil3.cp_trimlight18	1:0:1:0
+textures/ut/uttech1_ylight3c	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/proto_light:0:78	-	126	cp_Evil3.cp_trimlight18	1:0:1:0
+textures/ut/uttech1_unrfloor	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/diamond2c:128:59	-	815	HumanoidArchitecture.flr03HA	*
+textures/ut/uttech1_utdirt1	tile	lm	*	*	*	~SLIME14	sfloor4_2	e1u1/floor3_3	base_floor/clang_floor:128:73	-	815	HumanoidArchitecture.flr03HA	1:0:2:0
+textures/ut/uttech1_clifcon2	tile	lm	*	*	*	BROWN96!	metal4_4!	e1u1/c_met8_2!	base_wall/c_met7_2:128:69!	-	367!	+wand+HumanoidArchitecture.bas10HA+HumanoidArchitecture.bas05bHA!	1:0:0.5:0.5
+textures/ut/uttech1_clifconc	tile	lm	*	*	*	STONE3	wall16_7	e1u1/c_met8_2	base_wall/concrete:128:91	-	461	HumanoidArchitecture.bas06HAb	*
+textures/ut/uttech1_clfpilr2	tile	lm	*	*	*	SUPPORT3!	wmet1_1!	e1u1/wsupprt1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	1:0:1:0
+textures/ut/uttech1_clfpilr3	tile	lm	*	*	*	SUPPORT3!	met5_1!	e1u1/support1_3!	gothic_trim/pitted_rust:64:51!	-	371!	+leiste+HumanoidArchitecture.bas05bHA+HumanoidArchitecture.bas05bHA!	1:0:1:0
+textures/ut/utcrypt_bluxlamp13	lamp	lm	*	*	*	LITE5	light3_8	e1u1/baslt3_1	base_light/proto_light:0:78	-	126	cp_Evil3.cp_trimlight18	*

@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Rechnet eine Quake-2-Map (IBSP 38) in das Format von Quake 3 (IBSP 46) um: gleiche Geometrie, gleiches Licht, gleiche Sichtdaten.
 /// `groesse` liefert Breite und Höhe einer Textur.
@@ -171,7 +173,9 @@ struct Q2Karte {
             // Mitten in der Wand bleibt es schwarz, die Engine lässt solche Punkte beim Mischen weg.
             let unten = boden[iy * nx + ix].filter { $0.0 <= q.z + 8 }.max { $0.0 < $1.0 }?.1
             guard Q3Bau.freiesLicht(q, { fest($0) ? nil : .zero }) != nil else { aus += [0, 0, 0, 0, 0, 0, 0, 0]; continue }
-            let l: SIMD3<Float> = simd_max(unten ?? SIMD3<Float>(repeating: 40), SIMD3<Float>(repeating: 90)) * Float(0.6)
+            // Aufhellen ohne den Farbton zu kippen: ein Mindestwert je Kanal machte aus dem orangen Licht Rosa. Halb entfärbt, sonst wären blaue und grüne Skins schwarz.
+            let c: SIMD3<Float> = unten ?? SIMD3<Float>(repeating: 40), m: Float = max(c.max(), 1), ziel: Float = max(m, 110)
+            let l: SIMD3<Float> = (c * (ziel / m) + SIMD3<Float>(repeating: ziel)) * Float(0.3)
             for _ in 0..<2 { for k in 0..<3 { aus.append(UInt8(min(255, l[k]))) } }
             aus += [20, 32]   // Licht schräg von oben
         } } }

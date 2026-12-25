@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 static	float	s_quadFactor;
 static	vec3_t	forward, right, up;
 static	vec3_t	muzzle;
+static	int		s_alt;		// Zweitfeuer: 1, geladen: Schüsse + 1
 
 #define NUM_NAILSHOTS 15
 
@@ -151,7 +152,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	}
 #endif
 
-	damage = ( ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : 50 ) * s_quadFactor;	// chainsaw: many small bites
+	damage = ( ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : s_alt ? 25 : 50 ) * s_quadFactor;	// chainsaw: many small bites
 	G_Damage( traceEnt, ent, ent, forward, tr.endpos,
 		damage, 0, MOD_GAUNTLET );
 
@@ -245,6 +246,10 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 		tent->s.otherEntityNum = ent->s.number;
 
 		if ( traceEnt->takedamage) {
+			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
+			if ( mod == MOD_RAILGUN && g_eraPhysics.integer && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
+				damage = 100 * s_quadFactor;
+			}
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
 				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
@@ -280,7 +285,7 @@ BFG
 ======================================================================
 */
 
-void BFG_Fire ( gentity_t *ent ) {
+static gentity_t *BFG_Fire ( gentity_t *ent ) {
 	gentity_t	*m;
 
 	m = fire_bfg (ent, muzzle, forward);
@@ -294,6 +299,7 @@ void BFG_Fire ( gentity_t *ent ) {
 	m->splashDamage *= s_quadFactor;
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
+	return m;
 }
 
 
@@ -413,7 +419,7 @@ GRENADE LAUNCHER
 ======================================================================
 */
 
-void weapon_grenadelauncher_fire (gentity_t *ent) {
+static gentity_t *weapon_grenadelauncher_fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	// extra vertical velocity
@@ -426,6 +432,7 @@ void weapon_grenadelauncher_fire (gentity_t *ent) {
 	m->splashDamage *= s_quadFactor;
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
+	return m;
 }
 
 /*
@@ -482,6 +489,41 @@ weapon_railgun_fire
 =================
 */
 #define	MAX_RAIL_HITS	4
+
+// Shock Combo: Trifft der Strahl die eigene Shock-Kugel, endet er dort und sie explodiert.
+void G_ExplodeMissile( gentity_t *ent );
+static gentity_t *combo;
+static void ShockCombo( gentity_t *ent, vec3_t end ) {
+	trace_t	tr;
+	float	best;
+	int		i;
+
+	combo = NULL;
+	trap_Trace( &tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SOLID );
+	best = Distance( muzzle, tr.endpos );
+	for ( i = level.maxclients ; i < level.num_entities ; i++ ) {
+		gentity_t	*b = &g_entities[i];
+		vec3_t		d, p;
+		float		vor;
+
+		if ( !b->inuse || b->s.eType != ET_MISSILE || b->s.weapon != WP_ERA_EXTRA || b->parent != ent ) {
+			continue;
+		}
+		VectorSubtract( b->r.currentOrigin, muzzle, d );
+		vor = DotProduct( d, forward );
+		VectorMA( muzzle, vor, forward, p );
+		if ( vor > 0 && vor < best && Distance( p, b->r.currentOrigin ) < 18 ) {
+			best = vor;
+			combo = b;
+			VectorCopy( p, end );
+		}
+	}
+	if ( combo ) {
+		combo->count = WP_ROCKET_LAUNCHER;
+		combo->splashDamage = 100 * s_quadFactor;
+		combo->splashRadius = 200;
+	}
+}
 void weapon_railgun_fire (gentity_t *ent) {
 	vec3_t		end;
 #ifdef MISSIONPACK
@@ -497,9 +539,13 @@ void weapon_railgun_fire (gentity_t *ent) {
 	int			passent;
 	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
 
+	combo = NULL;
 	damage = ( ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) * s_quadFactor;	// UT shock rifle
 
 	VectorMA (muzzle, 8192, forward, end);
+	if ( ent->s.weapon == WP_ERA_EXTRA ) {
+		ShockCombo( ent, end );
+	}
 
 	// trace only against the solids, so the railgun will go through people
 	unlinked = 0;
@@ -570,6 +616,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	// set player number for custom colors on the railtrail
 	tent->s.clientNum = ent->s.clientNum;
+	tent->s.weapon = ent->s.weapon;
 
 	VectorCopy( muzzle, tent->s.origin2 );
 	// move origin a bit to come closer to the drawn gun muzzle
@@ -583,6 +630,9 @@ void weapon_railgun_fire (gentity_t *ent) {
 		tent->s.eventParm = DirToByte( trace.plane.normal );
 	}
 	tent->s.clientNum = ent->s.clientNum;
+	if ( combo ) {
+		G_ExplodeMissile( combo );
+	}
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
 	if ( hits == 0 ) {
@@ -662,7 +712,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	gentity_t	*traceEnt, *tent;
 	int			damage, i, passent;
 
-	damage = 8 * s_quadFactor;
+	damage = ( s_alt ? 16 : 8 ) * s_quadFactor;		// the beam of the Pulse and Link Gun hurts every 100 ms
 
 	passent = ent->s.number;
 	for (i = 0; i < 10; i++) {
@@ -720,6 +770,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 		} else if ( !( tr.surfaceFlags & SURF_NOIMPACT ) ) {
 			tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
 			tent->s.eventParm = DirToByte( tr.plane.normal );
+			tent->s.weapon = ent->s.weapon;		// without it other eras hear an axe
 		}
 
 		break;
@@ -891,11 +942,146 @@ static void DoomAim( gentity_t *ent ) {
 }
 
 /*
+======================================================================
+
+Zweitfeuer von Unreal Tournament und UT2004. Die Werte sind so gewählt, dass es nicht mehr Schaden je Sekunde macht als das erste.
+
+======================================================================
+*/
+
+// Fliegt im Bogen und explodiert wie eine Rakete: Flak-Schale, Granaten
+static gentity_t *Shell( gentity_t *ent, vec3_t dir, float speed, int damage, int radius, qboolean bounce ) {
+	vec3_t		d;
+	gentity_t	*m;
+
+	VectorCopy( dir, d );
+	d[2] += 0.2f;
+	m = fire_grenade( ent, muzzle, d );
+	m->s.generic1 = BG_Era( ent->client->ps.generic1 );
+	m->s.frame = ERA_SHELL;
+	m->count = WP_ROCKET_LAUNCHER;
+	if ( !bounce ) {
+		m->s.eFlags &= ~EF_BOUNCE_HALF;
+	}
+	m->damage = m->splashDamage = damage * s_quadFactor;
+	m->splashRadius = radius;
+	VectorScale( d, speed, m->s.pos.trDelta );
+	SnapVector( m->s.pos.trDelta );
+	return m;
+}
+
+// Der Redeemer folgt dem Fadenkreuz seines Schützen.
+// shortcut: gelenkt wird aus den eigenen Augen, das Original schaut aus der Rakete. Kamera einbauen, falls das fehlt.
+static void Guide( gentity_t *m ) {
+	gentity_t	*ent = m->parent;
+	vec3_t		start, end, dir, want;
+	trace_t		tr;
+	float		speed = VectorLength( m->s.pos.trDelta );
+
+	m->nextthink = level.time + 50;
+	if ( level.time > m->timestamp ) {
+		G_ExplodeMissile( m );
+		return;
+	}
+	if ( !ent->inuse || !ent->client || ent->health <= 0 || !( ent->client->buttons & BUTTON_ALT ) || ent->client->ps.weapon != WP_BFG || !UNREAL( BG_Era( ent->client->ps.generic1 ) ) ) {
+		return;		// losgelassen: fliegt geradeaus weiter
+	}
+	VectorCopy( ent->client->ps.origin, start );
+	start[2] += ent->client->ps.viewheight;
+	AngleVectors( ent->client->ps.viewangles, dir, NULL, NULL );
+	VectorMA( start, 8192, dir, end );
+	trap_Trace( &tr, start, NULL, NULL, end, ent->s.number, MASK_SHOT );
+	VectorSubtract( tr.endpos, m->r.currentOrigin, want );
+	VectorNormalize( want );
+	VectorNormalize2( m->s.pos.trDelta, dir );
+	VectorMA( dir, 0.25f, want, dir );
+	VectorNormalize( dir );
+	VectorCopy( m->r.currentOrigin, m->s.pos.trBase );
+	m->s.pos.trTime = level.time;
+	VectorScale( dir, speed, m->s.pos.trDelta );
+	SnapVector( m->s.pos.trDelta );
+}
+
+static void FireAlt( gentity_t *ent ) {
+	int			era = BG_Era( ent->client->ps.generic1 ), n = s_alt - 1, i;
+	gentity_t	*m;
+	vec3_t		d;
+
+	switch ( ent->s.weapon ) {
+	case WP_GAUNTLET:	// schwächer, aber doppelt so schnell
+		CheckGauntletAttack( ent );
+		break;
+	case WP_ERA_SIDEARM:
+		if ( era == ERA_U4 ) {
+			Shell( ent, forward, 800, 70, 110, qtrue )->nextthink = level.time + 1500;
+		} else {	// Enforcer quer gehalten
+			Bullet_Fire( ent, 700, 12, MOD_MACHINEGUN );
+		}
+		break;
+	case WP_MACHINEGUN:
+		if ( era == ERA_U4 ) {
+			Bullet_Fire( ent, 100, 14, MOD_MACHINEGUN );
+		} else {
+			Bullet_Fire( ent, 500, 5, MOD_MACHINEGUN );
+		}
+		break;
+	case WP_SHOTGUN:
+		Shell( ent, forward, 960, 90, 120, qfalse );
+		break;
+	case WP_PLASMAGUN:
+		Weapon_LightningFire( ent );
+		break;
+	case WP_GRENADE_LAUNCHER:	// ein Klumpen aus allem, was geladen ist
+		m = weapon_grenadelauncher_fire( ent );
+		m->damage = m->splashDamage = ( 40 + 30 * n ) * s_quadFactor;
+		m->s.frame = n;
+		break;
+	case WP_ROCKET_LAUNCHER:
+		for ( i = 0 ; i < n ; i++ ) {
+			float	quer = 0.06f * ( i - ( n - 1 ) * 0.5f );
+			VectorMA( forward, quer, right, d );
+			VectorNormalize( d );
+			if ( era == ERA_U4 ) {
+				m = fire_rocket( ent, muzzle, d );
+				EraMissile( ent, m, WP_ROCKET_LAUNCHER );
+				VectorScale( d, VectorLength( m->s.pos.trDelta ), m->s.pos.trDelta );
+				SnapVector( m->s.pos.trDelta );
+				m->damage *= s_quadFactor;
+				m->splashDamage *= s_quadFactor;
+			} else {
+				Shell( ent, d, 650 + 40 * ( i & 1 ), 100, 120, qtrue );
+			}
+		}
+		break;
+	case WP_ERA_SHOTGUN:	// Ripper: explodiert, statt abzuprallen
+		m = EraBolt( ent, WP_ERA_SHOTGUN, 60, MOD_PLASMA );
+		m->splashDamage = 60 * s_quadFactor;
+		m->splashRadius = 90;
+		m->count = WP_ROCKET_LAUNCHER;
+		break;
+	case WP_ERA_EXTRA:		// Shock-Kugel, siehe ShockCombo
+		m = EraBolt( ent, WP_ERA_EXTRA, 45, MOD_PLASMA );
+		m->splashDamage = 30 * s_quadFactor;
+		m->splashRadius = 60;
+		VectorScale( forward, 820, m->s.pos.trDelta );
+		SnapVector( m->s.pos.trDelta );
+		break;
+	case WP_BFG:
+		m = BFG_Fire( ent );
+		m->think = Guide;
+		m->nextthink = level.time + 50;
+		m->timestamp = level.time + 15000;
+		break;
+	}
+}
+
+/*
 ===============
 FireWeapon
 ===============
 */
-void FireWeapon( gentity_t *ent ) {
+void FireWeapon( gentity_t *ent, int alt ) {
+	s_alt = alt && BG_EraAlt( ent->s.weapon, ent->client->ps.generic1 ) ? alt : 0;
 	if (ent->client->ps.powerups[PW_QUAD] ) {
 		s_quadFactor = g_quadfactor.value;
 	} else {
@@ -927,6 +1113,11 @@ void FireWeapon( gentity_t *ent ) {
 
 	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN || ent->s.weapon == WP_ERA_SHOTGUN || ent->s.weapon == WP_ERA_SIDEARM ) ) {
 		DoomAim( ent );
+	}
+
+	if ( s_alt ) {
+		FireAlt( ent );
+		return;
 	}
 
 	// fire the specific weapon
@@ -988,7 +1179,7 @@ void FireWeapon( gentity_t *ent ) {
 		Weapon_Plasmagun_Fire( ent );
 		break;
 	case WP_RAILGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {	// shortcut: sniper rifle without head shots, add them if somebody misses them
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
 			Bullet_Fire( ent, 0, 45, MOD_RAILGUN );
 		} else {
 			weapon_railgun_fire( ent );

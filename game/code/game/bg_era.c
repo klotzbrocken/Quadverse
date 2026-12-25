@@ -48,6 +48,31 @@ int BG_EraFireTime( int weapon, int era, int ssg ) {
 	}
 }
 
+// Nur mit allen Waffen (g_arsenal). NULL: Die Waffe hat keines. Der Schaden je Sekunde steht in g_weapon.c und bleibt bei dem des ersten Feuers.
+const eraAlt_t *BG_EraAlt( int weapon, int era ) {
+	static const eraAlt_t	alt[2][WP_NUM_WEAPONS] = {
+		{	// Unreal Tournament
+			[WP_GAUNTLET] = { 250 }, [WP_ERA_SIDEARM] = { 250, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
+			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 900, 1 }, [WP_ERA_EXTRA] = { 800, 1 },
+			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }
+		}, {	// UT2004
+			[WP_GAUNTLET] = { 0 }, [WP_ERA_SIDEARM] = { 1000, 5 }, [WP_MACHINEGUN] = { 200, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
+			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 3, 700 }, [WP_ERA_EXTRA] = { 800, 1 },
+			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }
+		}
+	};
+	era = BG_Era( era );
+	return UNREAL( era ) && ( BG_EraWeapons( era ) & bg_arsenal << weapon ) ? &alt[era == ERA_U4][weapon] : NULL;
+}
+
+// Waffe wegstecken und ziehen. Quake 1 wechselt sofort, Doom schiebt sie mit 6 Punkten je Tic aus dem Bild.
+void BG_EraSwitchTime( int era, int real, int *drop, int *raise ) {
+	static const short	time[ERA_COUNT][2] = { { 457, 457 }, { 0, 0 }, { 400, 500 }, { 200, 250 }, { 200, 250 }, { 350, 350 }, { 330, 330 } };
+	era = real ? BG_Era( era ) : ERA_Q3;
+	*drop = time[era][0];
+	*raise = time[era][1];
+}
+
 float BG_EraMissileSpeed( int weapon, int era, int real ) {
 	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850, 900, 850 }, { 700, 1000, 650, 900, 720, 1046, 972 } };
 	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670, 600, 670 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480, 1046, 720 };

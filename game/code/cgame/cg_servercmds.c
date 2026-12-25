@@ -165,9 +165,10 @@ void CG_ParseServerinfo( void ) {
 	cgs.capturelimit = atoi( Info_ValueForKey( info, "capturelimit" ) );
 	cgs.timelimit = atoi( Info_ValueForKey( info, "timelimit" ) );
 	cgs.eraReal = atoi( Info_ValueForKey( info, "g_eraPhysics" ) );
-	bg_arsenal = atoi( Info_ValueForKey( info, "g_arsenal" ) );
+	bg_arsenal = atoi( Info_ValueForKey( info, "g_arsenal" ) ) && !atoi( Info_ValueForKey( info, "g_rocketArena" ) );
 	cgs.eraSSG = atoi( Info_ValueForKey( info, "g_doomSSG" ) );
 	cgs.eraStep = atoi( Info_ValueForKey( info, "g_eraStep" ) );
+	cgs.eraMode = atoi( Info_ValueForKey( info, "g_eraMode" ) );
 	cgs.maxclients = atoi( Info_ValueForKey( info, "sv_maxclients" ) );
 	mapname = Info_ValueForKey( info, "mapname" );
 	Com_sprintf( cgs.mapname, sizeof( cgs.mapname ), "maps/%s.bsp", mapname );

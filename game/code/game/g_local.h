@@ -292,6 +292,7 @@ struct gclient_s {
 	int			lastkilled_client;	// last client that this client killed
 	int			lasthurt_client;	// last client that damaged this client
 	int			lasthurt_mod;		// type of damage the client did
+	int			slipTime, slipPools;	// slipstream: last change, ammo pools already handed out (bits)
 	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
 
 	// timers
@@ -504,6 +505,7 @@ gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
 void Era_Killed( gentity_t *self, gentity_t *attacker );
 const char *Era_ReplaceItem( const char *classname );
 void Era_Loadout( gclient_t *client );
+void Era_Slip( gentity_t *ent, int step );
 void Era_GiveAmmo( gentity_t *item, gentity_t *other );
 void Era_Bfg( gentity_t *ball, qboolean exploded );
 
@@ -607,7 +609,7 @@ qboolean G_FilterPacket (char *from);
 //
 // g_weapon.c
 //
-void FireWeapon( gentity_t *ent );
+void FireWeapon( gentity_t *ent, int alt );
 #ifdef MISSIONPACK
 void G_StartKamikaze( gentity_t *ent );
 #endif
@@ -723,6 +725,8 @@ extern	vmCvar_t	g_eraRounds;
 extern	vmCvar_t	g_doomSSG;
 extern	vmCvar_t	g_eraStep;
 extern	vmCvar_t	g_eraWorlds;
+extern	vmCvar_t	g_eraMode;
+extern	vmCvar_t	g_rocketArena;
 extern	vmCvar_t	g_arsenal;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;

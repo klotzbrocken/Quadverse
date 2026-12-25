@@ -1,35 +1,35 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original)	UT	Duke	UT2004. * = steht in der eigenen Textur, - = bleibt wie im Original
-textures/e1u1/box1_3	fit	lm	*	*	*	CRATE1	crate0_side	-	base_object/boxq3_3b:64	UTtech2.rClfBox2	4098	GlacierTextures.rah_box02
-textures/e1u1/brlava	lava	lm	*	*	*	~LAVA1	*lava1	-	liquids/lavahell:128	GenFluid.Lava3	1082	SC_Volcano_T.SC_Lava1_T
-textures/e1u1/btactmach0	tile	lm	*	*	*	MODWALL1	wmet4_2	-	gothic_trim/pitted_rust:64	DecayedS.Dark1	395	AbaddonArchitecture.bas28go
-textures/e1u1/btactmach1	tile	lm	*	*	*	MODWALL1	wmet4_2	-	gothic_trim/pitted_rust:64	Mine.Mcmetz	780	AbaddonArchitecture.bas16go
-textures/e1u1/btactmach2	tile	lm	*	*	*	BRONZE1	metal5_2	-	base_wall/rusted3:64	Mine.Rust2	780	HumanoidArchitecture.bas05bHA
-textures/e1u1/btactmach3	tile	lm	*	*	*	BRONZE3	metal1_2	-	base_wall/rusted3:64	Mine.Rust2	780	HumanoidArchitecture.bas05bHA
-textures/e1u1/caution1_1	tile	lm	*	*	*	BROWN96	metal2_2	-	base_trim/deeprust:64	Mine.Rust2	800	AbaddonArchitecture.bas12go
-textures/e1u1/ceil1_4	lamp	lm	*	*	*	~TLITE6_4	tlight07	-	base_light/ceil1_4:0	UTcrypt.xlamp12	326	cp_Evil3.cp_trimlight8
-textures/e1u1/color1_1	tile	lm	*	*	*	BROWNHUG	cop3_1	-	base_wall/redmet:128	Mine.Rustpl2	800	HumanoidArchitecture.bas09HA
-textures/e1u1/color1_2	tile	lm	*	*	*	BROWNHUG	cop3_1	-	base_trim/deeprust:64	Mine.Rustpl2	397	HumanoidArchitecture.bas09HA
-textures/e1u1/color1_3	tile	lm	*	*	*	BRONZE1	cop3_1	-	base_trim/deeprust:64	RainFX.Rmetl	780	AbaddonArchitecture.bas05go
-textures/e1u1/doorbot	tile	lm	*	*	*	METAL2	wmet1_1	-	base_trim/dirty_pewter:128	UTtech1.metals3	372	HumanoidArchitecture.bas04HA
-textures/e1u1/dr01_2	fit	lm	*	*	*	BIGDOOR6	dr01_1	-	base_door/kcdm18talldoorpatch10top:0	DecayedS.T-Door	858	CP_UT2K3_TechSet1.cp_ut2k3_techdoor5_skin
-textures/e1u1/flat1_1	tile	lm	*	*	*	~RROCK19	ground1_7	-	stone/pjrock1:256	Mine.Mud1	1219	AbaddonTerrain.dirt06GO
-textures/e1u1/floor3_1	tile	lm	*	*	*	~SLIME14	sfloor4_1	-	base_floor/clangdark:64	UTtech1.pmbfloor-E	325	AbaddonArchitecture.flr04go
-textures/e1u1/floor3_2	tile	lm	*	*	*	~SLIME15	sfloor4_1	-	base_floor/tilefloor7:128	DecayedS.dmFlor2a	791	Shiptech.flr01CS
-textures/e1u1/florr1_5	tile	lm	*	*	*	~FLOOR5_1	sfloor4_2	-	base_floor/clangdark:64	DecayedS.dmFlor3a	325	AbaddonArchitecture.flr04go
-textures/e1u1/ggrat12_2	tile	lm	*	*	*	BRONZE3	cop1_4	-	base_wall/rusted3:64	Mine.Rust2	829	AbaddonArchitecture.bas08go
-textures/e1u1/grate1_5	tile	lm	*	*	*	~FLOOR5_1	sfloor4_2	-	base_floor/tilefloor7:128	DecayedS.FLOOR8F	417	AbaddonArchitecture.flr15go
-textures/e1u1/grate2_7	tile	lm	*	*	*	~FLOOR5_1	sfloor4_1	-	base_floor/pjgrate1:64	UTtech1.pmbfloor-E	791	Shiptech.flr01CS
-textures/e1u1/sky1	sky	lm	*	*	*	RSKY1	sky4	-	skies/tim_hell	ShaneSky.STARS	89	u4sky
-textures/e1u1/stairs1_1	tile	lm	*	*	*	STEP4	wmet1_1	-	base_trim/pewterstep:64	Mine.Steps1	755	AbaddonArchitecture.bas16go
-textures/e1u1/wndow1_2	tile	lm	*	*	*	METAL2	wmet1_1	-	base_trim/pewter:128	DecayedS.Base2a	367	HumanoidArchitecture.bas43HA
-textures/e1u1/yellow1_6	tile	lm	*	*	*	WOODMET1	dr05_2	-	base_support/x_support:64	UTtech2.rClfTrm2	348	AbaddonArchitecture.bdr08go
-textures/e2u3/bmetl2_1	tile	lm	*	*	*	METAL4	nmetal2_1	-	base_trim/dirty_pewter:128	UTtech1.metals3	396	AbaddonArchitecture.bas28go
-textures/e2u3/floor2_6	tile	lm	*	*	*	~SLIME14	sfloor4_2	-	base_floor/tilefloor7:128	DecayedS.dmFlor2a	325	AbaddonArchitecture.flr04go
-textures/e2u3/floor2_7	tile	lm	*	*	*	~FLOOR7_1	sfloor4_2	-	base_floor/clangdark:64	DecayedS.FLOOR8F	417	AbaddonArchitecture.flr16go
-textures/e2u3/floor2_8	tile	lm	*	*	*	~FLOOR7_1	floor01_5	-	base_floor/tilefloor7:128	UTtech1.floor1a	815	AbaddonArchitecture.flr16go
-textures/e2u3/florr2_4	tile	lm	*	*	*	~FLOOR7_1	floor01_5	-	base_floor/pjgrate2:64	UTtech1.floor1a	417	AbaddonArchitecture.flr16go
-textures/e2u3/grate1_1	tile	lm	*	*	*	~SLIME15	sfloor1_2	-	base_trim/slots1_1:64	Ancient.FLOOR2B	183	Shiptech.flr02CS
-textures/e2u3/metal14_3	tile	lm	*	*	*	METAL3	metal4_4	-	base_wall/patch10_beatup2:128	DecayedS.Dark1	395	AbaddonArchitecture.bas28go
-textures/e2u3/metal15_2	tile	lm	*	*	*	BROWN144	metal4_4	-	gothic_trim/pitted_rust:64	DecayedS.Dark1	352	AbaddonArchitecture.bas16go
-textures/e2u3/metal17_2	tile	lm	*	*	*	METAL	wmet4_8	-	base_wall/patch10_beatup2:128	Mine.BASEIRM4	398	AbaddonArchitecture.bas08go
-textures/e2u3/sewer1	water	lm	*	*	*	~NUKAGE1	*slime0	-	liquids/slime7:128	GenFluid.Goopm	200	CorrosionTextures.GreenSlime1
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/e1u1/box1_3	fit	lm	*	*	*	CRATE1	crate0_side	-	base_object/boxq3_4:0:99	UTtech2.rClfBoxX	242	+kiste+Shiptech.bas15CS+Shiptech.bas01CS	0.375:0.81:0.875:0.56
+textures/e1u1/brlava	lava	lm	*	*	*	~LAVA1	*lava1	-	liquids/lavahell:128:61	GenFluid.Lava1	1082	SC_Volcano_T.SC_Lava1_T	1:0:1:0
+textures/e1u1/btactmach0	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:1:0
+textures/e1u1/btactmach1	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	*
+textures/e1u1/btactmach2	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	*
+textures/e1u1/btactmach3	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	*
+textures/e1u1/caution1_1	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:0.75:0.31
+textures/e1u1/ceil1_4	lamp	lm	*	*	*	~TLITE6_4	tlight07	-	base_light/ceil1_4:0:77	UTtech2.rClfLit3x	326	cp_Evil3.cp_trimlight8	1:0:1:0
+textures/e1u1/color1_1	tile	lm	*	*	*	~FLOOR0_1	sfloor4_5	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	8:7:8:5
+textures/e1u1/color1_2	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	3:0:1:0
+textures/e1u1/color1_3	tile	lm	*	*	*	BROWN96	metal1_1	-	base_wall/rusted3:64:43	UTtech2.rClfBsB2	372	Shiptech.bas01CS	2:0:1:0
+textures/e1u1/doorbot	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	2:1:1:0
+textures/e1u1/dr01_2	fit	lm	*	*	*	BIGDOOR6	dr01_1	-	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	858	CP_UT2K3_TechSet1.cp_ut2k3_techdoor5_skin	1:0:0.75:0.25
+textures/e1u1/flat1_1	tile	lm	*	*	*	~RROCK19	ground1_7	-	stone/pjrock1:256:53	Mine.Mud1	1219	AbaddonTerrain.dirt06GO	1:0:1:0
+textures/e1u1/floor3_1	tile	lm	*	*	*	~FLOOR4_8	sfloor4_1	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	1:0:1:0
+textures/e1u1/floor3_2	tile	lm	*	*	*	~FLOOR4_8	sfloor4_1	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	1:0:1:0
+textures/e1u1/florr1_5	tile	lm	*	*	*	~CEIL5_1!	sfloor4_2!	-	base_trim/dirty_pewter:128:46!	UTtech2.rClfClg2!	182!	Shiptech.cel07CS!	1:0:1:0
+textures/e1u1/ggrat12_2	tile	lm	*	*	*	TEKGREN2!	tech13_2!	-	base_wall/basewall03:128:57!	UTtech2.rClfWl3x!	460!	+wand+Shiptech.bas05CS+Shiptech.bas04CS!	1:0:1:0
+textures/e1u1/grate1_5	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:1:0
+textures/e1u1/grate2_7	tile	lm	*	*	*	TEKGREN2!	tech13_2!	-	base_wall/basewall03:128:57!	UTtech2.rClfWl5x!	460!	+wand+Shiptech.bas05CS+Shiptech.bas04CS!	1:0:1:0
+textures/e1u1/sky1	sky	lm	*	*	*	RSKY1	sky4	-	skies/tim_hell	ShaneSky.STARS	89	u4sky	1:0:1:0
+textures/e1u1/stairs1_1	tile	lm	*	*	*	STEP4	wmet1_1	-	base_trim/pewterstep:64:54	Mine.Steps1	755	AbaddonArchitecture.bas16go	1:0:0.625:0.19
+textures/e1u1/wndow1_2	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:1:0
+textures/e1u1/yellow1_6	tile	lm	*	*	*	SUPPORT3!	metal1_1!	-	gothic_trim/metalsupport4b:128:54!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	1:0:1:0
+textures/e2u3/bmetl2_1	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:1:0
+textures/e2u3/floor2_6	tile	lm	*	*	*	~FLOOR0_1	sfloor4_1	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	0.5:0:1:0
+textures/e2u3/floor2_7	tile	lm	*	*	*	~FLOOR0_1	sfloor4_1	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	1:0:8:4
+textures/e2u3/floor2_8	tile	lm	*	*	*	~FLOOR0_1	sfloor4_5	-	base_floor/clangdark:64:41	UTtech2.rClfFlr1x	183	Shiptech.flr02CS	2:1:1:0
+textures/e2u3/florr2_4	tile	lm	*	*	*	~CEIL5_1!	sfloor4_2!	-	base_trim/dirty_pewter:128:46!	UTtech2.rClfClg2!	182!	Shiptech.cel07CS!	2:1:1:0
+textures/e2u3/grate1_1	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:0.481:0.52
+textures/e2u3/metal14_3	tile	lm	*	*	*	METAL2	metal1_1	-	base_trim/pewter:128:56	UTtech2.rClfBsB2	372	Shiptech.bas01CS	1:0:1:0
+textures/e2u3/metal15_2	tile	lm	*	*	*	TEKGREN2!	tech13_2!	-	base_wall/basewall03:128:57!	UTtech2.rClfWl3x!	460!	+wand+Shiptech.bas05CS+Shiptech.bas04CS!	1:0:3:0
+textures/e2u3/metal17_2	tile	lm	*	*	*	TEKGREN2!	tech13_2!	-	base_wall/basewall03:128:57!	UTtech2.rClfWl3x!	460!	+wand+Shiptech.bas05CS+Shiptech.bas04CS!	1:0:1:0
+textures/e2u3/sewer1	water	lm	*	*	*	~NUKAGE1	*slime0	-	liquids/slime7:128:58	GenFluid.Goopm	200	CorrosionTextures.GreenSlime1	6:3:1:0

@@ -4,10 +4,19 @@ import Foundation
 struct Einstellungen: Codable, Equatable {
     struct Bot: Codable, Equatable { var aera: Spiel?; var skill = 3 }  // aera nil = automatisch
 
-    var daten = Spieldaten(), name = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Player", aera = Spiel.doom, map = "q3dm1"
+    var daten = Spieldaten(), name = Self.vorname, aera = Spiel.doom, map = "q3dm1"
+    #if os(WASI)
+    static let vorname = "Player"
+    #else
+    static let vorname = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Player"
+    #endif
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
-    var echtesTempo = false, verbuendet = true, arsenal = false, zeitlimit = 10, runden = 5, vollbild = true
+    var echtesTempo = false, verbuendet = true, arsenal = false, raketen = false, zeitlimit = 10, runden = 5, vollbild = true
+    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream }   // Reihenfolge wie g_eraMode
+    var spielart = Spielart.uebernahme, fraggrenze = 20   // die Fraggrenze gilt nur ohne Übernahme
+    enum Waffen { case fair, arsenal, raketen }
+    var waffen: Waffen { get { raketen ? .raketen : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; arsenal = newValue == .arsenal } }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
     var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true
     var bots = [Bot(), Bot(), Bot()]
@@ -31,7 +40,7 @@ struct Einstellungen: Codable, Equatable {
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
-        if !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
+        if spielart == .uebernahme, !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
         return nil
     }
 
@@ -56,10 +65,10 @@ struct Einstellungen: Codable, Equatable {
 
     /// Konsolenbefehle für den Start. `addbot` braucht eine geladene Map.
     var befehle: String {
-        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
+        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
-        var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype 0", "set fraglimit 0", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(arsenal ? 1 : 0)",
+        var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype 0", "set fraglimit \(spielart == .uebernahme ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(waffen == .arsenal ? 1 : 0)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_eraMode \(spielart.rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
         for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) free 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"
@@ -71,7 +80,9 @@ extension Spiel: Codable {}
 /// Ordner, Import und Start der Engine.
 struct Spielstart {
     let ordner: URL
+    #if !os(WASI)
     static let standard = URL.applicationSupportDirectory.appending(path: "Quadverse")
+    #endif
 
     private var datei: URL { ordner.appending(path: "starter.json") }
     private var daten: URL { ordner.appending(path: "data") }              // fs_basepath: baseq3 und die importierte Mod
@@ -85,20 +96,38 @@ struct Spielstart {
               let e = try? JSONDecoder().decode(Einstellungen.self, from: JSONSerialization.data(withJSONObject: ueber(grund, alt))) else { return Einstellungen() }
         return e
     }
+    #if !os(WASI)   // dort speichert der Starter
     func sichere(_ e: Einstellungen) throws {
         try FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
         try JSONEncoder().encode(e).write(to: datei, options: .atomic)
     }
+    #endif
 
     func importNoetig(_ d: Spieldaten) -> Bool {
         guard let s = try? JSONDecoder().decode(Importer.Stand.self, from: Data(contentsOf: mod.appending(path: "import.json"))) else { return true }
         return s.version != Importer.version || s.daten != d
     }
 
-    /// Bereitet alles vor und liefert den fertigen, noch nicht gestarteten Prozess.
-    func bereite(_ e: Einstellungen, zusatz: [String] = [], melde: @escaping (Double, String) -> Void) throws -> Process {
+    /// Prüft die Einstellungen und schreibt die Befehle für die Engine.
+    func schreibe(_ e: Einstellungen) throws {
         if let h = e.hindernis { throw ImportFehler(text: h) }
         if let f = Spieldaten.pruefe(.q3, e.daten.q3) { throw ImportFehler(text: "\(Spiel.q3.titel): \(f)") }
+        let eigen = persoenlich.appending(path: "quadverse")
+        try FileManager.default.createDirectory(at: eigen, withIntermediateDirectories: true)
+        try Data(e.befehle.utf8).write(to: eigen.appending(path: "start.cfg"))
+    }
+    /// Aufruf der Engine. 60 statt 20 Serverschritte je Sekunde: Schuss bis sichtbares Geschoss 32 statt 86 ms. com_maxfps bleibt auf 125, darüber kommen die Bilder ungleichmäßig.
+    func argumente(_ e: Einstellungen) -> [String] {
+        let feste = ["fs_basepath": daten.path, "fs_homepath": persoenlich.path, "fs_game": "quadverse", "sv_pure": "0", "vm_game": "0", "vm_cgame": "0", "vm_ui": "1",
+                     "cl_renderer": "vulkan", "cl_launcher": "1", "r_fbo": "1", "r_bloom": "0", "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR", "r_ext_max_anisotropy": "16", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
+                     "com_introplayed": "1", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
+        return feste.sorted { $0.key < $1.key }.flatMap { ["+set", $0.key, $0.value] }
+    }
+
+    #if !os(WASI)
+    /// Bereitet alles vor und liefert den fertigen, noch nicht gestarteten Prozess.
+    func bereite(_ e: Einstellungen, zusatz: [String] = [], melde: @escaping (Double, String) -> Void) throws -> Process {
+        try schreibe(e)
         let fm = FileManager.default
         try fm.createDirectory(at: daten, withIntermediateDirectories: true)
         if importNoetig(e.daten) { try Importer.starte(e.daten, ziel: mod, melde: melde) }
@@ -116,24 +145,17 @@ struct Spielstart {
             try? fm.removeItem(at: mod.appending(path: n))
             try Data(contentsOf: programme.appending(path: n)).write(to: mod.appending(path: n))   // nur der Inhalt: ein Quarantäne-Vermerk der geladenen App würde das Laden sperren
         }
-        let eigen = persoenlich.appending(path: "quadverse")
-        try fm.createDirectory(at: eigen, withIntermediateDirectories: true)
-        try e.befehle.write(to: eigen.appending(path: "start.cfg"), atomically: true, encoding: .ascii)
-
         let p = Process()
         p.executableURL = programme.appending(path: "quake3e.aarch64")
         p.currentDirectoryURL = programme
         p.environment = ProcessInfo.processInfo.environment.merging(["SDL_VULKAN_LIBRARY": programme.appending(path: "libMoltenVK.dylib").path]) { $1 }
-        // 60 statt 20 Serverschritte je Sekunde: Schuss bis sichtbares Geschoss 32 statt 86 ms. com_maxfps bleibt auf 125, darüber kommen die Bilder ungleichmäßig.
-        let feste = ["fs_basepath": daten.path, "fs_homepath": persoenlich.path, "fs_game": "quadverse", "sv_pure": "0", "vm_game": "0", "vm_cgame": "0", "vm_ui": "1",
-                     "cl_renderer": "vulkan", "cl_launcher": "1", "r_fbo": "1", "r_bloom": "0", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
-                     "com_introplayed": "1", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
-        p.arguments = feste.sorted { $0.key < $1.key }.flatMap { ["+set", $0.key, $0.value] } + zusatz + ["+exec", "start.cfg"]
+        p.arguments = argumente(e) + zusatz + ["+exec", "start.cfg"]
         fm.createFile(atPath: protokoll.path, contents: nil)
         let h = try FileHandle(forWritingTo: protokoll)
         p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
         return p
     }
+    #endif
     var protokoll: URL { ordner.appending(path: "last-game.log") }
 
     /// Letzte Fehlerzeile der Engine, falls sie sich selbst beendet hat.

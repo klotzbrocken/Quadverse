@@ -978,7 +978,7 @@ void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	vec3_t   muzzlePoint, endPoint;
 	int      anim;
 
-	if (cent->currentState.weapon != WP_LIGHTNING) {
+	if ( !CG_EraIsBeam( &cent->currentState ) ) {
 		return;
 	}
 
@@ -1039,7 +1039,7 @@ void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	// different than the muzzle origin
 	VectorCopy( origin, beam.origin );
 
-	if ( CG_EraBolt( beam.origin, beam.oldorigin ) ) {
+	if ( CG_EraBolt( beam.origin, beam.oldorigin, cent->currentState.weapon ) ) {
 		return;
 	}
 	beam.reType = RT_LIGHTNING;
@@ -1309,8 +1309,9 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	}
 
 	// add the flash
-	if ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK )
-		&& ( nonPredictedCent->currentState.eFlags & EF_FIRING ) ) 
+	if ( ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK )
+		&& ( nonPredictedCent->currentState.eFlags & EF_FIRING ) )
+		|| ( weaponNum == WP_PLASMAGUN && ( nonPredictedCent->currentState.eFlags & EF_ALTFIRE ) ) )
 	{
 		// continuous flash
 	} else {
@@ -2017,6 +2018,7 @@ static void CG_ShotgunPellet( vec3_t start, vec3_t end, int skipNum ) {
 	int sourceContentType, destContentType;
 
 	CG_Trace( &tr, start, NULL, NULL, end, skipNum, MASK_SHOT );
+	CG_EraChunk( start, &tr );
 
 	sourceContentType = CG_PointContents( start, 0 );
 	destContentType = CG_PointContents( tr.endpos, 0 );

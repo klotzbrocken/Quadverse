@@ -80,6 +80,10 @@ void TossClientItems( gentity_t *self ) {
 	int			i;
 	gentity_t	*drop;
 
+	if ( g_rocketArena.integer ) {
+		return;
+	}
+
 	// drop the weapon if not a gauntlet or machinegun
 	weapon = self->s.weapon;
 
@@ -933,8 +937,12 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
 
 		// Verb�ndete: R�cksto� ja, Schaden nein. Es zählt die jetzige Ära des Schützen.
-		if ( g_eraFriendly.integer && client && attacker->client && targ != attacker
+		if ( g_eraFriendly.integer && !g_eraMode.integer && client && attacker->client && targ != attacker
 			&& Era_OfHit( attacker ) == BG_Era( client->ps.generic1 ) ) {
+			return;
+		}
+
+		if ( g_rocketArena.integer && targ == attacker ) {	// rocket jumps are free
 			return;
 		}
 
@@ -974,6 +982,16 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 			return;
 		}
 		damage *= 0.5;
+	}
+
+	// Schildwaffe aus UT2004: hält von vorn drei Viertel ab.
+	// shortcut: der Schild wird nicht leer, dafür schießt sein Träger nicht. Ladung einbauen, falls jemand sich dahinter verschanzt.
+	if ( client && dir && ( client->ps.eFlags & EF_ALTFIRE ) && client->ps.weapon == WP_GAUNTLET && BG_Era( client->ps.generic1 ) == ERA_U4 ) {
+		vec3_t	vorn;
+		AngleVectors( client->ps.viewangles, vorn, NULL, NULL );
+		if ( DotProduct( vorn, dir ) < -0.3f * VectorLength( dir ) ) {
+			damage = ( damage + 3 ) / 4;
+		}
 	}
 
 	// add to the attacker's hit counter (if the target isn't a general entity like a prox mine)

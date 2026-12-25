@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Pose eines Knochens: erst drehen, dann verschieben.
 struct Pose {

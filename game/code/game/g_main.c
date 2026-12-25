@@ -45,6 +45,8 @@ vmCvar_t	g_eraRounds;
 vmCvar_t	g_doomSSG;
 vmCvar_t	g_eraStep;
 vmCvar_t	g_eraWorlds;
+vmCvar_t	g_eraMode;
+vmCvar_t	g_rocketArena;
 vmCvar_t	g_arsenal;
 vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
@@ -154,6 +156,8 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
 	{ &g_eraWorlds, "g_eraWorlds", "127", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
+	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, 1 stay in era, 2 slipstream: both plain deathmatch, slipstream changes the era with a key
+	{ &g_rocketArena, "g_rocketArena", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// rockets only, no items, no self damage
 	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
 	{ &g_weaponRespawn, "g_weaponrespawn", "5", 0, 0, qtrue  },
@@ -429,7 +433,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	srand( randomSeed );
 
 	G_RegisterCvars();
-	bg_arsenal = g_arsenal.integer;
+	bg_arsenal = g_arsenal.integer && !g_rocketArena.integer;
 
 	G_ProcessIPBans();
 

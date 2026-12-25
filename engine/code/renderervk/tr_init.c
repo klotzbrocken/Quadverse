@@ -1803,7 +1803,7 @@ static void R_Register( void )
 	ri.Cvar_CheckRange( r_eraFilter, "0", "1", CV_INTEGER );
 	ri.Cvar_SetDescription( r_eraFilter, "Pixels and palette of Doom and Quake 1. Requires \\r_fbo 1, no multisampling and \\r_bloom 0." );
 	r_eraLook = ri.Cvar_Get( "r_eraLook", "0", 0 );
-	ri.Cvar_SetDescription( r_eraLook, "Set by the game: 0 none, 1 Doom, 2 Quake 1." );
+	ri.Cvar_SetDescription( r_eraLook, "Set by the game: 0 none, 1 Doom, 2 Quake 1, 3 Duke Nukem 3D." );
 	r_doomLines = ri.Cvar_Get( "r_doomLines", "200", CVAR_ARCHIVE_ND );
 	ri.Cvar_CheckRange( r_doomLines, "200", "400", CV_INTEGER );
 	ri.Cvar_SetDescription( r_doomLines, "Lines of the picture in the Doom era." );

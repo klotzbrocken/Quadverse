@@ -44,7 +44,7 @@ struct Spieldaten: Codable, Equatable {
 enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4; var id: Int { rawValue }; var freiwillig: Bool { rawValue > Spiel.q3.rawValue } }
 
 final class Importer {
-    static let version = 10
+    static let version = 14; private var gebaut: [String: Bild] = [:]
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
     var pal: [String: Bytes] = [:]
@@ -105,7 +105,7 @@ final class Importer {
         melde(0.3, "Quake 1: models and sounds"); try quake1(q1)
         melde(0.5, "Quake 2: models and sounds"); try quake2(q2)
         if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
-        if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; pal["duke"] = g.palette; try duke3d(g) }
+        if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; pal["duke"] = g.palette; try schreib("gen/duke.pal", g.palette); try duke3d(g) }
         if !daten.ut4.isEmpty { melde(0.58, "Unreal Tournament 2004: models and sounds"); let p = Unreal(URL(filePath: daten.ut4), ut4: true); unreal4 = p; pal["u4"] = Unreal.palette; try ut2004(p) }
         let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) }
         for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2) }
@@ -221,6 +221,8 @@ final class Importer {
         guard let u = unreal else { throw ImportFehler(text: "Unreal Tournament is not set up.") }
         var b = try u.bild(n, bis: bis, maske: maske); b.weltW *= UTKarte.mass; b.weltH *= UTKarte.mass; return b
     }
+    /// Wände von UT99 wiederholen sich meist alle 100 Einheiten, dafür reichen 512 Bildpunkte. Nur größere Bilder brauchen mehr.
+    private func utWand(_ n: String, maske: Bool = false) throws -> Bild { let b = try utBild(n, bis: 512, maske: maske); return max(b.weltW, b.weltH) > 128 ? try utBild(n, bis: 1024, maske: maske) : b }
     private func u4Bild(_ n: String, bis: Int = 512, maske: Bool = false, weich: Bool = false) throws -> Bild {
         guard let u = unreal4 else { throw ImportFehler(text: "Unreal Tournament 2004 is not set up.") }
         var b = try u.bild(n, bis: bis, maske: maske, weich: weich); b.weltW *= UT4Karte.mass; b.weltH *= UT4Karte.mass; return b
@@ -264,7 +266,7 @@ final class Importer {
         }
         for (n, netz, m, e) in [("medbox", "MedBox", 0.6, nil), ("medbox_l", "MedBox", 0.8, nil), ("vial", "Vial", 0.8, nil), ("keg", "hbox", 0.64, nil), ("shard", "ThighPads", 0.4, nil), ("thigh", "ThighPads", 0.8, nil), ("armor", "Armor2M", 0.8, nil), ("udamage", "UDamage", 0.8, "Botpack.GoldSkin2"),
                                 ("a_mini", "MiniAmmom", 0.8, nil), ("a_flak", "FlakAmmoM", 0.8, nil), ("a_pulse", "PAmmo", 0.8, nil), ("a_rocket", "RocketPackMesh", 0.8, nil), ("a_bio", "BioAmmoM", 0.8, nil), ("a_sniper", "BulletBoxM", 0.8, "Botpack.BulletBoxT"), ("a_shock", "ShockCoreM", 0.8, nil), ("a_war", "WHPick", 0.8, nil),
-                                ("rocket", "UTRocket", 0.02, nil), ("gel", "BioGelm", 1.6, nil), ("warhead", "missile", 0.5, nil), ("blade", "RazorBlade", 0.3, nil), ("gib1", "headmalem", 0.9, nil), ("gib2", "malearmm", 0.9, nil), ("gib3", "malefootm", 0.9, nil), ("gib4", "maletorsom", 0.7, nil)] as [(String, String, Float, String?)] { try nimm(n, netz, mass: m, ersatz: e) }
+                                ("rocket", "UTRocket", 0.02, nil), ("gel", "BioGelm", 1.6, nil), ("warhead", "missile", 0.5, nil), ("chunk", "chunkM", 0.2, "Botpack.ChunkGlow.Chunk_a00"), ("blade", "RazorBlade", 0.3, nil), ("gib1", "headmalem", 0.9, nil), ("gib2", "malearmm", 0.9, nil), ("gib3", "malefootm", 0.9, nil), ("gib4", "maletorsom", 0.7, nil)] as [(String, String, Float, String?)] { try nimm(n, netz, mass: m, ersatz: e) }
         func pic(_ n: String, _ q: String, _ gross: Int? = nil) throws { var b = try u.bild(q); if let gross, b.w != gross { let a = b; b = Bild(gross, gross); for i in 0..<gross * gross { b.px[i] = a.px[(i / gross * a.h / gross) * a.w + i % gross * a.w / gross] } }; try bild("ut", n, b, welt: gross != nil) }
         for (n, q) in [("hud", "HudElements1"), ("man", "Man"), ("i_1", "UseHammer"), ("i_2", "UseMini"), ("i_3", "UseFlak"), ("i_4", "UseBio"), ("i_5", "Use8ball"), ("i_7", "UseRifle"), ("i_8", "UsePulse"), ("i_9", "UseWarH"), ("i_11", "UseRazor"), ("i_12", "UseAutoM"), ("i_13", "UseASMD")] { try pic(n, "Botpack." + q) }
         try pic("cross", "Botpack.CHair1"); try pic("face", "CommandoSkins.cmdo5Blake"); for (c, b) in try u.schrift("LadderFonts.UTLadder24") { try bild("ut", "f\(c)", b, welt: false) }
@@ -316,16 +318,16 @@ final class Importer {
                 if s.ecken { z[3] = "\(s.mass.x)"; z[4] = "\(s.mass.y)" }; return z }
         }
         // Quake 1 hat keine Texturdatei, die Texturen stecken in den Maps.
-        let gesucht = Set(zeilen.map { $0[7] }).subtracting(["-"]); var q1: [String: Bild] = [:], eigene: [String: Bild] = [:]
+        let gesucht = Set(zeilen.flatMap { $0[7].replacingOccurrences(of: "!", with: "").split(separator: "+").map(String.init) }).subtracting(["-"]); var q1: [String: Bild] = [:], eigene: [String: Bild] = [:]
         if k.heimat == .q1 { let b = try p1.lies("maps/\(map).bsp"), o = b.i32(20); for i in 0..<max(0, b.i32(o)) { let q = b.i32(o + 4 + 4*i); if q >= 0 { let (n, bi) = try miptex(b, o + q); eigene[Q1Karte.sauber(n)] = bi } } }
         var eigenUt: [String: String] = [:]   // Name im Shader -> „Paket.Name“
         if k.heimat == .ut, let p = try unreal?.paket(k.datei) { for i in p.importe.indices where p.importe[i].klasse.hasSuffix("Texture") { let v = p.voll(-i - 1); eigenUt[UTKarte.sauber(v)] = v } }
         func grund(_ n: String) throws -> Bild {   // die Textur in ihrer eigenen Welt
             switch k.heimat {
             case .doom: let t = n.dropFirst("textures/doom/".count).uppercased(); return try doomWand(w, t.hasPrefix("F_") ? "~" + t.dropFirst(2) : t)
-            case .ut: return try utBild(eigenUt[n] ?? n, maske: true)
+            case .ut: return try utWand(eigenUt[n] ?? n, maske: true)
             case .duke: return try dukeBild(String(n.dropFirst("textures/duke/t".count)))
-            case .ut4: guard let s = u4Stoffe[n] else { throw ImportFehler(text: "Unreal Tournament 2004: texture \(n) is missing.") }; return try u4Bild(s.voll, bis: 256, maske: s.art == .maske, weich: s.art == .glas)
+            case .ut4: guard let s = u4Stoffe[n] else { throw ImportFehler(text: "Unreal Tournament 2004: texture \(n) is missing.") }; return try u4Bild(s.voll, bis: 1024, maske: s.art == .maske, weich: s.art == .glas)
             case .q1: guard let b = eigene[n] else { throw ImportFehler(text: "Quake 1: texture \(n) is missing.") }; return b
             default: return try miptexWal(p2.lies(n + ".wal"))
             }
@@ -334,43 +336,53 @@ final class Importer {
             let b = try p1.lies(n), o = b.i32(20)
             for i in 0..<max(0, b.i32(o)) { let q = b.i32(o + 4 + 4*i); if q >= 0, gesucht.contains(b.name(o + q, 16).lowercased()), let (s, bi) = try? miptex(b, o + q), q1[s] == nil { q1[s] = bi } }
         }
-        var karte = ""
+        /// Helligkeit auf 15 % an das Original angleichen, damit keine Ära dunklere Ecken hat.
+        func angleich(_ ziel: Float, _ hell: Float) -> Float { ziel > 0 && hell > 0 ? min(2.5, max(ziel * 0.85, min(ziel * 1.15, hell)) / hell) : 1 }
+        var karte = ""; let nummer = Einstellungen.maps.firstIndex { $0.id == map } ?? 0   // jede Map hat ihren eigenen Stil, auch wenn zwei dieselbe Textur tragen
         for z in zeilen {
             guard z.count >= 9 else { throw ImportFehler(text: "Texture table: line \(z.first ?? "") is incomplete.") }
             let art = z[1], lm = z[2] == "lm", lampe = art == "light" || art == "lamp"; var namen: [String] = []
             // Map aus Doom oder Quake: Maße und Helligkeit liefert die Textur selbst, sie bekommt hier auch ihren eigenen Shader.
             let selbst = z[3] == "*" || k.heimat == .ut4, eigen = selbst && art != "sky" ? try grund(z[0]) : nil
-            if selbst, erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigen.map { try eigenShader(heim, z[0], art, $0, u4Stoffe[z[0]]) } ?? himmel(heim == "q2" ? "unit1_" : heim == "ut" || heim == "u4" ? map : heim, k.heimat == .q1 ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
+            if selbst, erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigen.map { try eigenShader(heim, z[0], art, $0, u4Stoffe[z[0]], u4Stoffe[z[0]]?.voll ?? eigenUt[z[0]]) } ?? himmel(heim == "q2" ? "unit1_" : heim == "ut" || heim == "u4" ? map : heim, k.heimat == .q1 ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
             let breite: Float = Float(z[3]) ?? eigen?.weltW ?? 0, hoehe: Float = Float(z[4]) ?? eigen?.weltH ?? 0, ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal[heim]!) ?? 0
+            let l = z.count > 13 ? z[13].split(separator: ":").compactMap { Float($0) } : [], lage = l.count == 4 ? l : [1, 0, 1, 0]
             for (e, quelle) in zip(Self.kuerzel, z[6...]) {
+                let motiv = quelle.hasSuffix("!"), quelle = motiv ? String(quelle.dropLast()) : quelle
                 if quelle == "-" || e == "ut" && unreal == nil || e == "duke" && duke == nil || e == "u4" && pal["u4"] == nil { namen.append("-"); continue }
                 if e == "q3", art == "sky" { namen.append("textures/" + quelle); continue }
-                let rein = quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").lowercased()
-                let sh = "gen/\(e)/w/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh)
-                if erledigt["shader " + sh] != nil { continue }; erledigt["shader " + sh] = "1"   // zwei Maps mit derselben Textur
+                let teile = quelle.hasPrefix("+") ? quelle.split(separator: "+").map(String.init) : [], stoff = teile.count == 3 ? teile[1] : quelle   // selbst gebaut, siehe Bauform
+                let rein = teile.count == 3 ? teile.map { String($0.split(whereSeparator: { "./".contains($0) }).last!) }.joined(separator: "_").lowercased() : quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").lowercased()
+                let sh = "gen/\(e)/w/\(nummer)/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh)
                 shader += "\(sh)\n{\n"
                 if art == "sky" { shader += try himmel(e == "ut" ? "space1ut" : e == "u4" ? quelle : e, q1[quelle]) + "}\n"; continue }
                 if art == "flame" { shader += " cull disable\n surfaceparm nolightmap\n {\n  animMap 9 " + (0..<8).map { "gen/d/tex/fire\($0).tga" }.joined(separator: " ") + "\n  alphaFunc GE128\n  depthWrite\n }\n}\n"; continue }
                 if e == "q3" {
-                    let t = quelle.split(separator: ":"), je = Float(t.last ?? "") ?? 0, skala = je > 0 ? "  tcMod scale \(breite / je) \(hoehe / je)\n" : ""
-                    if art == "water" { shader += " surfaceparm water\n surfaceparm nolightmap\n {\n  map textures/\(t[0]).tga\n\(skala)  tcMod turb 0 0.05 0 0.1\n }\n}\n"; continue }
-                    shader += " {\n  map textures/\(t[0]).tga\n\(skala)  rgbGen identity\n }\n\(lampe ? "" : Self.lichtkarte)}\n"; continue
+                    let t = quelle.split(separator: ":"), je = t.count > 1 ? Float(t[1]) ?? 0 : 0, hell = t.count > 2 ? Float(t[2]) ?? 0 : 0, skala = je > 0 ? Self.raster(breite, hoehe, je, je, lage, motiv).text : ""
+                    if art == "water" || art == "lava" { shader += " surfaceparm \(art)\n surfaceparm nolightmap\n {\n  map textures/\(t[0]).tga\n\(skala)  tcMod turb 0 0.05 0 0.1\n }\n}\n"; continue }
+                    // Die Engine liest das Bild selbst, die Helligkeit gleicht darum eine zweite Stufe an: Ergebnis = 2 x Bild x Wert.
+                    let stufe = Self.heller(angleich(ziel, hell))
+                    shader += " {\n  map textures/\(t[0]).tga\n\(skala)  rgbGen \(lm || lampe ? "identity" : "exactVertex")\n }\n\(stufe)\(lm && !lampe ? Self.lichtkarte : "")}\n"; continue
                 }
                 func lade(_ q: String) throws -> Bild {
+                    if q.hasPrefix("+") { return try gebaut[e + q] ?? { guard teile.count == 3, let f = Bauform(rawValue: teile[0]) else { throw ImportFehler(text: "Texture table: \(q) is unknown.") }
+                        let b = try f.bild(Self.fein(e) ? 512 : 128, lade(teile[1]), lade(teile[2]), pal[e]!); gebaut[e + q] = b; return b }() }
                     if e == "d" { return try doomWand(w, q) }
                     if e == "q1" { guard let b = q1[q] else { throw ImportFehler(text: "Quake 1: texture \(q) is missing.") }; return b }
-                    if e == "ut" { return try utBild(q) }
+                    if e == "ut" { return try utWand(q) }
                     if e == "duke" { return try dukeBild(q) }
-                    if e == "u4" { return try u4Bild(q, bis: 256) }
+                    if e == "u4" {   // die Maps von UT2004 zeigen große Texturen meist auf halber Größe
+                        var b = try u4Bild(q, bis: 1024); while max(b.weltW, b.weltH) > 512 * UT4Karte.mass { b.weltW /= 2; b.weltH /= 2 }; return b
+                    }
                     return try miptexWal(p2.lies("textures/\(q).wal"))
                 }
                 let b = try lade(quelle), hell = b.helligkeit(pal[e]!)
-                // Helligkeit auf 15 % an das Original angleichen, damit keine Ära dunklere Ecken hat.
-                let f = art == "water" ? min(3, max(1, 60 / max(1, hell))) : ziel > 0 && hell > 0 ? min(2.5, max(ziel * 0.85, min(ziel * 1.15, hell)) / hell) : 1, stufe = (f * 10).rounded() / 10
+                let f = art == "water" ? min(2, max(1, 60 / max(1, hell))) : angleich(ziel, hell), gleich = Self.fein(e) && art != "water" && art != "lava", stufe = gleich ? 1 : (f * 10).rounded() / 10   // große Bilder nur einmal schreiben, die Helligkeit macht der Shader
                 func datei(_ b: Bild, _ n: String) throws -> String {
                     let d = "gen/\(e)/tex/\(n)_\(Int(stufe * 10)).tga"; if erledigt[d] == nil { erledigt[d] = d; try schreib(d, b.tga(pal[e]!, mal: Self.fein(e) ? 1 : 4, faktor: stufe).0) }; return d
                 }
-                let masse = art == "fit" || art == "lamp" ? "" : "  tcMod scale \(breite / b.weltW) \(hoehe / b.weltH)\n"
+                let r = Self.raster(breite, hoehe, b.weltW, b.weltH, lage, motiv)
+                let masse = art == "fit" && e == "d" && quelle.hasPrefix("CRATE") ? "  tcMod scale 1 0.5\n" : art == "fit" || art == "lamp" ? "" : r.text   // in Doom stehen zwei Kisten übereinander in einem Bild
                 if art == "lava" {
                     let karteLava = e == "d" ? "animMap 4.4 " + (try (1...4).map { try datei(lade("~LAVA\($0)"), "lava\($0)") }.joined(separator: " ")) : "map " + (try datei(b, rein))
                     shader += " cull disable\n surfaceparm nolightmap\n surfaceparm lava\n {\n  \(karteLava)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
@@ -381,6 +393,8 @@ final class Importer {
                 }
                 if art == "cloth" { shader += " cull disable\n deformVertexes wave 100 sin 0 3 0 .7\n" }
                 shader += " {\n  map \(try datei(b, rein))\n\(masse)  rgbGen \(lm || lampe ? "identity" : "exactVertex")\n }\n"
+                if !masse.isEmpty { shader += try struktur(e, stoff, stoff == quelle ? b : lade(stoff), r.x * b.weltW, r.y * b.weltH) }
+                if gleich { shader += Self.heller(f) }
                 if lm && !lampe { shader += Self.lichtkarte }
                 shader += "}\n"
             }
@@ -389,13 +403,13 @@ final class Importer {
         try schreib("gen/\(map).txt", Bytes(karte.utf8))
     }
     /// Textur in ihrer eigenen Welt. Quake 2 zeichnet Texturen doppelt so hell wie Quake 3, das steckt schon im Licht der Map.
-    private func eigenShader(_ e: String, _ n: String, _ art: String, _ b: Bild, _ s: UT4Karte.Stoff? = nil) throws -> String {
+    private func eigenShader(_ e: String, _ n: String, _ art: String, _ b: Bild, _ s: UT4Karte.Stoff? = nil, _ voll: String? = nil) throws -> String {
         let d = "gen/\(e)/tex/\(n.split(separator: "/").suffix(2).joined(separator: "_"))_nativ.tga"; try schreib(d, b.tga(pal[e]!, mal: Self.fein(e) ? 1 : 4, faktor: e == "q2" && (art == "water" || art == "lamp") ? 1.6 : 1).0)
         if art == "water" || art == "lava" { return " surfaceparm \(art)\n surfaceparm nolightmap\n {\n  map \(d)\n  tcMod turb 0 0.1 0 0.15\n }\n" }
         if let s, art != "lamp" {   // UT2004: Bauteile tragen ihr Licht in den Ecken
             let licht = s.ecken ? "exactVertex" : "identity", ende = s.ecken ? "" : " {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n\(s.art == .maske ? "  depthFunc equal\n" : "") }\n"
             switch s.art {
-            case .dicht: return " {\n  map \(d)\n  rgbGen \(licht)\n }\n" + ende
+            case .dicht: return " {\n  map \(d)\n  rgbGen \(licht)\n }\n" + (try struktur(e, voll, b, b.weltW, b.weltH)) + ende
             case .maske: return " cull disable\n {\n  map \(d)\n  alphaFunc GE128\n  depthWrite\n  rgbGen \(licht)\n }\n" + ende
             case .glas: return " cull disable\n surfaceparm nolightmap\n surfaceparm trans\n {\n  map \(d)\n  blendFunc blend\n  rgbGen \(s.ecken ? licht : "identityLighting")\n }\n"
             case .licht: return " cull disable\n surfaceparm nolightmap\n surfaceparm trans\n {\n  map \(d)\n  blendFunc add\n }\n"
@@ -403,7 +417,31 @@ final class Importer {
         }
         if e == "ut", art == "keep" { return " cull disable\n surfaceparm nolightmap\n surfaceparm trans\n {\n  map \(d)\n  blendFunc add\n }\n" }   // Lichtflecken
         if art == "mask" { return " cull disable\n {\n  map \(d)\n  alphaFunc GE128\n  depthWrite\n  rgbGen identity\n }\n {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n  depthFunc equal\n }\n" }
-        return " {\n  map \(d)\n  rgbGen identity\n }\n\(art == "lamp" ? "" : Self.lichtkarte)"
+        return " {\n  map \(d)\n  rgbGen identity\n }\n\(art == "lamp" ? "" : try struktur(e, voll, b, b.weltW, b.weltH) + Self.lichtkarte)"
+    }
+    /// Zweite Stufe mit der feinen Struktur der Unreal-Spiele. Auf mittleres Grau gebracht ändert sie die Helligkeit nicht, und in der Ferne mitteln die Mipmaps sie weg.
+    private func struktur(_ e: String, _ n: String?, _ b: Bild, _ breite: Float, _ hoehe: Float) throws -> String {
+        guard Self.fein(e), let n, let s = try (e == "ut" ? unreal : unreal4)?.detail(n) else { return "" }
+        let d = e == "ut" ? try utBild(s.name) : try u4Bild(s.name), datei = "gen/\(e)/tex/detail_\(s.name.split(separator: ".").last!.lowercased()).tga"
+        if erledigt[datei] == nil { erledigt[datei] = datei; try schreib(datei, d.tga(pal[e]!, mal: 1, faktor: 127.5 / max(1, d.helligkeit(pal[e]!))).0) }
+        let x = s.mal > 0 ? breite / b.weltW * s.mal : breite / d.weltW, y = s.mal > 0 ? hoehe / b.weltH * s.mal : hoehe / d.weltH
+        return " {\n  map \(datei)\n  detail\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n  rgbGen identity\n  tcMod scale \(x) \(y)\n }\n"
+    }
+    /// Passt die Wiederholung in das Raster der Map ein: Größen in Einheiten, `lage` = größtes Motiv und Anfang je Achse in Wiederholungen des Originals.
+    /// Ein Motiv geht in die Flächen der Map auf und wird nirgends angeschnitten. Alles andere behält seine Größe und beginnt nur auf derselben Kante.
+    static func raster(_ breite: Float, _ hoehe: Float, _ b: Float, _ h: Float, _ lage: [Float], _ motiv: Bool) -> (text: String, x: Float, y: Float) {
+        func weite(_ natur: Float, _ platz: Float) -> Float {   // Länge einer Wiederholung, gemessen in der des Originals
+            let reihe: [Float] = [0.0625, 0.125, 0.25, 0.5, 1], nah = { (r: [Float]) in r.min { abs(log2($0 / natur)) < abs(log2($1 / natur)) }! }
+            if !motiv || platz < natur / 6 { return nah(reihe + [2, 4, 8, 16]) }   // auf so schmale Flächen passt kein ganzes Motiv
+            return platz < 1 ? platz / max(1, (platz / natur).rounded()) : nah(reihe + (1...8).map(Float.init).filter { platz.truncatingRemainder(dividingBy: $0) == 0 })
+        }
+        let nx = b / max(1, breite), ny = h / max(1, hoehe); var x = weite(nx, lage[0]), y = weite(ny, lage[2])
+        if x / nx < y / ny { y = weite(ny * x / nx, lage[2]) } else { x = weite(nx * y / ny, lage[0]) }   // die engere Achse gibt die Größe vor, sonst würde das Bild verzerrt
+        func rest(_ v: Float) -> Float { v - v.rounded(.down) }
+        return ("  tcMod transform \(1 / x) 0 0 \(1 / y) \(rest(-lage[1] / x)) \(rest(-lage[3] / y))\n", 1 / x, 1 / y)
+    }
+    private static func heller(_ faktor: Float) -> String {
+        let f = min(2, faktor) / 2; return abs(f - 0.5) > 0.025 ? " {\n  map $whiteimage\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n  rgbGen const ( \(f) \(f) \(f) )\n }\n" : ""
     }
     private static let lichtkarte = " {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n }\n"
 
@@ -428,6 +466,12 @@ final class Importer {
     /// Wegpunkte für die Bots, alle Maps gleichzeitig. Jede rechnet in ihrem Ordner, weil bspc immer in dieselbe Protokolldatei schreibt.
     func botwege(_ maps: [Einstellungen.Karte]) throws {
         let fm = FileManager.default, ordner = ziel.appending(path: "maps")
+        #if os(WASI)   // WebAssembly startet keine Programme: bspc läuft danach im Starter
+        for k in maps {
+            let hier = ziel.appending(path: "aas-\(k.id)"); try fm.createDirectory(at: hier, withIntermediateDirectories: true)
+            try Data(contentsOf: ordner.appending(path: "\(k.id).bsp")).write(to: hier.appending(path: "\(k.id).bsp"))
+        }
+        #else
         let laeufe = try maps.map { k in
             let hier = ziel.appending(path: "aas-\(k.id)"), t = Process(); try fm.createDirectory(at: hier, withIntermediateDirectories: true)
             try fm.copyItem(at: ordner.appending(path: "\(k.id).bsp"), to: hier.appending(path: "\(k.id).bsp"))
@@ -443,6 +487,7 @@ final class Importer {
             guard t.terminationStatus == 0, fm.fileExists(atPath: aas.path) else { throw ImportFehler(text: "The bot paths for \(k.titel) could not be computed.") }
             try fm.moveItem(at: aas, to: ordner.appending(path: "\(k.id).aas")); try fm.removeItem(at: hier)
         }
+        #endif
     }
     private func miptexWal(_ b: Bytes) throws -> Bild { let w = b.i32(32), h = b.i32(36); guard w > 0, h > 0, w <= 1024, h <= 1024 else { throw ImportFehler(text: "Damaged Quake 2 texture.") }; return Bild(w, h, try b.teil(b.i32(40), w * h)) }
     private func himmel(_ e: String, _ q1: Bild?) throws -> String {
@@ -459,6 +504,10 @@ final class Importer {
         return kopf + " skyParms - 256 -\n {\n  map gen/q1/tex/sky_h.tga\n  tcMod scale 2 2\n  tcMod scroll 0.03 0.03\n }\n {\n  map gen/q1/tex/sky_v.tga\n  blendFunc blend\n  tcMod scale 2 2\n  tcMod scroll 0.06 0.06\n }\n"
     }
     /// In der fertigen App liegt die Tabelle in Resources, beim Entwickeln im Bündel von SwiftPM.
+    #if os(WASI)
+    static func tabelle(_ map: String) -> URL? { let u = URL(filePath: "/app/\(map).txt"); return FileManager.default.fileExists(atPath: u.path) ? u : nil }
+    #else
     static func tabelle(_ map: String) -> URL? { Bundle.main.url(forResource: map, withExtension: "txt") ?? Bundle.module.url(forResource: map, withExtension: "txt") }
+    #endif
 }
 extension Spiel { var titel: String { ["Doom II", "Quake 1", "Quake 2", "Quake III Arena", "Unreal Tournament", "Duke Nukem 3D", "Unreal Tournament 2004"][rawValue] } }
