@@ -2,7 +2,7 @@
 
 **One arena, seven games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena or, if you own them, Unreal Tournament (1999), Duke Nukem 3D and Unreal Tournament 2004. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
+Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena, Unreal Tournament (1999), Duke Nukem 3D or Unreal Tournament 2004. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
@@ -18,7 +18,7 @@ The launcher:
 
 ![The Quadverse launcher](docs/launcher.png)
 
-> **You need your own copies of Doom II, Quake, Quake II and Quake III Arena.** Unreal Tournament, Duke Nukem 3D and Unreal Tournament 2004 are optional, and each adds an era and three maps. Quadverse contains no original game data. It reads your files, converts them on your own computer and never changes or uploads them. Where a game has no fitting crate or wall panel, Quadverse draws the shape itself and fills it with metal, stone or wood from your copy of that game. Only the drawing code is included, never the finished picture.
+> **You need your own copies of two games: Quake III Arena and at least one of the others.** Which one is up to you. Every game you add brings its era and three maps. Quadverse contains no original game data. It reads your files, converts them on your own computer and never changes or uploads them. Where a game has no fitting crate or wall panel, Quadverse draws the shape itself and fills it with metal, stone or wood from your copy of that game. Only the drawing code is included, never the finished picture.
 
 ## Status
 
@@ -55,17 +55,17 @@ Quadverse is an early version. Play alone **against bots** or with friends **ove
 Requires a Mac with Apple silicon and macOS 14 or later.
 
 1. Download the DMG from [Releases](https://github.com/klotzbrocken/Quadverse/releases) and drag Quadverse to Applications. It is signed and notarized by Apple.
-2. Open Quadverse and choose your game files:
+2. Open Quadverse and choose the files of Quake III Arena and at least one more game:
 
    | Game | Choose |
    |---|---|
+   | Quake III Arena (required) | the `baseq3` folder with `pak0.pk3` to `pak8.pk3` |
    | Doom II | `DOOM2.WAD` |
    | Quake | the `id1` folder of the full version |
    | Quake II | the `baseq2` folder, including its `players` subfolder |
-   | Quake III Arena | the `baseq3` folder with `pak0.pk3` to `pak8.pk3` |
-   | Unreal Tournament (optional) | the game folder with `Maps`, `Sounds`, `System` and `Textures` |
-   | Duke Nukem 3D (optional) | `DUKE3D.GRP` of the full version, with all three episodes |
-   | Unreal Tournament 2004 (optional) | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
+   | Unreal Tournament | the game folder with `Maps`, `Sounds`, `System` and `Textures` |
+   | Duke Nukem 3D | `DUKE3D.GRP` of the full version, with all three episodes |
+   | Unreal Tournament 2004 | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, keep that app in Applications. Quadverse looks there too.
 
@@ -87,7 +87,7 @@ The launcher opens in a window of Microsoft Edge or Chrome and talks only to you
 
 Mac and Windows players can join the same game.
 
-Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs the same optional games as the host.
+Everyone needs Quadverse in the same version and their own game files. Everyone who joins needs at least the games the host has set up. If a friend has fewer, the host can remove the others under **Game data** for that match.
 
 - **Same network:** one player chooses **Host** and presses **Play**. The others choose **Join** and pick the game from the list, or type the address the host sees in their launcher.
 - **Over the Internet:** the host switches on **Open to the Internet**. Quadverse then asks the router to open UDP port 27960 while the launcher is open. If the router does not allow that, forward the port by hand. On Windows this is always done by hand. Send your friends the address shown in the launcher.

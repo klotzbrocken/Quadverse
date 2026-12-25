@@ -331,7 +331,7 @@ struct StarterView: View {
     private var daten: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Game data").font(.title2.bold())
-            Text("Show Quadverse where your games are. The last three are optional, each adds an era with three arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Show Quadverse where your games are. You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases) { datei($0) }
             HStack { Spacer(); Button("Done") { zeigeDaten = false }.keyboardShortcut(.defaultAction) }
         }.padding(24).frame(width: 560)

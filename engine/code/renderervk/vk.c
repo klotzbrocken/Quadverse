@@ -7585,6 +7585,9 @@ static void vk_resize_geometry_buffer( void )
 }
 
 
+static void vk_era_barrier( VkImage image, VkImageAspectFlags aspect, VkImageLayout from, VkImageLayout to );
+
+
 void vk_end_frame( void )
 {
 #ifdef USE_UPLOAD_QUEUE
@@ -7620,6 +7623,7 @@ void vk_end_frame( void )
 		if ( backEnd.screenshotMask && vk.capture.image )
 		{
 			vk_end_render_pass();
+			vk_era_barrier( vk.color_image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL );
 
 			// render to capture FBO
 			vk_begin_render_pass( vk.render_pass.capture, vk.framebuffers.capture, qfalse, gls.captureWidth, gls.captureHeight );
@@ -7632,6 +7636,9 @@ void vk_end_frame( void )
 		if ( !ri.CL_IsMinimized() )
 		{
 			vk_end_render_pass();
+			// Quadverse: MoltenVK does not wait for the render pass dependency here. The copy to the screen then reads
+			// tiles that are still being written, which shows up as magenta blocks in the top left corner
+			vk_era_barrier( vk.color_image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL );
 
 			vk.renderWidth = gls.windowWidth;
 			vk.renderHeight = gls.windowHeight;

@@ -2,7 +2,7 @@
 # Baut Quadverse.app nach dist/. Voraussetzung: make && make engine && make -C bspc
 # SIGN_ID="Developer ID Application: …" signiert für die Weitergabe, sonst nur für diesen Mac.
 set -e
-R=${0:a:h:h}; A=$R/dist/Quadverse.app; M=$A/Contents/MacOS; Z=$A/Contents/Resources; E=$R/engine/build/release-darwin-aarch64; V=${VERSION:-0.4.0}
+R=${0:a:h:h}; A=$R/dist/Quadverse.app; M=$A/Contents/MacOS; Z=$A/Contents/Resources; E=$R/engine/build/release-darwin-aarch64; V=${VERSION:-0.4.1}
 cd $R/app; swift build -c release --quiet
 rm -rf $A; mkdir -p $M $Z/licenses
 cp .build/release/Quadverse $E/quake3e.aarch64 $E/quake3e_vulkan_aarch64.dylib $E/libSDL2-2.0.0.dylib $R/lib/libMoltenVK.dylib $R/build/{qagame,cgame}aarch64.dylib $R/bspc/bspc $M

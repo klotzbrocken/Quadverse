@@ -4,7 +4,7 @@ import Foundation
 struct Einstellungen: Codable, Equatable {
     struct Bot: Codable, Equatable { var aera: Spiel?; var skill = 3 }  // aera nil = automatisch
 
-    var daten = Spieldaten(), name = Self.vorname, aera = Spiel.doom, map = "q3dm1"
+    var daten = Spieldaten(), name = Self.vorname, aera = Spiel.q3, map = "q3dm1"
     #if os(WASI)
     static let vorname = "Player"
     #else
@@ -35,8 +35,9 @@ struct Einstellungen: Codable, Equatable {
 
     /// Grund, warum es noch nicht losgehen kann.
     var hindernis: String? {
+        if daten.q3.isEmpty || daten.spiele.count < 2 { return "Please choose Quake III Arena and at least one more game." }
         let da = daten.spiele, heimat = Self.maps.first { $0.id == map }?.heimat
-        if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || bots.contains { $0.aera == s } || modus != .gast && heimat == s) }) { return "Please choose your \(s.titel) \(s == .duke ? "file" : "folder") first." }
+        if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || modus != .gast && (heimat == s || bots.contains { $0.aera == s })) }) { return "Please choose your \(s.titel) \(s == .doom || s == .duke ? "file" : "folder") first." }
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }

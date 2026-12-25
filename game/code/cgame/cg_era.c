@@ -193,9 +193,9 @@ static const genPic_t *Pic( const char *name ) {
 	return NULL;
 }
 
-// Freiwillige Spiele: Fehlt eines auf diesem Mac, fehlen auch seine Dateien
+// Nur Quake 3 hat jeder. Fehlt ein anderes Spiel auf diesem Mac, fehlen auch seine Dateien
 static qboolean HasEra( int era ) {
-	static const char	*probe[ERA_COUNT] = { [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud" };
+	static const char	*probe[ERA_COUNT] = { [ERA_DOOM] = "d/STBAR", [ERA_Q1] = "q1/SBAR", [ERA_Q2] = "q2/i_health", [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud" };
 
 	return !probe[era] || Pic( probe[era] ) != NULL;
 }
@@ -327,7 +327,10 @@ void CG_EraInit( void ) {
 	}
 	p = (char *)allSounds;
 	while ( *( s = COM_Parse( &p ) ) ) {
-		Snd( s );
+		i = *s == 'd' ? ERA_DOOM : !Q_strncmp( s, "q1", 2 ) ? ERA_Q1 : !Q_strncmp( s, "q2", 2 ) ? ERA_Q2 : ERA_Q3;
+		if ( HasEra( i ) ) {
+			Snd( s );
+		}
 	}
 	for ( i = ERA_UT ; i < ERA_COUNT ; i++ ) {
 		p = !HasEra( i ) ? "" : i == ERA_DUKE ? (char *)dukeSounds : (char *)utSounds;
@@ -1533,6 +1536,10 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	if ( ps->eFlags & ( EF_FIRING | EF_ALTFIRE ) ) {
 		VectorMA( cg.refdef.vieworg, 16, cg.refdef.viewaxis[0], angles );
 		VectorMA( angles, -8, cg.refdef.viewaxis[2], angles );
+		if ( era == ERA_Q1 ) {	// der Donnerkeil kommt aus der Körpermitte, vom Auge aus sähe man nur einen Strich
+			VectorCopy( cg.refdef.vieworg, angles );
+			angles[2] -= 22;
+		}
 		if ( ps->weapon == WP_PLASMAGUN && hand != HAND_CENTER ) {	// der Strahl beginnt an der Mündung
 			VectorMA( angles, 14, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, hand == HAND_LEFT ? 8 : -8, cg.refdef.viewaxis[1], angles );
@@ -2682,6 +2689,7 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 	refEntity_t	re;
 	vec3_t		d;
 	float		len;
+	int			seed = cg.time / 40;	// öfter gedreht verschwimmen die Zacken zu einem geraden Strahl
 
 	if ( UNREAL( CG_ViewEra() ) && weapon == WP_PLASMAGUN ) {
 		Beam( from, to, dotShader, 6 + sin( cg.time * 0.03f ), 40, 200, 40 );
@@ -2700,7 +2708,7 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 	VectorCopy( from, re.origin );
 	for ( ; len > 0 ; len -= 30 ) {
 		VectorCopy( d, re.axis[0] );
-		RotateAroundDirection( re.axis, rand() % 360 );
+		RotateAroundDirection( re.axis, 360 * Q_random( &seed ) );
 		VectorCopy( re.origin, re.oldorigin );
 		trap_R_AddRefEntityToScene( &re );
 		VectorMA( re.origin, 30, d, re.origin );

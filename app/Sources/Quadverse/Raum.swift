@@ -66,7 +66,7 @@ struct RaumBild: View {
     }
 }
 
-/// App-Symbol, 1024 Pixel: der Gang in den vier Welten, die jeder hat.
+/// App-Symbol, 1024 Pixel: der Gang in den ersten vier Welten.
 @MainActor func symbol(_ ziel: URL) throws {
     let c = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     let r = CGRect(x: 100, y: 100, width: 824, height: 824)

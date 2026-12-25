@@ -6,7 +6,7 @@
 # Übersetzt wird der Importer von WASMTIME_BEFEHL: ein wasmtime derselben Version, das auf diesem Mac läuft.
 set -e
 : ${SWIFT:?} ${SDKS:?} ${WASMTIME:?} ${WASMTIME_BEFEHL:=wasmtime}
-R=${0:a:h:h}; V=${VERSION:-0.4.0}; Z=$R/dist/windows/Quadverse; B=$R/build/win; E=$R/engine/build/release-mingw64-x86_64; cd $R
+R=${0:a:h:h}; V=${VERSION:-0.4.1}; Z=$R/dist/windows/Quadverse; B=$R/build/win; E=$R/engine/build/release-mingw64-x86_64; cd $R
 make -j8 WIN=1 all build/win/bspc.exe >/dev/null & p=($!); make engine-win >/dev/null 2>&1 & p+=($!); (cd app; swift build -c release --quiet) & p+=($!)
 for j in $p; do wait $j; done
 SDK=$(basename $SDKS/*_wasm.artifactbundle .artifactbundle)

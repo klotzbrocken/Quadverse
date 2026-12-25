@@ -5,14 +5,15 @@ import Foundation
 #endif
 
 let args = CommandLine.arguments
-if (8...10).contains(args.count), args[1] == "--import" {   // leerer Name bei einem freiwilligen Spiel: ohne. Hinter dem Ziel folgen Duke und UT2004
+if (8...10).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke und UT2004
     var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }
     do { try Importer.starte(d, ziel: URL(filePath: args[7])) { print(Int($0 * 100), "%", $1) } } catch { print("ERROR:", error.localizedDescription); exit(1) }
     exit(0)
 }
 if args.count == 2, args[1] == "--test" {
     func pruef(_ ok: Bool, _ was: String) { print(ok ? "ok    " : "FAILED", was); if !ok { exit(1) } }
-    func aeren(_ ich: Spiel, _ b: [Spiel?]) -> [Int] { var e = Einstellungen(); e.aera = ich; e.bots = b.map { .init(aera: $0) }; return e.botAeren.map(\.rawValue) }
+    var vier = Einstellungen(); vier.daten.doom = "/a"; vier.daten.q1 = "/b"; vier.daten.q2 = "/c"; vier.daten.q3 = "/d"
+    func aeren(_ ich: Spiel, _ b: [Spiel?]) -> [Int] { var e = vier; e.aera = ich; e.bots = b.map { .init(aera: $0) }; return e.botAeren.map(\.rawValue) }
     pruef(aeren(.doom, [nil, nil, nil]) == [1, 2, 3], "three automatic bots take the other eras")
     pruef(aeren(.q3, [nil, nil, nil]) == [0, 1, 2], "also when you play Quake III")
     pruef(aeren(.q1, [nil, .doom, nil]) == [2, 0, 3], "fixed bots count before automatic ones")
@@ -22,16 +23,21 @@ if args.count == 2, args[1] == "--test" {
     pruef(s.x == 0.25 && s.y == 0.125 && k.x == 1 && k.y == 4 && k.text.contains("1.0 0 0 4.0 0.0 0.0"), "plain surfaces keep their size, a trim starts at the edge")
     var hellgrau = Bild(8, 8); hellgrau.px = Array(repeating: Unreal.farbe(120, 120, 120), count: 64)
     pruef(Bauform.allCases.allSatisfy { f in let b = f.bild(128, hellgrau, hellgrau, Unreal.palette), h = b.helligkeit(Unreal.palette); return Set(b.px).count > 8 && h > 90 && h < 135 }, "built textures have a relief and keep the brightness of their material")
-    var u = Einstellungen(); u.daten.ut = "/x"; u.bots = Array(repeating: .init(), count: 4)
+    var z = Einstellungen(); pruef(z.hindernis != nil, "nothing starts without games"); z.daten.q3 = "/d"; pruef(z.hindernis != nil, "Quake III alone is not enough")
+    pruef(Spiel.allCases.filter { $0 != .q3 }.allSatisfy { s in var p = z; p.daten[s] = "/x"; return p.hindernis == nil && Set(p.botAeren) == [s, .q3] && p.welten == 8 | 1 << s.rawValue }, "Quake III and any second game are enough")
+    z.daten = vier.daten; z.daten.q3 = ""; pruef(z.hindernis != nil, "but never without Quake III")
+    z = vier; z.daten.doom = ""; z.map = "map01"; z.bots = [.init(aera: .doom)]; pruef(z.hindernis != nil, "a bot needs its game")
+    z.modus = .gast; z.adresse = "10.0.0.2"; pruef(z.hindernis == nil, "a guest may join with arena and bots of a missing game")
+    var u = vier; u.aera = .doom; u.daten.ut = "/x"; u.bots = Array(repeating: .init(), count: 4)
     pruef(u.hindernis == nil && u.botAeren.map(\.rawValue) == [1, 2, 3, 4] && u.welten == 31, "with Unreal Tournament the fourth bot takes the fifth era")
     u.daten.ut = ""; pruef(u.hindernis == nil && !u.botAeren.contains(.ut) && u.welten == 15, "without it nobody is sent there")
-    var w = Einstellungen(); w.daten.duke = "/x"; w.daten.ut4 = "/y"; w.bots = Array(repeating: .init(), count: 6)
+    var w = vier; w.daten.duke = "/x"; w.daten.ut4 = "/y"; w.bots = Array(repeating: .init(), count: 6)
     pruef(w.hindernis == nil && w.welten == 111 && !w.botAeren.contains(.ut) && Set(w.botAeren.prefix(5)).count == 5, "Duke and UT2004 work without the first Unreal Tournament")
     w.map = "dm-rankin"; pruef(w.hindernis == nil, "UT2004 arenas open with its folder"); w.daten.ut4 = ""; pruef(w.hindernis != nil, "and close without it")
     u.map = "dm-deck16"; pruef(u.hindernis != nil, "its arenas need its folder")
     u.map = "q3dm1"; u.aera = .ut; pruef(u.hindernis != nil, "its era as well")
     pruef(Einstellungen.sauber(" Mäx\";quit\\\n$Ø ") == "Maexquit", "name without characters the console would execute")
-    var e = Einstellungen(); e.aera = .q2; e.bots = [.init(aera: .q2)]; pruef(e.hindernis != nil, "everyone in one era does not start")
+    var e = vier; e.aera = .q2; e.bots = [.init(aera: .q2)]; pruef(e.hindernis != nil, "everyone in one era does not start")
     e.spielart = .bleiben; e.waffen = .raketen; pruef(e.hindernis == nil && ["g_eraMode 1", "g_rocketArena 1", "g_arsenal 0", "fraglimit 20"].allSatisfy { e.befehle.contains("set \($0)\n") }, "in a plain deathmatch one era is enough"); e.spielart = .uebernahme; e.waffen = .fair
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
     pruef(Einstellungen.maps.allSatisfy { Importer.tabelle($0.id) != nil }, "every arena has its texture table")

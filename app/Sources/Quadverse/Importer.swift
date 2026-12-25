@@ -1,6 +1,6 @@
 import Foundation
 
-/// Die Orte, die der Nutzer auswählt. Alles nach Quake III ist freiwillig.
+/// Die Orte, die der Nutzer auswählt. Quake III ist Pflicht, darauf baut das Spiel auf. Dazu gehört mindestens ein weiteres, sonst gäbe es nur eine Ära.
 struct Spieldaten: Codable, Equatable {
     var doom = "", q1 = "", q2 = "", q3 = "", ut = "", duke = "", ut4 = ""
     /// Die Spiele, die auf diesem Mac eingerichtet sind.
@@ -41,10 +41,10 @@ struct Spieldaten: Codable, Equatable {
         set { switch s { case .doom: doom = newValue; case .q1: q1 = newValue; case .q2: q2 = newValue; case .q3: q3 = newValue; case .ut: ut = newValue; case .duke: duke = newValue; case .ut4: ut4 = newValue } }
     }
 }
-enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4; var id: Int { rawValue }; var freiwillig: Bool { rawValue > Spiel.q3.rawValue } }
+enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4; var id: Int { rawValue }; var freiwillig: Bool { self != .q3 } }
 
 final class Importer {
-    static let version = 14; private var gebaut: [String: Bild] = [:]
+    static let version = 15; private var gebaut: [String: Bild] = [:]
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
     var pal: [String: Bytes] = [:]
@@ -89,27 +89,24 @@ final class Importer {
             let glut = ["gen/q2/laser", "gen/q2/explode"].contains(sh) || sh.hasPrefix("gen/q2/r_explode")
             // Quake 2 zeigte Skins deutlich heller an (gl_intensity 2), Unreal rechnet Licht ebenfalls hoch.
             erledigt[sh] = sh; try schreib(sh + ".tga", b.ohneFuellfarbe(pal[e]!, ecke: e == "q1" || e == "q2").tga(pal[e]!, mal: Self.fein(e) ? 1 : 2, faktor: glut ? 1 : e == "q2" ? 1.7 : e == "ut" ? 1.5 : 1).0)
-            shader += "\(sh)\n{\n\(glut ? "" : " cull disable\n") {\n  map \(sh).tga\n  \(glut ? "rgbGen entity\n  alphaGen entity\n  blendFunc blend\n  depthWrite" : "rgbGen lightingDiffuse")\n }\n\(glanz)}\n"
+            // Die Zacken des Donnerkeils sind auf die Haut gemalt, im Licht des Raums würde alles weiß.
+            shader += "\(sh)\n{\n\(glut ? "" : " cull disable\n") {\n  map \(sh).tga\n  \(glut ? "rgbGen entity\n  alphaGen entity\n  blendFunc blend\n  depthWrite" : sh == "gen/q1/bolt2" ? "rgbGen identityLighting" : "rgbGen lightingDiffuse")\n }\n\(glanz)}\n"
         }
     }
     func klang(_ e: String, _ name: String, _ w: ([Float], Int), schuss: Bool = false) throws { try schreib("gen/\(e)/snd/\(name).wav", wav(w.0, rate: w.1, pegel: schuss ? 0.22 : nil)) }
 
     private func alles() throws {
-        melde(0.02, "Reading Doom II"); let wad = try Wad(Bytes(try Data(contentsOf: URL(filePath: daten.doom))))
-        let q1 = try Paks(URL(filePath: daten.q1)), q2 = try Paks(URL(filePath: daten.q2))
-        pal["d"] = try wad.lies("PLAYPAL").teil(0, 768); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768)
-        let farben = try q2.lies("pics/colormap.pcx"); pal["q2"] = try farben.teil(farben.count - 768, 768)
-        for e in ["d", "q1"] { try schreib("gen/\(e).pal", pal[e]!) }
+        var wad = Wad(), q1 = Paks(), q2 = Paks()   // leer, wenn das Spiel fehlt
         try schreib("gen/null.wav", wav(Array(repeating: 0, count: 200), rate: 22050, pegel: nil))
-        melde(0.1, "Doom II: player, weapons, sounds"); try doom(wad)
-        melde(0.3, "Quake 1: models and sounds"); try quake1(q1)
-        melde(0.5, "Quake 2: models and sounds"); try quake2(q2)
+        if !daten.doom.isEmpty { melde(0.02, "Doom II: player, weapons, sounds"); wad = try Wad(Bytes(try Data(contentsOf: URL(filePath: daten.doom)))); pal["d"] = try wad.lies("PLAYPAL").teil(0, 768); try schreib("gen/d.pal", pal["d"]!); try doom(wad) }
+        if !daten.q1.isEmpty { melde(0.3, "Quake 1: models and sounds"); q1 = try Paks(URL(filePath: daten.q1)); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/q1.pal", pal["q1"]!); try quake1(q1) }
+        if !daten.q2.isEmpty { melde(0.5, "Quake 2: models and sounds"); q2 = try Paks(URL(filePath: daten.q2)); let farben = try q2.lies("pics/colormap.pcx"); pal["q2"] = try farben.teil(farben.count - 768, 768); try quake2(q2) }
         if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
         if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; pal["duke"] = g.palette; try schreib("gen/duke.pal", g.palette); try duke3d(g) }
         if !daten.ut4.isEmpty { melde(0.58, "Unreal Tournament 2004: models and sounds"); let p = Unreal(URL(filePath: daten.ut4), ut4: true); unreal4 = p; pal["u4"] = Unreal.palette; try ut2004(p) }
         let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) }
         for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2) }
-        for n in ["world/drip_amb.wav", "world/wind2.wav"] { try schreib("gen/q2/snd/" + Q2Karte.klangname(n), q2.lies("sound/" + n)) }
+        if !daten.q2.isEmpty { for n in ["world/drip_amb.wav", "world/wind2.wav"] { try schreib("gen/q2/snd/" + Q2Karte.klangname(n), q2.lies("sound/" + n)) } }
         melde(0.86, "Computing bot paths"); try botwege(maps.filter { $0.heimat != .q3 })
         // Weicher runder Punkt für die Teilchen in Quake 2
         var punkt = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 32, 8])
@@ -347,9 +344,9 @@ final class Importer {
             if selbst, erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigen.map { try eigenShader(heim, z[0], art, $0, u4Stoffe[z[0]], u4Stoffe[z[0]]?.voll ?? eigenUt[z[0]]) } ?? himmel(heim == "q2" ? "unit1_" : heim == "ut" || heim == "u4" ? map : heim, k.heimat == .q1 ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
             let breite: Float = Float(z[3]) ?? eigen?.weltW ?? 0, hoehe: Float = Float(z[4]) ?? eigen?.weltH ?? 0, ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal[heim]!) ?? 0
             let l = z.count > 13 ? z[13].split(separator: ":").compactMap { Float($0) } : [], lage = l.count == 4 ? l : [1, 0, 1, 0]
-            for (e, quelle) in zip(Self.kuerzel, z[6...]) {
+            for ((e, da), quelle) in zip(zip(Self.kuerzel, Spiel.allCases.map(daten.spiele.contains)), z[6...]) {
                 let motiv = quelle.hasSuffix("!"), quelle = motiv ? String(quelle.dropLast()) : quelle
-                if quelle == "-" || e == "ut" && unreal == nil || e == "duke" && duke == nil || e == "u4" && pal["u4"] == nil { namen.append("-"); continue }
+                if quelle == "-" || !da { namen.append("-"); continue }
                 if e == "q3", art == "sky" { namen.append("textures/" + quelle); continue }
                 let teile = quelle.hasPrefix("+") ? quelle.split(separator: "+").map(String.init) : [], stoff = teile.count == 3 ? teile[1] : quelle   // selbst gebaut, siehe Bauform
                 let rein = teile.count == 3 ? teile.map { String($0.split(whereSeparator: { "./".contains($0) }).last!) }.joined(separator: "_").lowercased() : quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").lowercased()

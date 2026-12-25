@@ -94,8 +94,9 @@ const sauber = s => s.replace(/[^A-Za-z0-9 _.\-]/g, '').trim().slice(0, 20)
 
 // ---- dieselben Regeln wie Einstellungen.hindernis und botAeren in Spielstart.swift; vor dem Start prüft der Swift-Teil noch einmal
 function hindernis() {
+  if (!daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2) return 'Please choose Quake III Arena and at least one more game.'
   const heimat = A.maps.find(m => m.id === e.map)?.heimat
-  const s = A.spiele.findIndex((_, i) => !da(i) && (e.aera === i || e.bots.some(b => b.aera === i) || e.modus !== 'gast' && heimat === i))
+  const s = A.spiele.findIndex((_, i) => !da(i) && (e.aera === i || e.modus !== 'gast' && (heimat === i || e.bots.some(b => b.aera === i))))
   if (s >= 0) return `Please choose your ${spiel(s).titel} ${spiel(s).istDatei ? 'file' : 'folder'} first.`
   if (!/[A-Za-z0-9_.\-äöüÄÖÜß]/.test(e.name)) return 'Please enter a name (letters and digits).'
   if (e.modus === 'gast') return !e.adresse ? 'Pick a game from the list or enter an address.' : adresseGut(e.adresse) ? '' : 'Please enter the address like 192.168.1.20 or 192.168.1.20:27960.'
@@ -232,7 +233,7 @@ function fuss() {
 // ---- Fenster darüber
 function datenDialog() {
   const d = $('dDaten')
-  d.replaceChildren(h('h2', {}, 'Game data'), h('div', { class: 'grau' }, 'Show Quadverse where your games are. The last three are optional, each adds an era with three arenas. The files are only read, and the converted copy stays on this PC.'),
+  d.replaceChildren(h('h2', {}, 'Game data'), h('div', { class: 'grau' }, 'Show Quadverse where your games are. You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this PC.'),
     ...A.spiele.map((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': ohne ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking' }, ohne ? '○' : f ? '⚠' : geprueft ? '✓' : '…'),
         h('div', {}, s.titel, h('small', { class: f ? '' : 'pfad', title: windows(daten(i)) }, ohne ? 'Optional' : f || windows(daten(i)))),

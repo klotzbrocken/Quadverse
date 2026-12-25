@@ -3,8 +3,8 @@ Quadverse for Windows
 
 You need: Windows 10 or 11 (64 bit), a graphics card with a current driver (Vulkan 1.1),
 about 4 GB of free memory for the first start, and your own copies of the games:
-Doom II, Quake, Quake II and Quake III Arena. Unreal Tournament (1999), Duke Nukem 3D and
-Unreal Tournament 2004 are optional.
+Quake III Arena and at least one of Doom II, Quake, Quake II, Unreal Tournament (1999),
+Duke Nukem 3D and Unreal Tournament 2004.
 
 1. Unpack the whole folder, for example to your desktop. Do not run it inside the zip file.
 2. Start Quadverse.exe. The program is not signed, so Windows may show "Windows protected

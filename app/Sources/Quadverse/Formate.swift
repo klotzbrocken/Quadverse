@@ -88,6 +88,7 @@ struct Bild {
 
 struct Wad {
     let d: Bytes; var teile: [(String, Int, Int)] = []; var idx: [String: Int] = [:]
+    init() { d = [] }
     init(_ d: Bytes) throws {
         self.d = d
         guard d.count > 12, ["IWAD", "PWAD", "WAD2"].contains(d.name(0, 4)) else { throw ImportFehler(text: "This is not a WAD file.") }
@@ -108,6 +109,7 @@ struct Wad {
 /// Spielordner mit PAK-Dateien. Lose Dateien haben Vorrang, wie im Original.
 struct Paks {
     let ordner: URL; var inhalt: [String: (URL, Int, Int)] = [:]
+    init() { ordner = URL(filePath: "/dev/null") }
     init(_ ordner: URL) throws {
         self.ordner = ordner
         let paks = ((try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: nil)) ?? [])
