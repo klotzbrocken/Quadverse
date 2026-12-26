@@ -18,10 +18,10 @@ struct Spieldaten: Codable, Equatable {
                 return w.hat("MAP01") && w.hat("SHT2A0") ? nil : "This is not Doom II (MAP01 or the super shotgun is missing)."
             case .duke:
                 let g = try Duke(Bytes(try Data(contentsOf: u)))
-                return ["E1L1.MAP", "E3L4.MAP", "E3L9.MAP", "TILES019.ART"].allSatisfy(g.hat) ? nil : "This is not the full version (episode 3 is missing)."
+                return ["E1L1.MAP", "E1L7.MAP", "E3L4.MAP", "E3L9.MAP", "TILES019.ART"].allSatisfy(g.hat) ? nil : "This is not the full version (episode 3 is missing)."
             case .ut4:
                 let p = Unreal(u, ut4: true)
-                for n in ["Weapons", "NewWeapons2004", "HumanMaleA", "WeaponStaticMesh", "XPickups_rc", "WeaponSounds", "HudContent", "DM-Rankin", "DM-Deck17", "DM-1on1-Roughinery"] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Animations, Maps, Sounds, StaticMeshes, System and Textures." }
+                for n in ["Weapons", "NewWeapons2004", "HumanMaleA", "WeaponStaticMesh", "XPickups_rc", "WeaponSounds", "HudContent", "DM-Rankin", "DM-Deck17", "DM-1on1-Roughinery", "DM-Compressed"] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Animations, Maps, Sounds, StaticMeshes, System and Textures." }
                 return nil
             case .q1: return try fehlt(Paks(u), ["progs/player.mdl", "gfx/palette.lmp", "maps/e4m1.bsp"], "Please choose the id1 folder of the full version.")
             case .q2: return try fehlt(Paks(u), ["models/weapons/v_shotg2/tris.md2", "pics/colormap.pcx", "players/male/tris.md2"], "Please choose the baseq2 folder including its players subfolder.")
@@ -30,7 +30,7 @@ struct Spieldaten: Codable, Equatable {
                 return nil
             case .ut:
                 let p = Unreal(u)
-                for n in ["Botpack", "UnrealShare", "UnrealI", "CommandoSkins", "DM-Deck16][", "DM-Morpheus", "DM-Turbine"] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Maps, Sounds, System and Textures." }
+                for n in ["Botpack", "UnrealShare", "UnrealI", "CommandoSkins", "DM-Deck16][", "DM-Morpheus", "DM-Turbine", "DM-Curse]["] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Maps, Sounds, System and Textures." }
                 return nil
             }
         } catch { return error.localizedDescription }
@@ -44,7 +44,8 @@ struct Spieldaten: Codable, Equatable {
 enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4; var id: Int { rawValue }; var freiwillig: Bool { self != .q3 } }
 
 final class Importer {
-    static let version = 15; private var gebaut: [String: Bild] = [:]
+    static let version = 20; static var nur: Set<String>?   // nur diese Maps, für Tests
+    private var gebaut: [String: Bild] = [:]
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
     var pal: [String: Bytes] = [:]
@@ -95,6 +96,15 @@ final class Importer {
     }
     func klang(_ e: String, _ name: String, _ w: ([Float], Int), schuss: Bool = false) throws { try schreib("gen/\(e)/snd/\(name).wav", wav(w.0, rate: w.1, pegel: schuss ? 0.22 : nil)) }
 
+    /// Klänge, ohne die das Spiel vollständig bleibt: Was in dieser Ausgabe fehlt, ist stumm.
+    func beiwerk(_ e: String, _ name: String, _ w: @autoclosure () throws -> ([Float], Int)) throws { try klang(e, name, (try? w()) ?? (Array(repeating: 0, count: 200), 22050)) }
+
+    /// Einschuss, Ruß oder Blut an der Wand: liegt über der Fläche und blendet aus.
+    func marke(_ e: String, _ name: String, _ b: Bild) throws {
+        let n = "gen/\(e)/mark/\(name)"; try schreib(n + ".tga", b.tga(pal[e]!, mal: Self.fein(e) ? 1 : 4).0)
+        shader += "\(n)\n{\n polygonOffset\n {\n  clampmap \(n).tga\n  blendFunc blend\n  rgbGen vertex\n  alphaGen vertex\n }\n}\n"
+    }
+
     private func alles() throws {
         var wad = Wad(), q1 = Paks(), q2 = Paks()   // leer, wenn das Spiel fehlt
         try schreib("gen/null.wav", wav(Array(repeating: 0, count: 200), rate: 22050, pegel: nil))
@@ -104,9 +114,9 @@ final class Importer {
         if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
         if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; pal["duke"] = g.palette; try schreib("gen/duke.pal", g.palette); try duke3d(g) }
         if !daten.ut4.isEmpty { melde(0.58, "Unreal Tournament 2004: models and sounds"); let p = Unreal(URL(filePath: daten.ut4), ut4: true); unreal4 = p; pal["u4"] = Unreal.palette; try ut2004(p) }
-        let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) }
-        for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2) }
-        if !daten.q2.isEmpty { for n in ["world/drip_amb.wav", "world/wind2.wav"] { try schreib("gen/q2/snd/" + Q2Karte.klangname(n), q2.lies("sound/" + n)) } }
+        let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && Self.nur?.contains($0.id) ?? true }
+        for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2); try umgebung(k, q1, q2) }
+        try ladebilder(wad, q1, q2); try ersatzlaute(q1, q2); melde(0.85, "Playing the music"); try musik(wad, q1, q2)
         melde(0.86, "Computing bot paths"); try botwege(maps.filter { $0.heimat != .q3 })
         // Weicher runder Punkt für die Teilchen in Quake 2
         var punkt = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 32, 8])
@@ -126,16 +136,17 @@ final class Importer {
         for (n, _, _) in w.teile {
             let art = String(n.prefix(4))
             if weltSprites.contains(art), n.count == 6 || n.count == 8 {
-                try bild("d", String(n.prefix(6)), doomBild(w.lies(n)), welt: true, spiegel: n.count == 8 ? art + n.suffix(2) : nil)
+                let b = try doomBild(w.lies(n)); try bild("d", String(n.prefix(6)), b, welt: true, spiegel: n.count == 8 ? art + n.suffix(2) : nil)
+                // Zweite Figur: der rote Spieler, umgefärbt wie im Netzspiel des Originals (R_InitTranslationTables)
+                if art == "PLAY" { try bild("d", "PLY2" + n.dropFirst(4).prefix(2), b.farben { 0x70...0x7f ~= $0 ? $0 - 0x50 : $0 }, welt: true, spiegel: n.count == 8 ? "PLY2" + n.suffix(2) : nil) }
             } else if waffen.contains(art) || ["STBAR", "WIFRGS"].contains(n) || ["STTNUM", "STYSNU", "STTPRC", "STTMIN"].contains(String(n.prefix(6))) || n.hasPrefix("STF") && n.count > 4 {
                 try bild("d", n, doomBild(w.lies(n)), welt: false)
             }
         }
         for (n, _, _) in w.teile where n.hasPrefix("STCFN") { if let c = Int(n.dropFirst(5)) { try bild("d", "f\(c)", doomBild(w.lies(n)), welt: false) } }
         try bild("d", "GRNROCK", doomWand(w, "~GRNROCK"), welt: false)
-        for (n, schuss) in [("DSRLAUNC", true), ("DSSHOTGN", true), ("DSSAWFUL", true), ("DSSAWHIT", true), ("DSBFG", true), ("DSRXPLOD", false), ("DSDSHTGN", true), ("DSPISTOL", true), ("DSPLASMA", true), ("DSPUNCH", true), ("DSBAREXP", false), ("DSFIRXPL", false), ("DSDBOPN", false), ("DSDBLOAD", false), ("DSDBCLS", false), ("DSPLPAIN", false), ("DSPLDETH", false), ("DSPDIEHI", false), ("DSSLOP", false), ("DSITEMUP", false), ("DSWPNUP", false), ("DSGETPOW", false), ("DSTELEPT", false), ("DSOOF", false)] {
-            let b = try w.lies(n), l = max(0, min(b.i32(4), b.count - 8)); try klang("d", n.lowercased(), (b[8..<(8 + l)].map { (Float($0) - 128) / 128 }, b.u16(2)), schuss: schuss)
-        }
+        for (n, schuss) in [("DSRLAUNC", true), ("DSSHOTGN", true), ("DSSAWFUL", true), ("DSSAWHIT", true), ("DSBFG", true), ("DSRXPLOD", false), ("DSDSHTGN", true), ("DSPISTOL", true), ("DSPLASMA", true), ("DSPUNCH", true), ("DSBAREXP", false), ("DSFIRXPL", false), ("DSDBOPN", false), ("DSDBLOAD", false), ("DSDBCLS", false), ("DSPLPAIN", false), ("DSPLDETH", false), ("DSPDIEHI", false), ("DSSLOP", false), ("DSITEMUP", false), ("DSWPNUP", false), ("DSGETPOW", false), ("DSTELEPT", false), ("DSOOF", false)] { try klang("d", n.lowercased(), doomKlang(w.lies(n)), schuss: schuss) }
+        for n in ["DSDOROPN", "DSPSTART", "DSPSTOP", "DSSWTCHN", "DSITMBK", "DSSKESWG"] { try beiwerk("d", n.lowercased(), doomKlang(w.lies(n))) }
         // Flammen verschieden groß: unten mittig auf eine gemeinsame Fläche setzen, damit die Animation nicht springt.
         let fl = try "ABCDEFGH".map { doomBild(try w.lies("FIRE\($0)0")) }, W = fl.map(\.w).max()!, H = fl.map(\.h).max()!
         for (i, b) in fl.enumerated() {
@@ -170,6 +181,10 @@ final class Importer {
             let (m, s) = try mdl(p.lies("progs/\(n).mdl"), shader: "gen/q1/\(n)")
             try modell("q1", n, m, s.enumerated().map { ("gen/q1/\(n)" + ($0.offset == 0 ? "" : "\($0.offset)"), $0.element) })
         }
+        // Zweite Figur: derselbe Marine in Blau, Farbe 13 für Hemd und Hose (CL_NewTranslation)
+        let (ranger, haut) = try mdl(p.lies("progs/player.mdl"), shader: "gen/q1/player2")
+        try modell("q1", "player2", ranger, [("gen/q1/player2", haut[0].farben { 16...31 ~= $0 ? 239 - $0 : 96...111 ~= $0 ? 319 - $0 : $0 })])
+        if p.hat("progs/backpack.mdl") { let (m, s) = try mdl(p.lies("progs/backpack.mdl"), shader: "gen/q1/backpack"); try modell("q1", "backpack", m, [("gen/q1/backpack", s[0])]) }
         for n in ["b_bh10", "b_bh25", "b_bh100", "b_nail0", "b_nail1", "b_shell1", "b_rock1"] {
             func sh(_ t: String) -> String { "gen/q1/b/" + t.filter { $0.isLetter || $0.isNumber || $0 == "_" } }
             let (m, s) = try kiste(p.lies("maps/\(n).bsp"), name: sh); try modell("q1", n, m, s.map { (sh($0.0), $0.1) })
@@ -177,13 +192,16 @@ final class Importer {
         let b = try p.lies("progs/s_explod.spr"); var o = 36
         for i in 0..<b.i32(24) { let w = b.i32(o + 12), h = b.i32(o + 16); try bild("q1", "EXPLOD\(i)", Bild(w, h, b.teil(o + 20, w * h), durchsichtig: 255), welt: true); o += 20 + w * h }
         let gfx = try Wad(p.lies("gfx.wad"))
-        for (n, _, _) in gfx.teile where ["NUM_", "ANUM", "SBAR", "IBAR", "FACE", "SB_A", "SB_R", "SB_S", "SB_N", "SB_C", "INV_", "INV2", "BACK"].contains(String(n.prefix(4))) {
+        for (n, _, _) in gfx.teile where ["NUM_", "ANUM", "SBAR", "IBAR", "FACE", "SB_A", "SB_R", "SB_S", "SB_N", "SB_C", "SB_Q", "INV_", "INV2", "INVA", "BACK"].contains(String(n.prefix(4))) {
             let d = try gfx.lies(n); try bild("q1", n, Bild(d.i32(0), d.i32(4), d.teil(8, d.i32(0) * d.i32(4)), durchsichtig: 255), welt: false)
         }
         let tafel = try Bild(128, 128, gfx.lies("CONCHARS").teil(0, 16384), durchsichtig: 0); try bild("q1", "CONCHARS", tafel, welt: false); try schrift("q1", tafel)
         let rang = try p.lies("gfx/ranking.lmp"); try bild("q1", "RANKING", Bild(rang.i32(0), rang.i32(4), rang.teil(8, rang.i32(0) * rang.i32(4)), durchsichtig: 255), welt: false)
         for (n, schuss) in [("weapons/sgun1", true), ("weapons/guncock", true), ("weapons/grenade", true), ("weapons/lhit", true), ("weapons/lstart", true), ("weapons/bounce", false), ("weapons/shotgn2", true), ("weapons/rocket1i", true), ("weapons/spike2", true), ("weapons/ax1", true), ("weapons/r_exp3", false), ("weapons/tink1", false), ("weapons/ric1", false), ("weapons/pkup", false), ("items/health1", false), ("items/r_item1", false), ("items/r_item2", false), ("items/armor1", false), ("items/damage", false), ("weapons/lock4", false), ("player/plyrjmp8", false), ("player/pain1", false), ("player/pain2", false), ("player/pain3", false), ("player/pain4", false), ("player/pain5", false), ("player/pain6", false), ("player/death1", false), ("player/death2", false), ("player/death3", false), ("player/death4", false), ("player/death5", false), ("player/udeath", false), ("player/land2", false), ("player/axhit1", false), ("player/axhit2", false), ("misc/r_tele1", false)] {
             try klang("q1", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")), schuss: schuss)
+        }
+        for n in ["doors/doormv1", "doors/drclos4", "plats/medplat1", "plats/medplat2", "buttons/airbut1", "ambience/windfly", "items/itembk2", "items/damage2", "items/damage3", "player/inh2o", "misc/outwater", "misc/water1", "player/land", "player/gasp2"] {
+            try beiwerk("q1", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")))
         }
     }
 
@@ -197,13 +215,23 @@ final class Importer {
         for n in ["v_shotg", "v_chain", "v_handgr", "v_launch", "v_rail", "v_bfg", "g_shotg", "g_chain", "g_launch", "g_rail", "g_bfg", "v_blast", "v_machn", "v_shotg2", "v_hyperb", "v_rocket", "g_machn", "g_shotg2", "g_hyperb", "g_rocket"] { try nimm(n, "models/weapons/\(n)/tris.md2") }
         for (n, d) in [("grenades", "items/ammo/grenades/medium"), ("slugs", "items/ammo/slugs/medium"), ("grenade", "objects/grenade"), ("stimpack", "items/healing/stimpack"), ("medium", "items/healing/medium"), ("large", "items/healing/large"), ("mega", "items/mega_h"), ("shard", "items/armor/shard"), ("combat", "items/armor/combat"), ("body", "items/armor/body"), ("quaddama", "items/quaddama"), ("bullets", "items/ammo/bullets/medium"), ("shells", "items/ammo/shells/medium"), ("cells", "items/ammo/cells/medium"), ("rockets", "items/ammo/rockets/medium"), ("rocket", "objects/rocket"), ("laser", "objects/laser"), ("r_explode", "objects/r_explode"), ("explode", "objects/explode"), ("sm_meat", "objects/gibs/sm_meat"), ("chest", "objects/gibs/chest")] { try nimm(n, "models/\(d)/tris.md2") }
         try nimm("player", "players/male/tris.md2", ["players/male/grunt.pcx"])
+        // Zweite Figur: Athena. Sie liegt erst den Updates bei
+        if p.hat("players/female/tris.md2") {
+            try nimm("player2", "players/female/tris.md2", ["players/female/athena.pcx"]); try bild("q2", "face2", pcx(p.lies("players/female/athena_i.pcx")), welt: false)
+            for n in ["shotgun", "chaingun", "glauncher", "railgun", "bfg", "blaster", "machinegun", "sshotgun", "hyperblaster", "rlauncher"] { try nimm("w2_" + n, "players/female/w_\(n).md2") }
+            for n in ["death1", "death2", "death3", "death4", "fall2", "jump1", "pain25_1", "pain50_1", "pain75_1", "pain100_1"] { try klang("q2", "player_female_" + n, leseWav((try? p.lies("players/female/\(n).wav")) ?? p.lies("sound/player/male/\(n).wav"))) }
+        }
+        if p.hat("models/objects/gibs/head2/tris.md2") { try nimm("head2", "models/objects/gibs/head2/tris.md2") }
         for (n, b) in [("s_bfg1", 2), ("s_bfg3", 4)] { for i in 0..<b { try bild("q2", "\(n)_\(i)", pcx(p.lies("sprites/\(n)_\(i).pcx"), durchsichtig: 255), welt: true) } }
         for n in ["w_shotgun", "w_chaingun", "w_glauncher", "w_railgun", "w_bfg", "w_blaster", "w_machinegun", "w_sshotgun", "w_hyperblaster", "w_rlauncher"] { try nimm(n, "players/male/\(n).md2") }
-        for n in (0...9).flatMap({ ["num_\($0)", "anum_\($0)"] }) + ["num_minus", "i_health", "i_jacketarmor", "i_combatarmor", "i_bodyarmor", "a_blaster", "a_bullets", "a_shells", "a_cells", "a_rockets", "a_slugs", "a_grenades"] { try bild("q2", n, pcx(p.lies("pics/\(n).pcx"), durchsichtig: 255), welt: false) }
+        for n in (0...9).flatMap({ ["num_\($0)", "anum_\($0)"] }) + ["num_minus", "i_health", "i_jacketarmor", "i_combatarmor", "i_bodyarmor", "a_blaster", "a_bullets", "a_shells", "a_cells", "a_rockets", "a_slugs", "a_grenades", "field_3", "p_quad", "w_blaster", "w_shotgun", "w_sshotgun", "w_machinegun", "w_chaingun", "w_glauncher", "w_rlauncher", "w_hyperblaster", "w_railgun", "w_bfg"] { try bild("q2", n, pcx(p.lies("pics/\(n).pcx"), durchsichtig: 255), welt: false) }
         try schrift("q2", pcx(p.lies("pics/conchars.pcx"), durchsichtig: 255)); for n in ["ch1", "tag1"] { try bild("q2", n, pcx(p.lies("pics/\(n).pcx"), durchsichtig: 255), welt: false) }
         try bild("q2", "face", pcx(p.lies("players/male/grunt_i.pcx")), welt: false)
         for (n, schuss) in [("weapons/rocklf1a", true), ("weapons/grenlf1a", true), ("weapons/railgf1a", true), ("weapons/bfg__f1y", true), ("weapons/shotgf1b", true), ("weapons/hgrent1a", true), ("weapons/grenlb1b", false), ("weapons/grenlx1a", false), ("weapons/bfg__x1b", false), ("weapons/sshotf1b", true), ("weapons/machgf1b", true), ("weapons/hyprbf1a", true), ("weapons/blastf1a", true), ("weapons/rocklx1a", false), ("weapons/lashit", false), ("world/ric1", false), ("items/pkup", false), ("misc/w_pkup", false), ("misc/ar1_pkup", false), ("misc/am_pkup", false), ("items/s_health", false), ("items/n_health", false), ("items/l_health", false), ("items/m_health", false), ("items/damage", false), ("misc/tele1", false), ("misc/udeath", false)] + ["death1", "death2", "death3", "death4", "fall1", "fall2", "jump1", "pain25_1", "pain50_1", "pain75_1", "pain100_1"].map({ ("player/male/\($0)", false) }) {
             try klang("q2", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")), schuss: schuss)
+        }
+        for n in ["doors/dr1_strt", "doors/dr1_end", "plats/pt1_strt", "plats/pt1_end", "switches/butn2", "misc/windfly", "items/respawn1", "items/damage2", "items/damage3", "weapons/machgf2b", "weapons/machgf3b", "weapons/machgf4b", "weapons/machgf5b", "weapons/hyprbl1a", "weapons/hyprbd1a", "weapons/rockfly", "weapons/rg_hum", "player/step1", "player/step2", "player/step3", "player/step4", "player/wade1", "player/watr_in", "player/watr_out", "player/watr_un", "player/land1", "player/gasp1"] {
+            try beiwerk("q2", n.split(separator: "/").joined(separator: "_"), leseWav(p.lies("sound/\(n).wav")))
         }
         for h in ["space1", "unit1_"] { for s in ["rt", "bk", "lf", "ft", "up", "dn"] {
             // Jede Himmelsseite hat eine eigene Palette.
@@ -238,11 +266,14 @@ final class Importer {
             guard !fertig.flaechen.isEmpty else { throw ImportFehler(text: "Unreal Tournament: model \(netz) has no texture.") }
             try modell("ut", name, fertig, haeute)
         }
-        // Figur: Blake aus der Truppe Commando
-        let f = try u.netz("Botpack.Commando"), lage = try u.stellungen(f, Self.figur).map(f.punkte), mass: Float = 0.72, hoch = V3(0, 0, 6.6)
-        let anzug = ["cmdo1", "cmdo2Blake", "cmdo3", "cmdo4"].map { "CommandoSkins." + $0 }
-        try modell("ut", "player", u.modell(f, lage.map { $0.map { $0 * mass + hoch } }) { anzug.indices.contains($0) ? haut(anzug[$0]) : nil }, anzug.map { (haut($0), try u.bild($0)) })
-        guard let h = f.hand else { throw ImportFehler(text: "Unreal Tournament: the player model is damaged.") }
+        // Figuren: Blake aus der Truppe Commando und Xan
+        let mass: Float = 0.72, hoch = V3(0, 0, 6.6)
+        let figuren = try [("", "Commando", ["cmdo1", "cmdo2Blake", "cmdo3", "cmdo4"].map { "CommandoSkins." + $0 }), ("2", "Boss", ["boss1", "boss2", "boss3", "boss4Xan"].map { "BossSkins." + $0 })].map { z, netz, anzug in
+            let f = try u.netz("Botpack." + netz), lage = try u.stellungen(f, Self.figur).map(f.punkte)
+            try modell("ut", "player" + z, u.modell(f, lage.map { $0.map { $0 * mass + hoch } }) { anzug.indices.contains($0) ? haut(anzug[$0]) : nil }, anzug.map { (haut($0), try u.bild($0)) })
+            guard let h = f.hand else { throw ImportFehler(text: "Unreal Tournament: the player model is damaged.") }
+            return (z, lage, h)
+        }
         // Name, in der Hand (Netz, Größe, Lage, Folgen: Bildzahlen wie in cg_era.c), Hand der Figur, am Boden
         let waffen: [(String, String, Float, V3, [(String, Int)], String, Float, String?)] = [
             ("hammer", "ImpactHammer", 1, V3(3.8, -1.6, -1.8), [("fire", 4), ("still", 1)], "ImpactHandm", 1, nil),
@@ -258,23 +289,30 @@ final class Importer {
             ("shock", "ASMD2M", 2, V3(4.4, -1.7, -1.6), [("fire1", 7), ("still", 1)], "ASMD2hand", 1, "ASMD2pick")]
         for (n, netz, gross, weg, folgen, hand, klein, boden) in waffen {
             try nimm("v_" + n, netz, folgen, mass: 8 * gross, weg: weg * 8)
-            try nimm("w_" + n, hand, mass: klein, ort: { i in let g = Unreal.hand(lage[i], h); return { g($0) * mass + hoch } })
+            for (z, lage, h) in figuren { try nimm("w\(z)_" + n, hand, mass: klein, ort: { i in let g = Unreal.hand(lage[i], h); return { g($0) * mass + hoch } }) }
             if let boden { try nimm("g_" + n, boden) }
         }
         for (n, netz, m, e) in [("medbox", "MedBox", 0.6, nil), ("medbox_l", "MedBox", 0.8, nil), ("vial", "Vial", 0.8, nil), ("keg", "hbox", 0.64, nil), ("shard", "ThighPads", 0.4, nil), ("thigh", "ThighPads", 0.8, nil), ("armor", "Armor2M", 0.8, nil), ("udamage", "UDamage", 0.8, "Botpack.GoldSkin2"),
                                 ("a_mini", "MiniAmmom", 0.8, nil), ("a_flak", "FlakAmmoM", 0.8, nil), ("a_pulse", "PAmmo", 0.8, nil), ("a_rocket", "RocketPackMesh", 0.8, nil), ("a_bio", "BioAmmoM", 0.8, nil), ("a_sniper", "BulletBoxM", 0.8, "Botpack.BulletBoxT"), ("a_shock", "ShockCoreM", 0.8, nil), ("a_war", "WHPick", 0.8, nil),
-                                ("rocket", "UTRocket", 0.02, nil), ("gel", "BioGelm", 1.6, nil), ("warhead", "missile", 0.5, nil), ("chunk", "chunkM", 0.2, "Botpack.ChunkGlow.Chunk_a00"), ("blade", "RazorBlade", 0.3, nil), ("gib1", "headmalem", 0.9, nil), ("gib2", "malearmm", 0.9, nil), ("gib3", "malefootm", 0.9, nil), ("gib4", "maletorsom", 0.7, nil)] as [(String, String, Float, String?)] { try nimm(n, netz, mass: m, ersatz: e) }
+                                ("rocket", "UTRocket", 0.02, nil), ("gel", "BioGelm", 1.6, nil), ("warhead", "missile", 0.5, nil), ("chunk", "chunkM", 0.2, "Botpack.ChunkGlow.Chunk_a00"), ("blade", "RazorBlade", 0.3, nil), ("gib1", "headmalem", 0.9, nil), ("gib2", "malearmm", 0.9, nil), ("gib3", "malefootm", 0.9, nil), ("gib4", "maletorsom", 0.7, nil), ("shell", "Shellc", 0.6, nil)] as [(String, String, Float, String?)] { try nimm(n, netz, mass: m, ersatz: e) }
         func pic(_ n: String, _ q: String, _ gross: Int? = nil) throws { var b = try u.bild(q); if let gross, b.w != gross { let a = b; b = Bild(gross, gross); for i in 0..<gross * gross { b.px[i] = a.px[(i / gross * a.h / gross) * a.w + i % gross * a.w / gross] } }; try bild("ut", n, b, welt: gross != nil) }
         for (n, q) in [("hud", "HudElements1"), ("man", "Man"), ("i_1", "UseHammer"), ("i_2", "UseMini"), ("i_3", "UseFlak"), ("i_4", "UseBio"), ("i_5", "Use8ball"), ("i_7", "UseRifle"), ("i_8", "UsePulse"), ("i_9", "UseWarH"), ("i_11", "UseRazor"), ("i_12", "UseAutoM"), ("i_13", "UseASMD")] { try pic(n, "Botpack." + q) }
-        try pic("cross", "Botpack.CHair1"); try pic("face", "CommandoSkins.cmdo5Blake"); for (c, b) in try u.schrift("LadderFonts.UTLadder24") { try bild("ut", "f\(c)", b, welt: false) }
+        try pic("cross", "Botpack.CHair1"); try pic("face", "CommandoSkins.cmdo5Blake"); try pic("face2", "BossSkins.boss5Xan"); for (n, q) in [("bullet", "pock0_t"), ("burn", "rocketblast"), ("shock", "shockmark"), ("blood", "BloodSplat1")] { try marke("ut", n, u.bild("Botpack." + q).abdruck) }
+        for (c, b) in try u.schrift("LadderFonts.UTLadder24") { try bild("ut", "f\(c)", b, welt: false) }
         for (n, q, zahl, gross) in [("uboomA", "Exp1", 8, 128), ("uboomB", "Exp6", 8, 128), ("unukex", "ne", 8, 512), ("uplasm", "pblst", 5, 48), ("ushock", "asmdex", 12, 96)] { for i in 0..<zahl { try pic("\(n)\(i)", String(format: "Botpack.\(q)_a%02d", i), gross) } }
         for (n, q) in [("hammer", "Botpack.ImpactAltFireRelease"), ("mini", "Botpack.M2RegFire"), ("flak", "UnrealShare.shot1"), ("pulse", "Botpack.PulseFire"), ("eight", "UnrealShare.Ignite"), ("bio", "UnrealI.GelShot"), ("sniper", "Botpack.SniperFire"), ("war", "Botpack.WarheadShot"), ("ripper", "UnrealI.StartBlade"), ("enforcer", "Botpack.E_Shot"), ("shock", "UnrealShare.TazerFire")] { try klang("ut", n, u.klang(q), schuss: true) }
         for (n, q) in [("boom", "UnrealShare.General.Expl04"), ("nuke", "Botpack.WarExplo"), ("plasmahit", "Botpack.PulseExp"), ("shockhit", "UnrealShare.General.Expla02"), ("gelhit", "Botpack.GelHit"), ("bladehit", "UnrealI.BladeHit"), ("w_pkup", "UnrealShare.WeaponPickup"), ("am_pkup", "Botpack.AmmoPick"), ("ar_pkup", "Botpack.ArmorUT"), ("health", "Botpack.UTHealth"), ("bighealth", "Botpack.UTSuperHeal"), ("amp", "Botpack.AmpPickup"), ("tele", "UnrealShare.Teleport1"), ("gib", "Botpack.NewGib"),
-                       ("jump", "MaleSounds.jump1"), ("land", "MaleSounds.land01"), ("death1", "MaleSounds.deathc1"), ("death2", "MaleSounds.deathc3"), ("death3", "MaleSounds.deathc4"), ("death4", "MaleSounds.deathc51"), ("pain1", "MaleSounds.injurL2"), ("pain2", "MaleSounds.injurL04"), ("pain3", "MaleSounds.injurM04"), ("pain4", "MaleSounds.injurH5")] { try klang("ut", n, u.klang(q)) }
+                       ("jump", "MaleSounds.jump1"), ("land", "MaleSounds.land01"), ("death1", "MaleSounds.deathc1"), ("death2", "MaleSounds.deathc3"), ("death3", "MaleSounds.deathc4"), ("death4", "MaleSounds.deathc51"), ("death1b", "Botpack.BDeath1"), ("death2b", "Botpack.BDeath3"), ("death3b", "Botpack.BDeath4"), ("death4b", "Botpack.BDeath1"), ("pain1b", "Botpack.BInjur1"), ("pain2b", "Botpack.BInjur2"), ("pain3b", "Botpack.BInjur3"), ("pain4b", "Botpack.BInjur4"), ("jumpb", "Botpack.BJump1"), ("landb", "Botpack.Bland01"), ("pain1", "MaleSounds.injurL2"), ("pain2", "MaleSounds.injurL04"), ("pain3", "MaleSounds.injurM04"), ("pain4", "MaleSounds.injurH5")] { try klang("ut", n, u.klang(q)) }
+        for (n, q) in [("door", "DoorsMod.md4start"), ("doorend", "DoorsMod.md4end"), ("lift", "DoorsMod.mlift6start"), ("liftend", "DoorsMod.mlift6end"), ("button", "Activates.start11"), ("pad", "UnrealI.BootJmp"), ("respawn", "Botpack.RespawnSound2"), ("quad", "Botpack.AmpFire"),
+                       ("step1", "UnrealShare.stwalk1"), ("step2", "UnrealShare.stwalk2"), ("step3", "UnrealShare.stwalk3"), ("step4", "UnrealShare.stwalk1"), ("metal1", "UnrealI.metwalk1"), ("metal2", "UnrealI.metwalk2"), ("metal3", "UnrealI.metwalk3"), ("metal4", "UnrealI.metwalk1"),
+                       ("splash", "UnrealShare.LSplash"), ("waterin", "UnrealShare.DSplash"), ("waterout", "UnrealShare.LSplash"), ("gasp", "MaleSounds.hgasp1"),
+                       ("three", "Announcer.cd3"), ("two", "Announcer.cd2"), ("one", "Announcer.cd1"), ("prepare", "Announcer.prepare"), ("lead", "Announcer.takenlead"), ("lost", "Announcer.lostlead"), ("min1", "Announcer.cd1min"), ("min5", "Announcer.cd5min"), ("first", "Announcer.firstblood"),
+                       ("multi1", "Announcer.doublekill"), ("multi2", "Announcer.multikill"), ("multi3", "Announcer.ultrakill"), ("multi4", "Announcer.monsterkill"),
+                       ("spree1", "Announcer.killingspree"), ("spree2", "Announcer.rampage"), ("spree3", "Announcer.dominating"), ("spree4", "Announcer.unstoppable"), ("spree5", "Announcer.godlike"), ("headshot", "Announcer.headshot"), ("shell", "UnrealShare.shell2"), ("rocketfly", "Botpack.RocketFly1"), ("ampout", "Botpack.AmpOut")] { try beiwerk("ut", n, u.klang(q)) }
     }
     /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen.
     private static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]
-    private static let kuerzel = ["d", "q1", "q2", "q3", "ut", "duke", "u4"]
+    static let kuerzel = ["d", "q1", "q2", "q3", "ut", "duke", "u4"]
 
     // MARK: Duke Nukem 3D
 
@@ -286,6 +324,12 @@ final class Importer {
         // Im Original ist Duke 46 Einheiten groß. Hier so groß wie sein Treffkasten, wie alle anderen auch.
         for (i, n) in [1405, 1425, 1430, 1435, 1440, 1450, 1455, 1465].enumerated() { for k in 0..<5 { try bild("duke", "PLAY\(buchstabe(i))\(k + 1)", steht(n + k), welt: true, spiegel: (1...3).contains(k) ? "PLAY\(buchstabe(i))\(9 - k)" : nil, mass: (0.8, 0.69)) } }
         for (i, n) in [1511, 1512, 1513, 1514, 1515, 1518].enumerated() { try bild("duke", "DEAD\(buchstabe(i))0", steht(n), welt: true, mass: (0.8, 0.69)) }
+        // Zweite Figur: ein Pig Cop, so groß wie Duke. Bilder wie oben: Stehen, vier Schritte, Tritt, Sprung, Fall
+        let schwein = 0.69 * Float(try g.bild(1405).h) / Float(try g.bild(2030).h)
+        for (i, n) in [2030, 2000, 2005, 2010, 2015, 2030, 2000, 2010].enumerated() { for k in 0..<5 { try bild("duke", "PIGS\(buchstabe(i))\(k + 1)", steht(n + k), welt: true, spiegel: (1...3).contains(k) ? "PIGS\(buchstabe(i))\(9 - k)" : nil, mass: (schwein * 1.16, schwein)) } }
+        for i in 0..<6 { try bild("duke", "PIGD\(buchstabe(i))0", steht(2055 + i), welt: true, mass: (schwein * 1.16, schwein)) }
+        for (n, k) in [("bullet", 952), ("blood", 2296)] { try marke("duke", n, g.bild(k)) }
+        for (n, k) in [("SHLA", 2533), ("SHLB", 2535)] { try bild("duke", n + "A0", g.bild(k), welt: true, mass: (0.25, 0.25)) }
         for (i, n) in [2605, 2606, 2608, 2610, 2611].enumerated() { try bild("duke", "MISL\(buchstabe(0))\(i + 1)", g.bild(n), welt: true, spiegel: (1...3).contains(i) ? "MISLA\(9 - i)" : nil, mass: (0.5, 0.5)) }
         for (name, von, zahl, m) in [("BOOM", 1890, 21, 0.9), ("HITS", 2595, 4, 0.5), ("BLUD", 1620, 4, 0.5), ("FREZ", 1641, 3, 0.25), ("STAR", 1630, 6, 0.8)] as [(String, Int, Int, Float)] { for i in 0..<zahl { try bild("duke", "\(name)\(buchstabe(i))0", g.bild(von + i), welt: true, mass: (m, m)) } }
         for (i, n) in [2245, 2250, 2255, 2260, 2265].enumerated() { try bild("duke", "JIBS\(buchstabe(i))0", g.bild(n), welt: true, mass: (0.6, 0.6)) }
@@ -293,12 +337,14 @@ final class Importer {
         try bild("duke", "s54k", steht(54), welt: true, mass: (0.25, 0.25))   // Splitter kennt Duke nicht, das ist seine Weste in klein
         for n in [2510, 2511, 2521, 2522, 2524, 2525, 2526, 2536, 2537, 2538, 2539, 2540, 2541, 2542, 2543, 2544, 2545, 2546, 2548, 2550, 2551, 2552, 2553, 2570, 2572, 2573, 2574, 2613, 2614, 2615, 2616, 2617, 2618, 2619, 2523] { try bild("duke", "v\(n)", g.bild(n), welt: false) }
         for (n, k) in [("BAR", 2462), ("KILLS", 2453), ("FACE", 2452)] { var b = try g.bild(k); b.links = 0; b.oben = 0; try bild("duke", n, b, welt: false) }
+        var kopf = try g.bild(2030); kopf = Self.teil(kopf, (kopf.w - 26) / 2, 0, 26, 26, auf: 26); try bild("duke", "FACE2", kopf, welt: false)
         for (n, k, zahl) in [("DIGI", 2472, 10), ("SMAL", 3010, 12)] { for i in 0..<zahl { var b = try g.bild(k + i); b.links = 0; b.oben = 0; try bild("duke", "\(n)\(i)", b, welt: false) } }
         for c in 33..<127 { if let b = try? g.bild(2822 + c - 33) { try bild("duke", "f\(c)", b, welt: false) } }
         try rundblick(g.himmel(89), "duke", "dukesky", breite: 1024, horizont: 190, brennweite: 163)
         for (n, q, schuss) in [("kickhit", "KICKHIT", true), ("pistol", "PISTOL", true), ("chaingun", "CHAINGUN", true), ("shotgun", "SHOTGUN7", true), ("shotcock", "SHOTGNCK", false), ("rpg", "RPGFIRE", true), ("freeze", "CATFIRE", true), ("boom", "BOMBEXPL", false), ("bounce", "PBOMBBNC", false),
                                ("ricochet", "RICOCHET", false), ("throw", "THUD", true), ("get", "GETITM19", false), ("drink", "DRINK18", false), ("weapon", "WPNSEL21", false), ("atomic", "AHH04", false), ("tele", "TELEPORT", false), ("gib", "SQUISH", false), ("land", "LAND02", false),
-                               ("pain1", "PAIN54", false), ("pain2", "PAIN68", false), ("pain3", "PAIN75", false), ("pain4", "PAIN93", false), ("death", "DMDEATH", false)] { try klang("duke", n, g.klang(q), schuss: schuss) }
+                               ("pain1", "PAIN54", false), ("pain2", "PAIN68", false), ("pain3", "PAIN75", false), ("pain4", "PAIN93", false), ("death", "DMDEATH", false), ("pigpain", "PIGPN", false), ("pigdeath", "PIGDY", false)] { try klang("duke", n, g.klang(q), schuss: schuss) }
+        for (n, q) in [("door", "SLIDOOR"), ("lift", "GBELEV01"), ("liftend", "GBELEV02"), ("button", "SWITCH"), ("pad", "JETPAKON"), ("splash", "WETFEET"), ("waterin", "SPLASH"), ("gasp", "GASP"), ("quip1", "COOL01"), ("quip2", "GETSOM1A"), ("quip3", "GROOVY02"), ("quip4", "WANSOM4A"), ("quip5", "HAIL01")] { try beiwerk("duke", n, g.klang(q)) }
     }
 
     // MARK: Welt
@@ -385,7 +431,7 @@ final class Importer {
                     shader += " cull disable\n surfaceparm nolightmap\n surfaceparm lava\n {\n  \(karteLava)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
                 if art == "water" {
-                    let bild = quelle == "~FWATER1" || quelle == "~NUKAGE1" ? "animMap 4.4 " + (try (1...(quelle == "~FWATER1" ? 4 : 3)).map { try datei(lade(String(quelle.dropLast()) + "\($0)"), "\(rein.dropLast())\($0)") }.joined(separator: " ")) : "map " + (try datei(b, rein))
+                    let bild = try ["~FWATER1": 4, "~NUKAGE1": 3, "BFALL1": 4][quelle].map { n in "animMap 4.4 " + (try (1...n).map { try datei(lade(String(quelle.dropLast()) + "\($0)"), "\(rein.dropLast())\($0)") }.joined(separator: " ")) } ?? "map " + (try datei(b, rein))
                     shader += " surfaceparm water\n surfaceparm nolightmap\n {\n  \(bild)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
                 if art == "cloth" { shader += " cull disable\n deformVertexes wave 100 sin 0 3 0 .7\n" }

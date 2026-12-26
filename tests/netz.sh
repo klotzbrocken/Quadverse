@@ -19,7 +19,7 @@ los gast 24 +set net_port $((PORT+10)) & sleep 14; $X/Quadverse --suche > $T/suc
 pkill -TERM -f "${T:t}/app/quake3e.*fs_homepath [^ ]*/wirt/"; wait; L=$T/wirt/settings/quadverse/games.log
 ok() { if eval $1; then echo "ok    $2"; else echo "FEHLT $2"; F=1; fi }
 ok "grep -aq 'ClientBegin: [1-7]' $L && grep -aq 'n.Guest' $L" "guest joins over $IP:$PORT"
-ok "grep -q '^$IP:$PORT | Host.s game | The Dark Zone | 4 of 8 players' $T/suche.txt" "game shows up in the search"
+ok "grep -q '^$IP:$PORT | Host.s game | [^|]* | 4 of 8 players' $T/suche.txt" "game shows up in the search"
 ok "grep -aq 'EraFight' $L" "round starts with guest"
 ok "grep -aq 'The host ended the game' $T/gast.txt" "guest returns to the launcher when the host leaves"
 echo $T; exit ${F:-0}

@@ -1481,6 +1481,9 @@ static void CG_DrawReward( void ) {
 			return;
 		}
 	}
+	if ( CG_ViewEra() != ERA_Q3 ) {	// Orden gab es nur in Quake 3
+		return;
+	}
 
 	trap_R_SetColor( color );
 

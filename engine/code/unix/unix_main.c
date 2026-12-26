@@ -1066,6 +1066,8 @@ int main( int argc, const char* argv[] )
 		// run the game
 		Com_Frame( CL_NoDelay() );
 #endif
+		if ( sys_quitSignal )
+			Com_Quit_f();
 	}
 	// never gets here
 	return 0;

@@ -35,12 +35,21 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 static qboolean signalcaught = qfalse;
+volatile sig_atomic_t sys_quitSignal;	// set by the first SIGTERM or SIGHUP, read by the main loop
 
 extern void NORETURN Sys_Exit( int code );
 
 static void signal_handler( int sig )
 {
 	char msg[32];
+
+	// Shutting down in here can hang for good when the signal hits in the middle of a frame.
+	// Let the main loop quit after it, only a second signal takes the hard way.
+	if ( ( sig == SIGTERM || sig == SIGHUP ) && !sys_quitSignal )
+	{
+		sys_quitSignal = 1;
+		return;
+	}
 
 	if ( signalcaught == qtrue )
 	{

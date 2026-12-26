@@ -381,6 +381,7 @@ void Q3_FindVisibleBrushSides(void)
 	q3_dsurface_t *surface;
 	winding_t *w;
 
+	if (q3_numbrushsides > Q3_MAX_MAP_BRUSHSIDES) Error("too many brush sides: %d", q3_numbrushsides);
 	memset(q3_dbrushsidetextured, false, Q3_MAX_MAP_BRUSHSIDES);
 	//
 	numsides = 0;

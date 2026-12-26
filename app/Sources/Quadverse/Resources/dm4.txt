@@ -12,5 +12,5 @@ textures/q1/metal1_3	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_r
 textures/q1/metal6_2	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Mironfx3	398	HumanoidArchitecture.bas05bHA	1:0:2:0
 textures/q1/cop1_7	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:1:0
 textures/q1/cop3_4	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	1:0:1:0
-textures/q1/-teleport	water	lm	*	*	*	~FWATER1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	1:0:1:0
+textures/q1/-teleport	water	lm	*	*	*	BFALL1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	1:0:1:0
 textures/q1/z_exit	fit	lm	*	*	*	EXITSIGN	-	e1u1/endsign2	gothic_wall/skull4:0:63	city.Danger	3392	AbaddonArchitecture.wal46go	2:0:2:0

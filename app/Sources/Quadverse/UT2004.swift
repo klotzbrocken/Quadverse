@@ -54,9 +54,15 @@ extension Importer {
 
         // Figur: Malcolm. Das Modell ist 92 Einheiten hoch, hier so groß wie sein Treffkasten.
         let fp = try u.paket("HumanMaleA"); guard let fe = fp.export("MercMaleD", "SkeletalMesh") else { throw ImportFehler(text: "Unreal Tournament 2004: Malcolm is missing.") }
-        let (f, hand, _) = try Skelett(fp, fe, u).netz(["runf+rifle_burst"]), mass: Float = 0.62, hoch = V3(0, 0, 4.5)
-        let haltung = try u.stellungen(f, [("idle_rifle", 7), ("runf", 6), ("runf+rifle_burst", 6), ("rifle_burst", 3), ("jumpf_mid", 1), ("hitf", 1), ("deathb", 13), ("deathf", 12), ("deathl", 13)])
+        let folgen4 = [("idle_rifle", 7), ("runf", 6), ("runf+rifle_burst", 6), ("rifle_burst", 3), ("jumpf_mid", 1), ("hitf", 1), ("deathb", 13), ("deathf", 12), ("deathl", 13)]
+        let (f, hand, _) = try Skelett(fp, fe, u).netz(["runf+rifle_burst"]), mass: Float = 0.62, hoch = V3(0, 0, 4.5), haltung = try u.stellungen(f, folgen4)
         try baue("player", fp, f, haltung.map { f.punkte($0).map { $0 * mass + hoch } })
+        // Zweite Figur: ein Skaarj, auf dieselbe Größe gebracht, die Füße auf derselben Höhe
+        let sp = try u.paket("SkaarjAnims"); guard let se = sp.export("SkaarjUT2004", "SkeletalMesh") else { throw ImportFehler(text: "Unreal Tournament 2004: the Skaarj is missing.") }
+        let (s, hand2, _) = try Skelett(sp, se, u).netz(["runf+rifle_burst"]), haltung2 = try u.stellungen(s, folgen4)
+        func z(_ m: Unreal.Netz, _ i: Int) -> (Float, Float) { let h = m.punkte(i).map(\.z); return (h.min()!, h.max()!) }
+        let gross1 = z(f, haltung[0]), gross2 = z(s, haltung2[0]), mass2 = mass * (gross1.1 - gross1.0) / (gross2.1 - gross2.0), hoch2 = V3(0, 0, gross1.0 * mass + hoch.z - gross2.0 * mass2)
+        try baue("player2", sp, s, haltung2.map { s.punkte($0).map { $0 * mass2 + hoch2 } })
 
         // Name, Modell vor dem Auge (Größe, Lage, Drehung, Blickwinkel, Folge und Bilder beim Schuss, 20 je Sekunde), Modell in der Hand (Größe, Drehung), am Boden
         typealias Dreh = SIMD3<Int>
@@ -88,7 +94,7 @@ extension Importer {
             }
             try baue("v_" + n, p, m, bilder.map { m.punkte($0).map(lage) }, blitz)
             let (q, w) = try netz(dritte), r = Pose.dreh(anbau), ruhe = w.punkte(0).map { a in let v = r.act(V3(a.x, -a.y, a.z) * klein); return V3(v.x, -v.y, v.z) }
-            try baue("w_" + n, q, w, haltung.map { i in let g = hand(i); return ruhe.map { g($0) * mass + hoch } })
+            try baue("w_" + n, q, w, haltung.map { i in let g = hand(i); return ruhe.map { g($0) * mass + hoch } }); try baue("w2_" + n, q, w, haltung2.map { i in let g = hand2(i); return ruhe.map { g($0) * mass + hoch2 } })
             if let boden { try nimm("g_" + n, boden, bodenMass) }
         }
         for (n, q, m) in [("medbox", "E_Pickups.MidHealth", 0.3), ("medbox_l", "E_Pickups.MidHealth", 0.4), ("vial", "XPickups_rc.MiniHealthPack", 0.06), ("keg", "E_Pickups.SuperKeg", 0.4), ("shard", "E_Pickups.RegShield", 0.4), ("thigh", "E_Pickups.RegShield", 0.8), ("armor", "E_Pickups.SuperShield", 0.6), ("udamage", "E_Pickups.Udamage", 0.9),
@@ -103,6 +109,8 @@ extension Importer {
         // Anzeige mit Deckkraft, leuchtende Bilder werden addiert
         for (n, q) in [("hud", "HudContent.Generic.HUD"), ("cross", "Crosshairs.HUD.Crosshair_Cross1")] { try bild("u4", n, u.bild(q, bis: 512, weich: true), welt: false) }
         try bild("u4", "face", Self.teil(u.bild("PlayerPictures.cMercMaleAD", bis: 512, weich: true), 28, 10, 200, 200, auf: 64), welt: false)
+        let kopf = try u.bild("UT2004PlayerSkins.skaarj_portrait", bis: 512, weich: true); try bild("u4", "face2", Self.teil(kopf, 28, 10, 200, 200, auf: 64), welt: false)
+        for (n, q) in [("bullet", "XEffects.bulletpock"), ("burn", "XEffects.rocketblastmark"), ("blood", "XEffects.BloodSplat1")] { let b = try u.bild(q, weich: true); try marke("u4", n, n == "bullet" ? b : b.abdruck) }
         for (c, b) in try u.schrift("2K4Fonts.Verdana34") { try bild("u4", "f\(c)", b, welt: false) }
         for (n, q, spalten, folge, gross) in [("uboomA", "ExplosionTex.Framed.exp7_frames", 4, [0, 1, 2, 3, 4, 5, 6, 7], 128), ("uboomB", "ExplosionTex.Framed.exp2_frames", 4, [2, 3, 4, 5, 6, 7, 9, 11], 128), ("unukex", "ExplosionTex.Framed.we1_frames", 4, [1, 2, 3, 4, 5, 6, 7, 8], 512)] {
             let b = try u.bild(q, bis: 512, weich: true), w = b.w / spalten, h = b.h / 4
@@ -120,7 +128,14 @@ extension Importer {
         for (n, q) in [("hammer", "BShieldGunFire"), ("mini", "BMiniGunFire"), ("flak", "BFlakCannonFire"), ("pulse", "BLinkGunFire"), ("eight", "BRocketLauncherFire"), ("bio", "BBioRifleFire"), ("sniper", "BLightningGunFire"), ("war", "redeemer_shoot"), ("enforcer", "BAssaultRifleFire"), ("shock", "BShockRifleFire")] { try klang("u4", n, u.klang("WeaponSounds." + q), schuss: true) }
         for (n, q) in [("boom", "WeaponSounds.BExplosion3"), ("nuke", "WeaponSounds.redeemer_explosionsound"), ("plasmahit", "WeaponSounds.BBioRifleGoo2"), ("shockhit", "WeaponSounds.ShockRifleExplosion"), ("gelhit", "WeaponSounds.BBioRifleGoo1"), ("bladehit", "WeaponSounds.BGrenfloor1"), ("tele", "WeaponSounds.item_respawn"),
                        ("w_pkup", "PickupSounds.FlakCannonPickup"), ("am_pkup", "PickupSounds.FlakAmmoPickup"), ("ar_pkup", "PickupSounds.ShieldPack"), ("health", "PickupSounds.HealthPack"), ("bighealth", "PickupSounds.LargeHealthPickup"), ("amp", "PickupSounds.UDamagePickup"),
-                       ("gib", "PlayerSounds.NewGib1"), ("jump", "PlayerSounds.MaleJump1"), ("land", "PlayerSounds.BFootstepMetal1"), ("death1", "NewDeath.mm_death04"), ("death2", "NewDeath.mm_death05"), ("death3", "NewDeath.mm_death09"), ("death4", "NewDeath.mm_death10"), ("pain1", "NewDeath.mm_hit01"), ("pain2", "NewDeath.mm_hit03"), ("pain3", "NewDeath.mm_hit04"), ("pain4", "NewDeath.mm_hit05")] { try klang("u4", n, u.klang(q)) }
+                       ("gib", "PlayerSounds.NewGib1"), ("jump", "PlayerSounds.MaleJump1"), ("land", "PlayerSounds.BFootstepMetal1"), ("death1", "NewDeath.mm_death04"), ("death2", "NewDeath.mm_death05"), ("death3", "NewDeath.mm_death09"), ("death4", "NewDeath.mm_death10"), ("pain1", "NewDeath.mm_hit01"), ("pain2", "NewDeath.mm_hit03"), ("pain3", "NewDeath.mm_hit04"), ("pain4", "NewDeath.mm_hit05"),
+                       ("death1b", "NewDeath.mn_death01"), ("death2b", "NewDeath.mn_death02"), ("death3b", "NewDeath.mn_death03"), ("death4b", "NewDeath.mn_death04"), ("pain1b", "NewDeath.mn_hit02"), ("pain2b", "NewDeath.mn_hit03"), ("pain3b", "NewDeath.mn_hit04"), ("pain4b", "NewDeath.mn_hit05"), ("jumpb", "PlayerSounds.MaleJump1"), ("landb", "PlayerSounds.BFootstepMetal1"), ("rocketfly", "WeaponSounds.RocketLauncherProjectile")] { try klang("u4", n, u.klang(q)) }
+        for (n, q) in [("door", "CustomMovers.Mover_14a_Start"), ("doorend", "CustomMovers.Mover_14c_End"), ("button", "IndoorAmbience.clank1"), ("pad", "GameSounds.ComboActivated"), ("quad", "GameSounds.UDamageFire"), ("splash", "PlayerSounds.FootstepWater1"), ("waterin", "GeneralImpacts.ImpactSplash1"), ("waterout", "GeneralImpacts.WaterExit"),
+                       ("three", "announcermale2k4.three"), ("two", "announcermale2k4.two"), ("one", "announcermale2k4.one"), ("play", "announcermale2k4.Play"), ("prepare", "AnnouncerClassic.prepare"), ("lead", "AnnouncerClassic.takenlead"), ("lost", "AnnouncerClassic.lostlead"),
+                       ("min1", "announcermale2k4.1_minute_remains"), ("min5", "announcermale2k4.5_minute_warning"), ("overtime", "announcermale2k4.sudden_death"), ("denied", "announcermale2k4.Denied"), ("first", "announcermale2k4.first_blood"),
+                       ("multi1", "announcermale2k4.Double_Kill"), ("multi2", "announcermale2k4.MultiKill"), ("multi3", "announcermale2k4.MegaKill"), ("multi4", "announcermale2k4.UltraKill"), ("multi5", "announcermale2k4.MonsterKill_F"), ("multi6", "announcermale2k4.LudicrousKill_F"), ("multi7", "announcermale2k4.HolyShit_F"),
+                       ("spree1", "announcermale2k4.Killing_Spree"), ("spree2", "announcermale2k4.Rampage"), ("spree3", "announcermale2k4.Dominating"), ("spree4", "announcermale2k4.Unstoppable"), ("spree5", "announcermale2k4.GodLike"), ("spree6", "announcermale2k4.WhickedSick")]
+            + (1...4).flatMap({ [("step\($0)", "PlayerSounds.BFootstepRock\($0)"), ("metal\($0)", "PlayerSounds.BFootstepMetal\($0)")] }) { try beiwerk("u4", n, u.klang(q)) }
     }
 
     /// Ausschnitt, auf eine quadratische Größe gebracht

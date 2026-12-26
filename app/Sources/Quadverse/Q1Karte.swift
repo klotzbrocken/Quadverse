@@ -76,7 +76,7 @@ struct Q1Karte {
         }
         for m in 0..<n(14) {
             let p = try o(14, m), start = z.brushes.count; var k = kiste
-            if m > 0 { k = []; for j in 0..<3 { var e = D3(); e[j] = 1; k += [Ebene(n: -e, d: -Double(d.f32(p + 4*j)) - 1), Ebene(n: e, d: Double(d.f32(p + 12 + 4*j)) - 1)] } }   // Quake 1 vergrößert die Maße der Teile um 1
+            if m > 0 { k = []; for j in 0..<3 { var e = D3(); e[j] = 1; k += [Ebene(n: -e, d: -Double(d.f32(p + 4*j)) + 1), Ebene(n: e, d: Double(d.f32(p + 12 + 4*j)) + 1)] } }   // in der Datei fehlt den Teilen ringsum eine Einheit
             _ = try gehe(d.i32(p + 36), k, welt: m == 0, &z)
             z.teile.append(.init(min: v(p), max: v(p + 12), flaechen: bereich[m], brushes: start..<z.brushes.count))
         }
@@ -125,13 +125,22 @@ struct Q1Karte {
         return z
     }
 
+    func eintraege() -> [[String: String]] { Q3Bau.objekte(d.name(t[0].0, t[0].1)) }
+    var blaetter: (Int, Int) { t[10] }   // Anfang und Länge
     private func objekte() -> String {
         // Name in Quake 3, Menge, Sekunden bis zur Wiederkehr (wie in Quake 1)
         let ware: [String: (String, Int?, Int)] = ["weapon_supershotgun": ("weapon_shotgun", nil, 30), "weapon_nailgun": ("weapon_machinegun", nil, 30), "weapon_supernailgun": ("weapon_plasmagun", nil, 30), "weapon_grenadelauncher": ("weapon_grenadelauncher", nil, 30), "weapon_rocketlauncher": ("weapon_rocketlauncher", nil, 30), "weapon_lightning": ("weapon_lightning", nil, 30),
             "item_spikes": ("ammo_bullets", 25, 30), "item_shells": ("ammo_shells", 20, 30), "item_rockets": ("ammo_rockets", 5, 30), "item_cells": ("ammo_lightning", nil, 30), "item_weapon": ("ammo_shells", 20, 30),
             "item_armor1": ("item_armor_combat", nil, 20), "item_armor2": ("item_armor_combat", 75, 20), "item_armorinv": ("item_armor_body", nil, 20), "item_artifact_super_damage": ("item_quad", nil, 60)]
-        var aus = ""
-        for e in Q3Bau.objekte(d.name(t[0].0, t[0].1)) {
+        var aus = ""; let alle = eintraege()
+        func maße(_ e: [String: String]) -> (V3, V3)? { guard let m = Int(e["model"]?.dropFirst() ?? ""), m > 0, m < n(14) else { return nil }; let p = t[14].0 + 64 * m; return (v(p) - 1, v(p + 12) + 1) }   // in der Datei fehlt ringsum eine Einheit
+        // Türen, die sich berühren, gehen in Quake 1 gemeinsam auf (außer mit Bit 4). Name und Schussauslöser gelten für alle.
+        let tueren = alle.indices.filter { alle[$0]["classname"] == "func_door" }; var gruppe = Dictionary(uniqueKeysWithValues: tueren.map { ($0, $0) })
+        for i in tueren { for j in tueren where j > i && gruppe[i] != gruppe[j] {
+            guard [i, j].allSatisfy({ (Int(alle[$0]["spawnflags"] ?? "") ?? 0) & 4 == 0 }), let a = maße(alle[i]), let b = maße(alle[j]), simd_reduce_max(simd_max(a.0, b.0) - simd_min(a.1, b.1)) <= 0 else { continue }
+            let alt = gruppe[j]; for k in tueren where gruppe[k] == alt { gruppe[k] = gruppe[i] }
+        } }
+        for (nr, e) in alle.enumerated() {
             let k = e["classname"]!.lowercased(); var z: [(String, String)] = []
             func mit(_ n: String, _ felder: [String]) { z = [("classname", n)] + felder.compactMap { f in e[f].map { (f, $0) } } }
             // Kisten liegen in Quake 1 mit einer Ecke am Ursprung, in Quake 3 mit der Mitte.
@@ -143,7 +152,24 @@ struct Q1Karte {
             case "info_teleport_destination": mit("misc_teleporter_dest", ["targetname", "angle"]); ort(0, 27)
             case "trigger_teleport": mit(k, ["model", "target"])
             case "func_plat": mit(k, ["model", "height", "speed"]); if e["speed"] == nil { z.append(("speed", "150")) }
-            case "func_door", "func_door_secret", "func_button": mit("func_door", ["model", "angle", "speed", "lip", "wait"]); if k == "func_door_secret" { z.append(("health", "1")) }
+            case "func_door_secret": mit("func_door", ["model", "angle", "speed", "lip", "wait"]); z.append(("health", "1"))
+            case "func_door":
+                mit(k, ["model", "angle", "lip", "dmg"]); z += [("speed", e["speed"] ?? "100"), ("wait", e["wait"] ?? "3")]; if (Int(e["spawnflags"] ?? "") ?? 0) & 1 != 0 { z.append(("spawnflags", "1")) }   // 1: steht anfangs offen
+                let g = tueren.filter { gruppe[$0] == gruppe[nr] }; if g.count > 1 { z.append(("team", "tuer\(gruppe[nr]!)")) }
+                for f in ["targetname", "health"] { if let w = g.lazy.compactMap({ alle[$0][f] }).first { z.append((f, w)) } }
+                // Böden, die zur Seite aufgehen: Für die Bot-Wege stehen sie fest, sonst sähen Bots dort nur die Lava darunter. Das Spiel verwirft den Eintrag wegen des unbekannten Spieltyps.
+                if let m = maße(e), m.1.z - m.0.z <= 16, !["-1", "-2"].contains(e["angle"]), (Int(e["spawnflags"] ?? "") ?? 0) & 1 == 0 { aus += Q3Bau.eintrag([("classname", "func_static"), ("model", e["model"]!), ("gametype", "keiner")]) }
+            case "func_button": mit(k, ["model", "angle", "speed", "lip", "wait", "health", "target"])
+            case "trigger_multiple": mit(k, ["model", "target"]); z.append(("wait", e["wait"] ?? "0.2"))
+            case "func_train":   // Quake 1 setzt die Ecke des Zugs auf den Wegpunkt, Quake 3 seinen Ursprung. Darum bekommt jeder Zug eigene, verschobene Punkte.
+                guard let ecke = maße(e)?.0 else { continue }
+                mit(k, ["model", "speed", "dmg"]); z.append(("target", "zug\(nr)-\(e["target"] ?? "")"))
+                var name = e["target"], da: Set<String> = []
+                while let n = name, da.insert(n).inserted, let w = alle.first(where: { $0["classname"] == "path_corner" && $0["targetname"] == n }) {
+                    let q = (w["origin"] ?? "").split(separator: " ").compactMap { Float($0) }; guard q.count == 3 else { break }
+                    aus += Q3Bau.eintrag([("classname", "path_corner"), ("targetname", "zug\(nr)-\(n)"), ("target", "zug\(nr)-\(w["target"] ?? "")"), ("origin", "\(q[0] - ecke.x) \(q[1] - ecke.y) \(q[2] - ecke.z)")] + (w["wait"].map { [("wait", $0)] } ?? []))
+                    name = w["target"]
+                }
             case "func_wall", "func_illusionary": mit("func_static", ["model"])
             case "item_health":
                 let s = Int(e["spawnflags"] ?? "0") ?? 0; mit(s & 2 != 0 ? "item_health_mega" : "item_health", []); if s & 2 == 0 { z.append(("count", s & 1 != 0 ? "15" : "25")); z.append(("wait", "20")) }; ort(16, 16)

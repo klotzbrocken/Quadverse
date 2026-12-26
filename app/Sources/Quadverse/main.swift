@@ -7,6 +7,7 @@ import Foundation
 let args = CommandLine.arguments
 if (8...10).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke und UT2004
     var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }
+    if let m = ProcessInfo.processInfo.environment["MAPS"] { Importer.nur = Set(m.split(separator: " ").map(String.init)) }   // zum Testen reichen oft wenige
     do { try Importer.starte(d, ziel: URL(filePath: args[7])) { print(Int($0 * 100), "%", $1) } } catch { print("ERROR:", error.localizedDescription); exit(1) }
     exit(0)
 }
@@ -41,13 +42,27 @@ if args.count == 2, args[1] == "--test" {
     e.spielart = .bleiben; e.waffen = .raketen; pruef(e.hindernis == nil && ["g_eraMode 1", "g_rocketArena 1", "g_arsenal 0", "fraglimit 20"].allSatisfy { e.befehle.contains("set \($0)\n") }, "in a plain deathmatch one era is enough")
     e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .fair, "Absolute Chaos starts with the fair five")
     e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .arsenal && (try? JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)))?.waffen == .arsenal, "but keeps another choice, also after a restart")
-    pruef(e.hindernis != nil && e.befehle.contains("set g_eraMode 3\n"), "Absolute Chaos needs two eras to swap"); e.spielart = .uebernahme; e.waffen = .fair
+    pruef(e.hindernis != nil && e.befehle.contains("set g_eraMode 3\n"), "Absolute Chaos needs two eras to swap")
+    e.spielart = .multiverse; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 4\n"), "Multiverse starts even if everyone picked the same era")
+    pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); e.spielart = .uebernahme; e.waffen = .fair
+    pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 1; return x.befehle.contains("setu fig 1\n") }(), "every era has two characters, and the choice reaches the game")
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
     pruef(Einstellungen.maps.allSatisfy { Importer.tabelle($0.id) != nil }, "every arena has its texture table")
     let lang = ["AbaddonHardwareBrush.brushes.ASupLowPanel512", "AbaddonHardwareBrush.brushes.ASupLowPanel256"].map { UT4Karte.kurz($0).split(separator: "/").last! }
     pruef(lang[0] != lang[1] && lang.allSatisfy { "gen/duke/w/20/u4_\($0)_v".count < 64 && "gen/u4/tex/u4_\($0)_v_nativ.tga".count < 64 }, "long UT2004 texture names stay distinct and fit the engine")
     var schach = Bild(2, 1); schach.px = [Unreal.farbe(0, 0, 0), Unreal.farbe(248, 248, 248)]
     pruef(abs(UT4Karte.weich(schach, SIMD2(0.5, 0.5))!.x - 124) < 8 && UT4Karte.weich(Bild(1, 1), SIMD2(0, 0)) == nil, "the sky blends between two pixels and keeps holes")
+    // Musik: Kammerton auf einem schlichten Instrument, die Länge nach der Uhr des Formats, eine Schleife im Muster
+    var glocke = Bytes(repeating: 0, count: 256 * 13); glocke[0] = 0x21; glocke[1] = 0x21; glocke[2] = 63; glocke[4] = 0xF0; glocke[5] = 0xF0; glocke[6] = 0x0F; glocke[7] = 0x0F
+    let sinus = Lied.rate; if let b = try? dukeBank(glocke) {
+        let l = spieleFM(([Ton(zeit: 0, art: .lautstaerke, kanal: 0, b: 127), Ton(zeit: 0, art: .an, kanal: 0, a: 69, b: 127)], 2), b).werte, z = l[sinus...]; let wechsel = zip(z, z.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
+        pruef(abs(l.count - 2 * sinus) < 40 && abs(wechsel - 440) < 3 && (l.map(abs).max() ?? 0) > 0.1, "music written as notes sounds at concert pitch")
+    } else { pruef(false, "instruments of Duke Nukem 3D") }
+    var mus: Bytes = [0x4D, 0x55, 0x53, 0x1A, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x90, 0xBC, 100, 0x81, 0x0C, 0x80, 60, 70, 0x60]
+    let gelesen = try? leseMus(mus), dauer = gelesen?.dauer ?? 0
+    pruef(gelesen?.toene.map(\.a) == [60, 60] && gelesen?.toene.first?.b == 100 && abs(dauer - 1.5) < 0.01, "Doom's music is read note by note"); mus[0] = 0; pruef((try? leseMus(mus)) == nil, "damaged music is refused")
+    pruef(Importer.dukeLied(Bytes("music 0 a.mid\nmusic 1 one.mid two.mid\n  three.mid\nmusic 2 x.mid\n".utf8), "e1l3") == "THREE.MID" && Importer.dukeLied([], "e1l3") == "", "each Duke level finds its song")
+    pruef(["drip1", "wind54", "afire1", "Stream3", "mach10", "hum5", "wpipes7"].map { Laut(name: "x." + $0, ort: V3(), laut: 1, weite: 1).art } == ["drip", "wind", "fire", "water", "machine", "hum", "water"], "ambient sounds are sorted by kind")
     func antwort(_ s: String) -> Partie? { Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\abc\(s)".utf8), von: "10.0.0.2:27960", frage: "abc") }
     let gut = "\\game\\quadverse\\qv\\\(Importer.version)\\worlds\\\(e.welten)\\clients\\4\\sv_maxclients\\8\\mapname\\dm3\\hostname\\Ann;quit"
     pruef(antwort(gut)?.hindernis(e) == nil && antwort(gut)?.karte == "The Abandoned Base" && antwort(gut)?.name == "Annquit's game", "a friend's game can be joined")
@@ -87,7 +102,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
                     "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))]
         }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
-        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "spiele": spiele,
+        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }

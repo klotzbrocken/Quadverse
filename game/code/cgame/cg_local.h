@@ -372,6 +372,7 @@ typedef struct {
 	animation_t		animations[MAX_TOTALANIMATIONS];
 
 	sfxHandle_t		sounds[MAX_CUSTOM_SOUNDS];
+	qboolean		figure;			// Quadverse: die zweite Figur seiner Ära
 } clientInfo_t;
 
 
@@ -1438,7 +1439,10 @@ void CG_ProcessSnapshots( void );
 //
 // cg_era.c
 //
+void CG_EraPics( void );
 void CG_EraInit( void );
+qboolean CG_EraMusic( void );
+qboolean CG_EraLoading( void );
 void CG_EraFrame( void );
 void CG_EraRound( void );
 void CG_EraDrawRound( void );
@@ -1462,7 +1466,18 @@ qboolean CG_EraGib( centity_t *cent );
 qboolean CG_EraTeleport( vec3_t origin );
 qboolean CG_EraFireSound( centity_t *cent );
 sfxHandle_t CG_EraCustomSound( int num, const char *name );
-sfxHandle_t CG_EraPickupSound( const gitem_t *item );
+sfxHandle_t CG_EraPickupSound( const gitem_t *item, qboolean mine );
+void CG_EraBrass( centity_t *cent );
+void CG_EraItemFog( const centity_t *cent );
+void CG_EraDamage( int damage );
+qboolean CG_EraDeathView( vec3_t origin, vec3_t angles );
+void CG_EraGunLag( vec3_t angles );
+qboolean CG_EraBoardWaits( void );
+sfxHandle_t CG_EraSound( sfxHandle_t sfx, int num );
+void CG_EraPickup( const gitem_t *item );
+qboolean CG_EraPrint( const char *text );
+qboolean CG_EraObituary( int target, int attacker, int mod, qboolean headShot );
+void CG_EraRestart( void );
 int CG_EraWeaponKey( int key );
 qboolean CG_EraWeaponSelect( const float *color );
 qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon );

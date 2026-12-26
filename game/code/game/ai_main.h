@@ -195,6 +195,7 @@ typedef struct bot_state_s
 	float weaponchange_time;						//time the bot started changing weapons
 	float firethrottlewait_time;					//amount of time to wait
 	float firethrottleshoot_time;					//amount of time to shoot
+	vec3_t stuckspot; float stuck_time, stuck_yaw;		//Quadverse: where the bot does not get on, since when, and the way it steps aside
 	float notblocked_time;							//last time the bot was not blocked
 	float blockedbyavoidspot_time;					//time blocked by an avoid spot
 	float predictobstacles_time;					//last time the bot predicted obstacles

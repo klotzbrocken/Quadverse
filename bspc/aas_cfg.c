@@ -118,25 +118,14 @@ void DefaultCfg(void)
 			*(float *)( ((char*)&cfg) + cfg_fields[i].offset ) = FLT_MAX;
 	} //end for
 	//
-	cfg.numbboxes = 2;
-	//bbox 0
-	cfg.bboxes[0].presencetype = PRESENCE_NORMAL;
+	// Quadverse: nobody can crouch, so there is only the standing player. With the crouched one bots plan ways through gaps they cannot pass.
+	cfg.numbboxes = 1;
+	cfg.bboxes[0].presencetype = PRESENCE_NORMAL|PRESENCE_CROUCH;
 	cfg.bboxes[0].flags = 0;
-	cfg.bboxes[0].mins[0] = -15;
-	cfg.bboxes[0].mins[1] = -15;
+	cfg.bboxes[0].mins[0] = cfg.bboxes[0].mins[1] = -15;
 	cfg.bboxes[0].mins[2] = -24;
-	cfg.bboxes[0].maxs[0] = 15;
-	cfg.bboxes[0].maxs[1] = 15;
+	cfg.bboxes[0].maxs[0] = cfg.bboxes[0].maxs[1] = 15;
 	cfg.bboxes[0].maxs[2] = 32;
-	//bbox 1
-	cfg.bboxes[1].presencetype = PRESENCE_CROUCH;
-	cfg.bboxes[1].flags = 1;
-	cfg.bboxes[1].mins[0] = -15;
-	cfg.bboxes[1].mins[1] = -15;
-	cfg.bboxes[1].mins[2] = -24;
-	cfg.bboxes[1].maxs[0] = 15;
-	cfg.bboxes[1].maxs[1] = 15;
-	cfg.bboxes[1].maxs[2] = 16;
 	//
 	cfg.allpresencetypes = PRESENCE_NORMAL|PRESENCE_CROUCH;
 	cfg.phys_gravitydirection[0]	= 0;

@@ -399,6 +399,7 @@ typedef struct {
 										// frag can be watched.  Disable future
 										// kills during this delay
 	int			intermissiontime;		// time the intermission was started
+	qboolean	headShot;				// the damage dealt right now is one
 	char		*changemap;
 	qboolean	readyToExit;			// at least one client wants to exit
 	int			exitTime;
@@ -494,6 +495,8 @@ const char *BuildShaderStateConfig( void );
 // g_era.c
 //
 void Era_Init( void );
+void Era_InitZones( void );
+void Era_Spawn( gclient_t *client, const vec3_t origin );
 void LogExit( const char *string );
 void Era_RunFrame( void );
 void Era_ClientBegin( gclient_t *client );

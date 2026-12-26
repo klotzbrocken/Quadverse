@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "g_local.h"
 #include "../botlib/botlib.h"
 #include "../botlib/be_aas.h"
+#include "../botlib/aasfile.h"
 #include "../botlib/be_ea.h"
 #include "../botlib/be_ai_char.h"
 #include "../botlib/be_ai_chat.h"
@@ -4447,6 +4448,20 @@ void BotAIBlocked(bot_state_t *bs, bot_moveresult_t *moveresult, int activate) {
 	aas_entityinfo_t entinfo;
 	bot_activategoal_t activategoal;
 
+	// Quadverse: a bot with a way to go that stays where it is hangs at a corner. It steps aside for a moment. Waiting for a lift is fine.
+	if (moveresult->traveltype == TRAVEL_ELEVATOR || moveresult->traveltype == TRAVEL_FUNCBOB ||
+			(moveresult->flags & (MOVERESULT_WAITING | MOVERESULT_ONTOPOF_FUNCBOB | MOVERESULT_ONTOPOF_ELEVATOR)) ||
+			Distance(bs->origin, bs->stuckspot) > 24 || bs->stuck_time > FloatTime() || bs->stuck_time < FloatTime() - 1.6) {
+		VectorCopy(bs->origin, bs->stuckspot);
+		bs->stuck_time = FloatTime();
+		bs->stuck_yaw = 360 * random();
+	}
+	else if (bs->stuck_time < FloatTime() - 1) {
+		VectorSet(angles, 0, bs->stuck_yaw, 0);
+		AngleVectors(angles, hordir, NULL, NULL);
+		trap_BotMoveInDirection(bs->ms, hordir, 400, MOVE_WALK);
+		return;
+	}
 	// if the bot is not blocked by anything
 	if (!moveresult->blocked) {
 		bs->notblocked_time = FloatTime();

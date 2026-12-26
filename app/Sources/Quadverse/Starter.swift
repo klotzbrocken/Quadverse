@@ -75,9 +75,12 @@ struct StarterView: View {
             kopf
             VStack(alignment: .leading, spacing: 24) {
                 block("Your era", l.e.aera.gefuehl) { HStack(spacing: 8) { ForEach(Spiel.allCases) { karte($0) } } }
+                    .overlay(alignment: .topTrailing) {
+                        Picker("Your character", selection: $l.e.figur) { ForEach(0..<2, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character").offset(y: -4)
+                    }
                 if l.e.modus == .gast { beitritt } else {
-                    block("Game mode", ["The last era standing wins the round.", "Everyone keeps their era. The most frags win.", "Press Q and E to change your era while you play. The most frags win.", "Players suddenly swap era and gear. The most frags win."][l.e.spielart.rawValue]) {
-                        Picker("Game mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream); Text("Absolute Chaos").tag(Einstellungen.Spielart.chaos) }
+                    block("Game mode", ["The last era standing wins the round.", "Everyone keeps their era. The most frags win.", "Press Q and E to change your era while you play. The most frags win.", "Players suddenly swap era and gear. The most frags win.", "Each part of the map belongs to an era. Walk in and you change. The most frags win."][l.e.spielart.rawValue]) {
+                        Picker("Game mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream); Text("Absolute Chaos").tag(Einstellungen.Spielart.chaos); Text("Multiverse").tag(Einstellungen.Spielart.multiverse) }
                             .pickerStyle(.segmented).labelsHidden().controlSize(.large)
                     }
                     kacheln
@@ -184,7 +187,7 @@ struct StarterView: View {
             .popover(isPresented: zeigt([t]), arrowEdge: .top) { inhalt(t) }
     }
 
-    /// Je Spiel eine Zeile mit seinen drei Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
+    /// Je Spiel eine Zeile mit seinen vier Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
     private var arenen: some View {
         Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
             ForEach(Spiel.allCases.filter { l.e.daten.spiele.contains($0) }) { s in
@@ -350,7 +353,7 @@ struct StarterView: View {
     private var sicht: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .bottom) { VStack(alignment: .leading, spacing: 6) { Text("Your name").font(.headline); name.frame(width: 240) }; Spacer(); Toggle("Full screen", isOn: $l.e.vollbild) }
-            wahl("Crosshair", l.e.fadenkreuzDerAera ? "Each era shows its own. Doom had none." : "The Quake III crosshair in every era.") {
+            wahl("Crosshair", l.e.fadenkreuzDerAera ? "Each era shows its own. Doom had none and gets the plus of its own font." : "The Quake III crosshair in every era.") {
                 Picker("Crosshair", selection: $l.e.fadenkreuzDerAera) { Text("From the era").tag(true); Text("Standard").tag(false) }
             }
             wahl("Weapon hand", "Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.") {
@@ -358,6 +361,9 @@ struct StarterView: View {
             }
             wahl("Bobbing while running", l.e.wackeln ? "View and weapon sway as in each original." : "View and weapon stay still.") {
                 Picker("Bobbing while running", selection: $l.e.wackeln) { Text("On").tag(true); Text("Off").tag(false) }
+            }
+            wahl("Switch weapon on pickup", l.e.waffenwechsel ? "A weapon you pick up is drawn at once." : "You keep your weapon until you change it. An empty one still changes by itself.") {
+                Picker("Switch weapon on pickup", selection: $l.e.waffenwechsel) { Text("On").tag(true); Text("Off").tag(false) }
             }
         }
     }
@@ -370,7 +376,7 @@ struct StarterView: View {
 
     private var daten: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("You need Quake III Arena and at least one more. Each game adds an era with four arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases) { datei($0) }
         }
     }

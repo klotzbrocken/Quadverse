@@ -45,7 +45,7 @@ struct UTKarte {
         let t = voll.lowercased().split(separator: "."); return "textures/ut/" + String("\(t.first ?? "")_\(t.last ?? "")".map { $0.isASCII && ($0.isLetter || $0.isNumber) || $0 == "_" ? $0 : "-" })
     }
     /// Unreal rechnet mit linker Hand, Quake mit rechter: y kippt.
-    private static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))
+    static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))
     private func versetzt(_ t: Teil, _ m: simd_float3x3, _ weg: V3) -> Teil {
         var z = t; let q = m.inverse.transpose
         z.punkte = t.punkte.map { m * $0 + weg }; z.vektoren = t.vektoren.map { q * $0 }
@@ -68,7 +68,7 @@ struct UTKarte {
             lampen[i + 1] = Lampe(ort: ort(w), farbe: (bunt + (V3(repeating: 1) - bunt) * s) * l, radius: 25 * (Float(w.zahl("LightRadius") ?? 64) + 1) * Self.mass, effekt: w.zahl("LightEffect") ?? 0, richtung: Self.blick(w.dreh("Rotation") ?? SIMD3()), kegel: Float(w.zahl("LightCone") ?? 128) / 255)
         }
         var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>)] = [:], licht: [Int64: [V3]] = [:]
-        func stoff(_ i: Int) throws -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let b = try u.bild(p, i), m = (Self.sauber(p.voll(i)), SIMD2(b.weltW, b.weltH)); masse[i] = m; return m }
+        func stoff(_ i: Int) -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let b = try? u.bild(p, i), m = b.map { (Self.sauber(p.voll(i)), SIMD2($0.weltW, $0.weltH)) } ?? ("textures/sfx/flame1side", SIMD2(128, 128)); masse[i] = m; return m }   // Feuer rechnet Unreal erst beim Spielen aus, hier brennt das von Quake 3
 
         /// Eine Fläche je sichtbarem Knoten. Liefert je Knoten die Nummer oder -1.
         func flaechen(_ t: Teil, _ schluessel: Int) throws -> [Int] {
@@ -79,7 +79,7 @@ struct UTKarte {
                 var kreuz = V3(); for i in 1..<(pt.count - 1) { kreuz += simd_cross(pt[i] - pt[0], pt[i + 1] - pt[0]) }
                 if simd_length(kreuz) < 0.01 { return -1 }; if simd_dot(kreuz, k.n) > 0 { pt.reverse() }   // Vorderseite läuft im Uhrzeigersinn
                 let himmel = s.flags & 0x80 != 0, uu = t.vektoren[s.u], vv = t.vektoren[s.v], o = t.punkte[s.ort], roh = pt.map { SIMD2(simd_dot($0 - o, uu), simd_dot($0 - o, vv)) }
-                let (name, m) = himmel ? ("textures/ut/himmel", SIMD2<Float>(256, 256)) : try stoff(s.bild)
+                let (name, m) = himmel ? ("textures/ut/himmel", SIMD2<Float>(256, 256)) : stoff(s.bild)
                 var f = Q3Bau.Flaeche(shader: name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: roh.map { ($0 + s.versatz) / m })
                 if !himmel, s.flags & 0x400000 == 0, t.schatten.indices.contains(s.licht) {
                     let l = t.schatten[s.licht], key = Int64(schluessel) << 24 | Int64(s.licht)
@@ -162,15 +162,21 @@ struct UTKarte {
                 let ziel = dinge.first { $0.art == "jumpspot" && $0.w.name("LiftTag") == nah && nah != nil }.map { ort($0.w) }
                 ausloeser("trigger_push", q - V3(r, r, h), q + V3(r, r, h), [("target", "sprung\(i)")]); schreib([("classname", "target_position"), ("targetname", "sprung\(i)"), ("origin", punkt(ziel.map { V3($0.x, $0.y, max($0.z + 90, q.z + spitze)) } ?? q + V3(0, 0, spitze)))])
             case "mover":
-                guard let b = w.objekt("Brush"), b > 0, b <= p.exporte.count, let hub = w.vektor("KeyPos", 1), hub.z > 32 else { continue }   // shortcut: nur Aufzüge, Türen erst mit einer Map, die welche hat
+                let lift = w.name("InitialState")?.hasPrefix("StandOpen") ?? true   // alles andere ist eine Tür. shortcut: sie fährt gerade zum letzten Halt, nötig erst mit einer Tür, die um die Ecke fährt
+                guard let b = w.objekt("Brush"), b > 0, b <= p.exporte.count, let hub = w.vektor("KeyPos", lift ? 1 : max(1, (w.zahl("NumKeys") ?? 2) - 1)), lift ? hub.z > 32 : simd_length(hub) > 16 else { continue }
                 func skala(_ n: String) -> V3 { if case .bytes(let o, let l)? = w[n]?[0], l >= 12 { p.vek(o) } else { V3(repeating: 1) } }
                 let g = Float(w.dreh("Rotation")?.y ?? 0) * .pi / 32768, dreh = simd_float3x3(columns: (V3(cos(g), sin(g), 0), V3(-sin(g), cos(g), 0), V3(0, 0, 1)))
-                let m = Self.welt * simd_float3x3(diagonal: skala("PostScale")) * dreh * simd_float3x3(diagonal: skala("MainScale")), weg = Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + hub) - m * (w.vektor("PrePivot") ?? V3())
+                let m = Self.welt * simd_float3x3(diagonal: skala("PostScale")) * dreh * simd_float3x3(diagonal: skala("MainScale")), weg = Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + (lift ? hub : V3())) - m * (w.vektor("PrePivot") ?? V3())
                 let mt = versetzt(try teil(p.exporte[b - 1]), m, weg), s = z.brushes.count, f = z.flaechen.count
                 _ = try flaechen(mt, i + 1); guard let e0 = mt.punkte.first else { continue }
                 let lo = mt.punkte.reduce(e0) { simd_min($0, $1) }, hi = mt.punkte.reduce(e0) { simd_max($0, $1) }; _ = try gehe(mt, 0, -1, kiste(lo - 8, hi + 8), true, 0, false, false, 0)
                 z.teile.append(.init(min: lo, max: hi, flaechen: f..<z.flaechen.count, brushes: s..<z.brushes.count))
-                schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / (w.komma("MoveTime") ?? 1)))")])
+                let zeit = w.komma("MoveTime") ?? 1
+                if !lift {   // die Tür geht beim Näherkommen auf, auch wenn man im Original auf sie schießen musste
+                    let r = Self.welt * hub, l = simd_length(r), n = r / l, winkel = n.z > 0.99 ? "0 -1 0" : n.z < -0.99 ? "0 -2 0" : "\(-asin(n.z) * 180 / .pi) \(atan2(n.y, n.x) * 180 / .pi) 0"
+                    schreib([("classname", "func_door"), ("model", "*\(z.teile.count - 1)"), ("angles", winkel), ("lip", "\(simd_dot(simd_abs(n), hi - lo + 2) - l)"), ("speed", "\(Int(l / zeit))"), ("wait", "\(w.komma("StayOpenTime") ?? 4)")]); continue
+                }
+                schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / zeit))")])
             default:
                 guard let (n, menge, pause) = Self.ware[a.art] else { continue }
                 o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; schreib(o)

@@ -499,7 +499,8 @@ static int MoverDown(aas_reachability_t *reach)
 		return qfalse;
 	} //end if
 	//if the top of the plat is below the reachability start point
-	if (origin[2] + maxs[2] < reach->start[2]) return qtrue;
+	// Quadverse: the upper half of the edge number is the height of the railing on the plat, see bspc
+	if (origin[2] + maxs[2] - (reach->edgenum >> 16) < reach->start[2]) return qtrue;
 	return qfalse;
 } //end of the function MoverDown
 //========================================================================
@@ -2040,6 +2041,42 @@ static bot_moveresult_t BotTravel_Teleport(bot_movestate_t *ms, aas_reachability
 	return result;
 } //end of the function BotTravel_Teleport
 //===========================================================================
+// Quadverse: the shortest free way out from under a raised plat, which could not come down on the bot's head
+//
+// Parameter:				-
+// Returns:					qtrue if the bot is under the plat
+// Changes Globals:		-
+//===========================================================================
+static qboolean BotLeavePlatShaft(bot_movestate_t *ms, aas_reachability_t *reach, vec3_t dir)
+{
+	int i, side, modelnum = reach->facenum & 0x0000FFFF;
+	float dist, best = 99999;
+	vec3_t mins, maxs, origin, end, angles = {0, 0, 0}, boxmins = {-15, -15, -6}, boxmaxs = {15, 15, 32};
+	bsp_trace_t trace;
+
+	AAS_BSPModelMinsMaxsOrigin(modelnum, angles, mins, maxs, origin);
+	if (!AAS_OriginOfMoverWithModelNum(modelnum, origin)) return qfalse;
+	for (i = 0; i < 2; i++)
+	{
+		if (ms->origin[i] > origin[i] + maxs[i] + 16 || ms->origin[i] < origin[i] + mins[i] - 16) return qfalse;
+	} //end for
+	VectorClear(dir);
+	for (i = 0; i < 4; i++)
+	{
+		side = i & 1;
+		dist = i < 2 ? origin[side] + maxs[side] + 20 - ms->origin[side] : ms->origin[side] - origin[side] - mins[side] + 20;
+		if (dist >= best) continue;
+		VectorCopy(ms->origin, end);
+		end[side] += i < 2 ? dist : -dist;
+		trace = AAS_Trace(ms->origin, boxmins, boxmaxs, end, ms->entitynum, CONTENTS_SOLID|CONTENTS_PLAYERCLIP);
+		if (trace.startsolid || trace.fraction < 1) continue;
+		best = dist;
+		VectorClear(dir);
+		dir[side] = i < 2 ? 1 : -1;
+	} //end for
+	return best < 99999;
+} //end of the function BotLeavePlatShaft
+//===========================================================================
 //
 // Parameter:				-
 // Returns:					-
@@ -2131,6 +2168,11 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t *ms, aas_reachability
 #endif //DEBUG_ELEVATOR
 			dist = dist1;
 			VectorCopy(dir1, dir);
+			if (BotLeavePlatShaft(ms, reach, dir2))
+			{
+				dist = 60;
+				VectorCopy(dir2, dir);
+			} //end if
 			//
 			BotCheckBlocked(ms, dir, qfalse, &result);
 			//

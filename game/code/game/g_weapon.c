@@ -249,6 +249,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
 			if ( mod == MOD_RAILGUN && g_eraPhysics.integer && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
 				damage = 100 * s_quadFactor;
+				level.headShot = qtrue;
 			}
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
@@ -268,6 +269,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 #endif
 				G_Damage( traceEnt, ent, ent, forward, tr.endpos,
 					damage, 0, mod);
+				level.headShot = qfalse;
 #ifdef MISSIONPACK
 			}
 #endif

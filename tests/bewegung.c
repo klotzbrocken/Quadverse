@@ -13,6 +13,23 @@ static void Boden( trace_t *t, const vec3_t a, const vec3_t mi, const vec3_t ma,
 	memset( t, 0, sizeof( *t ) ); t->fraction = 1; t->entityNum = ENTITYNUM_NONE; VectorCopy( b, t->endpos );
 	if ( hb < 0 ) { t->fraction = ha > hb ? Com_Clamp( 0, 1, ( ha - 0.125 ) / ( ha - hb ) ) : 0; for ( int i = 0; i < 3; i++ ) t->endpos[i] = a[i] + t->fraction * ( b[i] - a[i] ); t->plane.normal[0] = -s * n; t->plane.normal[2] = n; t->entityNum = ENTITYNUM_WORLD; }
 }
+// Ebene z = 0 und ab x = 100 eine Stufe, 20 hoch, deren Kante oben 10 tief steil angefast ist
+static void Fase( trace_t *t, const vec3_t a, const vec3_t mi, const vec3_t ma, const vec3_t b, int p, int m ) {
+	static const float E[2][3][3] = { { { 0, 1, 0 }, { 0, 1, 0 }, { 0, 1, 0 } }, { { -1, 0, -100 }, { 0, 1, 20 }, { -0.928f, 0.371f, -0.928f * 100 + 0.371f * 10 } } };	// Normale x, z, Abstand
+	memset( t, 0, sizeof( *t ) ); t->fraction = 1; t->entityNum = ENTITYNUM_NONE;
+	for ( int k = 0; k < 2; k++ ) {
+		float rein = -1, raus = 1; int wo = 0, start = 1, ende = 1;
+		for ( int i = 0; i < 3; i++ ) {
+			const float *e = E[k][i]; float d = e[2] - e[0] * ( e[0] < 0 ? ma[0] : mi[0] ) - e[1] * mi[2], da = e[0] * a[0] + e[1] * a[2] - d, db = e[0] * b[0] + e[1] * b[2] - d;
+			if ( da > 0 ) start = 0; if ( db > 0 ) ende = 0; if ( da > 0 && ( db >= 0.125f || db >= da ) ) { raus = -2; break; } if ( da <= 0 && db <= 0 ) continue;
+			if ( da > db ) { float f = ( da - 0.125f ) / ( da - db ); if ( f < 0 ) f = 0; if ( f > rein ) { rein = f; wo = i; } } else { float f = ( da + 0.125f ) / ( da - db ); if ( f < raus ) raus = f; }
+		}
+		if ( raus == -2 ) continue; if ( start ) { t->startsolid = 1; if ( ende ) { t->allsolid = 1; t->fraction = 0; } continue; }
+		if ( rein > -1 && rein < raus && rein < t->fraction ) { t->fraction = rein; t->plane.normal[0] = E[k][wo][0]; t->plane.normal[2] = E[k][wo][1]; t->entityNum = ENTITYNUM_WORLD; }
+	}
+	for ( int i = 0; i < 3; i++ ) t->endpos[i] = a[i] + t->fraction * ( b[i] - a[i] );
+}
+static int stufe;	// größer 0: Welt mit der Stufe
 static int Leer( const vec3_t p, int e ) { return 0; }
 static playerState_t ps; static float weg;
 static int knopf, nimm = WP_MACHINEGUN;
@@ -24,7 +41,7 @@ static void Lauf( int real, int ms, int schritt, int vor, int rechts, int hoch )
 		pmove_t pm; memset( &pm, 0, sizeof( pm ) ); vec3_t alt; VectorCopy( ps.origin, alt );
 		const eraPhysics_t *e = BG_EraPhysics( ps.generic1, real ); ps.speed = e->speed; ps.gravity = e->gravity * leicht;
 		pm.ps = &ps; pm.cmd.serverTime = ps.commandTime + schritt; pm.cmd.forwardmove = vor; pm.cmd.rightmove = rechts; pm.cmd.upmove = hoch; pm.cmd.weapon = nimm; pm.cmd.buttons = knopf;
-		pm.trace = Boden; pm.pointcontents = Leer; pm.tracemask = 1; pm.eraReal = real; pm.pmove_fixed = 1; pm.pmove_msec = schritt; Pmove( &pm );
+		pm.trace = stufe ? Fase : Boden; pm.eraStep = stufe; pm.pointcontents = Leer; pm.tracemask = 1; pm.eraReal = real; pm.pmove_fixed = 1; pm.pmove_msec = schritt; Pmove( &pm );
 		weg += hypot( ps.origin[0] - alt[0], ps.origin[1] - alt[1] );
 	}
 }
@@ -40,6 +57,9 @@ int main( void ) {
 		Neu( e ); float hoch = 0; for ( int i = 0; i < 100; i++ ) { Lauf( real, 8, 8, 0, 0, 127 ); if ( ps.origin[2] > hoch ) hoch = ps.origin[2]; }
 		Com_sprintf( b, sizeof( b ), "%s Sprunghoehe", N[e] ); PRUEFE( b, hoch - 24.125, ( !real ? 45.6 : ( (float[]){ 45.6, 45.6, 45.6, 45.6, 44.5, 63.8, 43.9 } )[e] ), 0.6 );
 	}
+	// aus dem Stand vor der Stufe, ohne Springen hinauf
+	stufe = 26; for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) { char b[64]; Neu( e ); ps.origin[0] = 84.5; Lauf( real, 800, 8, 127, 0, 0 ); Com_sprintf( b, sizeof( b ), "%s Stufe mit Fase", N[e] ); PRUEFE( b, ps.origin[2], 44.125, 0.5 ); }
+	stufe = 0;
 	Neu( 0 ); Lauf( 1, 3000, 8, 127, 127, 0 ); PRUEFE( "Doom Schraeglauf echt", Tempo(), 747, 2 );
 	Neu( 0 ); Lauf( 0, 3000, 8, 127, 127, 0 ); PRUEFE( "Doom Schraeglauf ausgewogen", Tempo(), 380, 2 );
 	float v[3]; int S[] = { 4, 8, 16 };
@@ -63,12 +83,13 @@ int main( void ) {
 	// Unreal: zweimal tippen springt zur Seite, 1,5-faches Tempo; Landung bremst auf ein Zehntel
 	Neu( 4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 48, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT Ausweichsprung Tempo", Tempo(), 480, 3 ); PRUEFE( "UT Ausweichsprung in der Luft", ps.groundEntityNum == ENTITYNUM_NONE, 1, 0 );
 	while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 0, 0 ); PRUEFE( "UT nach Ausweichsprung", Tempo(), 48, 10 );
+	Neu( 4 ); Lauf( 1, 400, 8, 127, 0, 0 ); Lauf( 1, 48, 8, 127, 127, 0 ); Lauf( 1, 48, 8, 127, 0, 0 ); Lauf( 1, 48, 8, 127, 127, 0 ); PRUEFE( "UT Ausweichsprung im Lauf ist schneller", Tempo() > 520, 1, 0 );
 	Neu( 4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 400, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT zu langsam getippt", ps.groundEntityNum != ENTITYNUM_NONE, 1, 0 );
-	// UT2004: zweiter Sprung am Scheitel, aber nur einer; ein Ausweichsprung bremst bei der Landung nicht
+	// UT2004: zweiter Sprung am Scheitel, aber nur einer; ein Ausweichsprung bremst auch hier
 	{ float hoch = 0; int spruenge = 0, alt = 0; Neu( ERA_U4 ); for ( int i = 0; i < 200; i++ ) { Lauf( 1, 8, 8, 0, 0, i % 4 ? 127 : 0 ); if ( ps.origin[2] > hoch ) hoch = ps.origin[2]; if ( ps.velocity[2] > 100 && ps.velocity[2] > alt + 100 ) spruenge++; alt = ps.velocity[2]; if ( i > 5 && ps.groundEntityNum != ENTITYNUM_NONE ) break; }
 		PRUEFE( "UT2004 Doppelsprung Hoehe", hoch - 24.125, 91, 5 ); PRUEFE( "UT2004 Spruenge bis zur Landung", spruenge, 2, 0 ); }
 	Neu( ERA_U4 ); Lauf( 1, 48, 8, 0, 127, 0 ); Lauf( 1, 48, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 127, 0 ); PRUEFE( "UT2004 Ausweichsprung Tempo", Tempo(), 476, 3 );
-	while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 127, 0 ); PRUEFE( "UT2004 behaelt den Schwung", Tempo() > 300, 1, 0 );
+	while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 127, 0 ); PRUEFE( "UT2004 nach Ausweichsprung", Tempo(), 48, 12 );
 	// Duke lenkt in der Luft wie am Boden
 	Neu( ERA_DUKE ); Lauf( 1, 8, 8, 0, 0, 127 ); Lauf( 1, 480, 8, 127, 0, 0 ); PRUEFE( "Duke Lenken in der Luft", Tempo() * ( ps.groundEntityNum == ENTITYNUM_NONE ), 283, 8 );
 	// Niedrige Schwerkraft: Wer eine Rampe hinaufläuft und oben ankommt, bleibt am Boden. Springen geht weiterhin.

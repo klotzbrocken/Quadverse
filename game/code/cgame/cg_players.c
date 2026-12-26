@@ -938,6 +938,9 @@ void CG_NewClientInfo( int clientNum ) {
 	newInfo.team = atoi( v );
 
 	// team task
+	v = Info_ValueForKey( configstring, "fig" );
+	newInfo.figure = atoi( v ) != 0;
+
 	v = Info_ValueForKey( configstring, "tt" );
 	newInfo.teamTask = atoi(v);
 
@@ -951,8 +954,8 @@ void CG_NewClientInfo( int clientNum ) {
 	v = Info_ValueForKey( configstring, "g_blueteam" );
 	Q_strncpyz(newInfo.blueTeam, v, MAX_TEAMNAME);
 
-	// Quadverse: feste Figur je Ära, für Quake 3 ist das Sarge
-	v = "sarge";
+	// Quadverse: two fixed figures per era
+	v = newInfo.figure ? "xaero" : "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches
@@ -996,7 +999,7 @@ void CG_NewClientInfo( int clientNum ) {
 	}
 
 	// head model
-	v = "sarge";
+	v = newInfo.figure ? "xaero" : "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches
@@ -2250,7 +2253,7 @@ void CG_Player( centity_t *cent ) {
 	int				clientNum;
 	int				renderfx;
 	qboolean		shadow;
-	float			shadowPlane;
+	float			shadowPlane = 0;
 #ifdef MISSIONPACK
 	refEntity_t		skull;
 	refEntity_t		powerup;
@@ -2303,7 +2306,7 @@ void CG_Player( centity_t *cent ) {
 	CG_PlayerSprites( cent );
 
 	// add the shadow
-	shadow = CG_PlayerShadow( cent, &shadowPlane );
+	shadow = BG_Era( cent->currentState.generic1 ) == ERA_DOOM ? qfalse : CG_PlayerShadow( cent, &shadowPlane );	// Doom kannte keine Schatten
 
 	// add a water splash if partially in and out of water
 	CG_PlayerSplash( cent );

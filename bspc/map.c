@@ -366,7 +366,7 @@ void AddBrushBevels (mapbrush_t *b)
 
 			if (i == b->numsides)
 			{	// add a new side
-				if (nummapbrushsides == MAX_MAP_BRUSHSIDES)
+				if (nummapbrushsides >= MAX_MAPFILE_BRUSHSIDES)
 					Error ("MAX_MAP_BRUSHSIDES");
 				nummapbrushsides++;
 				b->numsides++;
@@ -471,7 +471,7 @@ void AddBrushBevels (mapbrush_t *b)
 					if (k != b->numsides)
 						continue;	// wasn't part of the outer hull
 					// add this plane
-					if (nummapbrushsides == MAX_MAP_BRUSHSIDES)
+					if (nummapbrushsides >= MAX_MAPFILE_BRUSHSIDES)
 						Error ("MAX_MAP_BRUSHSIDES");
 					nummapbrushsides++;
 					s2 = &b->original_sides[b->numsides];

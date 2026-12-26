@@ -288,6 +288,10 @@ qboolean CG_DrawOldScoreboard( void ) {
 		return qfalse;
 	}
 
+	if ( !cg.showScores && cg.predictedPlayerState.pm_type == PM_DEAD && CG_EraBoardWaits() ) {
+		return qfalse;
+	}
+
 	if ( cg.showScores || cg.predictedPlayerState.pm_type == PM_DEAD ||
 		 cg.predictedPlayerState.pm_type == PM_INTERMISSION ) {
 		fade = 1.0;

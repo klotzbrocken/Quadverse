@@ -46,8 +46,8 @@ struct DoomKarte {
                 let n = nachbarn(s); guard !n.isEmpty else { continue }
                 let offen = n.map(\.decke).min()! - 4
                 switch l.art {
-                case 1, 26, 27, 28, 117, 63, 90, 105, 114, 4, 108, 29, 111: if alt[s].decke <= alt[s].boden { sektoren[s].tuer = true; sektoren[s].decke = offen }
-                case 31, 32, 33, 34, 118, 2, 61, 86, 103, 106, 109, 112, 115, 46: if alt[s].decke <= alt[s].boden { sektoren[s].decke = offen }
+                case 1, 26, 27, 28, 117, 63, 90, 105, 114, 4, 108, 29, 111: if alt[s].decke - alt[s].boden < 56 { sektoren[s].tuer = alt[s].decke <= alt[s].boden; sektoren[s].decke = offen }
+                case 31, 32, 33, 34, 118, 2, 61, 86, 103, 106, 109, 112, 115, 46: if alt[s].decke - alt[s].boden < 56 { sektoren[s].decke = offen }
                 case 62, 88, 10, 21, 120, 121, 122, 123: let tief = min(alt[s].boden, n.map(\.boden).min()!); if tief < alt[s].boden { sektoren[s].lift = alt[s].boden; sektoren[s].boden = tief }
                 case 23, 38, 60, 82, 19, 45, 83, 102: sektoren[s].boden = min(alt[s].boden, l.art == 23 || l.art == 38 || l.art == 60 || l.art == 82 ? n.map(\.boden).min()! : n.map(\.boden).max()!)
                 case 36, 70, 71, 98: sektoren[s].boden = min(alt[s].boden, n.map(\.boden).max()! + 8)
@@ -55,6 +55,8 @@ struct DoomKarte {
                 }
             }
         }
+        // Ein Aufzug, der oben an die Decke stößt, ist eine Tür nach unten: In MAP16 verschließt so einer den Teleporter. Er bleibt unten.
+        for s in sektoren.indices { if let h = sektoren[s].lift, sektoren[s].decke - h < 56 { sektoren[s].lift = nil } }
         // Marke 666 senkt sich in „Dead Simple“, sobald die Mancubi tot sind. Hier gibt es keine.
         for s in alt.indices where alt[s].marke == 666 { if let t = nachbarn(s).map(\.boden).min() { sektoren[s].boden = min(alt[s].boden, t); if sektoren[s].decke <= sektoren[s].boden { sektoren[s].decke = nachbarn(s).map(\.decke).min()! } } }
     }
@@ -174,6 +176,16 @@ struct DoomKarte {
             z.objekte += Q3Bau.eintrag(k.tuer ? [("classname", "func_door"), ("model", "*\(z.teile.count)"), ("angle", "-1"), ("lip", "4"), ("speed", "150"), ("wait", "4")] : [("classname", "func_plat"), ("model", "*\(z.teile.count)"), ("height", "\(Int(h))"), ("speed", "150")])
             z.teile.append(.init(min: a, max: b, flaechen: f0..<z.flaechen.count, brushes: b0..<z.brushes.count))
         }
+        // Teleporter: In Doom muss die Mitte der Figur von vorn über die Linie, in Quake 3 reicht der Rand der Kiste. Darum liegt der Auslöser 16 Einheiten dahinter. 125 und 126 gelten nur für Monster.
+        let ziele = (0..<dinge.count / 10).filter { dinge.i16($0 * 10 + 6) == 14 }.map { (sektor: ort(SIMD2(Double(dinge.i16($0 * 10)), Double(dinge.i16($0 * 10 + 2)))), p: $0 * 10) }
+        for (i, l) in linien.enumerated() where [39, 97].contains(l.art) && l.links >= 0 {
+            guard let d = sektoren.indices.lazy.filter({ self.sektoren[$0].marke == l.marke }).compactMap({ s in ziele.first { $0.sektor == s } }).first else { continue }
+            let n = aussen(l), a = punkte[l.a], b = punkte[l.b], r = simd_normalize(b - a), k = sektoren[seiten[l.links].sektor], b0 = z.brushes.count, f = z.flaechen.count
+            guard z.brush([quer(-n, a + n * 16), quer(n, a + n * 18), quer(r, b), quer(-r, a), hoch(k.boden + 56), hoch(k.boden).gegen], 0x40000000) != nil else { continue }
+            let e = [a + n * 16, a + n * 18, b + n * 16, b + n * 18], lo = e.reduce(e[0]) { simd_min($0, $1) }, hi = e.reduce(e[0]) { simd_max($0, $1) }
+            z.objekte += Q3Bau.eintrag([("classname", "trigger_teleport"), ("model", "*\(z.teile.count)"), ("target", "tor\(i)")]) + Q3Bau.eintrag([("classname", "misc_teleporter_dest"), ("targetname", "tor\(i)"), ("origin", "\(dinge.i16(d.p)) \(dinge.i16(d.p + 2)) \(Int(sektoren[d.sektor].boden) + 25)"), ("angle", "\(dinge.i16(d.p + 4))")])
+            z.teile.append(.init(min: V3(Float(lo.x), Float(lo.y), Float(k.boden)), max: V3(Float(hi.x), Float(hi.y), Float(k.boden + 56)), flaechen: f..<f, brushes: b0..<z.brushes.count))
+        }
         z.gitterLicht = { q in let s = self.sektoren[self.ort(SIMD2(Double(q.x), Double(q.y)))]; return Double(q.z) < s.boden || Double(q.z) > s.decke ? nil : self.hell(s.licht) }
         z.objekte += objekte()
         return z.datei()
@@ -194,8 +206,9 @@ struct DoomKarte {
         var aus = ""
         for i in 0..<dinge.count / 10 {
             let p = i * 10, x = dinge.i16(p), y = dinge.i16(p + 2), art = dinge.i16(p + 6), s = sektoren[ort(SIMD2(Double(x), Double(y)))], z = Int(s.lift ?? s.boden)
-            // In MAP11 liegt Munition außerhalb der Wände, daran scheitern die Wege der Bots. Innen heißt: ein Strahl trifft die Außenwände ungerade oft.
-            guard linien.reduce(false, { let (a, b) = (punkte[$1.a], punkte[$1.b]), h = Double(y) + 0.5; return $1.links < 0 && (a.y > h) != (b.y > h) && Double(x) < a.x + (h - a.y) / (b.y - a.y) * (b.x - a.x) ? !$0 : $0 }) else { continue }
+            // In MAP11 liegt Munition außerhalb der Wände, daran scheitern die Wege der Bots. Innen heißt: Die nächste Linie rechts davon zeigt ihre Vorderseite. Zählen reicht nicht, in MAP16 schließen nicht alle Außenwände.
+            let h = Double(y) + 0.5, rechts = linien.filter { (punkte[$0.a].y > h) != (punkte[$0.b].y > h) }.map { l in let a = punkte[l.a], b = punkte[l.b]; return (x: a.x + (h - a.y) / (b.y - a.y) * (b.x - a.x), innen: l.links >= 0 || a.y > b.y) }.filter { $0.x > Double(x) }
+            guard rechts.min(by: { $0.x < $1.x })?.innen == true else { continue }
             if art == 11 { aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", "\(x) \(y) \(z + 24)"), ("angle", "\(dinge.i16(p + 4))")]); continue }
             guard let (n, menge) = ware[art], dinge.u16(p + 8) & 2 != 0 else { continue }   // die Fassung für mittlere Schwierigkeit
             aus += Q3Bau.eintrag([("classname", n), ("origin", "\(x) \(y) \(z + 16)"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (menge.map { [("count", "\($0)")] } ?? []))

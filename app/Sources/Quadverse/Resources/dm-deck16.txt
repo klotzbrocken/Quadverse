@@ -32,7 +32,7 @@ textures/ut/decayeds_dcable1a	tile	lm	*	*	*	SUPPORT3!	metal1_1!	e1u1/wsupprt1_3!
 textures/ut/genfx_lens1	keep	lm	*	*	*	-	-	-	-	-	-	-	*
 textures/ut/mine_mmcrate2	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_1	base_object/boxq3_4:0:99	-	242	+kiste+Shiptech.bas15CS+Shiptech.bas01CS	*
 textures/ut/mine_mmcrate3	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_1	base_object/boxq3_4:0:99	-	242	+kiste+Shiptech.bas15CS+Shiptech.bas01CS	*
-textures/ut/spacefx_worm3b	water	lm	*	*	*	~FWATER1	*teleport	e1u1/bluwter	liquids/pool2:64:20	-	336	SC_Animated.SC_Water5	*
+textures/ut/spacefx_worm3b	water	lm	*	*	*	BFALL1	*teleport	e1u1/bluwter	liquids/pool2:64:20	-	336	SC_Animated.SC_Water5	*
 textures/ut/uttech2_rclfbsb2	tile	lm	*	*	*	METAL2	metal1_1	e1u1/metal3_5	base_trim/pewter:128:56	-	372	Shiptech.bas01CS	1:0:1:0
 textures/ut/uttech2_rclfclg2	tile	lm	*	*	*	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_trim/dirty_pewter:128:46!	-	350!	Shiptech.cel07CS!	1:0:1:0
 textures/ut/uttech2_rclfbox2	fit	lm	*	*	*	CRATE1	crate0_side	e1u1/box3_1	base_object/boxq3_4:0:99	-	242	+kiste+Shiptech.bas15CS+Shiptech.bas01CS	1:0:1:0

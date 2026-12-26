@@ -283,8 +283,32 @@ void PM_StepSlideMove( qboolean gravity ) {
 	}
 
 	stepSize = trace.endpos[2] - start_o[2];
+	VectorCopy( trace.endpos, up );
+
+	// A low doorway right behind a low step: lifted by the full height the head hits the lintel. If a hull that is
+	// shorter by that height gets further, lift only as high as the step really is. Doom and Duke Nukem do the same.
+	VectorMA( up, pml.frametime + 1 / ( VectorLength( start_v ) + 1 ), start_v, down );	// one unit more, to stand on the step for sure
+	pm->trace( &trace, up, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask );
+	if ( trace.fraction < 1 && stepSize > 0 ) {
+		float	reach = trace.fraction;
+		vec3_t	low;
+
+		VectorCopy( pm->maxs, low );
+		low[2] -= stepSize;
+		pm->trace( &trace, up, pm->mins, low, down, pm->ps->clientNum, pm->tracemask );
+		if ( trace.fraction > reach ) {
+			VectorCopy( trace.endpos, up );
+			VectorCopy( up, down );
+			down[2] -= stepSize;
+			pm->trace( &trace, up, pm->mins, low, down, pm->ps->clientNum, pm->tracemask );
+			stepSize = trace.endpos[2] - start_o[2];
+		}
+		VectorCopy( start_o, up );
+		up[2] += stepSize;
+	}
+
 	// try slidemove from this position
-	VectorCopy (trace.endpos, pm->ps->origin);
+	VectorCopy (up, pm->ps->origin);
 	VectorCopy (start_v, pm->ps->velocity);
 
 	PM_SlideMove( gravity );
@@ -293,6 +317,30 @@ void PM_StepSlideMove( qboolean gravity ) {
 	VectorCopy (pm->ps->origin, down);
 	down[2] -= stepSize;
 	pm->trace (&trace, pm->ps->origin, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask);
+	// The step begins with a steep bevel, from which one slides back: go on to where one can stand.
+	// Only in converted maps, the steps of Quake III stay as they are.
+	if ( pm->eraStep > 18 && trace.fraction < 1 && !trace.allsolid && trace.plane.normal[2] < 0.7 && trace.plane.normal[2] > 0 ) {
+		float	far;
+		vec3_t	dir, on;
+		trace_t	next;
+
+		VectorSet( dir, start_v[0], start_v[1], 0 );
+		VectorNormalize( dir );
+		for ( far = 4; far <= 16; far += 4 ) {
+			VectorMA( pm->ps->origin, far, dir, on );
+			pm->trace( &next, pm->ps->origin, pm->mins, pm->maxs, on, pm->ps->clientNum, pm->tracemask );
+			if ( next.fraction < 1 ) {
+				break;
+			}
+			VectorCopy( on, down );
+			down[2] -= stepSize;
+			pm->trace( &next, on, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask );
+			if ( next.fraction < 1 && !next.allsolid && next.plane.normal[2] >= 0.7 ) {
+				trace = next;
+				break;
+			}
+		}
+	}
 	if ( !trace.allsolid ) {
 		VectorCopy (trace.endpos, pm->ps->origin);
 	}

@@ -48,5 +48,6 @@ char *strlwr (char *s);
 
 // signals.c
 void InitSig(void);
+extern volatile sig_atomic_t sys_quitSignal;
 
 #endif // __LINUX_LOCAL_H__

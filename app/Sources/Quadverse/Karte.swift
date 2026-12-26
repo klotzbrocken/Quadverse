@@ -198,16 +198,23 @@ struct Q2Karte {
             let w = block.components(separatedBy: "\""); var e: [(String, String)] = []
             for i in stride(from: 1, to: w.count - 2, by: 4) { e.append((w[i], w[i + 2])) }
             guard let k = e.first(where: { $0.0 == "classname" })?.1, k != "light", k != "info_player_start" else { continue }
+            if k == "target_speaker", (Int(e.first { $0.0 == "spawnflags" }?.1 ?? "") ?? 0) & 1 != 0 { continue }   // Dauergeräusche spielt cgame, siehe Laute.swift
             aus += "{\n"
-            for (a, b) in e where !["target", "sounds", "nextmap", "_minlight"].contains(a) && !(k == "func_plat" && a == "spawnflags") {
+            // Züge: Quake 2 fährt ihre kleinste Ecke über die Wegpunkte, das sagt Bit 8 dem Spiel. Als Team führe nur der erste. shortcut: Wegpunkte müssen einen Rundkurs bilden, sonst sucht Quake 3 endlos, prüfen bei weiteren Maps
+            let zug = k == "func_train", weg = zug || k == "path_corner"
+            for (a, b) in e where !["sounds", "nextmap", "_minlight"].contains(a) && (weg || a != "target") && !(["func_plat", "func_train"].contains(k) && a == "spawnflags") && !(zug && a == "team") {
                 let wert: String = a == "classname" ? (namen[b] ?? b) : a == "noise" ? "gen/q2/snd/" + Self.klangname(b) : b
                 aus += "\"\(a)\" \"\(wert)\"\n"
             }
+            if zug { aus += "\"spawnflags\" \"8\"\n" }
             if let m = mengen[k] { aus += "\"count\" \"\(m)\"\n" }
             if let (_, p) = pausen.first(where: { k.hasPrefix($0.0) }), p > 0 { aus += "\"wait\" \"\(p)\"\n" }
             aus += "}\n"
+            // Was ein Zug an einem Wegpunkt auslöst, hängt in Quake 3 am Namen des nächsten.
+            if let t = e.first(where: { $0.0 == "pathtarget" })?.1, let n = e.first(where: { $0.0 == "target" })?.1 { aus += Q3Bau.eintrag([("classname", "target_relay"), ("targetname", n), ("target", t)]) }
         }
         return Bytes(aus.utf8)
     }
+    func eintraege() -> [[String: String]] { Q3Bau.objekte(d.name(teile[0].0, teile[0].1)) }
     static func klangname(_ n: String) -> String { n.replacingOccurrences(of: ".wav", with: "").replacingOccurrences(of: "/", with: "_") + ".wav" }
 }

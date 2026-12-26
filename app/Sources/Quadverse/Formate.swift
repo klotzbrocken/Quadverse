@@ -55,6 +55,16 @@ struct Bild {
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
     }
+    func farben(_ f: (Int16) -> Int16) -> Bild { var z = self; z.px = px.map(f); return z }
+    /// Abdruck auf der Wand: Unreal multipliziert ihn mit der Fläche (Mittelgrau ändert nichts), hier wird daraus Farbe mit Deckkraft.
+    var abdruck: Bild {
+        var z = self; z.deck = Bytes(repeating: 0, count: px.count)
+        for i in px.indices where px[i] >= 0 {
+            let c = Int(px[i]), f = [c >> 10, c >> 5 & 31, c & 31].map { min(1, Float($0) / 15.5) }, a = 1 - f.min()!
+            z.deck[i] = a < 0.06 ? 0 : UInt8(a * 255); z.px[i] = Unreal.farbe(Int((f[0] - 1 + a) * 120), Int((f[1] - 1 + a) * 120), Int((f[2] - 1 + a) * 120))
+        }
+        return z
+    }
     /// Unbenutzte Stellen einer Skin (Rosa der Palette, bei `ecke` auch die Fläche um die erste Ecke) bekommen die Farbe des nächsten Nachbarn.
     /// Sonst schimmert die Füllfarbe an den Kanten des Modells durch, siehe R_FloodFillSkin in Quake 2.
     func ohneFuellfarbe(_ pal: Bytes, ecke: Bool) -> Bild {
@@ -141,6 +151,7 @@ func doomPatch(_ b: Bytes, in z: inout Bild, x ox: Int, y oy: Int) {
         }
     }
 }
+func doomKlang(_ b: Bytes) -> ([Float], Int) { let l = max(0, min(b.i32(4), b.count - 8)); return (b[8..<(8 + l)].map { (Float($0) - 128) / 128 }, b.u16(2)) }
 func doomBild(_ b: Bytes) -> Bild {
     var z = Bild(b.u16(0), b.u16(2)); z.links = b.i16(4); z.oben = b.i16(6); doomPatch(b, in: &z, x: 0, y: 0); return z
 }
@@ -309,7 +320,7 @@ func kiste(_ b: Bytes, name: (String) -> String) throws -> (Modell, [(String, Bi
 // MARK: Klang
 
 /// Alles wird Mono, 16 Bit. `pegel` gleicht die lauteste Zehntelsekunde an, damit keine Ära lauter schießt.
-func wav(_ werte: [Float], rate: Int, pegel: Float?) -> Bytes {
+func wav(_ werte: [Float], rate: Int, pegel: Float?, kanaele: Int = 1) -> Bytes {
     var g: Float = 1
     if let pegel, !werte.isEmpty {
         let n = max(1, rate / 10); var laut: Float = 0
@@ -317,8 +328,8 @@ func wav(_ werte: [Float], rate: Int, pegel: Float?) -> Bytes {
         let spitze = werte.map { abs($0) }.max() ?? 1
         if laut > 0.001 { g = min(pegel / laut, 1 / max(spitze, 0.01)) }
     }
-    var o = Bytes(); o.text("RIFF", 5); o.removeLast(); o.le32(36 + werte.count * 2); o += Bytes("WAVEfmt ".utf8); o.le32(16); o.le16(1); o.le16(1)
-    o.le32(rate); o.le32(rate * 2); o.le16(2); o.le16(16); o += Bytes("data".utf8); o.le32(werte.count * 2)
+    var o = Bytes(); o.text("RIFF", 5); o.removeLast(); o.le32(36 + werte.count * 2); o += Bytes("WAVEfmt ".utf8); o.le32(16); o.le16(1); o.le16(kanaele)
+    o.le32(rate); o.le32(rate * 2 * kanaele); o.le16(2 * kanaele); o.le16(16); o += Bytes("data".utf8); o.le32(werte.count * 2)
     werte.forEach { o.le16(Int(max(-1, min(1, $0 * g)) * 32767)) }
     return o
 }

@@ -520,6 +520,8 @@ This will be called twice if rendering in stereo mode
 ==================
 */
 static void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
+	// Quadverse: every era but Quake III (3) draws its own loading screen in cgame
+	const qboolean	ownLoadingScreen = Cvar_VariableIntegerValue( "cl_launcher" ) && Cvar_VariableIntegerValue( "era" ) != 3;
 	qboolean uiFullscreen;
 
 	re.BeginFrame( stereoFrame );
@@ -560,7 +562,13 @@ static void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 			// connecting clients will only show the connection dialog
 			// refresh to update the time
 			VM_Call( uivm, 1, UI_REFRESH, cls.realtime );
-			VM_Call( uivm, 1, UI_DRAW_CONNECT_SCREEN, qfalse );
+			if ( ownLoadingScreen && !strcmp( cls.servername, "localhost" ) ) {
+				re.SetColor( g_color_table[ ColorIndex( COLOR_BLACK ) ] );
+				re.DrawStretchPic( 0, 0, cls.glconfig.vidWidth, cls.glconfig.vidHeight, 0, 0, 0, 0, cls.whiteShader );
+				re.SetColor( NULL );
+			} else {
+				VM_Call( uivm, 1, UI_DRAW_CONNECT_SCREEN, qfalse );
+			}
 			break;
 		case CA_LOADING:
 		case CA_PRIMED:
@@ -572,7 +580,9 @@ static void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 			// flash away too briefly on local or lan games
 			// refresh to update the time
 			VM_Call( uivm, 1, UI_REFRESH, cls.realtime );
-			VM_Call( uivm, 1, UI_DRAW_CONNECT_SCREEN, qtrue );
+			if ( !ownLoadingScreen ) {
+				VM_Call( uivm, 1, UI_DRAW_CONNECT_SCREEN, qtrue );
+			}
 			break;
 		case CA_ACTIVE:
 			// always supply STEREO_CENTER as vieworg offset is now done by the engine.

@@ -327,7 +327,6 @@ static void CG_OffsetFirstPersonView( void ) {
 	float			f;
 	vec3_t			predictedVelocity;
 	int				timeDelta;
-	static int		deadTime;
 
 	if ( cg.snap->ps.pm_type == PM_INTERMISSION ) {
 		return;
@@ -340,22 +339,16 @@ static void CG_OffsetFirstPersonView( void ) {
 	if ( cg.snap->ps.stats[STAT_HEALTH] <= 0 ) {
 		const int era = CG_ViewEra();
 
-		if ( !deadTime ) {
-			deadTime = cg.time;
+		if ( CG_EraDeathView( origin, angles ) ) {
+			return;
 		}
-		// Quake 1 lies on the side, Quake 2 tilts, Doom sinks to the floor within a second
-		angles[ROLL] = era == ERA_DOOM || era == ERA_DUKE ? 0 : era == ERA_Q1 ? 80 : 40;
-		angles[PITCH] = era == ERA_DOOM || era == ERA_Q1 || era == ERA_DUKE ? 0 : -15;
+		// Quake 1 lies on the side, Quake 2 tilts
+		angles[ROLL] = era == ERA_Q1 ? 80 : 40;
+		angles[PITCH] = era == ERA_Q1 ? 0 : -15;
 		angles[YAW] = cg.snap->ps.stats[STAT_DEAD_YAW];
-		if ( era == ERA_DOOM || era == ERA_DUKE ) {
-			f = 17 - ( cg.time - deadTime ) * 0.035f;
-			origin[2] += f > -18 ? f : -18;
-		} else {
-			origin[2] += cg.predictedPlayerState.viewheight;
-		}
+		origin[2] += cg.predictedPlayerState.viewheight;
 		return;
 	}
-	deadTime = 0;
 
 	// add angles based on damage kick
 	if ( cg.damageTime && CG_ViewEra() != ERA_DOOM && CG_ViewEra() != ERA_DUKE ) {	// Doom und Duke kippen den Blick nicht
@@ -730,6 +723,9 @@ static void CG_PowerupTimerSounds( void ) {
 		}
 		if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
 			continue;
+		}
+		if ( ( CG_ViewEra() == ERA_Q1 || CG_ViewEra() == ERA_Q2 ) && ( t - cg.time ) / POWERUP_BLINK_TIME != 2 ) {
+			continue;	// die alten Quakes warnten einmal, drei Sekunden vorher
 		}
 		if ( ( t - cg.time ) / POWERUP_BLINK_TIME != ( t - cg.oldTime ) / POWERUP_BLINK_TIME ) {
 			trap_S_StartSound( NULL, cg.snap->ps.clientNum, CHAN_ITEM, cgs.media.wearOffSound );

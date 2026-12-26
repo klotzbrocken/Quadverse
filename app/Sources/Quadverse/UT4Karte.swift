@@ -13,7 +13,7 @@ struct UT4Karte {
     struct Stoff { let voll: String, grund: String, art: Unreal.Mischung, ecken: Bool; var mass = SIMD2<Float>(128, 128) }
     typealias Werte = [String: [Int: UPaket.Wert]]
     static let mass = Importer.mass4
-    private static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))   // Unreal rechnet mit linker Hand, y kippt
+    static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))   // Unreal rechnet mit linker Hand, y kippt
     let p: UPaket, u: Unreal
 
     init(_ p: UPaket, _ u: Unreal) { self.p = p; self.u = u }
@@ -55,6 +55,25 @@ struct UT4Karte {
     private func lage(_ w: Werte, _ dazu: V3 = V3()) -> (m: simd_float3x3, weg: V3) {
         let s = (w.vektor("DrawScale3D") ?? V3(repeating: 1)) * (w.komma("DrawScale") ?? 1), m = Self.welt * simd_float3x3(Pose.dreh(w.dreh("Rotation") ?? SIMD3())) * simd_float3x3(diagonal: s)
         return (m, Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + dazu) - m * (w.vektor("PrePivot") ?? V3()))
+    }
+    private static func lot(_ p: [V3]) -> V3 { (1..<(p.count - 1)).reduce(V3()) { $0 + simd_cross(p[$1] - p[0], p[$1 + 1] - p[0]) } }
+    /// Fasst Dreiecke in derselben Ebene zu gewölbten Vielecken zusammen. Sonst besteht ein fein unterteiltes Bauteil aus Tausenden Körpern, und bspc verkraftet nur 131072 Seiten je Map.
+    static func vielecke(_ dreiecke: [[V3]]) -> [[V3]] {
+        func k(_ a: V3, _ b: V3) -> [SIMD3<Int32>] { [a, b].map { SIMD3<Int32>(($0 * 8).rounded(.toNearestOrAwayFromZero)) } }
+        var p: [[V3]?] = dreiecke.filter { simd_length(lot($0)) >= 8 }, wer: [[SIMD3<Int32>]: Int] = [:]   // Kante mit ihrer Laufrichtung -> Vieleck
+        for i in p.indices {
+            var q = p[i]!, e = 0
+            while e < q.count {
+                let a = q[e], b = q[(e + 1) % q.count], n = simd_normalize(lot(q)); e += 1
+                guard let j = wer[k(b, a)], j != i, let r = p[j], r.count + q.count <= 14, simd_dot(simd_normalize(lot(r)), n) > 0.9995, r.allSatisfy({ abs(simd_dot(n, $0 - a)) < 0.25 }), let s = r.indices.first(where: { k(r[$0], r[($0 + 1) % r.count]) == k(b, a) }) else { continue }
+                var m = q.indices.map { q[(e + $0) % q.count] } + (2..<r.count).map { r[(s + $0) % r.count] }   // von b um q herum bis a, dann um r herum
+                m = m.indices.filter { x in let v = m[(x + m.count - 1) % m.count], w = m[(x + 1) % m.count]; return simd_length(simd_cross(m[x] - v, w - m[x])) > 0.01 * simd_length(w - v) }.map { m[$0] }
+                guard m.count >= 3, m.indices.allSatisfy({ x in let w = m[(x + 1) % m.count]; return simd_dot(simd_cross(w - m[x], m[(x + 2) % m.count] - w), n) > 0 }) else { continue }
+                p[j] = nil; q = m; e = 0
+            }
+            p[i] = q; for e in q.indices { wer[k(q[e], q[(e + 1) % q.count])] = i }
+        }
+        return p.compactMap { $0 }
     }
     private static func kiste(_ a: V3, _ b: V3) -> [Ebene] { (0..<3).flatMap { k -> [Ebene] in var e = D3(); e[k] = 1; return [Ebene(n: -e, d: -Double(a[k])), Ebene(n: e, d: Double(b[k]))] } }
 
@@ -144,14 +163,20 @@ struct UT4Karte {
             }
             guard fest, let e0 = pt.first else { return nil }
             if let huelle { let h = versetzt(huelle, m, weg), a = pt.reduce(e0) { simd_min($0, $1) }, b = pt.reduce(e0) { simd_max($0, $1) }; try koerper(h, Q3Bau.fest, 0, Self.kiste(a - 4, b + 4), h.aussen, -1, 0) }
-            else { for d in f.dreiecke where f.stoffe[d.stoff].fest { platte(pt[d.0], pt[d.1], pt[d.2]) } }
+            else {
+                // Fein ausgeformte Bauteile: kleine (Lampen) sind ein Kasten. An größeren halten Kleinteile unter 64 Einheiten Spieler und Schüsse auf, aber bspc übergeht sie, sonst rechnet es Minuten.
+                // shortcut: Bots kennen diese Kleinteile nicht, ein Hüllkörper je Bauteil hilft, falls sie daran hängen bleiben
+                let v = Self.vielecke(f.dreiecke.filter { f.stoffe[$0.stoff].fest }.map { [pt[$0.0], pt[$0.1], pt[$0.2]] }), mass = v.map { p in p.reduce(Float(0)) { max($0, simd_distance($1, p[0])) } }, zier = mass.filter { $0 < 32 }.count > 60
+                let a = pt.reduce(e0) { simd_min($0, $1) }, b = pt.reduce(e0) { simd_max($0, $1) }
+                if v.count > 60, simd_reduce_max(b - a) < 90 { _ = z.brush(Self.kiste(a, b), Q3Bau.fest) } else { for (p, k) in zip(v, mass) { platte(p, klein: k < 32, zier && k < 64 ? Q3Bau.koerperteil : Q3Bau.fest) } }
+            }
             return (pt.reduce(e0) { simd_min($0, $1) }, pt.reduce(e0) { simd_max($0, $1) })
         }
-        /// Dünner Keil hinter einem Dreieck
-        func platte(_ a: V3, _ b: V3, _ c: V3) {
-            let k = simd_cross(D3(b - a), D3(c - a)), l = simd_length(k); if l < 8 { return }; let n = k / l, m = D3(a + b + c) / 3
-            _ = z.brush([Ebene(n: n, d: simd_dot(n, D3(a)) + 0.5), Ebene(n: -n, d: 0.5 - simd_dot(n, D3(a)))] + [(a, b), (b, c), (c, a)].map { q in
-                var e = simd_normalize(simd_cross(D3(q.1 - q.0), n)); if simd_dot(e, m - D3(q.0)) > 0 { e = -e }; return Ebene(n: e, d: simd_dot(e, D3(q.0))) }, Q3Bau.fest)
+        /// Dünner Keil hinter einem Vieleck
+        func platte(_ p: [V3], klein: Bool, _ inhalt: Int) {
+            let k = D3(Self.lot(p)), l = simd_length(k); if l < 8 { return }; let n = k / l, m = D3(p.reduce(V3(), +)) / Double(p.count)
+            _ = z.brush([Ebene(n: n, d: simd_dot(n, D3(p[0])) + 0.5), Ebene(n: -n, d: 0.5 - simd_dot(n, D3(p[0])))] + p.indices.map { i in
+                let a = p[i], b = p[(i + 1) % p.count]; var e = simd_normalize(simd_cross(D3(b - a), n)); if simd_dot(e, m - D3(a)) > 0 { e = -e }; return Ebene(n: e, d: simd_dot(e, D3(a))) }, inhalt, schraegen: !klein)   // an so kleinen Stücken bleibt niemand hängen
         }
         func an(_ w: Werte, _ n: String) -> Bool { w[n] == nil || w.ja(n) }
         for a in dinge where a.w.objekt("StaticMesh") != nil {
@@ -171,7 +196,7 @@ struct UT4Karte {
         }
 
         // Dinge
-        var aus = Q3Bau.eintrag([("classname", "worldspawn"), ("message", dinge.first { $0.art == "levelinfo" }?.w.name("Title")?.replacingOccurrences(of: "\"", with: "") ?? ""), ("era_step", "20")])
+        var aus = Q3Bau.eintrag([("classname", "worldspawn"), ("message", dinge.first { $0.art == "levelinfo" }?.w.name("Title")?.replacingOccurrences(of: "\"", with: "") ?? ""), ("era_step", "26")])   // MaxStepHeight 35 mal 0,72
         func schreib(_ e: [(String, String)]) { aus += Q3Bau.eintrag(e) }
         func punkt(_ q: V3) -> String { "\(Int(q.x.rounded())) \(Int(q.y.rounded())) \(Int(q.z.rounded()))" }
         func winkel(_ w: Werte) -> String { "\(Int((-Float(w.dreh("Rotation")?.y ?? 0) / 65536 * 360).rounded()))" }
@@ -193,7 +218,9 @@ struct UT4Karte {
             case "mover":
                 guard let hub = w.vektor("KeyPos", 1), hub.z > 32 else { continue }; let s = z.brushes.count, f = z.flaechen.count
                 guard let (a, b) = try stelle(w, hub, fest: true) else { continue }; z.teile.append(.init(min: a, max: b, flaechen: f..<z.flaechen.count, brushes: s..<z.brushes.count))
-                schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / (w.komma("MoveTime") ?? 1)))")])
+                // Ein Geländer ragt über die Plattform. Als Boden zählt die mittlere Höhe der Flächen, die nach oben zeigen, sonst suchen die Bots den Ausstieg über dem Geländer.
+                var boden = SIMD2<Float>(); for t in z.flaechen[f...] { for i in stride(from: 0, to: t.dreiecke?.count ?? 0, by: 3) { let q = (0..<3).map { t.punkte[t.dreiecke![i + $0]] }, n = -Self.lot(q); if n.z > 0.7 * simd_length(n) { boden += SIMD2((q[0].z + q[1].z + q[2].z) / 3, 1) * n.z } } }
+                schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / (w.komma("MoveTime") ?? 1)))"), ("rail", "\(boden.y > 0 ? max(0, Int(b.z - boden.x / boden.y)) : 0)")])
             default:
                 let n = a.art == "xweaponbase" ? p.name(w.objekt("WeaponType") ?? 0).lowercased() : a.art; guard let (name, menge, pause) = Self.ware[n] else { continue }
                 var o = [("classname", name), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; schreib(o)

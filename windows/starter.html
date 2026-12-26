@@ -43,7 +43,7 @@ h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10
 .feld small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feld::after { content: "⌄"; position: absolute; right: 14px; top: calc(50% - 15px); font-size: 18px; color: var(--grau); }
 .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; flex: none; }
-#arenen { display: grid; grid-template-columns: 66px repeat(3, 1fr); gap: 6px; align-items: center; }
+#arenen { display: grid; grid-template-columns: 66px repeat(4, 1fr); gap: 6px; align-items: center; }
 #arenen .zeile { margin: 0; padding: 4px 10px; }
 .kopfzeile { display: flex; justify-content: space-between; align-items: start; }
 fieldset { border: 0; margin: 0; padding: 0; display: inline-flex; background: #ffffff1a; border-radius: 7px; text-shadow: none; }
@@ -180,11 +180,11 @@ function zeichne() {
   document.querySelector('header').style.backgroundImage = `linear-gradient(90deg, #000b, #0002 50%, #0009), url(raum${e.aera}.png)`
   $('modus').replaceChildren(wahl('Match', 'modus', [['allein', 'Play alone'], ['gastgeber', 'Host'], ['gast', 'Join']], e.modus, w => { partien = null; setze({ modus: w }) }))
   $('mitte').replaceChildren(
-    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl)), h('div', { id: 'aeren' }, A.spiele.map((s, i) => da(i) && (s.freiwillig || daten(i))
+    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl), h('div', { style: 'float:right;margin-top:-6px' }, wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w })))), h('div', { id: 'aeren' }, A.spiele.map((s, i) => da(i) && (s.freiwillig || daten(i))
       ? kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}`, title: s.gefuehl }, h('i', { style: `background-image:url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel)))
       : kachel('aera' + i, e.aera === i, () => oeffne('spiele'), { class: 'fehlt', 'aria-label': 'Add ' + s.titel }, h('i', { style: `background-image:url(raum${i}.png)` }), h('em', {}, '+ Add game'), h('span', {}, h('b', {}, s.kachel)))))),
-    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.'][e.spielart])),
-      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos']], e.spielart, w => setze({ spielart: w, ...(w === 3 && { raketen: false, arsenal: false }) }), true)), felder()]))
+    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.', 'Each part of the map belongs to an era. Walk in and you change. The most frags win.'][e.spielart])),
+      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos'], [4, 'Multiverse']], e.spielart, w => setze({ spielart: w, ...(w === 3 && { raketen: false, arsenal: false }) }), true)), felder()]))
   $('mitte').inert = document.querySelector('header').inert = belegt()
   if (e.modus === 'gast') partienListe()
   fuss(); if ($('fenster').open) zeichneFenster(); else if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true })
@@ -232,7 +232,7 @@ function fuss() {
 }
 
 // ---- Ein Fenster für alles, was sich hinter einer Kachel oder den Einstellungen verbirgt
-const TEILE = { arena: ['Arena', 760, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 580, allgemein], spiele: ['Settings', 580, spieleListe] }
+const TEILE = { arena: ['Arena', 940, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 580, allgemein], spiele: ['Settings', 580, spieleListe] }
 function oeffne(teil) { offen = teil; zeichneFenster() }
 function zeichneFenster() {
   const d = $('fenster'), fokus = d.open && document.activeElement?.id, [titel, breite, inhalt] = TEILE[offen], ein = titel === 'Settings'
@@ -241,7 +241,7 @@ function zeichneFenster() {
   if (!d.open) d.showModal()
   ;($(fokus) || $('fertig')).focus()
 }
-/// Je Spiel eine Zeile mit seinen drei Arenen. Ein Klick wählt und schließt.
+/// Je Spiel eine Zeile mit seinen vier Arenen. Ein Klick wählt und schließt.
 function arenen() {
   return h('div', { id: 'arenen' }, A.spiele.map((s, i) => da(i) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
 }
@@ -269,7 +269,7 @@ function freunde() { return [h('p', {}, 'Press Play, then send your friends this
   h('p', { style: 'user-select:text' }, stand.ip ? ['On this network: ', h('b', {}, `${stand.ip}:${PORT}`)] : 'This PC is not connected to a network.'),
   h('div', { class: 'grau' }, `For friends over the Internet, forward UDP ${PORT} to this PC in your router. Anyone who knows the address can join.`)] }
 function spieleListe() {
-  return [h('p', { class: 'grau' }, 'You need Quake III Arena and at least one more. Each game adds an era with three arenas. The files are only read, and the converted copy stays on this PC.'),
+  return [h('p', { class: 'grau' }, 'You need Quake III Arena and at least one more. Each game adds an era with four arenas. The files are only read, and the converted copy stays on this PC.'),
     ...A.spiele.map((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': ohne ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking' }, ohne ? '○' : f ? '⚠' : geprueft ? '✓' : '…'),
         h('div', {}, s.titel, h('small', { class: f ? '' : 'pfad', title: windows(daten(i)) }, ohne ? 'Optional' : f || windows(daten(i)))),
@@ -279,9 +279,10 @@ function spieleListe() {
 function allgemein() {
   const t = (titel, hilfe, feld) => h('div', { style: 'margin-top:16px' }, h('b', { style: 'display:block' }, titel), feld, h('div', { class: 'grau' }, hilfe))
   return [h('div', { class: 'kopfzeile', style: 'align-items:end' }, h('div', { style: 'flex:none;width:240px' }, h('b', { style: 'display:block;margin-bottom:6px' }, 'Your name'), nameFeld()), haken('voll', 'Full screen', e.vollbild, w => setze({ vollbild: w }))),
-    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none.' : 'The Quake III crosshair in every era.', wahl('Crosshair', 'kreuz', [[true, 'From the era'], [false, 'Standard']], e.fadenkreuzDerAera, w => setze({ fadenkreuzDerAera: w }), true)),
+    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none and gets the plus of its own font.' : 'The Quake III crosshair in every era.', wahl('Crosshair', 'kreuz', [[true, 'From the era'], [false, 'Standard']], e.fadenkreuzDerAera, w => setze({ fadenkreuzDerAera: w }), true)),
     t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', wahl('Weapon hand', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], e.hand, w => setze({ hand: w }), true)),
-    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => setze({ wackeln: w }), true))]
+    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => setze({ wackeln: w }), true)),
+    t('Switch weapon on pickup', e.waffenwechsel ? 'A weapon you pick up is drawn at once.' : 'You keep your weapon until you change it. An empty one still changes by itself.', wahl('Switch weapon on pickup', 'wechsel', [[true, 'On'], [false, 'Off']], e.waffenwechsel, w => setze({ waffenwechsel: w }), true))]
 }
 
 $('kEin').onclick = () => oeffne('allgemein'); $('los').onclick = spiele

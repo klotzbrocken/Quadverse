@@ -116,6 +116,10 @@ static void CG_Obituary( entityState_t *ent ) {
 
 	message2 = "";
 
+	if ( CG_EraObituary( target, attacker, mod, ent->frame ) ) {
+		return;
+	}
+
 	// check for single client messages
 
 	switch( mod ) {
@@ -407,6 +411,7 @@ static void CG_ItemPickup( int itemNum ) {
 	cg.itemPickup = itemNum;
 	cg.itemPickupTime = cg.time;
 	cg.itemPickupBlendTime = cg.time;
+	CG_EraPickup( &bg_itemlist[itemNum] );
 	// see if it should be the grabbed weapon
 	if ( bg_itemlist[itemNum].giType == IT_WEAPON ) {
 		// select it immediately
@@ -759,7 +764,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 				}
 #endif
 			} else {
-				sfxHandle_t snd = CG_EraPickupSound( item );
+				sfxHandle_t snd = CG_EraPickupSound( item, es->number == cg.snap->ps.clientNum );
 				trap_S_StartSound (NULL, es->number, CHAN_AUTO,	snd ? snd : trap_S_RegisterSound( item->pickup_sound, qfalse ) );
 			}
 
@@ -784,7 +789,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			item = &bg_itemlist[ index ];
 			// powerup pickups are global
 			if( item->pickup_sound ) {
-				sfxHandle_t snd = CG_EraPickupSound( item );
+				sfxHandle_t snd = CG_EraPickupSound( item, es->number == cg.snap->ps.clientNum );
 				trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, snd ? snd : trap_S_RegisterSound( item->pickup_sound, qfalse ) );
 			}
 
@@ -916,6 +921,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 	case EV_ITEM_RESPAWN:
 		DEBUGNAME("EV_ITEM_RESPAWN");
 		cent->miscTime = cg.time;	// scale up from this
+		CG_EraItemFog( cent );
 		trap_S_StartSound (NULL, es->number, CHAN_AUTO, cgs.media.respawnSound );
 		break;
 

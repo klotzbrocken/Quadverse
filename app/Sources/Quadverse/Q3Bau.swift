@@ -11,7 +11,7 @@ struct Ebene { var n: D3, d: Double; var gegen: Ebene { Ebene(n: -n, d: -d) } }
 
 /// Baut eine Map im Format von Quake 3 (IBSP 46) aus konvexen Brushes, Flächen und einem Raumbaum. Für Spiele, deren Maps keine Brushes speichern.
 struct Q3Bau {
-    static let fest = 1, lava = 8, schleim = 16, wasser = 32, spielerClip = 0x10000
+    static let fest = 1, lava = 8, schleim = 16, wasser = 32, spielerClip = 0x10000, meiden = 0x200000, koerperteil = 0x2000000
     static let glatt = 2, himmel = 0x4 | 0x10
 
     /// Eine konvexe Fläche mit fertigen Texturkoordinaten. `licht` liefert die Lichtpunkte, alle 16 Einheiten einen.
@@ -28,6 +28,7 @@ struct Q3Bau {
     private(set) var ebenen: [Ebene] = [], brushes: [(seiten: [Int], schatten: [Int], inhalt: Int)] = []
     private var ebenenIndex: [SIMD4<Int64>: Int] = [:], schattenIndex: [String: Int] = [:], schattenLump = Bytes()
     var flaechen: [Flaeche] = [], blaetter: [Blatt] = [], knoten: [Knoten] = [], teile: [Teil] = [], objekte = "", sicht = Bytes()
+    var drehpunkt = D3()   // Bauteile, die sich drehen, liegen um ihren Drehpunkt. Körper werden beim Anlegen dorthin verschoben.
     var gitterLicht: (V3) -> V3? = { _ in V3(repeating: 60) }       // nil = in der Wand
 
     mutating func ebene(_ e: Ebene) -> Int {
@@ -60,8 +61,8 @@ struct Q3Bau {
 
     /// Fügt einen konvexen Körper hinzu, samt Hilfsebenen an schrägen Kanten: Ohne sie bliebe die Spielerkiste an unsichtbaren Ecken hängen.
     /// Liefert die Nummer oder nil, wenn der Körper kein Volumen hat.
-    mutating func brush(_ grenzen: [Ebene], _ inhalt: Int, _ name: String = "textures/common/caulk", flags: Int = 0) -> Int? {
-        var seiten: [Ebene] = [], ecken: [[D3]] = []
+    mutating func brush(_ grenzen: [Ebene], _ inhalt: Int, _ name: String = "textures/common/caulk", flags: Int = 0, schraegen: Bool = true) -> Int? {
+        let grenzen = grenzen.map { Ebene(n: $0.n, d: $0.d - simd_dot($0.n, drehpunkt)) }; var seiten: [Ebene] = [], ecken: [[D3]] = []
         for (i, e) in grenzen.enumerated() {
             if seiten.contains(where: { simd_dot($0.n, e.n) > 0.99999 && abs($0.d - e.d) < 0.01 }) { continue }
             let p = Self.vieleck(e, grenzen.enumerated().filter { $0.offset != i && !(simd_dot($0.element.n, e.n) > 0.99999 && abs($0.element.d - e.d) < 0.01) }.map(\.element))
@@ -75,7 +76,7 @@ struct Q3Bau {
         fertig = achsen
         func neu(_ e: Ebene) { if !fertig.contains(where: { simd_dot($0.n, e.n) > 0.9999 && abs($0.d - e.d) < 0.05 }) { fertig.append(e) } }
         seiten.forEach(neu)
-        for p in ecken { for i in p.indices {
+        for p in schraegen ? ecken : [] { for i in p.indices {
             let kante = p[(i + 1) % p.count] - p[i], l = simd_length(kante); if l < 0.5 { continue }
             let r = kante / l; if simd_reduce_max(simd_abs(r)) > 0.9999 { continue }
             for k in 0..<3 { for vz in [-1.0, 1.0] {
@@ -85,6 +86,16 @@ struct Q3Bau {
         } }
         let s = shader(name, flags, inhalt)
         brushes.append((fertig.map { ebene($0) }, Array(repeating: s, count: fertig.count), inhalt)); return brushes.count - 1
+    }
+
+    /// Nächster Platz, an dem ein Item nicht in der Wand steckt: Quake 3 löscht es sonst. Findet sich keiner, bleibt der Ort. `drin` hält es davon ab, durch eine dünne Wand nach draußen zu rutschen.
+    func frei(_ p: D3, drin: (D3) -> Bool) -> D3 {
+        let r = 15.25, nah = brushes.filter { b in b.inhalt == Self.fest && b.seiten.prefix(6).allSatisfy { let e = ebenen[$0]; return simd_dot(e.n, p) - e.d < 64 } }.map { $0.seiten.map { ebenen[$0] } }
+        func passt(_ q: D3) -> Bool { !nah.contains { $0.allSatisfy { simd_dot($0.n, q) - $0.d - r * simd_reduce_add(simd_abs($0.n)) < 0 } } }
+        for weite in stride(from: 0.0, through: 40, by: 4) { for dz in [0.0, 8, 16] { for k in 0..<(weite == 0 ? 1 : 16) {
+            let w = Double(k) * .pi / 8, q = D3((p.x + cos(w) * weite).rounded(), (p.y + sin(w) * weite).rounded(), p.z + dz); if passt(q), drin(q) { return q }
+        } } }
+        return p
     }
 
     /// Raumbaum für Maps ohne eigenen: teilt die Kiste längs der Achsen, bis in jedem Blatt nur noch wenige Körper und Flächen liegen.
@@ -112,6 +123,9 @@ struct Q3Bau {
         func v(_ l: Int, _ p: V3) { for k in 0..<3 { o[l].f(p[k]) } }
         func ganz(_ l: Int, _ w: [Int]) { for x in w { o[l].le32(x) } }
 
+        // Fehlt einer Fläche die Lichtkarte, nimmt die Engine sie allen Flächen mit demselben Stoff: solche bekommen eine kleine, voll helle.
+        let belichtet = Set(flaechen.filter { $0.licht != nil }.map(\.shader))
+        for i in flaechen.indices where flaechen[i].licht == nil && flaechen[i].dreiecke == nil && belichtet.contains(flaechen[i].shader) { flaechen[i].licht = .init(w: 2, h: 2, rgb: Array(repeating: V3(repeating: 128), count: 4), luv: flaechen[i].punkte.map { _ in .zero }) }
         // Lichtkarten auf Seiten mit 128 x 128 packen: hohe zuerst, jede in die erste Reihe mit Platz. Ab 226 Seiten zeichnet die Engine Flächen schwarz.
         var seiten: [Bytes] = [], frei: [Int] = [], reihen: [(seite: Int, y: Int, h: Int, x: Int)] = [], platz: [Int: (Int, Int, Int)] = [:], punkte = 0, indizes = 0
         for i in flaechen.indices.filter({ (flaechen[$0].licht?.w ?? 999) <= 128 && flaechen[$0].licht!.h <= 128 }).sorted(by: { (flaechen[$0].licht!.h, $1) > (flaechen[$1].licht!.h, $0) }) {

@@ -929,6 +929,8 @@ void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles ) {
 		angles[PITCH] += cg.xyspeed * cg.bobfracsin * 0.005;
 	}
 
+	CG_EraGunLag( angles );
+
 	// drop the weapon when landing
 	delta = cg.time - cg.landTime;
 	if ( delta < LAND_DEFLECT_TIME ) {
@@ -1754,6 +1756,7 @@ void CG_FireWeapon( centity_t *cent ) {
 	if ( weap->ejectBrassFunc && cg_brassTime.integer > 0 && CG_ViewEra() == ERA_Q3 ) {
 		weap->ejectBrassFunc( cent );
 	}
+	CG_EraBrass( cent );
 }
 
 

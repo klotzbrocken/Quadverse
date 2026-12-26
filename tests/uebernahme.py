@@ -1,11 +1,11 @@
 """Rechnet ein games.log von botlauf.sh nach: Jeder Kill muss die Aera zaehlen, zu der der Schuetze in diesem Moment gehoert.
-Aufruf: uebernahme.py <games.log> ... (acht Bots, je zwei pro Aera, wie botlauf.sh sie anlegt)"""
+Aufruf: uebernahme.py <games.log> ... (acht Bots, reihum auf vier Aeren verteilt, wie botlauf.sh sie anlegt)"""
 import re,sys
 n=wechsel=0
 for datei in sys.argv[1:]:
     era={}; start={}; offen=None; laeuft=False
     for z in open(datei,encoding='latin-1'):
-        if m:=re.search(r'ClientUserinfoChanged: (\d+) n\\Bot(\d)',z): start[m[1]]=(int(m[2])-1)//2
+        if m:=re.search(r'ClientUserinfoChanged: (\d+) n\\Bot(\d)',z): start[m[1]]=(int(m[2])-1)%4
         elif 'EraFight' in z: era=dict(start); laeuft=True
         elif 'EraRound' in z: laeuft=False   # danach stehen alle wieder auf ihrer Startaera
         elif not laeuft: continue

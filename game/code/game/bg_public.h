@@ -86,6 +86,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_BOTINFO				25
 
 #define	CS_ERA					26		// Quadverse: Rundenstand, siehe g_era.c
+#define	CS_ZONES				28		// Quadverse: Zonen in Multiverse, siehe BG_ZonesParse
 #define	CS_ITEMS				27		// string of 0's and 1's that tell which items are present
 
 #define	CS_MODELS				32
@@ -193,6 +194,16 @@ typedef struct {
 	float	jumpCap;		// Höchsttempo beim Absprung, 0 = keins
 } eraPhysics_t;
 
+typedef struct {
+	int		era;
+	float	box[4];		// x und y von, x und y bis; nach oben und unten offen
+} eraZone_t;
+
+extern eraZone_t	bg_zones[7];
+extern int			bg_numZones;	// 0, wenn nicht Multiverse gespielt wird
+
+void BG_ZonesParse( const char *s );
+int BG_ZoneEra( const vec3_t at, float inset );
 int BG_Era( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );

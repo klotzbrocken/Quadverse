@@ -156,7 +156,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
 	{ &g_eraWorlds, "g_eraWorlds", "127", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
-	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, the others are plain deathmatch: 1 stay in era, 2 slipstream (a key changes the era), 3 absolute chaos (players swap era and gear)
+	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, the others are plain deathmatch: 1 stay in era, 2 slipstream (a key changes the era), 3 absolute chaos (players swap era and gear), 4 multiverse (every zone of the map has its era)
 	{ &g_rocketArena, "g_rocketArena", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// rockets only, no items, no self damage
 	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
@@ -506,6 +506,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	// general initialization
 	G_FindTeams();
+	Era_InitZones();
 
 	// make sure we have flags for CTF, etc
 	if( g_gametype.integer >= GT_TEAM ) {

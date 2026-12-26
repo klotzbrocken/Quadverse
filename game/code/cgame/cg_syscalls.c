@@ -187,11 +187,11 @@ int		trap_CM_MarkFragments( int numPoints, const vec3_t *points,
 }
 
 void	trap_S_StartSound( vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfx ) {
-	syscall( CG_S_STARTSOUND, origin, entityNum, entchannel, sfx );
+	syscall( CG_S_STARTSOUND, origin, entityNum, entchannel, CG_EraSound( sfx, entityNum ) );
 }
 
 void	trap_S_StartLocalSound( sfxHandle_t sfx, int channelNum ) {
-	syscall( CG_S_STARTLOCALSOUND, sfx, channelNum );
+	syscall( CG_S_STARTLOCALSOUND, CG_EraSound( sfx, -1 ), channelNum );
 }
 
 void	trap_S_ClearLoopingSounds( qboolean killall ) {

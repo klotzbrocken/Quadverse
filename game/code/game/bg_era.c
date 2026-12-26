@@ -214,3 +214,35 @@ void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up ) {
 	}
 	CrossProduct( right, forward, up );
 }
+
+/*
+Multiverse: Die Map ist in so viele Zonen geteilt, wie Ären mitspielen. Der Server teilt sie ein, beide Seiten lesen dieselbe Zeile.
+*/
+eraZone_t	bg_zones[ERA_COUNT];
+int			bg_numZones;
+
+void BG_ZonesParse( const char *s ) {
+	eraZone_t	*z;
+	int			used;
+
+	for ( bg_numZones = 0 ; bg_numZones < ERA_COUNT ; bg_numZones++, s += used ) {
+		z = &bg_zones[bg_numZones];
+		if ( sscanf( s, "%i %f %f %f %f%n", &z->era, &z->box[0], &z->box[1], &z->box[2], &z->box[3], &used ) != 5 ) {
+			break;
+		}
+		z->era = BG_Era( z->era );
+	}
+}
+
+// Ära der Zone an diesem Ort, -1 näher als „inset“ am Rand. So flackert die Ära nicht, wenn jemand auf der Grenze steht.
+int BG_ZoneEra( const vec3_t at, float inset ) {
+	int	i;
+
+	for ( i = 0 ; i < bg_numZones ; i++ ) {
+		const float	*b = bg_zones[i].box;
+		if ( at[0] >= b[0] + inset && at[1] >= b[1] + inset && at[0] < b[2] - inset && at[1] < b[3] - inset ) {
+			return bg_zones[i].era;
+		}
+	}
+	return -1;
+}

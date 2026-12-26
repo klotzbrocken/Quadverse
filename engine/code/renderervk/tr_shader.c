@@ -51,6 +51,63 @@ return a hash value for the filename
 
 #define generateHashValue Com_GenerateHashValue
 
+static void SortNewShader( void );
+
+// Quadverse: swaps the shader only on the world surfaces whose centre lies inside the box "x0 y0 x1 y1".
+// They get a copy of their shader, because remappedShader holds for every surface that shares it.
+// shortcut: a surface is never cut, a wide floor keeps one look across the border; split surfaces at load if that shows
+static void R_RemapZone( const char *name, shader_t *to, const char *zone ) {
+	shader_t	*from[64], *copy[64];
+	msurface_t	*surf;
+	vec3_t		mid;
+	float		box[4];
+	int			i, j, n = 0;
+
+	if ( !tr.world || sscanf( zone, "%f %f %f %f", &box[0], &box[1], &box[2], &box[3] ) != 4 ) {
+		return;
+	}
+	for ( i = 0, surf = tr.world->surfaces ; i < tr.world->numsurfaces ; i++, surf++ ) {
+		if ( Q_stricmp( surf->shader->name, name ) ) {
+			continue;
+		}
+		if ( *surf->data == SF_FACE ) {
+			const srfSurfaceFace_t *face = (srfSurfaceFace_t *)surf->data;
+			vec3_t	bounds[2];
+			ClearBounds( bounds[0], bounds[1] );
+			for ( j = 0 ; j < face->numPoints ; j++ ) {
+				AddPointToBounds( face->points[j], bounds[0], bounds[1] );
+			}
+			VectorAdd( bounds[0], bounds[1], mid );
+		} else if ( *surf->data == SF_GRID ) {
+			VectorAdd( ((srfGridMesh_t *)surf->data)->meshBounds[0], ((srfGridMesh_t *)surf->data)->meshBounds[1], mid );
+		} else if ( *surf->data == SF_TRIANGLES ) {
+			VectorAdd( ((srfTriangles_t *)surf->data)->bounds[0], ((srfTriangles_t *)surf->data)->bounds[1], mid );
+		} else {
+			continue;
+		}
+		if ( mid[0] < 2 * box[0] || mid[1] < 2 * box[1] || mid[0] >= 2 * box[2] || mid[1] >= 2 * box[3] ) {
+			continue;
+		}
+		for ( j = 0 ; j < n && from[j] != surf->shader ; j++ ) {
+		}
+		if ( j == n ) {
+			if ( n == ARRAY_LEN( from ) || tr.numShaders >= MAX_SHADERS ) {
+				ri.Printf( PRINT_WARNING, "WARNING: R_RemapZone: too many shaders for %s\n", name );
+				return;
+			}
+			from[n] = surf->shader;
+			copy[n] = ri.Hunk_Alloc( sizeof( shader_t ), h_low );
+			*copy[n] = *surf->shader;
+			copy[n]->next = NULL;
+			copy[n]->remappedShader = to;
+			copy[n]->index = tr.numShaders;
+			tr.shaders[tr.numShaders++] = copy[n++];
+			SortNewShader();
+		}
+		surf->shader = copy[j];
+	}
+}
+
 void RE_RemapShader(const char *shaderName, const char *newShaderName, const char *timeOffset) {
 	char		strippedName[MAX_QPATH];
 	int			hash;
@@ -75,6 +132,11 @@ void RE_RemapShader(const char *shaderName, const char *newShaderName, const cha
 
 	if (sh2 == NULL || sh2 == tr.defaultShader) {
 		ri.Printf( PRINT_WARNING, "WARNING: RE_RemapShader: new shader %s not found\n", newShaderName );
+		return;
+	}
+
+	if ( timeOffset && strchr( timeOffset, ' ' ) ) {
+		R_RemapZone( sh->name, sh2, timeOffset );
 		return;
 	}
 

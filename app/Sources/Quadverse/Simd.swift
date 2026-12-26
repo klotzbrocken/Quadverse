@@ -8,6 +8,7 @@ func simd_clamp<S: SIMD>(_ a: S, _ lo: S, _ hi: S) -> S where S.Scalar: Comparab
 func simd_abs<S: SIMD>(_ a: S) -> S where S.Scalar: FloatingPoint { a.replacing(with: -a, where: a .< .zero) }
 func simd_reduce_min<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: Comparable { a.min() }
 func simd_reduce_max<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: Comparable { a.max() }
+func simd_reduce_add<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: FloatingPoint { a.sum() }
 func simd_dot<S: SIMD>(_ a: S, _ b: S) -> S.Scalar where S.Scalar: FloatingPoint { (a * b).sum() }
 func simd_length<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: FloatingPoint { simd_dot(a, a).squareRoot() }
 func simd_distance<S: SIMD>(_ a: S, _ b: S) -> S.Scalar where S.Scalar: FloatingPoint { simd_length(a - b) }

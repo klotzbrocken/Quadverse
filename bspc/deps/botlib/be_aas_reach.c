@@ -2942,7 +2942,7 @@ void AAS_Reachability_Teleport(void)
 void AAS_Reachability_Elevator(void)
 {
 	int area1num, area2num, modelnum, i, j, k, l, n, p;
-	float lip, height, speed;
+	float lip, height, speed, rail;
 	char model[MAX_EPAIRKEY], classname[MAX_EPAIRKEY];
 	int ent;
 	vec3_t mins, maxs, origin, angles = {0, 0, 0};
@@ -2979,6 +2979,10 @@ void AAS_Reachability_Elevator(void)
 			//NOTE: the origin is usually (0,0,0) and the mins and maxs
 			//      are the absolute mins and maxs
 			AAS_BSPModelMinsMaxsOrigin(modelnum, angles, mins, maxs, origin);
+			//
+			// Quadverse: a railing on the plat is not the floor
+			AAS_FloatForBSPEpairKey(ent, "rail", &rail);
+			maxs[2] -= rail;
 			//
 			AAS_VectorForBSPEpairKey(ent, "origin", origin);
 			//pos1 is the top position, pos2 is the bottom
@@ -3125,7 +3129,7 @@ void AAS_Reachability_Elevator(void)
 						//the facenum is the model number
 						lreach->facenum = modelnum;
 						//the edgenum is the height
-						lreach->edgenum = (int) height;
+						lreach->edgenum = (int) height | (int) rail << 16;
 						//
 						VectorCopy(dir, lreach->start);
 						VectorCopy(toporg, lreach->end);

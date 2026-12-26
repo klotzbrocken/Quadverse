@@ -555,7 +555,8 @@ int AAS_ValidEntity(entity_t *mapent)
 	{
 		return true;
 	} //end else if
-	else if (!strcmp("func_static", ValueForKey(mapent, "classname")))
+	// Quadverse: a rotating floor stays where it is
+	else if (!strcmp("func_static", ValueForKey(mapent, "classname")) || !strcmp("func_rotating", ValueForKey(mapent, "classname")))
 	{
 		//FIXME: easy/medium/hard/deathmatch specific?
 		return true;

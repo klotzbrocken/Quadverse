@@ -133,7 +133,7 @@ static void CG_EntityEffects( centity_t *cent ) {
 				cgs.gameSounds[ cent->currentState.loopSound ] );
 		} else {
 			trap_S_AddRealLoopingSound( cent->currentState.number, cent->lerpOrigin, vec3_origin, 
-				cgs.gameSounds[ cent->currentState.loopSound ] );
+				CG_EraSound( cgs.gameSounds[ cent->currentState.loopSound ], -1 ) );
 		}
 	}
 

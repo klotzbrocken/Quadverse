@@ -241,7 +241,8 @@ static void PM_Dodge( void ) {
 				}
 				state |= WALL_DODGE;
 			}
-			VectorScale( dir, 1.5f * pm_era->speed, pm->ps->velocity );
+			pm->ps->velocity[2] = 0;	// speed across the dodge is kept, PerformDodge
+			VectorMA( pm->ps->velocity, 1.5f * pm_era->speed - DotProduct( pm->ps->velocity, dir ), dir, pm->ps->velocity );
 			pm->ps->velocity[2] = PM_Real( ERA_U4 ) ? 151 : 168;	// 210 Unreal units
 			pm->ps->groundEntityNum = ENTITYNUM_NONE;
 			pml.groundPlane = pml.walking = qfalse;
@@ -639,7 +640,7 @@ static void PM_WaterMove( void ) {
 		VectorScale(pm->ps->velocity, vel, pm->ps->velocity);
 	}
 
-	PM_SlideMove( qfalse );
+	PM_StepSlideMove( qfalse );	// stairs under water, as in Quake 1, 2 and Unreal
 }
 
 #ifdef MISSIONPACK
@@ -999,6 +1000,39 @@ static void PM_WalkMove( void ) {
 PM_DeadMove
 ==============
 */
+static qboolean PM_FloorAt( float x, float y ) {
+	vec3_t	start, end;
+	trace_t	trace;
+
+	VectorSet( start, pm->ps->origin[0] + x, pm->ps->origin[1] + y, pm->ps->origin[2] + MINS_Z + 4 );
+	VectorCopy( start, end );
+	end[2] -= 10;
+	pm->trace( &trace, start, vec3_origin, vec3_origin, end, pm->ps->clientNum, pm->tracemask );
+	return trace.fraction < 1;
+}
+
+// A body whose middle hangs over an edge seems to float, a flat Doom sprite most of all. It slides off.
+static void PM_SlideOffEdge( void ) {
+	vec3_t	push = { 0, 0, 0 };
+	int		x, y;
+
+	if ( PM_FloorAt( 0, 0 ) ) {
+		return;
+	}
+	for ( x = -1 ; x <= 1 ; x++ ) {
+		for ( y = -1 ; y <= 1 ; y++ ) {
+			if ( ( x || y ) && PM_FloorAt( x * ( PLAYER_WIDTH - 1 ), y * ( PLAYER_WIDTH - 1 ) ) ) {
+				push[0] -= x;
+				push[1] -= y;
+			}
+		}
+	}
+	if ( VectorNormalize( push ) ) {
+		pm->ps->velocity[0] = push[0] * 80;
+		pm->ps->velocity[1] = push[1] * 80;
+	}
+}
+
 static void PM_DeadMove( void ) {
 	float	forward;
 
@@ -1016,6 +1050,7 @@ static void PM_DeadMove( void ) {
 		VectorNormalize (pm->ps->velocity);
 		VectorScale (pm->ps->velocity, forward, pm->ps->velocity);
 	}
+	PM_SlideOffEdge();
 }
 
 
@@ -1412,7 +1447,7 @@ static void PM_GroundTrace( void ) {
 		
 		PM_CrashLand();
 		if ( PM_Unreal() && ( (int)pm->ps->grapplePoint[0] & DODGE_BITS ) ) {
-			if ( PM_Real( ERA_UT ) ) {	// Unreal Tournament stops you after a dodge, UT2004 does not
+			{	// both Unreals stop you after a dodge
 				pm->ps->velocity[0] *= 0.1f;
 				pm->ps->velocity[1] *= 0.1f;
 			}

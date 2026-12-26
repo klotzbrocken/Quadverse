@@ -95,7 +95,7 @@ extension [String: [Int: UPaket.Wert]] {
 
 /// Alle Pakete einer Installation. Die Mac-Fassung trennt Programm und Spieldaten, deshalb kommen die Klassen notfalls aus der App.
 final class Unreal {
-    private var orte: [String: URL] = [:], offen: [String: UPaket] = [:]
+    private var orte: [String: URL] = [:], stuecke: [String: URL] = [:], offen: [String: UPaket] = [:]
     /// Alle Bilder kommen in eine gemeinsame Palette mit 32.768 Farben, dann passen sie in dieselben Wege wie die der anderen Spiele.
     static let palette: Bytes = (0..<32768).flatMap { c in [c >> 10, c >> 5 & 31, c & 31].map { UInt8($0 << 3 | $0 >> 2) } }
     static func farbe(_ r: Int, _ g: Int, _ b: Int) -> Int16 { Int16(min(31, (r + 4) >> 3) << 10 | min(31, (g + 4) >> 3) << 5 | min(31, (b + 4) >> 3)) }
@@ -109,8 +109,10 @@ final class Unreal {
         for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps", "Animations", "StaticMeshes"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
             for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
         } }
+        for w in [app, ordner] { for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: "Music"), includingPropertiesForKeys: nil)) ?? [] where u.pathExtension.lowercased() == (ut4 ? "ogg" : "umx") { stuecke[u.deletingPathExtension().lastPathComponent.lowercased()] = u } }
     }
     func hat(_ n: String) -> Bool { orte[n.lowercased()] != nil }
+    func musik(_ n: String) -> URL? { stuecke[n.lowercased()] }
     func paket(_ n: String) throws -> UPaket {
         if let p = offen[n.lowercased()] { return p }
         guard let u = orte[n.lowercased()] else { throw ImportFehler(text: "Unreal Tournament: \(n) is missing.") }

@@ -482,6 +482,7 @@ static void CG_MapRestart( void ) {
 	cgs.voteTime = 0;
 
 	cg.mapRestart = qtrue;
+	CG_EraRestart();
 
 	CG_StartMusic();
 
@@ -492,7 +493,9 @@ static void CG_MapRestart( void ) {
 	// play the "fight" sound if this is a restart without warmup
 	if ( cg.warmup == 0 /* && cgs.gametype == GT_TOURNAMENT */) {
 		trap_S_StartLocalSound( cgs.media.countFightSound, CHAN_ANNOUNCER );
-		CG_CenterPrint( "FIGHT!", 120, GIANTCHAR_WIDTH*2 );
+		if ( CG_ViewEra() == ERA_Q3 ) {
+			CG_CenterPrint( "FIGHT!", 120, GIANTCHAR_WIDTH*2 );
+		}
 	}
 #ifdef MISSIONPACK
 	if (cg_singlePlayerActive.integer) {

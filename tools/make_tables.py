@@ -11,8 +11,8 @@ from unreal import P
 from flaechen import flaechen,raster
 G=sys.argv[1]; ZIEL=sys.argv[2]; NUR=sys.argv[3:]
 WELTEN=['d','q1','q2','q3','ut','duke','u4']
-MAPS={'map01':'d','map07':'d','map11':'d','dm3':'q1','dm4':'q1','dm6':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4'}
-UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus','dm-turbine':'DM-Turbine'}
+MAPS={'map01':'d','map07':'d','map11':'d','map16':'d','dm3':'q1','dm4':'q1','dm6':'q1','dm2':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','e1l7':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4','q2dm2':'q2','q3dm13':'q3','dm-curse':'ut','dm-compressed':'u4'}
+UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus','dm-turbine':'DM-Turbine','dm-curse':'DM-Curse]['}
 
 # Vorrat je Welt. S Stein, M Metall, T Technik, P Geraete, F Boden, G Erde und Fels, C Decke, W Holz, B Traeger und Leisten, R Stufen, K Kiste, L Licht, D Tuer, Z Sprung- und Teleportplatte, H Haut, N Schild
 VORRAT={
@@ -129,7 +129,7 @@ Z: AlleriaArchitecture.JumpPad
 H: ArboreaArchitecture.bas03ar AbaddonArchitecture.bas33go
 N: DM-Deck17.deck17_screen1_BIGGER AbaddonArchitecture.wal46go'''}
 # Ein Stil je Map, damit in jeder Welt alles aus einem Guss ist. Arten, die hier fehlen, kommen aus dem Vorrat oben. O ist die Oberseite der Kisten.
-CHARAKTER={'map01':'tech','map07':'stein','map11':'stein','dm3':'tech','dm4':'industrie','dm6':'stein','q2dm1':'tech','q2dm3':'tech','q2dm8':'industrie','q3dm1':'stein','q3dm6':'stein','q3dm17':'tech','dm-deck16':'tech','dm-morpheus':'stadt','dm-turbine':'industrie','e1l1':'stadt','e3l4':'stadt','e3l9':'stadt','dm-rankin':'industrie','dm-deck17':'tech','dm-1on1-roughinery':'industrie'}
+CHARAKTER={'map01':'tech','map07':'stein','map11':'stein','map16':'stadt','dm3':'tech','dm4':'industrie','dm6':'stein','dm2':'tech','q2dm1':'tech','q2dm3':'tech','q2dm8':'industrie','q3dm1':'stein','q3dm6':'stein','q3dm17':'tech','dm-deck16':'tech','dm-morpheus':'stadt','dm-turbine':'industrie','e1l1':'stadt','e3l4':'stadt','e3l9':'stadt','e1l7':'stein','dm-rankin':'industrie','dm-deck17':'tech','dm-1on1-roughinery':'industrie','q2dm2':'industrie','q3dm13':'stein','dm-curse':'stein','dm-compressed':'industrie'}
 STIL={
 ('d','tech'):'''S: GRAY5 GRAYBIG BROWN96
 M: METAL2 SHAWN2 BROWN96
@@ -331,7 +331,7 @@ MOTIV='TPBC'   # Arten mit einem Bild, das man nicht anschneiden darf, der Impor
 SONDER={  # Art: Textur je Welt
 'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5'),
 'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1'),
-'tele':('~FWATER1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5'),'flame':('FIRE','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed')}
+'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5'),'flame':('FIRE','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed')}
 # Textur der Map -> Art. Die erste passende Regel gilt. „keep“ bleibt in jeder Welt, wie es ist, „skip“ ist unsichtbar.
 REGELN={
 'd':[('^~f_sky','sky'),('fwater','water'),('nukage|slime0','slime'),('lava','lava'),('midbars|midgrate','mask'),('bigdoor|spcdoor|exitdoor','D'),('gate','Z'),('comp|spacew3|^sw[12](comp|brcom|brngn)','P'),('lite|exitsign','L'),('^~ceil','C'),('^~(rrock|grass|mflr8_3)','G'),('^~','F'),('step','R'),('support|pipe|doortrak','B'),('tek|star','T'),('skin|sp_face','H'),('crat','K'),('stone|brick|ash|marb|cement|sw1(garg|satyr|skin|dirt)|vine','S'),('wood','W'),('','M')],
@@ -340,13 +340,16 @@ REGELN={
 'q3':[('common/|noshader|flareshader|beam|glass|flare|bot_|kmlamp|spotlamp|teleporter|slamp|gratelamp_|gratetorch2b|chain|banner|eagleban|zap_|conduit|_trans$','keep'),('skies/','sky'),('flame','flame'),('lava','lava'),('pool|water','water'),('protobanner$','cloth'),
       ('jumppad|launchpad|bounce|padwall|pent','Z'),('_light/|light|proto_light|lt2_','L'),('q3abanner|skull4|skullarch_b','N'),('door/.*(tall|small)door','D'),('skin/|tongue','H'),('stair|step','R'),('support|archpart|xian_dm3arch|cable','B'),
       ('metalfloor_wall|steed|atech|metaltech|c_met|metalblack|spiderbit|border1','T'),('base_floor|metalbridge|metfloor|metalfloor|center2|clang|largerblock3b3','F'),('ceiling','W'),('dirt|grass|rock','G'),('pewter|rust|metal|gratetorch|storch','M'),('block|wall|iron|trim|door|mapobjects','S'),('','M')],
-'ut':[('mask|mesh','mask'),('lens|flare|haze|dot_|fibretst|gradient','keep'),('skybox|earth|newneb|moon|nghsky|horizon|skyline','keep'),('goop','slime'),('water|liquid','water'),('light|lit[0-9e]|^.*lt_','L'),('lanpad|jptrim|davejump','Z'),('movie|news|scroll|bill|danger|dangass|xan|screen|win-','N'),('crate|box','K'),('worm','tele'),('floor|flor|flr|plates|runway|pavmt','F'),('ceil|clg','C'),('trim|trm|pillar|plr|cable|sewer','B'),('conc|brick|alley','S'),('wall|panel|wl[0-9]','T'),('','M')]}
+'ut':[('^flame','flame'),('mask|mesh','mask'),('lens|flare|haze|dot_|fibretst|gradient','keep'),('skybox|earth|newneb|moon|nghsky|horizon|skyline','keep'),('goop','slime'),('water|liquid','water'),('light|lit[0-9e]|^.*lt_','L'),('lanpad|jptrim|davejump','Z'),('movie|news|scroll|bill|danger|dangass|xan|screen|win-','N'),('crate|box','K'),('worm','tele'),('floor|flor|flr|plates|runway|pavmt','F'),('ceil|clg','C'),('trim|trm|pillar|plr|cable|sewer','B'),('conc|brick|alley','S'),('wall|panel|wl[0-9]','T'),('','M')]}
 _kacheln={'sky':'89','water':'336','lava':'1082','slime':'200','P':'260 268 294 297 327 421 422 423 451 875','L':'128 197 443 701 702 704 707 785 1206','D':'151 245 354 459 462 879','K':'242 744','B':'225 353 355 442 473','Z':'626 709','M':'340 371 372 382 897 1192',
  'T':'161 318 346 395 396 435 739 743 797 877','F':'332 342 417 755 756 790 811 814 815 823 857 876 898 899 900 1204 1205','G':'770 772 780 796 800 803 852 893 3401','W':'735 745 749 786 880 884','N':'264 784 789 821 822 871 872 965 966 1075 1306 3392 3402 3403','mask':'198 407 501 504 561 575 1280 1289'}
+FEUER={'NaliFX.TORCHES3'}   # ohne eigenes Bild, brennt wie in Quake 3 (UTKarte.swift)
 REGELN['duke']=[('^m','mask')]+[('^(%s)$'%v.replace(' ','|'),k) for k,v in _kacheln.items()]+[('','S')]
 REGELN['u4']=[('defaulttexture|lampshine|moon|star|nebula|sky|cloud|branch|spider|spinne','keep'),('water','water'),('magma|lava','lava'),('nameplate|caution|screen','N'),('lit0|light|lamp','L'),('door','D'),('box|crate|barrel|pickup','K'),('wood|bark','W'),('brick','S'),('terrain|rock|geowall|cliff','G'),
       ('flr|floor|grt|grat|walkway','F'),('cel[0-9]|cieling|ceil','C'),('bdr|trim|pipe|pillar|girder|rail|brace','B'),('lift|charger|weaponbase','M'),('humanoidarchitecture2?\\..*bas|concrete|nightmare|window','S'),('wal|panel','T'),('','M')]
-FEST={}  # map -> {name: Art}, wenn die Regel danebenliegt
+FEST={'map16':{n:k for k,t in {'S':'stucco1 stucco2 stucco3 tanrock4 rock1 rock3 sw1rock sw2satyr modwall1 modwall3 modwall4 blakwal1 sp_hot1','W':'panel1 panel9 panbook panbord1 panbord2 pancase1 pancase2','O':'~cratop1 ~cratop2'}.items() for n in t.split()},
+'q3dm13':{'textures/skin/skin5_trans':'H','textures/skin/skin6_trans':'H','textures/base_trim/dirty_pewter':'M','textures/base_floor/rusty_pentagrate':'F','textures/gothic_light/pentagram_light1_5k':'L','models/mapobjects/storch/storch_tall':'M'},
+'dm-curse':{'utcrypt.wall.utalanwal2b':'S','utcrypt.wall.distex4a':'S','indus6.woods.decksm1':'W','nalicast.panel.wood1':'W','nalicast.panel.wood1a':'W','utcrypt.pillar.nuwood':'W','utcrypt.arch.utgreydoor':'B'}}  # map -> {name: Art}, wenn die Regel danebenliegt
 ARTEN={'L':'lamp','D':'fit','K':'fit','O':'fit','Z':'fit','N':'fit'}
 
 # ---------- Archive ----------
@@ -480,7 +483,7 @@ def texturen(m,w):
     if w=='u4': return [(a,b,'lm','*','*') for k,a,b in (z.rstrip('\n').split('\t') for z in open(os.environ['U4LISTE'])) if k==m]
     if w=='ut':
         x=P(f'{UT}/Maps/{UTMAP[m]}.unr'); N=sorted({x.voll(-i-1) for i,e in enumerate(x.imp) if e[1].endswith('Texture')})
-        return [('textures/ut/'+re.sub(r'[^a-z0-9_]','-',(n.split('.')[0]+'_'+n.split('.')[-1]).lower()),n,'lm','*','*') for n in N]
+        return [('textures/sfx/flame1side','flame1side','vx','32','48') if n in FEUER else ('textures/ut/'+re.sub(r'[^a-z0-9_]','-',(n.split('.')[0]+'_'+n.split('.')[-1]).lower()),n,'lm','*','*') for n in N]
     d=r3(f'maps/{m}.bsp'); L=[struct.unpack('<ii',d[8+8*i:16+8*i]) for i in range(17)]; lu=lambda i:d[L[i][0]:sum(L[i])]
     sh=[lu(1)[j:j+64].split(b'\0')[0].decode().lower() for j in range(0,L[1][1],72)]; V,I,F=lu(10),lu(11),lu(13); R=collections.defaultdict(list); lit={}
     for j in range(0,len(F),104):

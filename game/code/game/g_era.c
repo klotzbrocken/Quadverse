@@ -7,6 +7,7 @@
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
 #define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
+#define ZONE_INSET		24		// so weit muss man in der neuen Zone stehen
 #define CHAOS_WARNING	3000	// so lange vorher zählt die Anzeige herunter
 #define CHAOS_REST		300		// ms ohne Schuss nach dem Tausch, bis die neue Waffe auch beim Client gewählt ist
 
@@ -53,6 +54,84 @@ static int SmallestEra( qboolean aliveOnly ) {
 void Era_Init( void ) {
 	memset( &round_, 0, sizeof( round_ ) );
 	round_.winner = -1;
+}
+
+static int	zoneAxis;
+
+static int CompareSpots( const void *a, const void *b ) {
+	float	d = ( *(gentity_t **)a )->s.origin[zoneAxis] - ( *(gentity_t **)b )->s.origin[zoneAxis];
+
+	return d < 0 ? -1 : d > 0;
+}
+
+static float	mapBox[4];
+
+// Teilt entlang der längeren Seite, bis jede Ära ihren Anteil hat: auf halbem Weg zwischen gleich viel Fläche und gleich vielen Orten.
+static void SplitZones( gentity_t **spots, int numSpots, const int *eras, int numEras, const float *box, char *out, int size ) {
+	float	first[4], second[4], at;
+	int		a, left = numEras / 2, cut = numSpots * left / numEras;
+
+	if ( numEras == 1 ) {	// am Rand der Map offen
+		Q_strcat( out, size, va( "%i %.0f %.0f %.0f %.0f ", eras[0], box[0] == mapBox[0] ? -99999 : box[0], box[1] == mapBox[1] ? -99999 : box[1],
+			box[2] == mapBox[2] ? 99999 : box[2], box[3] == mapBox[3] ? 99999 : box[3] ) );
+		return;
+	}
+	a = zoneAxis = box[3] - box[1] > box[2] - box[0];
+	qsort( spots, numSpots, sizeof( *spots ), CompareSpots );
+	at = box[a] + ( box[a + 2] - box[a] ) * left / numEras;
+	if ( cut > 0 ) {
+		at = ( at + ( spots[cut - 1]->s.origin[a] + spots[cut]->s.origin[a] ) / 2 ) / 2;
+	}
+	at = floor( at );
+	for ( cut = 0 ; cut < numSpots && spots[cut]->s.origin[a] < at ; cut++ ) {
+	}
+	memcpy( first, box, sizeof( first ) );
+	memcpy( second, box, sizeof( second ) );
+	first[a + 2] = second[a] = at;
+	SplitZones( spots, cut, eras, left, first, out, size );
+	SplitZones( spots + cut, numSpots - cut, eras + left, numEras - left, second, out, size );
+}
+
+// Multiverse: legt die Zonen fest, sobald alle Gegenstände und Startplätze der Map da sind
+void Era_InitZones( void ) {
+	gentity_t	*spots[MAX_GENTITIES];
+	char		s[MAX_INFO_STRING] = "";
+	int			i, a, numSpots = 0, numEras = 0, eras[ERA_COUNT];
+
+	if ( g_eraMode.integer == 4 ) {
+		mapBox[0] = mapBox[1] = 99999;
+		mapBox[2] = mapBox[3] = -99999;
+		for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
+			if ( g_entities[i].inuse && ( g_entities[i].item || !Q_stricmp( g_entities[i].classname, "info_player_deathmatch" ) ) ) {
+				spots[numSpots++] = &g_entities[i];
+				for ( a = 0 ; a < 2 ; a++ ) {
+					mapBox[a] = MIN( mapBox[a], g_entities[i].s.origin[a] );
+					mapBox[a + 2] = MAX( mapBox[a + 2], g_entities[i].s.origin[a] );
+				}
+			}
+		}
+		for ( i = 0 ; i < ERA_COUNT ; i++ ) {
+			if ( g_eraWorlds.integer & ( 1 << i ) ) {
+				eras[numEras++] = i;
+			}
+		}
+		if ( numEras ) {
+			SplitZones( spots, numSpots, eras, numEras, mapBox, s, sizeof( s ) );
+		}
+		G_LogPrintf( "EraZones: %s\n", s );
+	}
+	trap_SetConfigstring( CS_ZONES, s );
+	BG_ZonesParse( s );
+}
+
+// Ära, in der jemand an diesem Ort startet
+void Era_Spawn( gclient_t *client, const vec3_t origin ) {
+	int	era = BG_ZoneEra( origin, 0 );
+
+	if ( era >= 0 ) {
+		client->pers.era = era;
+	}
+	client->ps.generic1 = client->pers.era;
 }
 
 qboolean Era_WeaponsLocked( void ) {
@@ -287,7 +366,7 @@ static int ChaosRound( void ) {
 	}
 }
 
-// Ende eines Deathmatchs (g_eraMode 1 bis 3): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
+// Ende eines Deathmatchs (g_eraMode 1 bis 4): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
 static qboolean MatchDecided( void ) {
 	int	i, score, best = -9999, leaders = 0;
 
@@ -306,12 +385,15 @@ static qboolean MatchDecided( void ) {
 		|| ( round_.endTime && level.time >= round_.endTime && leaders == 1 );
 }
 
+static void ZoneFrame( void );
+
 void Era_RunFrame( void ) {
 	int	i, players, alive = 0, best = 0, tied = 0, count[ERA_COUNT];
 
 	if ( level.intermissiontime || level.intermissionQueued ) {
 		return;
 	}
+	ZoneFrame();
 	players = CountEras( count );
 	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
 		alive += count[i] > 0;
@@ -436,6 +518,20 @@ void Era_Loadout( gclient_t *client ) {
 	GiveArsenal( client );
 }
 
+static void EnterEra( gentity_t *ent, int era ) {
+	gclient_t	*client = ent->client;
+
+	client->pers.era = client->ps.generic1 = era;
+	if ( bg_arsenal ) {
+		GiveArsenal( client );
+		if ( !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ) {
+			client->ps.weapon = WP_MACHINEGUN;
+			client->ps.weaponstate = WEAPON_READY;
+		}
+	}
+	G_LogPrintf( "EraSlip: %i %i\n", ent->s.number, era );
+}
+
 // Slipstream: Der Spieler wechselt lebend die Ära. Ort, Leben, Rüstung, Waffen und Munition bleiben.
 void Era_Slip( gentity_t *ent, int step ) {
 	gclient_t	*client = ent->client;
@@ -456,16 +552,22 @@ void Era_Slip( gentity_t *ent, int step ) {
 		}
 	}
 	client->slipTime = level.time;
-	client->pers.era = client->ps.generic1 = era;
-	if ( bg_arsenal ) {
-		GiveArsenal( client );
-		if ( !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ) {
-			client->ps.weapon = WP_MACHINEGUN;
-			client->ps.weaponstate = WEAPON_READY;
+	EnterEra( ent, era );
+	Flash( ent );
+}
+
+// Multiverse: Wer weit genug in einer anderen Zone steht, gehört zu ihrer Ära.
+static void ZoneFrame( void ) {
+	int	i, era;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( Playing( i ) && g_entities[i].health > 0 ) {
+			era = BG_ZoneEra( level.clients[i].ps.origin, ZONE_INSET );
+			if ( era >= 0 && era != BG_Era( level.clients[i].ps.generic1 ) ) {
+				EnterEra( &g_entities[i], era );
+			}
 		}
 	}
-	Flash( ent );
-	G_LogPrintf( "EraSlip: %i %i\n", ent->s.number, era );
 }
 
 void Era_GiveAmmo( gentity_t *item, gentity_t *other ) {
@@ -540,13 +642,13 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 /*
 Bots cannot see an abyss: their paths know ledges, but not how far a world carries them. Before a bot
 walks or jumps off, its flight is computed. Unless it lands within a second, or there is floor right below
-it then, it stays where it is. In the air it brakes while there still is floor below, except after a hit:
+it then, it goes along the edge. In the air it brakes while there still is floor below, except after a hit:
 shooting bots off a tower has to work.
 */
 void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	playerState_t	*ps = &ent->client->ps;
 	vec3_t			angles, forward, right, wish, v;
-	int				i;
+	int				i, side;
 	const eraAlt_t	*alt;
 
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
@@ -564,6 +666,10 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 		}
 		return;
 	}
+	// a jump pad has just pushed: it knows where it throws
+	if ( ps->velocity[2] > 300 ) {
+		return;
+	}
 	VectorSet( angles, 0, SHORT2ANGLE( cmd->angles[YAW] + ps->delta_angles[YAW] ), 0 );
 	AngleVectors( angles, forward, right, NULL );
 	for ( i = 0 ; i < 3 ; i++ ) {
@@ -578,5 +684,15 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	if ( Era_Abyss( ent, v ) || ( cmd->upmove <= 0 && Era_Abyss( ent, wish ) ) ) {
 		cmd->forwardmove = cmd->rightmove = cmd->upmove = 0;
 		VectorClear( ps->velocity );
+		// go along the edge instead of standing there for good, for some seconds to one side, then to the other
+		side = ( level.time / 3000 + ent->s.number ) & 1 ? 1 : -1;
+		for ( i = 1 ; i < 7 && VectorLengthSquared( wish ) > 1 ; i++ ) {
+			RotatePointAroundVector( v, axisDefault[2], wish, ( i & 1 ? side : -side ) * ( i + 1 ) / 2 * 50 );
+			if ( !Era_Abyss( ent, v ) ) {
+				cmd->forwardmove = 127 * DotProduct( v, forward ) / ps->speed;
+				cmd->rightmove = 127 * DotProduct( v, right ) / ps->speed;
+				break;
+			}
+		}
 	}
 }

@@ -684,7 +684,8 @@ void Use_BinaryMover( gentity_t *ent, gentity_t *other, gentity_t *activator ) {
 	}
 
 	// only partway up before reversing
-	if ( ent->moverState == MOVER_1TO2 ) {
+	// Quadverse: nur wenn etwas im Weg steht. Ein zweiter Knopf oder Auslöser kehrte sonst die Tür um, in Quake 1 geht sie weiter auf.
+	if ( ent->moverState == MOVER_1TO2 && other && other->blocked ) {
 		total = ent->s.pos.trDuration;
 		partial = level.time - ent->s.pos.trTime;
 		if ( partial > total ) {
@@ -1037,6 +1038,10 @@ void Touch_Plat( gentity_t *ent, gentity_t *other, trace_t *trace ) {
 
 	// delay return-to-pos1 by one second
 	if ( ent->moverState == MOVER_POS2 ) {
+		// Quadverse: a bot that waits on top for the way down would hold the plat up forever
+		if ( ( other->r.svFlags & SVF_BOT ) && level.time - ent->s.pos.trTime > 4000 ) {
+			return;
+		}
 		ent->nextthink = level.time + 1000;
 	}
 }
@@ -1255,6 +1260,7 @@ TRAIN
 #define TRAIN_START_ON		1
 #define TRAIN_TOGGLE		2
 #define TRAIN_BLOCK_STOPS	4
+#define TRAIN_CORNER		8	// Quake 2: Wegpunkte gelten für die kleinste Ecke, nicht für den Ursprung
 
 /*
 ===============
@@ -1292,6 +1298,10 @@ void Reached_Train( gentity_t *ent ) {
 	ent->nextTrain = next->nextTrain;
 	VectorCopy( next->s.origin, ent->pos1 );
 	VectorCopy( next->nextTrain->s.origin, ent->pos2 );
+	if ( ent->spawnflags & TRAIN_CORNER ) {
+		VectorSubtract( ent->pos1, ent->r.mins, ent->pos1 );
+		VectorSubtract( ent->pos2, ent->r.mins, ent->pos2 );
+	}
 
 	// if the path_corner has a speed, use that
 	if ( next->speed ) {
