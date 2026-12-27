@@ -503,6 +503,14 @@ static void sende( SOCKET s, const char *stand, const char *art, const char *b, 
 	while ( n > 0 && ( l = send( s, b, n, 0 ) ) > 0 ) { b += l; n -= l; }
 }
 
+// Nummer der Ära in „raum10.png“ oder „titel7“, -1 bei allem anderen
+static int nummer( const char *wo, const char *wort, const char *ende ) {
+	size_t	l = strlen( wort ), z;
+	if ( strncmp( wo, wort, l ) ) return -1;
+	z = strspn( wo + l, "0123456789" );
+	return z < 1 || z > 2 || strcmp( wo + l + z, ende ) ? -1 : atoi( wo + l );
+}
+
 static DWORD WINAPI bediene( LPVOID mit ) {
 	SOCKET	s = (SOCKET)mit;
 	char	*b = calloc( 1, 70000 ), *z = calloc( 1, 65536 ), wo[64] = "", art[8] = "", soll[80], *rumpf = NULL, *t;
@@ -521,13 +529,14 @@ static DWORD WINAPI bediene( LPVOID mit ) {
 	if ( !strstr( b, soll ) ) { sende( s, "403 Forbidden", "text/plain", "", 0 ); goto zu; }	// fremde Webseiten kommen unter anderem Namen
 
 	if ( !strcmp( art, "GET" ) ) {
+		if ( wo[0] && strchr( wo + 1, '?' ) ) *strchr( wo + 1, '?' ) = 0;	// „titel7?3“: die Zahl dahinter umgeht nur den Zwischenspeicher
 		snprintf( soll, sizeof( soll ), "?t=%s", schluessel );
-		const char *name = !strcmp( wo, soll ) ? "starter.html" : !strcmp( wo, "angaben.js" ) || !strcmp( wo, "icon.png" ) || ( !strncmp( wo, "raum", 4 ) && strlen( wo ) == 9 && wo[4] >= '0' && wo[4] <= '9' && !strcmp( wo + 5, ".png" ) ) ? wo : NULL;
+		const char *name = !strcmp( wo, soll ) ? "starter.html" : !strcmp( wo, "angaben.js" ) || !strcmp( wo, "icon.png" ) || nummer( wo, "raum", ".png" ) >= 0 ? wo : NULL;
 		DWORD	g = 0;
 		char	*d = NULL;
-		if ( !strncmp( wo, "titel", 5 ) && wo[5] >= '0' && wo[5] <= '9' && ( !wo[6] || wo[6] == '?' ) ) {	// ein eigenes Bild des Spielers geht vor
-			_snwprintf( w, 80, L"covers\\%hc", wo[5] ); name = wo; d = lies( pfad( p, ordner, w ), &g );
-			if ( !d ) { _snwprintf( w, 80, L"data\\quadverse\\titel\\%hc", wo[5] ); d = lies( pfad( p, ordner, w ), &g ); }
+		if ( ( k = nummer( wo, "titel", "" ) ) >= 0 ) {	// ein eigenes Bild des Spielers geht vor
+			_snwprintf( w, 80, L"covers\\%d", k ); name = wo; d = lies( pfad( p, ordner, w ), &g );
+			if ( !d ) { _snwprintf( w, 80, L"data\\quadverse\\titel\\%d", k ); d = lies( pfad( p, ordner, w ), &g ); }
 		}	// aus den Dateien des Spielers, fehlt es, bleibt der Gang
 		else if ( name ) { _snwprintf( w, 80, L"fenster\\%hs", name ); d = lies( pfad( p, app, w ), &g ); }
 		if ( d ) sende( s, "200 OK", strstr( name, ".html" ) ? "text/html; charset=utf-8" : strstr( name, ".js" ) ? "text/javascript; charset=utf-8" : "image/png", d, g );
@@ -541,11 +550,11 @@ static DWORD WINAPI bediene( LPVOID mit ) {
 
 	if ( !strcmp( wo, "lade" ) ) { DWORD g; char *d = lies( pfad( p, ordner, L"starter.json" ), &g ); snprintf( z, 65536, "%s", d ? d : "{}" ); free( d ); }
 	else if ( !strcmp( wo, "sichere" ) ) { if ( !schreib( pfad( p, ordner, L"starter.json" ), rumpf, l ) ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; } }
-	else if ( !strncmp( wo, "cover", 5 ) && wo[5] >= '0' && wo[5] <= '9' && !wo[6] ) {	// JPEG für eine Kachel, ohne Inhalt gilt wieder das Original
-		_snwprintf( w, 80, L"covers\\%hc", wo[5] ); CreateDirectoryW( pfad( p, ordner, L"covers" ), NULL ); pfad( p, ordner, w );
+	else if ( ( k = nummer( wo, "cover", "" ) ) >= 0 ) {	// JPEG für eine Kachel, ohne Inhalt gilt wieder das Original
+		_snwprintf( w, 80, L"covers\\%d", k ); CreateDirectoryW( pfad( p, ordner, L"covers" ), NULL ); pfad( p, ordner, w );
 		if ( l ? l < 3 || memcmp( rumpf, "\xff\xd8\xff", 3 ) || !schreib( p, rumpf, l ) : !DeleteFileW( p ) && GetLastError() != ERROR_FILE_NOT_FOUND ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; }
 	}
-	else if ( !strcmp( wo, "covers" ) ) for ( k = 0 ; k < 10 ; k++ ) { _snwprintf( w, 80, L"covers\\%d", k ); if ( da( pfad( p, ordner, w ) ) ) sprintf( z + strlen( z ), "%d\t1\n", k ); }
+	else if ( !strcmp( wo, "covers" ) ) for ( k = 0 ; k < 100 ; k++ ) { _snwprintf( w, 80, L"covers\\%d", k ); if ( da( pfad( p, ordner, w ) ) ) sprintf( z + strlen( z ), "%d\t1\n", k ); }
 	else if ( !strcmp( wo, "pruefe" ) ) { if ( !swift( "--pruefe", sammle, z ) ) strcpy( z, "fehler\tThe importer did not start. Is wasmtime.exe blocked by your virus scanner?\n" ); }
 	else if ( !strcmp( wo, "datei" ) || !strcmp( wo, "ordner" ) ) waehle( wo[0] == 'd', z, 65536 );
 	else if ( !strcmp( wo, "suche" ) ) netz( rumpf, z, 65536 );
