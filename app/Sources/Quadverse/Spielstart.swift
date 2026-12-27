@@ -12,14 +12,14 @@ struct Einstellungen: Codable, Equatable {
     #endif
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
-    var echtesTempo = false, verbuendet = true, arsenal = false, raketen = false, zeitlimit = 10, runden = 5, vollbild = true
-    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse }   // Reihenfolge wie g_eraMode
-    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair } } }   // Vorschlag beim Auswählen: Haben alle alles, tauscht man kaum etwas
+    var echtesTempo = false, verbuendet = true, arsenal = false, original = false, raketen = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
+    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil }   // Reihenfolge wie g_eraMode
+    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil, raketen { waffen = .fair } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht
     var fraggrenze = 20   // gilt nur ohne Übernahme
-    enum Waffen { case fair, arsenal, raketen }
-    var waffen: Waffen { get { raketen ? .raketen : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; arsenal = newValue == .arsenal } }
+    enum Waffen: Int, CaseIterable { case fair, arsenal, original, raketen }   // die ersten drei in der Reihenfolge von g_arsenal
+    var waffen: Waffen { get { raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
-    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, figur = 0   // 0 oder 1, siehe figuren
+    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
 
     struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "" }   // datei: Name bei Unreal, wenn er anders lautet
@@ -29,17 +29,21 @@ struct Einstellungen: Codable, Equatable {
                        Karte(id: "q3dm17", titel: "The Longest Yard", heimat: .q3, info: "Q3DM17, in space, 3 to 8 players"), Karte(id: "q3dm6", titel: "The Campgrounds", heimat: .q3, info: "Q3DM6, large, 4 to 8 players"), Karte(id: "q3dm1", titel: "Arena Gate", heimat: .q3, info: "Q3DM1, small, 2 to 5 players"), Karte(id: "q3dm13", titel: "Lost World", heimat: .q3, info: "Q3DM13, medium, 2 to 6 players"),
                        Karte(id: "dm-deck16", titel: "Deck 16", heimat: .ut, info: "DM-Deck16][, large, 4 to 8 players", datei: "DM-Deck16]["), Karte(id: "dm-morpheus", titel: "Morpheus", heimat: .ut, info: "DM-Morpheus, low gravity, 3 to 8 players", datei: "DM-Morpheus"), Karte(id: "dm-turbine", titel: "Turbine", heimat: .ut, info: "DM-Turbine, medium, 3 to 6 players", datei: "DM-Turbine"), Karte(id: "dm-curse", titel: "Curse", heimat: .ut, info: "DM-Curse][, large, 4 to 8 players", datei: "DM-Curse]["),
                        Karte(id: "e1l1", titel: "Hollywood Holocaust", heimat: .duke, info: "E1L1, large, 4 to 8 players"), Karte(id: "e3l9", titel: "Stadium", heimat: .duke, info: "E3L9, open field, 3 to 8 players"), Karte(id: "e3l4", titel: "L.A. Rumble", heimat: .duke, info: "E3L4, rooftops, 3 to 8 players"), Karte(id: "e1l7", titel: "Faces of Death", heimat: .duke, info: "E1L7, medium, 3 to 8 players"),
-                       Karte(id: "dm-rankin", titel: "Rankin", heimat: .ut4, info: "DM-Rankin, medium, 3 to 8 players", datei: "DM-Rankin"), Karte(id: "dm-deck17", titel: "Deck 17", heimat: .ut4, info: "DM-Deck17, large, 4 to 8 players", datei: "DM-Deck17"), Karte(id: "dm-1on1-roughinery", titel: "Roughinery", heimat: .ut4, info: "DM-1on1-Roughinery, small, 2 to 4 players", datei: "DM-1on1-Roughinery"), Karte(id: "dm-compressed", titel: "Compressed", heimat: .ut4, info: "DM-Compressed, medium, 2 to 6 players", datei: "DM-Compressed")]
+                       Karte(id: "dm-rankin", titel: "Rankin", heimat: .ut4, info: "DM-Rankin, medium, 3 to 8 players", datei: "DM-Rankin"), Karte(id: "dm-deck17", titel: "Deck 17", heimat: .ut4, info: "DM-Deck17, large, 4 to 8 players", datei: "DM-Deck17"), Karte(id: "dm-1on1-roughinery", titel: "Roughinery", heimat: .ut4, info: "DM-1on1-Roughinery, small, 2 to 4 players", datei: "DM-1on1-Roughinery"), Karte(id: "dm-compressed", titel: "Compressed", heimat: .ut4, info: "DM-Compressed, medium, 2 to 6 players", datei: "DM-Compressed"),
+                       Karte(id: "tkhive", titel: "The Hive", heimat: .turok, info: "The Hive, large, 4 to 8 players", datei: "Arena Levels.lsm|8"), Karte(id: "tkmarsh", titel: "The Marsh", heimat: .turok, info: "The Marsh, large, 4 to 8 players", datei: "Arena Levels.lsm|6"), Karte(id: "tkcave", titel: "The Cave", heimat: .turok, info: "The Cave, medium, 3 to 8 players", datei: "Arena Levels.lsm|7"), Karte(id: "tktemple", titel: "Temple", heimat: .turok, info: "Temple, very large, 6 to 8 players", datei: "Rok Match Levels.lsm|14"),
+                       Karte(id: "ravdm5", titel: "Tom Foolery", heimat: .hexen, info: "RAVDM5, small, 2 to 4 players"), Karte(id: "ravdm3", titel: "Reckless Abandon", heimat: .hexen, info: "RAVDM3, medium, 2 to 6 players"), Karte(id: "ravdm2", titel: "Total Carnage", heimat: .hexen, info: "RAVDM2, large, 4 to 8 players"), Karte(id: "ravdm1", titel: "Atrium of Immolation", heimat: .hexen, info: "RAVDM1, large, 4 to 8 players"),
+                       Karte(id: "etbunker", titel: "Battery Bunker", heimat: .et, info: "Seawall Battery, medium, 3 to 8 players"), Karte(id: "etoldtown", titel: "Old City", heimat: .et, info: "Siwa Oasis, large, 4 to 8 players"), Karte(id: "etbank", titel: "The Bank", heimat: .et, info: "Gold Rush, large, 4 to 8 players"), Karte(id: "etgarrison", titel: "Garrison", heimat: .et, info: "Siwa Oasis, medium, 2 to 6 players"),
+                       Karte(id: "dm_kirk", titel: "Shock Training", heimat: .ef, info: "DM_Kirk, in space, low gravity, 3 to 8 players", datei: "dm_kirk"), Karte(id: "dm_quarterdeck", titel: "Quarter Deck", heimat: .ef, info: "DM_QuarterDeck, starship bridge, 2 to 6 players", datei: "dm_quarterdeck")]
     static let maxBots = 7
     static let staerken = ["Beginner", "Easy", "Medium", "Hard", "Nightmare"]
-    static let figuren = [["Green marine", "Red marine"], ["Ranger", "Blue ranger"], ["Grunt", "Athena"], ["Sarge", "Xaero"], ["Blake", "Xan"], ["Duke", "Pig Cop"], ["Malcolm", "Skaarj"]]   // je Ära zwei, Reihenfolge wie Spiel
+    static let figuren = [["Green marine", "Red marine", "Indigo marine"], ["Ranger", "Blue ranger", "Red ranger"], ["Grunt", "Athena", "Cyborg"], ["Sarge", "Xaero", "Major"], ["Blake", "Xan", "Ivana"], ["Duke", "Pig Cop", "Assault Trooper"], ["Malcolm", "Skaarj", "Lauren"], ["Turok", "Adon", "Fireborn"], ["Paladin", "Assassin", "Necromancer"], ["Allied soldier", "Axis soldier", "Covert op"], ["Munro", "Telsia", "Klingon"]]   // je Ära drei, Reihenfolge wie Spiel
     static let botNamen = ["Sarge", "Visor", "Major", "Grunt", "Hunter", "Keel", "Daemia"]
 
     /// Grund, warum es noch nicht losgehen kann.
     var hindernis: String? {
         if daten.q3.isEmpty || daten.spiele.count < 2 { return "Please choose Quake III Arena and at least one more game." }
         let da = daten.spiele, heimat = Self.maps.first { $0.id == map }?.heimat
-        if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || modus != .gast && (heimat == s || bots.contains { $0.aera == s })) }) { return "Please choose your \(s.titel) \(s == .doom || s == .duke ? "file" : "folder") first." }
+        if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || modus != .gast && (heimat == s || bots.contains { $0.aera == s })) }) { return "Please choose your \(s.titel) \(s.istDatei ? "file" : "folder") first." }
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
         if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
@@ -71,10 +75,24 @@ struct Einstellungen: Codable, Equatable {
         let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "seta cg_autoswitch \(waffenwechsel ? 1 : 0)", "setu fig \(figur)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype 0", "set fraglimit \(spielart == .uebernahme ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(waffen == .arsenal ? 1 : 0)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_eraMode \(spielart.rawValue)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \(spielart.rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
         for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) free 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"
+    }
+}
+
+/// Tempo und Waffen der Ären für den Info-Tab. Die Zahlen rechnet tests/werte.c aus den Tabellen des Spiels, `make test` vergleicht sie.
+struct Aerenwert {
+    let aera: Spiel, ausgewogen: Int, tempo: Int, schaden: Int
+    /// Stärkste zuerst: Tempo mal Schaden. Die erste gegen die letzte ist das unfairste Paar.
+    static let alle: [Aerenwert] = ((try? String(contentsOf: Importer.tabelle("aeren")!, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { z in
+        let t = z.split(separator: "\t").compactMap { Int($0) }; return t.count == 4 ? Spiel(rawValue: t[0]).map { Aerenwert(aera: $0, ausgewogen: t[1], tempo: t[2], schaden: t[3]) } : nil
+    }.sorted { $0.tempo * $0.schaden > $1.tempo * $1.schaden }
+    /// Was die gewählten Regeln davon übrig lassen
+    static func regeln(_ e: Einstellungen) -> String {
+        let w = [.fair: "Fair five: every era has equally good guns.", .arsenal: "Full arsenal: damage is evened out, but some eras own more guns.", .original: "Original weapons: the guns differ as shown here.", .raketen: "Rocket Arena: everyone has the same gun."][e.waffen]!
+        return w + (e.echtesTempo ? " Original speed: the eras run as shown here." : " Balanced speed: everyone runs \(alle.first { $0.aera == .q3 }?.ausgewogen ?? 320), Doom II \(alle.first { $0.aera == .doom }?.ausgewogen ?? 380).")
     }
 }
 
@@ -83,20 +101,32 @@ extension Spiel: Codable {}
 /// Ordner, Import und Start der Engine.
 struct Spielstart {
     let ordner: URL
-    #if !os(WASI)
-    static let standard = URL.applicationSupportDirectory.appending(path: "Quadverse")
-    #endif
+    /// Portable Kopie: Hier liegen die umgewandelten Daten, die Originale fehlen. nil: der normale Weg. Siehe Koffer.swift
+    var koffer: URL? = nil
 
     private var datei: URL { ordner.appending(path: "starter.json") }
-    private var daten: URL { ordner.appending(path: "data") }              // fs_basepath: baseq3 und die importierte Mod
+    private var daten: URL { (koffer ?? ordner).appending(path: "data") }              // fs_basepath: baseq3 und die importierte Mod
+    /// Titelbild aus den Dateien des Spielers, der Import legt es ab
+    func titelbild(_ s: Spiel) -> URL { mod.appending(path: "titel/\(s.rawValue)") }
+    /// Eigenes Titelbild des Spielers. Liegt außerhalb der importierten Daten und überlebt so jeden neuen Import.
+    func cover(_ s: Spiel) -> URL { ordner.appending(path: "covers/\(s.rawValue)") }
+    /// Bilder, die der letzte Import aus einem HD-Paket übernommen hat. nil: Das jetzige Paket kommt erst beim nächsten Start dran
+    func hdTreffer(_ s: Spiel, _ d: Spieldaten) -> Int? {
+        guard let k = s.hd, let p = d.hd[k], let t = try? JSONDecoder().decode(Importer.Stand.self, from: Data(contentsOf: mod.appending(path: "import.json"))), t.version == Importer.version, t.daten.hd[k] == p else { return nil }; return t.hd?[k]
+    }
     private var mod: URL { daten.appending(path: "quadverse") }
     private var persoenlich: URL { ordner.appending(path: "settings") } // fs_homepath: überlebt jeden neuen Import
 
     /// Legt die gespeicherten Werte über die Vorgaben. So bleibt nach einem Update alles erhalten, auch wenn neue Felder dazukommen.
     func lade() -> Einstellungen {
+        var e = lies(datei) ?? Einstellungen()
+        if let koffer, let k = lies(koffer.appending(path: "starter.json")) { e.daten = k.daten }   // spielbar ist, was in der Kopie steckt
+        return e
+    }
+    private func lies(_ datei: URL) -> Einstellungen? {
         func ueber(_ a: Any, _ b: Any) -> Any { guard let a = a as? [String: Any], let b = b as? [String: Any] else { return b }; return a.merging(b) { ueber($0, $1) } }
         guard let grund = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Einstellungen())), let alt = try? JSONSerialization.jsonObject(with: Data(contentsOf: datei)),
-              let e = try? JSONDecoder().decode(Einstellungen.self, from: JSONSerialization.data(withJSONObject: ueber(grund, alt))) else { return Einstellungen() }
+              let e = try? JSONDecoder().decode(Einstellungen.self, from: JSONSerialization.data(withJSONObject: ueber(grund, alt))) else { return nil }
         return e
     }
     #if !os(WASI)   // dort speichert der Starter
@@ -107,6 +137,7 @@ struct Spielstart {
     #endif
 
     func importNoetig(_ d: Spieldaten) -> Bool {
+        guard koffer == nil else { return false }
         guard let s = try? JSONDecoder().decode(Importer.Stand.self, from: Data(contentsOf: mod.appending(path: "import.json"))) else { return true }
         return s.version != Importer.version || s.daten != d
     }
@@ -114,7 +145,7 @@ struct Spielstart {
     /// Prüft die Einstellungen und schreibt die Befehle für die Engine.
     func schreibe(_ e: Einstellungen) throws {
         if let h = e.hindernis { throw ImportFehler(text: h) }
-        if let f = Spieldaten.pruefe(.q3, e.daten.q3) { throw ImportFehler(text: "\(Spiel.q3.titel): \(f)") }
+        if koffer == nil, let f = Spieldaten.pruefe(.q3, e.daten.q3) { throw ImportFehler(text: "\(Spiel.q3.titel): \(f)") }
         let eigen = persoenlich.appending(path: "quadverse")
         try FileManager.default.createDirectory(at: eigen, withIntermediateDirectories: true)
         try Data(e.befehle.utf8).write(to: eigen.appending(path: "start.cfg"))
@@ -132,22 +163,26 @@ struct Spielstart {
     func bereite(_ e: Einstellungen, zusatz: [String] = [], melde: @escaping (Double, String) -> Void) throws -> Process {
         try schreibe(e)
         let fm = FileManager.default
-        try fm.createDirectory(at: daten, withIntermediateDirectories: true)
+        if koffer == nil { try fm.createDirectory(at: daten, withIntermediateDirectories: true) }
         if importNoetig(e.daten) { try Importer.starte(e.daten, ziel: mod, melde: melde) }
 
         // Nur die neun Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern.
         let q3 = daten.appending(path: "baseq3")
-        try fm.createDirectory(at: q3, withIntermediateDirectories: true)
-        for i in 0...8 {
+        if koffer == nil { try fm.createDirectory(at: q3, withIntermediateDirectories: true) }
+        for i in 0...8 where koffer == nil {
             let link = q3.appending(path: "pak\(i).pk3")
             try? fm.removeItem(at: link)
             try fm.createSymbolicLink(at: link, withDestinationURL: URL(filePath: e.daten.q3).appending(path: "pak\(i).pk3"))
         }
         guard let programme = Bundle.main.executableURL?.deletingLastPathComponent() else { throw ImportFehler(text: "The app folder was not found.") }
+        let logik = koffer == nil ? mod : persoenlich.appending(path: "quadverse")   // die Engine sucht an beiden Orten
         for n in ["qagameaarch64.dylib", "cgameaarch64.dylib"] {
-            try? fm.removeItem(at: mod.appending(path: n))
-            try Data(contentsOf: programme.appending(path: n)).write(to: mod.appending(path: n))   // nur der Inhalt: ein Quarantäne-Vermerk der geladenen App würde das Laden sperren
+            try? fm.removeItem(at: logik.appending(path: n))
+            try Data(contentsOf: programme.appending(path: n)).write(to: logik.appending(path: n))   // nur der Inhalt: ein Quarantäne-Vermerk der geladenen App würde das Laden sperren
         }
+        let waffe = "slipstream.pk3"   // die Modelle für Exile, siehe tools/slipstream.py
+        try? fm.removeItem(at: logik.appending(path: waffe))
+        try Data(contentsOf: programme.deletingLastPathComponent().appending(path: "Resources/" + waffe)).write(to: logik.appending(path: waffe))
         let p = Process()
         p.executableURL = programme.appending(path: "quake3e.aarch64")
         p.currentDirectoryURL = programme

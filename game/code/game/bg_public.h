@@ -41,6 +41,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	ITEM_RADIUS			15		// item sizes are needed for client side pickup detection
 
 #define	LIGHTNING_RANGE		768
+#define	FLAME_RANGE			450		// flamethrower of Enemy Territory
 
 #define	SCORE_NOT_PRESENT	-9999	// for the CS_SCORES[12] when only one player is present
 
@@ -86,7 +87,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_BOTINFO				25
 
 #define	CS_ERA					26		// Quadverse: Rundenstand, siehe g_era.c
-#define	CS_ZONES				28		// Quadverse: Zonen in Multiverse, siehe BG_ZonesParse
 #define	CS_ITEMS				27		// string of 0's and 1's that tell which items are present
 
 #define	CS_MODELS				32
@@ -173,10 +173,16 @@ typedef enum {
 	ERA_UT,
 	ERA_DUKE,
 	ERA_U4,			// Unreal Tournament 2004
+	ERA_TUROK,		// Turok 2: Seeds of Evil
+	ERA_HEXEN,		// Hexen II
+	ERA_ET,			// Wolfenstein: Enemy Territory
+	ERA_EF,			// Star Trek: Elite Force II
 	ERA_COUNT
 } era_t;
 
 #define UNREAL( era )	( ( era ) == ERA_UT || ( era ) == ERA_U4 )
+#define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
+#define QUAKE1( era )	( ( era ) == ERA_Q1 || ( era ) == ERA_HEXEN )	// Hexen II läuft mit der Engine von Quake 1
 
 typedef enum {
 	ROUND_IDLE,
@@ -194,37 +200,51 @@ typedef struct {
 	float	jumpCap;		// H�chsttempo beim Absprung, 0 = keins
 } eraPhysics_t;
 
-typedef struct {
-	int		era;
-	float	box[4];		// x und y von, x und y bis; nach oben und unten offen
-} eraZone_t;
-
-extern eraZone_t	bg_zones[7];
-extern int			bg_numZones;	// 0, wenn nicht Multiverse gespielt wird
-
-void BG_ZonesParse( const char *s );
-int BG_ZoneEra( const vec3_t at, float inset );
+#define	ZONE_TIME	180000		// Multiverse: nach so vielen ms liegt jeder Ort in einer anderen Ära
+int BG_ZoneBand( float at, int msec, int zones );
 int BG_Era( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );
 // Zweitfeuer: Abstand der Schüsse (0: wird nur gehalten, wie Schild und Zielfernrohr), Kosten, wie viele Schüsse sich laden lassen und wie lange einer dauert
+#define	EF_LOOK		torsoAnim	// entityState_t: Geschoss aus Elite Force II, 1 Plasmakugel, 2 Kompressionsbolzen, 3 Tetryonkugel, 4 Gaskanister
 #define	ERA_SHELL	255		// entityState_t.frame eines Geschosses: Flak-Schale oder Granate, kein Bio-Gel. Sonst zählt es geladenes Gel.
 typedef struct { int time, cost, load, loadTime; } eraAlt_t;
 const eraAlt_t *BG_EraAlt( int weapon, int era );
 void BG_EraSwitchTime( int era, int real, int *drop, int *raise );
 float BG_EraMissileSpeed( int weapon, int era, int real );
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
-int BG_EraPellets( int weapon );
-extern int bg_arsenal;		// g_arsenal, set by game and cgame
+int BG_EraPellets( int weapon, int era );
+extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
+extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
+#define ORIGINAL	2
+/*
+Regel „Original“: Jeder startet wie in seinem Spiel und findet den Rest auf der Map, Schaden und Takt sind die des Originals.
+Werte aus Quelltext, Skripten und Programmen der Spiele, Längen im Maßstab der Maps (Duke / 16, UT mal 0,8, UT2004 mal 0,72, Turok 2 mal 0,52).
+*/
+typedef struct {
+	short	min, max, step;			// Schaden eines Treffers, gewürfelt in Schritten. 0: Quake 3 behält seine Werte
+	short	pellets;				// Kugeln einer Schrotflinte
+	short	splash, radius;
+	short	time, clip, pause;		// Abstand der Schüsse, nach je „clip“ Schüssen kommt eine Pause dazu
+	short	give, box, limit;		// Munition: mit der Waffe, in einer Packung, höchstens
+	short	start;					// so viel Munition hat man damit beim Start, -1: Waffe ohne Munition, 0: wird gefunden
+} eraOrig_t;
+const eraOrig_t *BG_EraOrig( int weapon, int era );		// NULL, wenn die Regel nicht gilt
+int BG_EraStart( int era );								// Waffen, mit denen man startet
+int BG_EraItemGun( int type, int tag, int era, int owned );
+int BG_EraPause( int weapon, int era, int ammo );
 extern const char *const eraName[ERA_COUNT];
+extern const byte bg_eraWeakest[ERA_COUNT];
 int BG_EraWeapons( int era );
 int BG_EraPool( int weapon, int era, int *cost );
+int BG_EraPool2( int weapon, int era );
 int BG_EraShots( const playerState_t *ps, int weapon );
 int BG_EraItemWeapon( int weapon, int era );
-int BG_EraMaxAmmo( int pool );
+int BG_EraMaxAmmo( int pool, int era );
 void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up );
 void BG_DoomMove( vec3_t velocity, const vec3_t target, float k, float dt );
 void BG_UnrealMove( vec3_t velocity, const vec3_t dir, float maxSpeed, float accel, float friction, float dt );
+void BG_TurokMove( vec3_t velocity, const vec3_t forward, const vec3_t right, float fmove, float smove, float scale, qboolean air, float dt );
 
 typedef struct {
 	// state (in / out)
@@ -363,6 +383,13 @@ typedef enum {
 
 } powerup_t;
 
+// Exile: drei Uhren auf Plätzen, die nur Team Arena braucht. So kennt sie auch der Client, und die anderen sehen, dass sie laufen.
+#define	SLIP_GUN		WP_GRAPPLING_HOOK	// The Slipstream, der Haken kommt in Quadverse nicht vor
+#define	PW_SLIP			PW_SCOUT			// so lange lädt sie nach
+#define	PW_EXILE		PW_GUARD			// so lange ist man verbannt
+#define	PW_SHELTER		PW_DOUBLER			// so lange kann einen niemand wieder verbannen
+#define	SLIP_RELOAD		5000
+
 typedef enum {
 	HI_NONE,
 
@@ -396,9 +423,9 @@ typedef enum {
 #endif
 
 	// Quadverse: weapons without a counterpart in Quake 3, only with g_arsenal
-	WP_ERA_SHOTGUN,			// single shotgun of Doom, Quake 1 and Quake 2, UT ripper
-	WP_ERA_SIDEARM,			// Doom pistol, Quake 2 chaingun, UT enforcer
-	WP_ERA_EXTRA,			// Doom chainsaw, Quake 2 hand grenades, UT shock rifle
+	WP_ERA_SHOTGUN,			// single shotgun of Doom, Quake 1 and Quake 2, UT ripper, Hexen II crossbow, Enemy Territory rifle grenade
+	WP_ERA_SIDEARM,			// Doom pistol, Quake 2 chaingun, UT enforcer, Turok 2 plasma rifle, Hexen II ice mace, Enemy Territory pistol
+	WP_ERA_EXTRA,			// Doom chainsaw, Quake 2 hand grenades, UT shock rifle, Hexen II axe, Enemy Territory MG 42
 
 	WP_NUM_WEAPONS
 } weapon_t;

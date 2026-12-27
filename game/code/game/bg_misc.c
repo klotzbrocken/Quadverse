@@ -336,10 +336,10 @@ gitem_t	bg_itemlist[] =
 	{
 		"weapon_grapplinghook",
 		"sound/misc/w_pkup.wav",
-        { "models/weapons2/grapple/grapple.md3", 
+        { "models/slip/q3.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_grapple",
-/* pickup */	"Grappling Hook",
+/* pickup */	"The Slipstream",
 		0,
 		IT_WEAPON,
 		WP_GRAPPLING_HOOK,
@@ -1051,11 +1051,14 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 
 	switch( item->giType ) {
 	case IT_WEAPON:
-		return qtrue;	// weapons are always picked up
+		return !bg_weaponStay || ent->modelindex2 || !( ps->stats[STAT_WEAPONS] & 1 << BG_EraItemGun( IT_WEAPON, item->giTag, ps->generic1, 0 ) );	// modelindex2: dropped, not from the map
 
 	case IT_AMMO:
 		pool = BG_EraPool( BG_EraItemWeapon( item->giTag, ps->generic1 ), ps->generic1, &cost );
-		if ( ps->ammo[ pool ] >= BG_EraMaxAmmo( pool ) ) {
+		if ( BG_EraPool2( BG_EraItemWeapon( item->giTag, ps->generic1 ), ps->generic1 ) && ps->ammo[WP_SHOTGUN] < ps->ammo[pool] ) {
+			pool = WP_SHOTGUN;	// both kinds of mana, one of them is lower
+		}
+		if ( ps->ammo[ pool ] >= BG_EraMaxAmmo( pool, ps->generic1 ) && !BG_EraItemGun( IT_AMMO, item->giTag, ps->generic1, ps->stats[STAT_WEAPONS] ) ) {
 			return qfalse;		// can't hold any more
 		}
 		return qtrue;

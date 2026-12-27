@@ -219,7 +219,7 @@ int Pickup_Ammo (gentity_t *ent, gentity_t *other)
 	int		quantity;
 
 	if ( bg_arsenal ) {
-		Era_GiveAmmo( ent, other );
+		Era_Give( ent, other );
 		return RESPAWN_AMMO;
 	}
 
@@ -229,7 +229,10 @@ int Pickup_Ammo (gentity_t *ent, gentity_t *other)
 		quantity = ent->item->quantity;
 	}
 
-	Add_Ammo (other, ent->item->giTag, quantity);
+	if ( BG_EraItemWeapon( ent->item->giTag, other->client->ps.generic1 ) != ent->item->giTag ) {
+		quantity /= 2;	// ten slugs are five rockets
+	}
+	Add_Ammo( other, BG_EraItemWeapon( ent->item->giTag, other->client->ps.generic1 ), quantity );
 
 	return RESPAWN_AMMO;
 }
@@ -238,10 +241,10 @@ int Pickup_Ammo (gentity_t *ent, gentity_t *other)
 
 
 int Pickup_Weapon (gentity_t *ent, gentity_t *other) {
-	int		quantity;
+	int		quantity, gun = BG_EraItemWeapon( ent->item->giTag, other->client->ps.generic1 );
 
 	if ( bg_arsenal ) {
-		Era_GiveAmmo( ent, other );
+		Era_Give( ent, other );
 		return g_weaponRespawn.integer;
 	}
 
@@ -258,8 +261,8 @@ int Pickup_Weapon (gentity_t *ent, gentity_t *other) {
 		if ( ! (ent->flags & FL_DROPPED_ITEM) && g_gametype.integer != GT_TEAM ) {
 			// respawning rules
 			// drop the quantity if the already have over the minimum
-			if ( other->client->ps.ammo[ ent->item->giTag ] < quantity ) {
-				quantity = quantity - other->client->ps.ammo[ ent->item->giTag ];
+			if ( other->client->ps.ammo[ gun ] < quantity ) {
+				quantity = quantity - other->client->ps.ammo[ gun ];
 			} else {
 				quantity = 1;		// only add a single shot
 			}
@@ -267,9 +270,9 @@ int Pickup_Weapon (gentity_t *ent, gentity_t *other) {
 	}
 
 	// add the weapon
-	other->client->ps.stats[STAT_WEAPONS] |= ( 1 << ent->item->giTag );
+	other->client->ps.stats[STAT_WEAPONS] |= ( 1 << gun );
 
-	Add_Ammo( other, ent->item->giTag, quantity );
+	Add_Ammo( other, gun, quantity );
 
 	if (ent->item->giTag == WP_GRAPPLING_HOOK)
 		other->client->ps.ammo[ent->item->giTag] = -1; // unlimited ammo
@@ -519,6 +522,10 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 
 	// fire item targets
 	G_UseTargets (ent, other);
+
+	if ( bg_weaponStay && ent->item->giType == IT_WEAPON && !( ent->flags & FL_DROPPED_ITEM ) ) {
+		return;		// stays for the others, see BG_CanItemBeGrabbed
+	}
 
 	// wait of -1 will not respawn
 	if ( ent->wait == -1 ) {

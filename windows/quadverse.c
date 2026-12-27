@@ -8,13 +8,17 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <shellapi.h>
+#include <mmsystem.h>
+#include <mmreg.h>
+#include <msacm.h>
 #include <bcrypt.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #define LANG 1024
 #define SPIELPORT 27960
-static wchar_t app[LANG], ordner[LANG];		// Programmordner und %LOCALAPPDATA%\Quadverse
+static wchar_t app[LANG], ordner[LANG], profil[LANG];	// Programmordner, Daten und Einstellungen, Profil des Browserfensters
+static BOOL tragbar;						// portable Kopie: `ordner` ist „portable“ neben dem Programm, sonst %LOCALAPPDATA%\Quadverse
 static char schluessel[33];
 static int port;
 static HANDLE gruppe;						// Umwandeln und bspc enden mit dem Starter, das Spiel nicht
@@ -201,6 +205,72 @@ static BOOL botwege( const wchar_t *neu ) {
 	return ok;
 }
 
+// Stimmen und Musik aus Elite Force II sind MP3, die Engine spielt nur WAV. Der Swift-Teil hat hier keinen Dekoder, Windows schon.
+static BOOL mp3( const char *b, DWORD n, const wchar_t *nach ) {
+	static const int		bits[2][16] = { { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 }, { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 } }, takt[4] = { 44100, 48000, 32000 };
+	const BYTE				*u = (const BYTE *)b;
+	MPEGLAYER3WAVEFORMAT	ein = { 0 };
+	WAVEFORMATEX			aus = { 0 };
+	ACMSTREAMHEADER			k = { .cbStruct = sizeof( k ) };
+	HACMSTREAM				s;
+	HANDLE					h;
+	DWORD					l, o = n > 10 && !memcmp( b, "ID3", 3 ) ? 10 + ( u[6] << 21 | u[7] << 14 | u[8] << 7 | u[9] ) : 0, daten = 0, kopf[11];
+	BOOL					ok = FALSE, ende = FALSE;
+
+	while ( o + 4 < n && !( u[o] == 0xff && ( u[o + 1] & 0xe6 ) == 0xe2 && u[o + 2] >> 4 != 15 && u[o + 2] >> 4 && ( u[o + 2] >> 2 & 3 ) != 3 ) ) o++;	// erster Rahmen, Layer 3
+	if ( o + 4 >= n ) return FALSE;
+	int neu = u[o + 1] >> 3 & 3, rate = takt[u[o + 2] >> 2 & 3] >> ( neu == 3 ? 0 : neu == 2 ? 1 : 2 ), kbit = bits[neu != 3][u[o + 2] >> 4] * 1000;	// 3: MPEG 1, 2: MPEG 2, 0: MPEG 2.5
+	ein.wfx.wFormatTag = WAVE_FORMAT_MPEGLAYER3; ein.wfx.cbSize = MPEGLAYER3_WFX_EXTRA_BYTES;
+	ein.wfx.nChannels = aus.nChannels = u[o + 3] >> 6 == 3 ? 1 : 2;
+	ein.wfx.nSamplesPerSec = aus.nSamplesPerSec = rate;
+	ein.wfx.nAvgBytesPerSec = kbit / 8; ein.wfx.nBlockAlign = 1;
+	ein.wID = MPEGLAYER3_ID_MPEG; ein.fdwFlags = MPEGLAYER3_FLAG_PADDING_OFF; ein.nFramesPerBlock = 1;
+	ein.nBlockSize = ( neu == 3 ? 144 : 72 ) * kbit / rate;
+	aus.wFormatTag = WAVE_FORMAT_PCM; aus.wBitsPerSample = 16; aus.nBlockAlign = 2 * aus.nChannels; aus.nAvgBytesPerSec = rate * aus.nBlockAlign;
+	if ( acmStreamOpen( &s, NULL, &ein.wfx, &aus, NULL, 0, 0, ACM_STREAMOPENF_NONREALTIME ) ) return FALSE;	// Windows N bringt keinen Dekoder mit
+	k.cbSrcLength = 16384; k.cbDstLength = 1 << 20;
+	k.pbSrc = malloc( k.cbSrcLength ); k.pbDst = malloc( k.cbDstLength );
+	h = CreateFileW( nach, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL );
+	if ( h != INVALID_HANDLE_VALUE && k.pbSrc && k.pbDst && !acmStreamPrepareHeader( s, &k, 0 ) ) {
+		DWORD platz = k.cbSrcLength;
+		ok = WriteFile( h, kopf, 44, &l, NULL );
+		while ( ok && !ende ) {
+			DWORD teil = n - o < platz ? n - o : platz;
+			ende = o + teil >= n;
+			memcpy( k.pbSrc, b + o, teil ); k.cbSrcLength = teil; k.cbSrcLengthUsed = k.cbDstLengthUsed = 0;
+			if ( acmStreamConvert( s, &k, ende ? ACM_STREAMCONVERTF_END : ACM_STREAMCONVERTF_BLOCKALIGN ) ) { ok = FALSE; break; }
+			if ( k.cbDstLengthUsed ) ok = WriteFile( h, k.pbDst, k.cbDstLengthUsed, &l, NULL ) && l == k.cbDstLengthUsed;
+			daten += k.cbDstLengthUsed; o += k.cbSrcLengthUsed;
+			if ( !k.cbSrcLengthUsed && !k.cbDstLengthUsed ) break;	// der Rest ist kein ganzer Rahmen
+		}
+		k.cbSrcLength = platz; acmStreamUnprepareHeader( s, &k, 0 );
+		memcpy( kopf, "RIFF", 4 ); kopf[1] = 36 + daten; memcpy( kopf + 2, "WAVEfmt ", 8 ); kopf[4] = 16; memcpy( kopf + 5, &aus, 16 ); memcpy( kopf + 9, "data", 4 ); kopf[10] = daten;
+		SetFilePointer( h, 0, NULL, FILE_BEGIN ); ok = WriteFile( h, kopf, 44, &l, NULL ) && ok && daten;
+	}
+	if ( h != INVALID_HANDLE_VALUE ) CloseHandle( h );
+	free( k.pbSrc ); free( k.pbDst ); acmStreamClose( s, 0 );
+	if ( !ok ) DeleteFileW( nach );
+	return ok;
+}
+// Was sich nicht wandeln lässt, bleibt stumm, das Spiel läuft auch so
+static void toene( const wchar_t *neu ) {
+	static const wchar_t	*orte[] = { L"gen\\ef\\snd", L"gen\\ef\\music" };
+	for ( int i = 0; i < 2; i++ ) {
+		WIN32_FIND_DATAW	d;
+		wchar_t				o[LANG], q[LANG], z[LANG];
+		HANDLE				h = FindFirstFileW( pfad( q, pfad( o, neu, orte[i] ), L"*.mp3" ), &d );
+		if ( h == INVALID_HANDLE_VALUE ) continue;
+		do {
+			DWORD	n;
+			char	*b = lies( pfad( q, o, d.cFileName ), &n );
+			wcscpy( z, q ); wcscpy( z + wcslen( z ) - 3, L"wav" );
+			if ( b ) mp3( b, n, z );
+			free( b ); DeleteFileW( q );
+		} while ( FindNextFileW( h, &d ) );
+		FindClose( h );
+	}
+}
+
 // Letzte Fehlerzeile der Engine, falls sie sich selbst beendet hat
 static void fehlerzeile( char *z, int n ) {
 	wchar_t	p[LANG];
@@ -225,39 +295,49 @@ static BOOL CALLBACK fensterVon( HWND w, LPARAM mit ) {
 }
 static HWND starterFenster( void ) { HWND w = FindWindowW( L"Chrome_WidgetWin_1", L"Quadverse" ); return w; }
 
-static DWORD WINAPI spielen( LPVOID x ) {
-	static plan_t	p;
+static plan_t p;							// für `spielen` und `packen`, `lage.arbeitet` lässt nur eines zu
+static BOOL bereite( void ) {				// danach liegt in `ordner` alles, was das Spiel braucht
 	wchar_t			a[LANG], b[LANG], neu[LANG], fertig[LANG], alt[LANG];
 	char			f[600] = "";
-	HANDLE			h;
-	DWORD			ende = 0;
 
 	memset( &p, 0, sizeof( p ) );
 	_snwprintf( p.zeile, 2000, L"\"%ls\\quake3e.x64.exe\"", app );
-	if ( !swift( "--plan", planZeile, &p ) || p.fehler[0] ) { melde( p.fehler[0] ? p.fehler : "The importer did not start. Is wasmtime.exe blocked by your virus scanner?" ); goto aus; }
+	if ( !swift( "--plan", planZeile, &p ) || p.fehler[0] ) { melde( p.fehler[0] ? p.fehler : "The importer did not start. Is wasmtime.exe blocked by your virus scanner?" ); return FALSE; }
 
 	pfad( neu, ordner, L"data\\import" ); pfad( fertig, ordner, L"data\\quadverse" ); pfad( alt, ordner, L"data\\alt" );
 	SHCreateDirectoryExW( NULL, pfad( a, ordner, L"data\\baseq3" ), NULL );
 	if ( p.import ) {
 		loesche( neu ); loesche( alt );
-		if ( !swift( "--umwandeln", importZeile, f ) || f[0] ) { loesche( neu ); melde( f[0] ? f : "Converting your game data failed. Is there enough memory (4 GB) and disk space (3 GB) free?" ); goto aus; }
-		if ( !botwege( neu ) ) { loesche( neu ); melde( "The bot paths could not be computed." ); goto aus; }
+		if ( !swift( "--umwandeln", importZeile, f ) || f[0] ) { loesche( neu ); melde( f[0] ? f : "Converting your game data failed. Is there enough memory (4 GB) and disk space (4 GB) free?" ); return FALSE; }
+		toene( neu );
+		if ( !botwege( neu ) ) { loesche( neu ); melde( "The bot paths could not be computed." ); return FALSE; }
 		MoveFileExW( fertig, alt, 0 );
-		if ( !MoveFileExW( neu, fertig, 0 ) ) { MoveFileExW( alt, fertig, 0 ); melde( "The converted data could not be saved. Is a file of Quadverse still open?" ); goto aus; }
+		if ( !MoveFileExW( neu, fertig, 0 ) ) { MoveFileExW( alt, fertig, 0 ); melde( "The converted data could not be saved. Is a file of Quadverse still open?" ); return FALSE; }
 		loesche( alt );
 	}
 	// Nur die neun Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern.
-	for ( int i = 0; i < 9; i++ ) {
+	for ( int i = 0; i < 9 && !tragbar; i++ ) {
 		WIN32_FILE_ATTRIBUTE_DATA q, z;
 		_snwprintf( a, LANG, L"%ls\\pak%d.pk3", p.q3, i ); _snwprintf( b, LANG, L"%ls\\data\\baseq3\\pak%d.pk3", ordner, i );
 		if ( GetFileAttributesExW( a, 0, &q ) && GetFileAttributesExW( b, 0, &z ) && q.nFileSizeLow == z.nFileSizeLow && !CompareFileTime( &q.ftLastWriteTime, &z.ftLastWriteTime ) ) continue;
 		DeleteFileW( b );
-		if ( !CreateHardLinkW( b, a, NULL ) ) { fortschritt( 99, "Copying Quake III data" ); if ( !CopyFileW( a, b, FALSE ) ) { melde( "The Quake III data could not be copied. Is the disk full?" ); goto aus; } }
+		if ( !CreateHardLinkW( b, a, NULL ) ) { fortschritt( 99, "Copying Quake III data" ); if ( !CopyFileW( a, b, FALSE ) ) { melde( "The Quake III data could not be copied. Is the disk full?" ); return FALSE; } }
 	}
-	for ( int i = 0; i < 2; i++ ) {
-		const wchar_t *n = i ? L"cgamex86_64.dll" : L"qagamex86_64.dll";
-		if ( !CopyFileW( pfad( a, app, n ), pfad( b, fertig, n ), FALSE ) ) { melde( "The game could not be prepared. Is it still running?" ); goto aus; }
+	for ( int i = 0; i < 3; i++ ) {
+		static const wchar_t *teile[] = { L"qagamex86_64.dll", L"cgamex86_64.dll", L"slipstream.pk3" };
+		const wchar_t *n = teile[i];
+		if ( !CopyFileW( pfad( a, app, n ), pfad( b, fertig, n ), FALSE ) ) { melde( "The game could not be prepared. Is it still running?" ); return FALSE; }
 	}
+	return TRUE;
+}
+
+static DWORD WINAPI spielen( LPVOID x ) {
+	wchar_t			a[LANG];
+	char			f[600] = "";
+	HANDLE			h;
+	DWORD			ende = 0;
+
+	if ( !bereite() ) goto aus;
 	DeleteFileW( pfad( a, ordner, L"settings\\quadverse\\qconsole.log" ) );
 	wcscat( p.zeile, L" +set logfile 2 +exec start.cfg" );
 	h = starte( p.zeile, app, NULL, FALSE );
@@ -275,6 +355,70 @@ static DWORD WINAPI spielen( LPVOID x ) {
 	if ( starterFenster() ) ShowWindow( starterFenster(), SW_RESTORE );
 aus:
 	EnterCriticalSection( &sperre ); lage.arbeitet = lage.laeuft = 0; LeaveCriticalSection( &sperre );
+	return 0;
+}
+
+// ---- „Make portable“: ein Ordner, der die umgewandelten Spiele schon enthält. Gegenstück zu app/Sources/Quadverse/Koffer.swift
+
+typedef struct { ULONGLONG voll, fertig, block; BOOL kopiere; } koffer_t;
+static BOOL trage( const wchar_t *von, const wchar_t *nach, koffer_t *k ) {	// Datei oder ganzer Ordner. Erster Durchgang zählt, zweiter kopiert. Was fehlt, fehlt eben.
+	WIN32_FILE_ATTRIBUTE_DATA	a;
+	WIN32_FIND_DATAW			d;
+	wchar_t						q[LANG], z[LANG];
+	char						t[120];
+	HANDLE						h;
+	BOOL						ok = TRUE;
+	if ( !GetFileAttributesExW( von, 0, &a ) ) return TRUE;
+	if ( !( a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) ) {
+		ULONGLONG n = (ULONGLONG)a.nFileSizeHigh << 32 | a.nFileSizeLow;
+		if ( !k->kopiere ) { k->voll += ( n + k->block - 1 ) / k->block * k->block; return TRUE; }	// auf einem Stick belegt jede Datei ganze Blöcke
+		if ( !CopyFileW( von, nach, FALSE ) ) return FALSE;
+		k->fertig += ( n + k->block - 1 ) / k->block * k->block;
+		snprintf( t, sizeof( t ), "Copying %.1f GB of %.1f GB", k->fertig / 1e9, k->voll / 1e9 ); fortschritt( k->fertig * 100 / k->voll, t );
+		return TRUE;
+	}
+	if ( k->kopiere && !CreateDirectoryW( nach, NULL ) && GetLastError() != ERROR_ALREADY_EXISTS ) return FALSE;
+	if ( ( h = FindFirstFileW( pfad( q, von, L"*" ), &d ) ) == INVALID_HANDLE_VALUE ) return FALSE;
+	do {
+		if ( !wcscmp( d.cFileName, L"." ) || !wcscmp( d.cFileName, L".." ) || !wcscmp( d.cFileName, L"import.json" ) ) continue;	// darin stehen die Pfade der Originale
+		ok = trage( pfad( q, von, d.cFileName ), pfad( z, nach, d.cFileName ), k );
+	} while ( ok && FindNextFileW( h, &d ) );
+	FindClose( h );
+	return ok;
+}
+static DWORD WINAPI packen( LPVOID wohin ) {
+	// Einzeln genannt: Wer das Zip ohne eigenen Ordner entpackt hat, soll nicht seinen ganzen Desktop mitnehmen
+	static const wchar_t	*teile[] = { L"Quadverse.exe", L"quake3e.x64.exe", L"quake3e_vulkan_x86_64.dll", L"qagamex86_64.dll", L"cgamex86_64.dll", L"slipstream.pk3", L"bspc.exe", L"wasmtime.exe", L"quadverse.cwasm", L"README.txt", L"daten", L"fenster", L"licenses" };
+	static const wchar_t	*spiel[] = { L"data\\baseq3", L"data\\quadverse", L"covers", L"settings\\quadverse\\q3config.cfg" };
+	wchar_t		ziel[LANG], neu[LANG], innen[LANG], a[LANG], b[LANG];
+	char		t[200] = "";
+	koffer_t	k = { 0 };
+	DWORD		sektoren, bytes, x, y;
+	ULARGE_INTEGER	frei;
+
+	pfad( ziel, wohin, L"Quadverse Portable" ); pfad( neu, wohin, L"Quadverse Portable (copying)" ); pfad( innen, neu, L"portable" ); free( wohin );
+	if ( da( ziel ) ) { melde( "There is already a Quadverse Portable in this folder. Please delete or rename it first." ); goto aus; }
+	if ( !bereite() ) goto aus;
+	loesche( neu );
+	if ( !CreateDirectoryW( neu, NULL ) || !GetDiskFreeSpaceExW( neu, &frei, NULL, NULL ) ) { melde( "This folder cannot be written." ); goto aus; }
+	k.block = GetDiskFreeSpaceW( neu, &sektoren, &bytes, &x, &y ) && sektoren && bytes ? (ULONGLONG)sektoren * bytes : 1 << 17;	// kennt nur Laufwerke und Einhängepunkte
+	for ( int i = 0; i < 2; i++ ) {
+		BOOL ok = TRUE;
+		k.kopiere = i;
+		if ( i ) for ( int o = 0; o < 4; o++ ) CreateDirectoryW( o ? pfad( a, innen, ( (const wchar_t *[]){ L"data", L"settings", L"settings\\quadverse" } )[o - 1] ) : innen, NULL );
+		for ( int n = 0; ok && n < 12; n++ ) ok = trage( pfad( a, app, teile[n] ), pfad( b, neu, teile[n] ), &k );
+		for ( int n = 0; ok && n < 4; n++ ) ok = trage( pfad( a, ordner, spiel[n] ), pfad( b, innen, spiel[n] ), &k );
+		if ( !i && frei.QuadPart < k.voll + 20000000 ) { snprintf( t, sizeof( t ), "The portable folder needs %.1f GB, but only %.1f GB are free there.", k.voll / 1e9, frei.QuadPart / 1e9 ); goto weg; }
+		if ( !ok ) { strcpy( t, "Copying stopped. Is the drive still connected?" ); goto weg; }
+	}
+	// Erst mit dieser Datei ist es eine portable Kopie, sie enthält keine Pfade dieses Rechners
+	if ( !swift( "--koffer", planZeile, &p ) || !MoveFileExW( pfad( a, ordner, L"koffer.json" ), pfad( b, innen, L"starter.json" ), MOVEFILE_COPY_ALLOWED ) || !MoveFileExW( neu, ziel, 0 ) ) { strcpy( t, "The portable folder could not be finished." ); goto weg; }
+	_snwprintf( a, LANG, L"/select,\"%ls\"", ziel ); ShellExecuteW( NULL, L"open", L"explorer.exe", a, NULL, SW_SHOWNORMAL );
+	goto aus;
+weg:
+	loesche( neu ); melde( t );
+aus:
+	EnterCriticalSection( &sperre ); lage.arbeitet = 0; LeaveCriticalSection( &sperre );
 	return 0;
 }
 
@@ -378,10 +522,14 @@ static DWORD WINAPI bediene( LPVOID mit ) {
 
 	if ( !strcmp( art, "GET" ) ) {
 		snprintf( soll, sizeof( soll ), "?t=%s", schluessel );
-		const char *name = !strcmp( wo, soll ) ? "starter.html" : !strcmp( wo, "angaben.js" ) || !strcmp( wo, "icon.png" ) || ( !strncmp( wo, "raum", 4 ) && strlen( wo ) == 9 && wo[4] >= '0' && wo[4] <= '6' && !strcmp( wo + 5, ".png" ) ) ? wo : NULL;
+		const char *name = !strcmp( wo, soll ) ? "starter.html" : !strcmp( wo, "angaben.js" ) || !strcmp( wo, "icon.png" ) || ( !strncmp( wo, "raum", 4 ) && strlen( wo ) == 9 && wo[4] >= '0' && wo[4] <= '9' && !strcmp( wo + 5, ".png" ) ) ? wo : NULL;
 		DWORD	g = 0;
 		char	*d = NULL;
-		if ( name ) { _snwprintf( w, 80, L"fenster\\%hs", name ); d = lies( pfad( p, app, w ), &g ); }
+		if ( !strncmp( wo, "titel", 5 ) && wo[5] >= '0' && wo[5] <= '9' && ( !wo[6] || wo[6] == '?' ) ) {	// ein eigenes Bild des Spielers geht vor
+			_snwprintf( w, 80, L"covers\\%hc", wo[5] ); name = wo; d = lies( pfad( p, ordner, w ), &g );
+			if ( !d ) { _snwprintf( w, 80, L"data\\quadverse\\titel\\%hc", wo[5] ); d = lies( pfad( p, ordner, w ), &g ); }
+		}	// aus den Dateien des Spielers, fehlt es, bleibt der Gang
+		else if ( name ) { _snwprintf( w, 80, L"fenster\\%hs", name ); d = lies( pfad( p, app, w ), &g ); }
 		if ( d ) sende( s, "200 OK", strstr( name, ".html" ) ? "text/html; charset=utf-8" : strstr( name, ".js" ) ? "text/javascript; charset=utf-8" : "image/png", d, g );
 		else sende( s, "404 Not Found", "text/plain", "", 0 );
 		free( d );
@@ -393,19 +541,25 @@ static DWORD WINAPI bediene( LPVOID mit ) {
 
 	if ( !strcmp( wo, "lade" ) ) { DWORD g; char *d = lies( pfad( p, ordner, L"starter.json" ), &g ); snprintf( z, 65536, "%s", d ? d : "{}" ); free( d ); }
 	else if ( !strcmp( wo, "sichere" ) ) { if ( !schreib( pfad( p, ordner, L"starter.json" ), rumpf, l ) ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; } }
+	else if ( !strncmp( wo, "cover", 5 ) && wo[5] >= '0' && wo[5] <= '9' && !wo[6] ) {	// JPEG für eine Kachel, ohne Inhalt gilt wieder das Original
+		_snwprintf( w, 80, L"covers\\%hc", wo[5] ); CreateDirectoryW( pfad( p, ordner, L"covers" ), NULL ); pfad( p, ordner, w );
+		if ( l ? l < 3 || memcmp( rumpf, "\xff\xd8\xff", 3 ) || !schreib( p, rumpf, l ) : !DeleteFileW( p ) && GetLastError() != ERROR_FILE_NOT_FOUND ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; }
+	}
+	else if ( !strcmp( wo, "covers" ) ) for ( k = 0 ; k < 10 ; k++ ) { _snwprintf( w, 80, L"covers\\%d", k ); if ( da( pfad( p, ordner, w ) ) ) sprintf( z + strlen( z ), "%d\t1\n", k ); }
 	else if ( !strcmp( wo, "pruefe" ) ) { if ( !swift( "--pruefe", sammle, z ) ) strcpy( z, "fehler\tThe importer did not start. Is wasmtime.exe blocked by your virus scanner?\n" ); }
 	else if ( !strcmp( wo, "datei" ) || !strcmp( wo, "ordner" ) ) waehle( wo[0] == 'd', z, 65536 );
 	else if ( !strcmp( wo, "suche" ) ) netz( rumpf, z, 65536 );
-	else if ( !strcmp( wo, "spiele" ) ) {
+	else if ( !strcmp( wo, "spiele" ) || ( !strcmp( wo, "koffer" ) && !tragbar ) ) {
+		wchar_t *ziel = wo[0] == 'k' ? heraus( rumpf, calloc( LANG, sizeof( wchar_t ) ), LANG ) : NULL;
 		EnterCriticalSection( &sperre );
 		k = !lage.arbeitet && !lage.laeuft;
 		if ( k ) { memset( &lage, 0, sizeof( lage ) ); lage.arbeitet = 1; strcpy( lage.text, "Preparing" ); }
 		LeaveCriticalSection( &sperre );
-		if ( k ) CloseHandle( CreateThread( NULL, 0, spielen, NULL, 0, NULL ) );
+		if ( k ) CloseHandle( CreateThread( NULL, 0, ziel ? packen : spielen, ziel, 0, NULL ) ); else free( ziel );
 	} else if ( !strcmp( wo, "stand" ) ) {
 		char ip[32]; eigene( ip );
 		EnterCriticalSection( &sperre );
-		snprintf( z, 65536, "arbeitet\t%d\nlaeuft\t%d\nprozent\t%d\ntext\t%s\nmeldung\t%s\nip\t%s\n", lage.arbeitet, lage.laeuft, lage.prozent, lage.text, lage.meldung, ip );
+		snprintf( z, 65536, "arbeitet\t%d\nlaeuft\t%d\nprozent\t%d\ntext\t%s\nmeldung\t%s\nip\t%s\ntragbar\t%d\n", lage.arbeitet, lage.laeuft, lage.prozent, lage.text, lage.meldung, ip, tragbar );
 		LeaveCriticalSection( &sperre );
 	} else { sende( s, "404 Not Found", "text/plain", "", 0 ); goto zu; }
 	sende( s, "200 OK", "text/plain; charset=utf-8", z, strlen( z ) );
@@ -444,7 +598,9 @@ int WINAPI wWinMain( HINSTANCE i, HINSTANCE j, PWSTR befehl, int zeige ) {
 	if ( GetLastError() == ERROR_ALREADY_EXISTS ) { HWND w = starterFenster(); if ( w ) { ShowWindow( w, SW_RESTORE ); SetForegroundWindow( w ); } return 0; }
 	GetModuleFileNameW( NULL, app, LANG ); *wcsrchr( app, '\\' ) = 0;
 	if ( FAILED( SHGetFolderPathW( NULL, CSIDL_LOCAL_APPDATA, NULL, 0, exe ) ) ) return 1;
-	pfad( ordner, exe, L"Quadverse" ); CreateDirectoryW( ordner, NULL );
+	pfad( profil, exe, L"Quadverse" ); CreateDirectoryW( profil, NULL );
+	tragbar = da( pfad( z, app, L"portable\\starter.json" ) );
+	if ( tragbar ) pfad( ordner, app, L"portable" ); else wcscpy( ordner, profil );
 	InitializeCriticalSection( &sperre );
 	gruppe = CreateJobObjectW( NULL, NULL ); g.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
 	SetInformationJobObject( gruppe, JobObjectExtendedLimitInformation, &g, sizeof( g ) );
@@ -465,7 +621,7 @@ int WINAPI wWinMain( HINSTANCE i, HINSTANCE j, PWSTR befehl, int zeige ) {
 	_snwprintf( url, 200, L"http://127.0.0.1:%d/?t=%hs", port, schluessel );
 	if ( !probe ) {
 		if ( browser( L"msedge.exe", exe ) || browser( L"chrome.exe", exe ) ) {
-			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=980,710 --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, ordner );
+			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=980,710 --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, profil );
 			h = starte( z, app, NULL, FALSE );
 		}
 		if ( !h ) ShellExecuteW( NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL );

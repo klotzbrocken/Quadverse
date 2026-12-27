@@ -182,7 +182,7 @@ static float PM_EdgeFriction( float speed ) {
 	vec3_t	start, stop;
 	trace_t	trace;
 
-	if ( !PM_Real( ERA_Q1 ) ) {
+	if ( !PM_Real( ERA_Q1 ) && !PM_Real( ERA_HEXEN ) ) {
 		return 1;
 	}
 	start[0] = stop[0] = pm->ps->origin[0] + pm->ps->velocity[0] / speed * 16;
@@ -291,7 +291,8 @@ static void PM_Friction( void ) {
 		if ( pml.walking && !(pml.groundTrace.surfaceFlags & SURF_SLICK) ) {
 			// if getting knocked back, no friction
 			if ( ! (pm->ps->pm_flags & PMF_TIME_KNOCKBACK) ) {
-				control = speed < pm_stopspeed ? pm_stopspeed : speed;
+				control = PM_Real( ERA_EF ) ? 32 : pm_stopspeed;
+				control = speed < control ? control : speed;
 				drop += control*pm_era->friction*pml.frametime*PM_EdgeFriction( speed );
 			}
 		}
@@ -299,7 +300,7 @@ static void PM_Friction( void ) {
 
 	// apply water friction even if just wading
 	if ( pm->waterlevel ) {
-		drop += speed*( PM_Real( ERA_Q1 ) ? 4.0f / 3 : pm_waterfriction )*pm->waterlevel*pml.frametime;
+		drop += speed*( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 4.0f / 3 : pm_waterfriction )*pm->waterlevel*pml.frametime;
 	}
 
 	// apply flying friction
@@ -381,6 +382,38 @@ This allows the clients to use axial -127 to 127 values for all directions
 without getting a sqrt(2) distortion in speed.
 ============
 */
+static float	pm_sprint = 1;		// Enemy Territory: Sprint und schwere Waffen
+
+// Enemy Territory: Die Lauftaste schaltet hier nicht auf Gehen, sondern sprintet vier Sekunden lang. grapplePoint[1] ist die verbrauchte Zeit.
+static void PM_Sprint( void ) {
+	float	*used = &pm->ps->grapplePoint[1];
+
+	pm_sprint = 1;
+	if ( !PM_Real( ERA_ET ) || pm->ps->pm_type != PM_NORMAL ) {
+		return;
+	}
+	*used = Com_Clamp( 0, 4000, *used );	// aus einer anderen Ära steht hier eine Uhrzeit
+	if ( ( pm->cmd.buttons & BUTTON_WALKING ) && ( pm->cmd.forwardmove || pm->cmd.rightmove ) ) {
+		pm->cmd.buttons &= ~BUTTON_WALKING;
+		pm->cmd.forwardmove = ClampChar( pm->cmd.forwardmove * 2 );
+		pm->cmd.rightmove = ClampChar( pm->cmd.rightmove * 2 );
+		if ( *used + pml.msec <= 4000 ) {
+			*used += pml.msec;
+			pm_sprint = 1.375f;
+		}
+	} else {
+		*used = MAX( 0, *used - pml.msec * ( *used > 3000 ? 0.1f : 0.2f ) );
+	}
+	if ( bg_arsenal == ORIGINAL ) {
+		switch ( pm->ps->weapon ) {
+		case WP_ROCKET_LAUNCHER:
+		case WP_BFG:
+		case WP_ERA_EXTRA:	pm_sprint *= 0.5f; break;
+		case WP_LIGHTNING:	pm_sprint *= 0.7f; break;
+		}
+	}
+}
+
 static float PM_CmdScale( usercmd_t *cmd ) {
 	int		max;
 	float	total;
@@ -399,7 +432,7 @@ static float PM_CmdScale( usercmd_t *cmd ) {
 
 	total = sqrt( cmd->forwardmove * cmd->forwardmove
 		+ cmd->rightmove * cmd->rightmove + cmd->upmove * cmd->upmove );
-	scale = (float)pm->ps->speed * max / ( 127.0 * total );
+	scale = pm_sprint * (float)pm->ps->speed * max / ( 127.0 * total );
 
 	return scale;
 }
@@ -471,15 +504,25 @@ static qboolean PM_CheckJump( void ) {
 		return qfalse;		// Quake 2 has no jump right after a hard landing
 	}
 
+	if ( PM_Real( ERA_ET ) ) {		// no bunny hopping: 850 ms from jump to jump
+		if ( pm->ps->commandTime < pm->ps->grapplePoint[2] && pm->ps->commandTime > pm->ps->grapplePoint[2] - 850 ) {
+			return qfalse;
+		}
+		pm->ps->grapplePoint[2] = pm->ps->commandTime + 850;
+	}
+
 	pml.groundPlane = qfalse;		// jumping away
 	pml.walking = qfalse;
 	pm->ps->pm_flags |= PMF_JUMP_HELD;
 
 	pm->ps->groundEntityNum = ENTITYNUM_NONE;
-	if ( pm->eraReal && pm->ps->velocity[2] > 0 && ( BG_Era( pm->ps->generic1 ) == ERA_Q1 || BG_Era( pm->ps->generic1 ) == ERA_Q2 ) ) {
+	if ( pm->eraReal && pm->ps->velocity[2] > 0 && ( QUAKE1( BG_Era( pm->ps->generic1 ) ) || BG_Era( pm->ps->generic1 ) == ERA_Q2 ) ) {
 		pm->ps->velocity[2] += pm_era->jump;	// Quake 1 und 2: Schwung von der Rampe kommt dazu
 	} else {
 		pm->ps->velocity[2] = pm_era->jump;
+	}
+	if ( PM_Real( ERA_TUROK ) ) {
+		pm->ps->grapplePoint[2] = pm->ps->commandTime + 200;	// siehe PM_AirMove
 	}
 	if ( pm_era->jumpCap ) {
 		float speed = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
@@ -623,11 +666,11 @@ static void PM_WaterMove( void ) {
 	VectorCopy (wishvel, wishdir);
 	wishspeed = VectorNormalize(wishdir);
 
-	if ( wishspeed > pm->ps->speed * ( PM_Real( ERA_Q1 ) ? 0.7f : pm_swimScale ) ) {
-		wishspeed = pm->ps->speed * ( PM_Real( ERA_Q1 ) ? 0.7f : pm_swimScale );
+	if ( wishspeed > pm->ps->speed * ( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 0.7f : pm_swimScale ) ) {
+		wishspeed = pm->ps->speed * ( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 0.7f : pm_swimScale );
 	}
 
-	PM_Accelerate (wishdir, wishspeed, PM_Real( ERA_Q1 ) || PM_Real( ERA_Q2 ) ? 10 : pm_wateraccelerate);
+	PM_Accelerate (wishdir, wishspeed, PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) || PM_Real( ERA_Q2 ) ? 10 : pm_wateraccelerate);
 
 	// make sure we can go up slopes easily under water
 	if ( pml.groundPlane && DotProduct( pm->ps->velocity, pml.groundTrace.plane.normal ) < 0 ) {
@@ -743,7 +786,7 @@ static void PM_AirMove( void ) {
 	wishspeed *= scale;
 
 	// not on ground, so little effect on velocity
-	if ( BG_Era( pm->ps->generic1 ) == ERA_Q1 ) {
+	if ( QUAKE1( BG_Era( pm->ps->generic1 ) ) ) {
 		// Quake 1: Zieltempo in der Luft h�chstens 30, Schub aber wie am Boden. Daher das Bunnyhopping.
 		float add = ( wishspeed > 30 ? 30 : wishspeed ) - DotProduct( pm->ps->velocity, wishdir );
 		float acc = pm_era->accelerate * wishspeed * pml.frametime;
@@ -756,6 +799,12 @@ static void PM_AirMove( void ) {
 		VectorScale( wishdir, wishspeed, wishvel );
 		BG_DoomMove( pm->ps->velocity, wishvel, PM_Slide(), pml.frametime );
 		pm->ps->velocity[2] = up;
+	} else if ( PM_Real( ERA_TUROK ) ) {
+		// Wer die Taste hält, steigt 0,2 s lang mit vollem Tempo: ein Tipp springt 18 hoch, gehalten sind es 58
+		if ( ( pm->ps->pm_flags & PMF_JUMP_HELD ) && pm->ps->velocity[2] > 0 && pm->ps->commandTime <= pm->ps->grapplePoint[2] ) {
+			pm->ps->velocity[2] = pm_era->jump;
+		}
+		BG_TurokMove( pm->ps->velocity, pml.forward, pml.right, fmove, smove, 1, qtrue, pml.frametime );
 	} else if ( PM_Unreal() ) {
 		// Unreal: 35 % of the ground's push, but never faster than running unless a dodge made it so
 		float	before = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] ), after;
@@ -763,6 +812,16 @@ static void PM_AirMove( void ) {
 		VectorMA( pm->ps->velocity, wishspeed / pm_era->speed * UNREAL_ACCEL * 0.35f * pml.frametime, wishdir, pm->ps->velocity );
 		after = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
 		before = before > pm_era->speed ? before : pm_era->speed;
+		if ( after > before ) {
+			pm->ps->velocity[0] *= before / after;
+			pm->ps->velocity[1] *= before / after;
+		}
+	} else if ( PM_Real( ERA_EF ) ) {		// doppelt so viel Schub wie Quake 3, aber kein Strafe-Jumping: höchstens sv_airmaxspeed 350
+		float	before = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] ), after;
+
+		PM_Accelerate( wishdir, wishspeed * 350 / 300, 2 );
+		after = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
+		before = MAX( before, pm_era->speed * 350 / 300 );
 		if ( after > before ) {
 			pm->ps->velocity[0] *= before / after;
 			pm->ps->velocity[1] *= before / after;
@@ -853,7 +912,7 @@ static void PM_WalkMove( void ) {
 		return;
 	}
 
-	if ( !PM_Slide() && !PM_Unreal() ) {
+	if ( !PM_Slide() && !PM_Unreal() && !PM_Real( ERA_TUROK ) ) {
 		PM_Friction ();
 	}
 
@@ -913,7 +972,12 @@ static void PM_WalkMove( void ) {
 		accelerate = pm_era->accelerate;
 	}
 
-	if ( PM_Unreal() ) {
+	if ( PM_Real( ERA_TUROK ) ) {
+		if ( accelerate != pm_airaccelerate ) {
+			// geduckt und im Wasser ist wishspeed schon gekürzt
+			BG_TurokMove( pm->ps->velocity, pml.forward, pml.right, fmove, smove, wishspeed > 1 ? MIN( 1, wishspeed / ( scale * sqrt( fmove * fmove + smove * smove ) ) ) : 1, qfalse, pml.frametime );
+		}
+	} else if ( PM_Unreal() ) {
 		if ( accelerate != pm_airaccelerate ) {
 			BG_UnrealMove( pm->ps->velocity, wishdir, wishspeed, UNREAL_ACCEL, pm_era->friction, pml.frametime );
 		}
@@ -1154,6 +1218,9 @@ static qboolean PM_EraLand( float speed ) {
 	case ERA_DOOM:			// oof, but never any damage
 		loud = speed > 280;
 		break;
+	case ERA_HEXEN:			// like Quake 1, but never any damage
+		loud = speed > 300;
+		break;
 	case ERA_Q1:
 		loud = speed > 300;
 		hurt = speed > 650 ? 5 : 0;
@@ -1170,6 +1237,18 @@ static qboolean PM_EraLand( float speed ) {
 	case ERA_U4:			// TakeFallingDamage: from 1200 of its units on, ours times 1.39
 		loud = speed > 342;
 		hurt = 100 * ( speed * 1.39f / 1200 - 1 );
+		break;
+	case ERA_ET:			// PM_CrashLand: in steps
+		loud = speed > 265;
+		hurt = speed * speed * 0.0001f;
+		hurt = hurt > 77 ? 250 : hurt > 67 ? 50 : hurt > 58 ? 25 : hurt > 48 ? 15 : hurt > 38.75f ? 10 : 0;
+		break;
+	case ERA_EF:			// PM_CrashLand, its units are ours by 0.65
+		loud = speed > 243;
+		hurt = speed > 755 ? 250 : speed > 633 ? 20 : speed > 503 ? 5 : 0;
+		break;
+	case ERA_TUROK:			// none of its damage calls is a fall
+		loud = speed > 320;
 		break;
 	default:				// Unreal, its units are 1.25 times ours
 		loud = speed > 364;
@@ -1552,7 +1631,7 @@ static void PM_CheckDuck (void)
 	if (pm->ps->pm_type == PM_DEAD)
 	{
 		pm->maxs[2] = DEAD_HEIGHT;
-		pm->ps->viewheight = BG_Era( pm->ps->generic1 ) == ERA_Q1 ? -8 : BG_Era( pm->ps->generic1 ) == ERA_Q2 ? -2 : DEAD_VIEWHEIGHT;
+		pm->ps->viewheight = QUAKE1( BG_Era( pm->ps->generic1 ) ) ? -8 : BG_Era( pm->ps->generic1 ) == ERA_Q2 ? -2 : DEAD_VIEWHEIGHT;
 		return;
 	}
 
@@ -1830,6 +1909,11 @@ static void PM_Weapon( void ) {
 		return;
 	}
 
+	// Elite Force II: Der Phaser lädt sich in den Feuerpausen selbst auf, 60 Einheiten je Sekunde
+	if ( bg_arsenal && BG_Era( pm->ps->generic1 ) == ERA_EF && ( pm->ps->weapon != WP_LIGHTNING || pm->ps->weaponstate != WEAPON_FIRING ) && pm->ps->ammo[WP_LIGHTNING] < 200 ) {
+		pm->ps->ammo[WP_LIGHTNING] = MIN( 200, pm->ps->ammo[WP_LIGHTNING] + pm->ps->commandTime * 3 / 50 - ( pm->ps->commandTime - pml.msec ) * 3 / 50 );
+	}
+
 	// check for item using
 	if ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) {
 		if ( ! ( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
@@ -1895,6 +1979,15 @@ static void PM_Weapon( void ) {
 		return;
 	}
 
+	if ( pm->ps->weapon == SLIP_GUN ) {		// die Pause steckt nicht in weaponTime, sonst ließe sich so lange keine andere Waffe ziehen
+		if ( pm->ps->powerups[PW_SLIP] > pm->ps->commandTime ) {
+			pm->ps->weaponTime = 0;
+			pm->ps->weaponstate = WEAPON_READY;
+			return;
+		}
+		pm->ps->powerups[PW_SLIP] = pm->ps->commandTime + SLIP_RELOAD;
+	}
+
 	// start the animation even if out of ammo
 	if ( pm->ps->weapon == WP_GAUNTLET && BG_Era( pm->ps->generic1 ) == ERA_Q2 ) {
 		PM_StartTorsoAnim( TORSO_ATTACK );	// Blaster
@@ -1940,6 +2033,9 @@ static void PM_Weapon( void ) {
 	// take an ammo away if not infinite
 	if ( pm->ps->ammo[ pool ] != -1 ) {
 		pm->ps->ammo[ pool ] -= cost;
+		if ( BG_EraPool2( pm->ps->weapon, pm->ps->generic1 ) ) {
+			pm->ps->ammo[BG_EraPool2( pm->ps->weapon, pm->ps->generic1 )] -= cost;
+		}
 	}
 
 	// fire weapon
@@ -1953,13 +2049,9 @@ static void PM_Weapon( void ) {
 	case WP_ROCKET_LAUNCHER:
 	case WP_PLASMAGUN:
 	case WP_RAILGUN:
-		addTime = BG_EraFireTime( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->eraSSG );
-		break;
 	case WP_LIGHTNING:
-		addTime = 50;
-		break;
 	case WP_GRENADE_LAUNCHER:
-		addTime = 800;
+		addTime = BG_EraFireTime( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->eraSSG ) + BG_EraPause( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->ps->ammo[pool] );
 		break;
 	case WP_GRAPPLING_HOOK:
 		addTime = 400;
@@ -2209,6 +2301,7 @@ void PmoveSingle (pmove_t *pmove) {
 	VectorCopy (pm->ps->velocity, pml.previous_velocity);
 
 	pml.frametime = pml.msec * 0.001;
+	PM_Sprint();
 
 	// update the viewangles
 	PM_UpdateViewAngles( pm->ps, &pm->cmd );

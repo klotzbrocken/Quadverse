@@ -26,7 +26,16 @@ typedef struct {
 	vec3_t		color, origin, velocity, axis[3];
 	int			baseFrame, era;
 	qboolean	bounce, fade, chunk, blood, shell;
+	float		grow;							// ein einzelnes Bild, das um so viel wächst und dabei verblasst, siehe Glow
 } fx_t;
+
+typedef struct {	// Strahl, der kurz stehen bleibt
+	vec3_t		from, to;
+	int			start, life;
+	qhandle_t	shader;
+	float		width;
+	byte		rgb[3];
+} ray_t;
 
 typedef struct {
 	vec3_t	origin, velocity;
@@ -44,7 +53,7 @@ typedef struct {
 	int			deadTime;
 	vec3_t		trail;
 	int			trailTime;
-	qboolean	spinning;
+	int			loop;		// laufende Schleife der Waffe, Stelle in fireLoops + 1
 } entAnim_t;
 
 typedef struct { int first, last; } range_t;
@@ -110,7 +119,7 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 		[WP_SHOTGUN] = { "Shotgun", NULL, "s28", "duke/snd/shotgun" },
 		[WP_PLASMAGUN] = { "Freezethrower", NULL, "s24", "duke/snd/freeze" },
 		[WP_ROCKET_LAUNCHER] = { "RPG", NULL, "s23", "duke/snd/rpg" },
-		[WP_GRENADE_LAUNCHER] = { "Pipe Bombs", NULL, "s26", "duke/snd/throw" },
+		[WP_GRENADE_LAUNCHER] = { "Pipe Bombs", NULL, "s26" },
 		[WP_BFG] = { "Devastator", NULL, "s29", "duke/snd/rpg" },
 		[WP_ERA_SIDEARM] = { "Pistol", NULL, "s21", "duke/snd/pistol" },
 	},
@@ -126,6 +135,60 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 		[WP_ERA_SIDEARM] = { "Assault Rifle", "v_enforcer", "g_enforcer", "u4/snd/enforcer", "w_enforcer", { 0, 8 }, { 9, 9 } },
 		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "u4/snd/shock", "w_shock", { 0, 8 }, { 9, 9 } },
 	},
+	{	// Turok 2: Namen und Bilder wie bei UT2004 (Importer.turok)
+		[WP_GAUNTLET] = { "War Blade", "v_hammer", NULL, "tk/snd/hammer", NULL, { 0, 17 }, { 18, 18 } },
+		[WP_MACHINEGUN] = { "Mag 60", "v_mini", "g_mini", "tk/snd/mini", "w_mini", { 0, 3 }, { 4, 4 }, { 0, 0 }, 4 },
+		[WP_SHOTGUN] = { "Shotgun", "v_flak", "g_flak", "tk/snd/flak", "w_flak", { 0, 16 }, { 17, 17 } },
+		[WP_PLASMAGUN] = { "Firestorm Cannon", "v_pulse", "g_pulse", "tk/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
+		[WP_ERA_SIDEARM] = { "Plasma Rifle", "v_enforcer", "g_enforcer", "tk/snd/enforcer", "w_enforcer", { 0, 11 }, { 12, 12 } },
+		[WP_ROCKET_LAUNCHER] = { "Scorpion Launcher", "v_eight", "g_eight", "tk/snd/eight", "w_eight", { 0, 13 }, { 14, 14 } },
+		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "tk/snd/bio", "w_bio", { 0, 13 }, { 14, 14 } },
+		[WP_RAILGUN] = { "Cerebral Bore", "v_sniper", "g_sniper", "tk/snd/sniper", "w_sniper", { 0, 16 }, { 17, 17 } },
+		[WP_BFG] = { "Nuke", "v_war", "g_war", "tk/snd/war", "w_war", { 0, 20 }, { 21, 21 } },
+		[WP_ERA_EXTRA] = { "Razor Wind", "v_shock", "g_shock", "tk/snd/shock", "w_shock", { 0, 8 }, { 9, 9 } },
+	},
+	{	// Hexen II: Bilder wie bei UT2004 (Importer.hexen), dahinter die Bewegung in der Ruhe. Sie steht hier, wo sonst die der Figur steht: Die Figuren tragen ihre Waffe im Modell
+		[WP_GAUNTLET] = { "Gauntlets", "v_hammer", NULL, "h2/snd/hammer", NULL, { 0, 12 }, { 13, 13 } },
+		[WP_MACHINEGUN] = { "Purifier", "v_mini", "g_mini", "h2/snd/mini", NULL, { 0, 11 }, { 12, 12 }, { 0, 0 }, 12 },
+		[WP_SHOTGUN] = { "Bone Shards", "v_flak", "g_flak", "h2/snd/flak", NULL, { 0, 11 }, { 12, 12 }, { 23, 44 } },
+		[WP_PLASMAGUN] = { "Magic Missile", "v_pulse", "g_pulse", "h2/snd/pulse", NULL, { 0, 7 }, { 8, 8 }, { 19, 40 }, 8 },
+		[WP_ROCKET_LAUNCHER] = { "Meteor Staff", "v_eight", "g_eight", "h2/snd/eight", NULL, { 0, 8 }, { 9, 9 } },
+		[WP_GRENADE_LAUNCHER] = { "Grenades", "v_bio", "g_bio", "h2/snd/bio", NULL, { 0, 11 }, { 12, 12 } },
+		[WP_LIGHTNING] = { "Lightbringer", "v_sun", "g_sun", "h2/snd/sun", NULL, { 0, 9 }, { 10, 10 }, { 21, 51 }, 10 },
+		[WP_RAILGUN] = { "Set Staff", "v_sniper", "g_sniper", "h2/snd/sniper", NULL, { 0, 14 }, { 15, 15 } },
+		[WP_BFG] = { "Raven Staff", "v_war", "g_war", "h2/snd/war", NULL, { 0, 3 }, { 4, 4 } },
+		[WP_ERA_SHOTGUN] = { "Crossbow", "v_ripper", "g_ripper", "h2/snd/ripper", NULL, { 0, 17 }, { 18, 18 } },
+		[WP_ERA_SIDEARM] = { "Ice Mace", "v_enforcer", "g_enforcer", "h2/snd/enforcer", NULL, { 0, 14 }, { 15, 15 }, { 26, 41 }, 15 },
+		[WP_ERA_EXTRA] = { "Axe", "v_shock", "g_shock", "h2/snd/shock", NULL, { 0, 18 }, { 19, 19 } },
+	},
+	{	// Enemy Territory: Namen und Bilder wie bei UT2004 (Importer.enemyTerritory). Die zweite Figur trägt andere Waffen, siehe WeaponName
+		[WP_GAUNTLET] = { "Knife", "v_hammer", NULL, "et/snd/hammer", "w_hammer", { 0, 4 }, { 5, 5 } },
+		[WP_MACHINEGUN] = { "Thompson", "v_mini", "g_mini", "et/snd/mini", "w_mini", { 0, 2 }, { 3, 3 } },
+		[WP_SHOTGUN] = { "Garand", "v_flak", "g_flak", "et/snd/flak", "w_flak", { 0, 9 }, { 10, 10 } },
+		[WP_PLASMAGUN] = { "FG42", "v_pulse", "g_pulse", "et/snd/pulse", "w_pulse", { 0, 4 }, { 5, 5 } },
+		[WP_ROCKET_LAUNCHER] = { "Panzerfaust", "v_eight", "g_eight", "et/snd/eight", "w_eight", { 0, 35 }, { 36, 36 } },
+		[WP_GRENADE_LAUNCHER] = { "Grenade", "v_bio", "g_bio", "et/snd/bio", "w_bio", { 0, 3 }, { 4, 4 } },
+		[WP_LIGHTNING] = { "Flamethrower", "v_sun", "g_sun", "et/snd/sun", "w_sun", { 0, 0 }, { 1, 1 } },
+		[WP_RAILGUN] = { "Scoped Garand", "v_sniper", "g_sniper", "et/snd/sniper", "w_sniper", { 0, 9 }, { 10, 10 } },
+		[WP_BFG] = { "Mortar", "v_war", "g_war", "et/snd/war", "w_war", { 0, 16 }, { 17, 17 } },
+		[WP_ERA_SHOTGUN] = { "Rifle Grenade", "v_ripper", "g_ripper", "et/snd/ripper", "w_ripper", { 0, 9 }, { 10, 10 } },
+		[WP_ERA_SIDEARM] = { ".45ACP 1911", "v_enforcer", "g_enforcer", "et/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 } },
+		[WP_ERA_EXTRA] = { "Mobile MG42", "v_shock", "g_shock", "et/snd/shock", "w_shock", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
+	},
+	{	// Elite Force II: Namen und Bilder wie bei UT2004 (Importer.eliteForce)
+		[WP_GAUNTLET] = { "Bat'leth", "v_hammer", NULL, "ef/snd/hammer", "w_hammer", { 0, 12 }, { 13, 13 } },
+		[WP_MACHINEGUN] = { "Enhanced Compression Rifle", "v_mini", "g_mini", "ef/snd/mini", "w_mini", { 0, 8 }, { 9, 9 }, { 0, 0 }, 9 },
+		[WP_SHOTGUN] = { "Assault Rifle", "v_flak", "g_flak", "ef/snd/flak", "w_flak", { 0, 15 }, { 16, 16 } },
+		[WP_PLASMAGUN] = { "Compression Rifle", "v_pulse", "g_pulse", "ef/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 } },
+		[WP_ROCKET_LAUNCHER] = { "Quantum Burst", "v_eight", "g_eight", "ef/snd/eight", "w_eight", { 0, 29 }, { 30, 30 } },
+		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "ef/snd/bio", "w_bio", { 0, 20 }, { 21, 21 } },
+		[WP_LIGHTNING] = { "Phaser", "v_sun", "g_sun", "ef/snd/sun", "w_sun", { 0, 1 }, { 2, 2 }, { 0, 0 }, 2 },
+		[WP_RAILGUN] = { "Sniper Rifle", "v_sniper", "g_sniper", "ef/snd/sniper", "w_sniper", { 0, 14 }, { 15, 15 } },
+		[WP_BFG] = { "Radiation Disruptor", "v_war", "g_war", "ef/snd/waralt", "w_war", { 0, 10 }, { 11, 11 } },
+		[WP_ERA_SHOTGUN] = { "Arc Launcher", "v_ripper", "g_ripper", "ef/snd/ripper", "w_ripper", { 0, 13 }, { 14, 14 } },
+		[WP_ERA_SIDEARM] = { "Tetryon Gatling Gun", "v_enforcer", "g_enforcer", "ef/snd/enforcer", "w_enforcer", { 0, 16 }, { 17, 17 }, { 0, 0 }, 17 },
+		[WP_ERA_EXTRA] = { "I-Mod", "v_shock", "g_shock", "ef/snd/shock", "w_shock", { 0, 10 }, { 11, 11 } },
+	},
 };
 
 static genPic_t		pics[MAX_GENPICS];
@@ -133,7 +196,9 @@ static int			numPics;
 static const genPic_t *glyphs[ERA_COUNT][128];	// Schrift jeder Ära, Bilder „f65“ für A
 static fx_t			fx[MAX_FX];
 static dot_t		dots[MAX_DOTS];
-static int			nextFx, nextDot;
+static ray_t		rays[64];
+static int			nextFx, nextDot, nextRay;
+int					cg_eraLook;					// EF_LOOK des Geschosses, das gerade einschlägt
 static entAnim_t	anims[MAX_GENTITIES];
 static int			worldEra, lastEra, reloadStep;
 static int			countEra[ERA_COUNT], fightEnd, roundNum, roundMax, roundWinner, chaosTime;
@@ -147,7 +212,7 @@ static struct { float alpha, depth; int time; } hitBar[4];	// UT2004: oben, unte
 static float		hitFront, hitLeft;			// woher der letzte Treffer kam, Betrag 1
 
 static const vec4_t eraColor[ERA_COUNT] = {	// wie im Starter
-	{ 0.80f, 0.24f, 0.18f, 1 }, { 0.62f, 0.44f, 0.16f, 1 }, { 0.26f, 0.56f, 0.20f, 1 }, { 0.20f, 0.44f, 0.78f, 1 }, { 0.52f, 0.30f, 0.74f, 1 }, { 0.76f, 0.58f, 0.08f, 1 }, { 0.12f, 0.56f, 0.56f, 1 } };
+	{ 0.80f, 0.24f, 0.18f, 1 }, { 0.62f, 0.44f, 0.16f, 1 }, { 0.26f, 0.56f, 0.20f, 1 }, { 0.20f, 0.44f, 0.78f, 1 }, { 0.52f, 0.30f, 0.74f, 1 }, { 0.76f, 0.58f, 0.08f, 1 }, { 0.12f, 0.56f, 0.56f, 1 }, { 0.76f, 0.30f, 0.50f, 1 }, { 0.44f, 0.52f, 0.64f, 1 }, { 0.52f, 0.52f, 0.28f, 1 }, { 0.78f, 0.40f, 0.12f, 1 } };
 
 int CG_ViewEra( void ) {
 	return cg.snap ? BG_Era( cg.snap->ps.generic1 ) : ERA_Q3;
@@ -177,32 +242,67 @@ static int Slot( int weapon ) {
 	return 1;
 }
 
+// Der Purifier aus Hexen II hat zwei Läufe, die abwechselnd feuern: gezählt werden die eigenen Schüsse
+static int	shots, shotTime[8];
+
+// War der Schuss, der auf dem Server um diese Zeit fiel, einer aus dem linken Lauf?
+static qboolean LeftBarrel( int time ) {
+	int	i, best = shots;
+
+	for ( i = shots ; i > shots - 8 && i > 0 ; i-- ) {
+		if ( abs( shotTime[i & 7] - time ) < abs( shotTime[best & 7] - time ) ) {
+			best = i;
+		}
+	}
+	return best & 1;
+}
+
+// So weit rechts von der Blickachse sitzt die Mündung. Hexen II: gemessen an den Modellen, die meisten Stäbe stehen in der Mitte
+static float MuzzleSide( int era, int weapon, qboolean left ) {
+	static const float	hexen[WP_NUM_WEAPONS] = { [WP_MACHINEGUN] = 8, [WP_ROCKET_LAUNCHER] = 5, [WP_GRENADE_LAUNCHER] = 14, [WP_ERA_EXTRA] = 17 };
+
+	if ( era == ERA_HEXEN ) {
+		return weapon == WP_MACHINEGUN && left ? -hexen[weapon] : hexen[weapon];
+	}
+	return FLAT( era ) ? 0 : era != ERA_Q1 ? 8 : Slot( weapon ) != 1 ? 0 : left ? -4 : 4;
+}
+
 static sfxHandle_t Snd( const char *name ) {
 	return trap_S_RegisterSound( va( "gen/%s.wav", name ), qfalse );
 }
 
-static const char	*dirs[ERA_COUNT] = { "d", "q1", "q2", "q3", "ut", "duke", "u4" };
+static const char	*dirs[ERA_COUNT] = { "d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef" };
 
 static qhandle_t Model( int era, const char *name ) {
 	return trap_R_RegisterModel( va( "gen/%s/%s.md3", dirs[era], name ) );
 }
 
-// Zweite Figur einer Ära: eigene Dateien mit angehängter 2, sonst alles gleich. Wer sie nicht hat, sieht die erste
-static qboolean Second( const entityState_t *es ) {
-	return es->clientNum >= 0 && es->clientNum < MAX_CLIENTS && cgs.clientinfo[es->clientNum].figure;
+// Zweite und dritte Figur einer Ära: eigene Dateien mit angehängter 2 oder 3, sonst alles gleich. Wer sie nicht hat, sieht die erste
+static int Figure( const entityState_t *es ) {
+	return es->clientNum >= 0 && es->clientNum < MAX_CLIENTS ? cgs.clientinfo[es->clientNum].figure : 0;
 }
 
+static qboolean Second( const entityState_t *es ) {
+	return Figure( es ) == 1;
+}
+
+static const char	*doomBodies[3] = { "PLAY", "PLY2", "PLY3" };
+
 static qhandle_t FigureModel( int era, const char *name, const entityState_t *es ) {
-	static qboolean	there[ERA_COUNT];
-	if ( Second( es ) ) {
-		if ( !there[era] ) {
-			there[era] = Model( era, "player2" ) ? 1 : 2;
-		}
-		if ( there[era] == 1 ) {
-			return Model( era, name[1] == '_' ? va( "w2%s", name + 1 ) : "player2" );
-		}
+	int			fig = Figure( es );
+	qhandle_t	own = fig ? Model( era, name[1] == '_' ? va( "%c%i%s", name[0], fig + 1, name + 1 ) : va( "%s%i", name, fig + 1 ) ) : 0;
+
+	return own ? own : Model( era, name );
+}
+
+// Enemy Territory: Waffen, die bei den Achsenmächten anders aussehen, klingen und heißen
+static const char	*axisGuns[ARSENAL] = { [WP_MACHINEGUN] = "MP40", [WP_SHOTGUN] = "K43", [WP_RAILGUN] = "Scoped K43", [WP_ERA_SHOTGUN] = "Rifle Grenade", [WP_ERA_SIDEARM] = "Luger 9mm" };
+
+static const char *WeaponName( int era, int weapon, const entityState_t *es ) {
+	if ( weapon == SLIP_GUN ) {
+		return "The Slipstream";
 	}
-	return Model( era, name );
+	return era == ERA_ET && axisGuns[weapon] && Second( es ) ? axisGuns[weapon] : looks[era][weapon].name;
 }
 
 static const genPic_t *Pic( const char *name ) {
@@ -217,7 +317,7 @@ static const genPic_t *Pic( const char *name ) {
 
 // Nur Quake 3 hat jeder. Fehlt ein anderes Spiel auf diesem Mac, fehlen auch seine Dateien
 static qboolean HasEra( int era ) {
-	static const char	*probe[ERA_COUNT] = { [ERA_DOOM] = "d/STBAR", [ERA_Q1] = "q1/SBAR", [ERA_Q2] = "q2/i_health", [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud" };
+	static const char	*probe[ERA_COUNT] = { [ERA_DOOM] = "d/STBAR", [ERA_Q1] = "q1/SBAR", [ERA_Q2] = "q2/i_health", [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud", [ERA_TUROK] = "tk/face", [ERA_HEXEN] = "h2/topbar1", [ERA_ET] = "et/i_mini", [ERA_EF] = "ef/i_mini" };
 
 	return !probe[era] || Pic( probe[era] ) != NULL;
 }
@@ -244,71 +344,88 @@ static const char *allSounds =
 	"d/snd/dsshotgn d/snd/dssawful d/snd/dssawhit d/snd/dsbfg d/snd/dsrxplod q1/snd/weapons_guncock q1/snd/weapons_grenade q1/snd/weapons_bounce "
 	"q1/snd/weapons_lhit q1/snd/weapons_lstart q2/snd/weapons_grenlf1a q2/snd/weapons_grenlb1b q2/snd/weapons_grenlx1a q2/snd/weapons_railgf1a "
 	"q2/snd/weapons_bfg__f1y q2/snd/weapons_bfg__x1b q2/snd/weapons_shotgf1b q2/snd/weapons_hgrent1a q1/snd/player_gasp2 q2/snd/player_gasp1 "
-	"q2/snd/weapons_machgf2b q2/snd/weapons_machgf3b q2/snd/weapons_machgf4b q2/snd/weapons_machgf5b q2/snd/weapons_hyprbl1a q2/snd/weapons_hyprbd1a q2/snd/weapons_rockfly q2/snd/weapons_rg_hum",
+	"q2/snd/weapons_machgf2b q2/snd/weapons_machgf3b q2/snd/weapons_machgf4b q2/snd/weapons_machgf5b q2/snd/weapons_hyprbl1a q2/snd/weapons_hyprbd1a q2/snd/weapons_rockfly q2/snd/weapons_rg_hum "
+	"d/snd/dssawidl q2/snd/weapons_chngnl1a q2/snd/weapons_chngnu1a q2/snd/weapons_chngnd1a q2/snd/weapons_bfg__l1a "
+	"ut/snd/hammeralt ut/snd/eightalt ut/snd/ripperalt ut/snd/pulsedown ut/snd/bladefly u4/snd/enforceralt",
 *utSounds /* ohne Ordner */ =
-	"hammer mini flak pulse eight bio sniper war ripper enforcer shock "
+	"hammer mini flak pulse eight bio sniper war ripper enforcer shock minialt minidown pulsealt flakalt shockalt nukefly "
 	"boom nuke plasmahit shockhit gelhit bladehit w_pkup am_pkup ar_pkup health "
 	"bighealth amp tele gib jump land death1 death2 death3 death4 "
 	"pain1 pain2 pain3 pain4 death1b death2b death3b death4b pain1b pain2b pain3b pain4b jumpb landb rocketfly",
+*turokSounds =
+	"hammer2 pulsedown enforcer hammer mini flak pulse eight bio sniper war shock boom nuke plasmahit shockhit gelhit bladehit bounce w_pkup am_pkup ar_pkup health "
+	"bighealth amp tele gib jump land death1 death2 death3 death4 "
+	"pain1 pain2 pain3 pain4 death1b death2b death3b death4b pain1b pain2b pain3b pain4b jumpb landb rocketfly bladefly boring",
+*hexenSounds =
+	"hammer mini flak pulse eight bio sun sunhum sniper war ripper enforcer shock boom nuke plasmahit shockhit gelhit bladehit icehit bonehit arrowhit "
+	"fist fistwall bounce bladefly w_pkup am_pkup ar_pkup health bighealth amp tele gib jump land gasp behead death1 death2 death3 death4 "
+	"pain1 pain2 pain3 pain4 death1b death2b death3b death4b pain1b pain2b pain3b pain4b jumpb landb gaspb beheadb",
+*etSounds =
+	"hammer hammer2 hammer3 mini mini2 flak flak2 pulse eight bio sun flame sniper sniper2 war ripper ripper2 enforcer enforcer2 shock boom nuke gelhit bounce fist fistwall "
+	"rocketfly shellfly tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land death1 death2 death3 death4 pain1 pain2 pain3 pain4 stein1 stein2 stein3 stein4",
+*efSounds =
+	"hammer mini minialt flak flakalt pulse pulsealt eight bio sun sunalt sundown sniper war waralt ripper ripperalt enforcer enforceralt shock shockalt boom gelhit photonhit nuke goo "
+	"rocketfly shellfly gelfly bounce ballbounce fist fistwall tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land jump jumpb jumpc death1 death2 death3 death4 "
+	"death1b death2b death3b death4b death1c death2c death3c death4c pain1 pain2 pain3 pain4 pain1b pain2b pain3b pain4b pain1c pain2c pain3c pain4c",
 *dukeSounds =
-	"kickhit pistol chaingun shotgun shotcock rpg freeze boom bounce ricochet throw get drink weapon atomic tele gib land pain1 pain2 pain3 pain4 death pigpain pigdeath quip1 quip2 quip3 quip4 quip5";
+	"kickhit pistol chaingun shotgun shotcock rpg freeze boom bounce ricochet get drink weapon atomic tele gib land pain1 pain2 pain3 pain4 death pigpain pigdeath quip1 quip2 quip3 quip4 quip5";
 
 // Klänge von Quake 3 und was die anderen Spiele an ihrer Stelle spielten: Doom, Quake 1, Quake 2, -, Unreal Tournament, Duke, UT2004.
 // "null": dort war es still. NULL: Quake 3 bleibt. %i: Schritte 1 bis 4
 static const struct { const char *q3, *to[ERA_COUNT]; } worldSounds[] = {
-	{ "sound/movers/doors/dr1_strt.wav", { "dsdoropn", "doors_doormv1", "doors_dr1_strt", NULL, "door", "door", "door" } },
-	{ "sound/movers/doors/dr1_end.wav", { "null", "doors_drclos4", "doors_dr1_end", NULL, "doorend", "null", "doorend" } },
-	{ "sound/movers/plats/pt1_strt.wav", { "dspstart", "plats_medplat1", "plats_pt1_strt", NULL, "lift", "lift", "door" } },
-	{ "sound/movers/plats/pt1_end.wav", { "dspstop", "plats_medplat2", "plats_pt1_end", NULL, "liftend", "liftend", "doorend" } },
-	{ "sound/movers/switches/butn2.wav", { "dsswtchn", "buttons_airbut1", "switches_butn2", NULL, "button", "button", "button" } },
-	{ "sound/world/fire1.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire" } },	// Dauergeräusche der Maps von Quake 3
-	{ "sound/world/firesoft.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/fireloud.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/lava_short.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/wind1.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind" } },
-	{ "sound/world/drone6.wav", { "null", "amb_hum", "amb_hum", NULL, "amb_hum", "amb_hum", "amb_hum" } },
-	{ "sound/world/portal01.wav", { "null", "amb_machine", "amb_machine", NULL, "amb_machine", "amb_machine", "amb_machine" } },
-	{ "sound/world/ambient/x_ominous.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind" } },
-	{ "sound/world/jumppad.wav", { "dsskeswg", "ambience_windfly", "misc_windfly", NULL, "pad", "pad", "pad" } },
-	{ "sound/items/respawn1.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele" } },
-	{ "sound/items/poweruprespawn.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele" } },
-	{ "sound/items/damage3.wav", { "null", "items_damage3", "items_damage3", NULL, "quad", "null", "quad" } },
-	{ "sound/items/wearoff.wav", { NULL, "items_damage2", "items_damage2", NULL, "ampout", NULL, NULL } },
-	{ "sound/weapons/change.wav", { "null", "null", "null", NULL, "null", "weapon", "null" } },
-	{ "sound/player/land1.wav", { "dsoof", "player_land", "player_land1", NULL, "land", "land", "land" } },
-	{ "sound/player/watr_in.wav", { "null", "player_inh2o", "player_watr_in", NULL, "waterin", "waterin", "waterin" } },
-	{ "sound/player/watr_out.wav", { "null", "misc_outwater", "player_watr_out", NULL, "waterout", "null", "waterout" } },
-	{ "sound/player/watr_un.wav", { "null", "null", "player_watr_un", NULL, "null", "null", "null" } },
-	{ "sound/player/footsteps/step%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i" } },
-	{ "sound/player/footsteps/boot%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i" } },
-	{ "sound/player/footsteps/flesh%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i" } },
-	{ "sound/player/footsteps/mech%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i" } },
-	{ "sound/player/footsteps/energy%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i" } },
-	{ "sound/player/footsteps/clank%i.wav", { "null", "null", "player_step%i", NULL, "metal%i", "null", "metal%i" } },
-	{ "sound/player/footsteps/splash%i.wav", { "null", "misc_water1", "player_wade1", NULL, "splash", "splash", "splash" } },
+	{ "sound/movers/doors/dr1_strt.wav", { "dsdoropn", "doors_doormv1", "doors_dr1_strt", NULL, "door", "door", "door", "door", "door", "door", "door" } },
+	{ "sound/movers/doors/dr1_end.wav", { "null", "doors_drclos4", "doors_dr1_end", NULL, "doorend", "null", "doorend", "doorend", "doorend", "doorend", "doorend" } },
+	{ "sound/movers/plats/pt1_strt.wav", { "dspstart", "plats_medplat1", "plats_pt1_strt", NULL, "lift", "lift", "door", "lift", "lift", "lift", "lift" } },
+	{ "sound/movers/plats/pt1_end.wav", { "dspstop", "plats_medplat2", "plats_pt1_end", NULL, "liftend", "liftend", "doorend", "liftend", "liftend", "liftend", "liftend" } },
+	{ "sound/movers/switches/butn2.wav", { "dsswtchn", "buttons_airbut1", "switches_butn2", NULL, "button", "button", "button", "button", "button", "button", "button" } },
+	{ "sound/world/fire1.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },	// Dauergeräusche der Maps von Quake 3
+	{ "sound/world/firesoft.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/fireloud.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/lava_short.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/wind1.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
+	{ "sound/world/drone6.wav", { "null", "amb_hum", "amb_hum", NULL, "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum" } },
+	{ "sound/world/portal01.wav", { "null", "amb_machine", "amb_machine", NULL, "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine" } },
+	{ "sound/world/ambient/x_ominous.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
+	{ "sound/world/jumppad.wav", { "dsskeswg", "ambience_windfly", "misc_windfly", NULL, "pad", "pad", "pad", "pad", "pad", "pad", "pad" } },
+	{ "sound/items/respawn1.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn" } },
+	{ "sound/items/poweruprespawn.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn" } },
+	{ "sound/items/damage3.wav", { "null", "items_damage3", "items_damage3", NULL, "quad", "null", "quad", "quad", "quad", "quad", "quad" } },
+	{ "sound/items/wearoff.wav", { NULL, "items_damage2", "items_damage2", NULL, "ampout", NULL, NULL, NULL, "ampout", "ampout", "ampout" } },
+	{ "sound/weapons/change.wav", { "null", "null", "null", NULL, "null", "weapon", "null", "null", "null", "change", "change" } },
+	{ "sound/player/land1.wav", { "dsoof", "player_land", "player_land1", NULL, "land", "land", "land", "land", "land", "step1", "land" } },
+	{ "sound/player/watr_in.wav", { "null", "player_inh2o", "player_watr_in", NULL, "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin" } },
+	{ "sound/player/watr_out.wav", { "null", "misc_outwater", "player_watr_out", NULL, "waterout", "null", "waterout", "waterout", "waterout", "waterout", "waterout" } },
+	{ "sound/player/watr_un.wav", { "null", "null", "player_watr_un", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/player/footsteps/step%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
+	{ "sound/player/footsteps/boot%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
+	{ "sound/player/footsteps/flesh%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
+	{ "sound/player/footsteps/mech%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
+	{ "sound/player/footsteps/energy%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
+	{ "sound/player/footsteps/clank%i.wav", { "null", "null", "player_step%i", NULL, "metal%i", "null", "metal%i", "metal%i", "null", "metal%i", "metal%i" } },
+	{ "sound/player/footsteps/splash%i.wav", { "null", "misc_water1", "player_wade1", NULL, "splash", "splash", "splash", "splash", "splash", "splash", "splash" } },
 	// Der Ansager. Doom, Quake 1, Quake 2 und Duke hatten keinen; Lob gibt es bei Unreal für Serien, siehe Praise
-	{ "sound/feedback/three.wav", { "null", "null", "null", NULL, "three", "null", "three" } },
-	{ "sound/feedback/two.wav", { "null", "null", "null", NULL, "two", "null", "two" } },
-	{ "sound/feedback/one.wav", { "null", "null", "null", NULL, "one", "null", "one" } },
-	{ "sound/feedback/fight.wav", { "null", "null", "null", NULL, "null", "null", "play" } },
-	{ "sound/feedback/prepare.wav", { "null", "null", "null", NULL, "prepare", "null", "prepare" } },
-	{ "sound/feedback/takenlead.wav", { "null", "null", "null", NULL, "lead", "null", "lead" } },
-	{ "sound/feedback/lostlead.wav", { "null", "null", "null", NULL, "lost", "null", "lost" } },
-	{ "sound/feedback/tiedlead.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/1_minute.wav", { "null", "null", "null", NULL, "min1", "null", "min1" } },
-	{ "sound/feedback/5_minute.wav", { "null", "null", "null", NULL, "min5", "null", "min5" } },
-	{ "sound/feedback/sudden_death.wav", { "null", "null", "null", NULL, "null", "null", "overtime" } },
-	{ "sound/feedback/1_frag.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/2_frags.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/3_frags.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/impressive.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/excellent.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/humiliation.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/denied.wav", { "null", "null", "null", NULL, "null", "null", "denied" } },
-	{ "sound/feedback/voc_holyshit.wav", { "null", "null", "null", NULL, "null", "null", "multi7" } },
-	{ "sound/feedback/vote_now.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/vote_passed.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
-	{ "sound/feedback/vote_failed.wav", { "null", "null", "null", NULL, "null", "null", "null" } },
+	{ "sound/feedback/three.wav", { "null", "null", "null", NULL, "three", "null", "three", "null", "null", "null", "null" } },
+	{ "sound/feedback/two.wav", { "null", "null", "null", NULL, "two", "null", "two", "null", "null", "null", "null" } },
+	{ "sound/feedback/one.wav", { "null", "null", "null", NULL, "one", "null", "one", "null", "null", "null", "null" } },
+	{ "sound/feedback/fight.wav", { "null", "null", "null", NULL, "null", "null", "play", "null", "null", "null", "null" } },
+	{ "sound/feedback/prepare.wav", { "null", "null", "null", NULL, "prepare", "null", "prepare", "null", "null", "null", "null" } },
+	{ "sound/feedback/takenlead.wav", { "null", "null", "null", NULL, "lead", "null", "lead", "null", "null", "null", "null" } },
+	{ "sound/feedback/lostlead.wav", { "null", "null", "null", NULL, "lost", "null", "lost", "null", "null", "null", "null" } },
+	{ "sound/feedback/tiedlead.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/1_minute.wav", { "null", "null", "null", NULL, "min1", "null", "min1", "null", "null", "null", "null" } },
+	{ "sound/feedback/5_minute.wav", { "null", "null", "null", NULL, "min5", "null", "min5", "null", "null", "null", "null" } },
+	{ "sound/feedback/sudden_death.wav", { "null", "null", "null", NULL, "null", "null", "overtime", "null", "null", "null", "null" } },
+	{ "sound/feedback/1_frag.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/2_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/3_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/impressive.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/excellent.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/humiliation.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/denied.wav", { "null", "null", "null", NULL, "null", "null", "denied", "null", "null", "null", "null" } },
+	{ "sound/feedback/voc_holyshit.wav", { "null", "null", "null", NULL, "null", "null", "multi7", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_now.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_passed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_failed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null" } },
 };
 static struct { sfxHandle_t q3, to[ERA_COUNT]; } soundMap[ARRAY_LEN( worldSounds ) * 4];
 static int	numMapped;
@@ -320,19 +437,35 @@ static const struct { int pause, multi, spree; const char *multiText[7], *spreeT
 };
 
 static const char *allModels[ERA_COUNT] = { "",
-	"player player2 backpack armor quaddama missile s_spike gib1 gib2 gib3 h_player v_axe v_nail v_shot2 v_nail2 v_rock2 g_nail g_shot g_nail2 g_rock2 "
+	"player player2 player3 backpack armor quaddama missile s_spike gib1 gib2 gib3 h_player v_axe v_nail v_shot2 v_nail2 v_rock2 g_nail g_shot g_nail2 g_rock2 "
 	"b_bh10 b_bh25 b_bh100 b_nail0 b_nail1 b_rock1 b_shell1 v_shot v_rock v_light g_rock g_light grenade bolt2 lavaball",
-	"player player2 head2 w2_shotgun w2_chaingun w2_glauncher w2_railgun w2_bfg w2_blaster w2_machinegun w2_sshotgun w2_hyperblaster w2_rlauncher body bullets cells chest combat explode large laser medium mega quaddama r_explode rocket rockets shard shells sm_meat stimpack "
+	"player player2 player3 head2 w3_shotgun w3_chaingun w3_glauncher w3_railgun w3_bfg w3_blaster w3_machinegun w3_sshotgun w3_hyperblaster w3_rlauncher w2_shotgun w2_chaingun w2_glauncher w2_railgun w2_bfg w2_blaster w2_machinegun w2_sshotgun w2_hyperblaster w2_rlauncher body bullets cells chest combat explode large laser medium mega quaddama r_explode rocket rockets shard shells sm_meat stimpack "
 	"v_blast v_machn v_shotg2 v_hyperb v_rocket g_machn g_shotg2 g_hyperb g_rocket w_blaster w_machinegun w_sshotgun w_hyperblaster w_rlauncher "
 	"v_shotg v_chain v_handgr v_launch v_rail v_bfg g_shotg g_chain g_launch g_rail g_bfg w_shotgun w_chaingun w_glauncher w_railgun w_bfg grenade grenades slugs", "",
-	"player player2 shell w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sniper w2_war w2_ripper w2_enforcer w2_shock "
+	"player player2 player3 w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sniper w3_war w3_ripper w3_enforcer w3_shock shell w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sniper w2_war w2_ripper w2_enforcer w2_shock "
 	"medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war rocket gel warhead chunk blade "
 	"gib1 gib2 gib3 gib4 v_hammer v_mini v_flak v_pulse v_eight v_bio v_sniper v_war v_ripper v_enforcer v_shock g_mini g_flak g_pulse g_eight g_bio "
 	"g_sniper g_war g_ripper g_enforcer g_shock w_hammer w_mini w_flak w_pulse w_eight w_bio w_sniper w_war w_ripper w_enforcer w_shock", "",
-	"player player2 w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sniper w2_war w2_enforcer w2_shock "
+	"player player2 player3 w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sniper w3_war w3_enforcer w3_shock w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sniper w2_war w2_enforcer w2_shock "
 	"medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war rocket gel warhead chunk link "
 	"gib1 gib2 gib3 gib4 v_hammer v_mini v_flak v_pulse v_eight v_bio v_sniper v_war v_enforcer v_shock g_mini g_flak g_pulse g_eight g_bio "
-	"g_sniper g_war g_enforcer g_shock w_hammer w_mini w_flak w_pulse w_eight w_bio w_sniper w_war w_enforcer w_shock"
+	"g_sniper g_war g_enforcer g_shock w_hammer w_mini w_flak w_pulse w_eight w_bio w_sniper w_war w_enforcer w_shock",
+	"player player2 player3 v_enforcer g_enforcer w_enforcer "
+	"medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war rocket gel warhead blade bore "
+	"gib1 gib2 gib3 gib4 v_hammer v_mini v_flak v_pulse v_eight v_bio v_sniper v_war v_shock g_mini g_flak g_pulse g_eight g_bio "
+	"g_sniper g_war g_shock w_mini w_flak w_pulse w_eight w_bio w_sniper w_war w_shock",
+	"player player2 player3 head head2 head3 medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war "
+	"rocket gel warhead chunk arrow fire ice blade bore ball star gib1 gib2 gib3 gib4 "
+	"v_hammer v_mini v_flak v_pulse v_eight v_bio v_sun v_sniper v_war v_ripper v_enforcer v_shock "
+	"g_mini g_flak g_pulse g_eight g_bio g_sun g_sniper g_war g_ripper g_enforcer g_shock",
+	"player player2 player3 head head2 head3 helm2 pack2 shell medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war rocket gel warhead chunk "
+	"v_hammer v_mini v_flak v_pulse v_eight v_bio v_sun v_sniper v_war v_ripper v_enforcer v_shock v2_hammer v2_mini v2_flak v2_pulse v2_eight v2_bio v2_sun v2_sniper v2_war v2_ripper v2_enforcer v2_shock "
+	"g_mini g_flak g_pulse g_eight g_bio g_sun g_sniper g_war g_ripper g_enforcer g_shock w_hammer w_mini w_flak w_pulse w_eight w_bio w_sun w_sniper w_war w_ripper w_enforcer w_shock "
+	"w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sun w2_sniper w2_war w2_ripper w2_enforcer w2_shock",
+	"player player2 player3 head head2 head3 medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war gel chunk "
+	"v_hammer v_mini v_flak v_pulse v_eight v_bio v_sun v_sniper v_war v_ripper v_enforcer v_shock g_mini g_flak g_pulse g_eight g_bio g_sun g_sniper g_war g_ripper g_enforcer g_shock "
+	"w_hammer w_mini w_flak w_pulse w_eight w_bio w_sun w_sniper w_war w_ripper w_enforcer w_shock w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sun w2_sniper w2_war w2_ripper w2_enforcer w2_shock "
+	"w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sun w3_sniper w3_war w3_ripper w3_enforcer w3_shock"
 };
 
 static char *ReadText( const char *path, qboolean needed ) {
@@ -371,13 +504,7 @@ static void SetWorld( int era ) {
 		for ( i = 0 ; i < ERA_COUNT ; i++ ) {
 			Q_strncpyz( to[i], COM_Parse( &p ), sizeof( to[i] ) );
 		}
-		trap_R_RemapShader( name, bg_numZones || to[era][0] == '-' ? name : to[era], "0" );
-		for ( i = 0 ; i < bg_numZones ; i++ ) {		// Multiverse: jede Zone in ihrer Ära, für alle gleich
-			const eraZone_t	*z = &bg_zones[i];
-			if ( to[z->era][0] != '-' ) {
-				trap_R_RemapShader( name, to[z->era], va( "%.0f %.0f %.0f %.0f", z->box[0], z->box[1], z->box[2], z->box[3] ) );
-			}
-		}
+		trap_R_RemapShader( name, to[era][0] == '-' ? name : to[era], "0" );
 	}
 	worldEra = era;
 }
@@ -571,6 +698,7 @@ void CG_EraInit( void ) {
 	memset( fx, 0, sizeof( fx ) );
 	memset( dots, 0, sizeof( dots ) );
 	memset( anims, 0, sizeof( anims ) );
+	memset( rays, 0, sizeof( rays ) );
 	nextFx = nextDot = reloadStep = 0;
 	lastEra = -1;
 	CG_EraRestart();
@@ -590,13 +718,13 @@ void CG_EraInit( void ) {
 	}
 	p = (char *)allSounds;
 	while ( *( s = COM_Parse( &p ) ) ) {
-		i = *s == 'd' ? ERA_DOOM : !Q_strncmp( s, "q1", 2 ) ? ERA_Q1 : !Q_strncmp( s, "q2", 2 ) ? ERA_Q2 : ERA_Q3;
+		i = *s == 'd' ? ERA_DOOM : !Q_strncmp( s, "q1", 2 ) ? ERA_Q1 : !Q_strncmp( s, "q2", 2 ) ? ERA_Q2 : !Q_strncmp( s, "ut", 2 ) ? ERA_UT : !Q_strncmp( s, "u4", 2 ) ? ERA_U4 : ERA_Q3;
 		if ( HasEra( i ) ) {
 			Snd( s );
 		}
 	}
 	for ( i = ERA_UT ; i < ERA_COUNT ; i++ ) {
-		p = !HasEra( i ) ? "" : i == ERA_DUKE ? (char *)dukeSounds : (char *)utSounds;
+		p = !HasEra( i ) ? "" : i == ERA_DUKE ? (char *)dukeSounds : i == ERA_TUROK ? (char *)turokSounds : i == ERA_HEXEN ? (char *)hexenSounds : i == ERA_ET ? (char *)etSounds : i == ERA_EF ? (char *)efSounds : (char *)utSounds;
 		while ( *( s = COM_Parse( &p ) ) ) {
 			if ( i != ERA_U4 || Q_strncmp( s, "ripper", 7 ) ) {
 				Snd( va( "%s/snd/%s", dirs[i], s ) );
@@ -607,13 +735,8 @@ void CG_EraInit( void ) {
 	LoadAmbients();
 	dotShader = trap_R_RegisterShader( "gen/dot" );
 	// Alle Texturen jetzt laden, damit die Übernahme im Spiel nicht hakt
-	bg_numZones = 0;
 	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
 		SetWorld( i );
-	}
-	BG_ZonesParse( CG_ConfigString( CS_ZONES ) );
-	if ( bg_numZones ) {
-		SetWorld( ERA_Q3 );
 	}
 	CG_EraRound();
 }
@@ -717,6 +840,17 @@ static fx_t *NewFx( const vec3_t origin, int frames, float frameTime ) {
 	return f;
 }
 
+// Bilderfolge aus Hexen II und Enemy Territory
+static fx_t *Puff( const char *seq, const vec3_t origin, int frames, int light, float r, float g, float b ) {
+	fx_t	*f = NewFx( origin, frames, 50 );
+
+	f->sprite = seq;
+	f->era = CG_ViewEra();
+	f->light = light;
+	VectorSet( f->color, r, g, b );
+	return f;
+}
+
 static void RandomAxis( fx_t *f ) {
 	vec3_t	angles;
 	VectorSet( angles, rand() % 360, rand() % 360, 0 );
@@ -751,7 +885,84 @@ static void Dots( const vec3_t origin, const vec3_t dir, int count, float spread
 	}
 }
 
+// Leuchtendes Bild, das wächst und verblasst (Elite Force II). size und grow: halbe Breite in Einheiten
+static fx_t *Glow( const char *pic, const vec3_t origin, float size, float grow, int ms, float r, float g, float b ) {
+	fx_t	*f = NewFx( origin, 1, ms );
+
+	f->sprite = pic;
+	f->radius = size;
+	f->grow = grow;
+	VectorSet( f->color, r, g, b );
+	return f;
+}
+
+// Bild, das zum Betrachter zeigt, um seine Mitte gedreht
+static void Card( const char *pic, const vec3_t at, float size, float angle, float r, float g, float b ) {
+	const genPic_t	*p = Pic( pic );
+	byte			c[4] = { 255 * r, 255 * g, 255 * b, 255 };
+	vec3_t			right, up;
+	float			s = sin( angle ), k = cos( angle );
+
+	if ( p ) {
+		VectorScale( cg.refdef.viewaxis[1], -k, right );
+		VectorMA( right, s, cg.refdef.viewaxis[2], right );
+		VectorScale( cg.refdef.viewaxis[1], s, up );
+		VectorMA( up, k, cg.refdef.viewaxis[2], up );
+		Quad( p->shader, at, right, up, -size, size, -size * p->h / p->w, size * p->h / p->w, 0, p->s, p->t, c );
+	}
+}
+
 static void Beam( const vec3_t from, const vec3_t to, qhandle_t shader, float width, byte r, byte g, byte b );
+
+static void Ray( const vec3_t from, const vec3_t to, qhandle_t shader, float width, int life, byte r, byte g, byte b ) {
+	ray_t	*y = &rays[nextRay++ % ARRAY_LEN( rays )];
+
+	VectorCopy( from, y->from );
+	VectorCopy( to, y->to );
+	y->start = cg.time;
+	y->life = life;
+	y->shader = shader;
+	y->width = width;
+	y->rgb[0] = r;
+	y->rgb[1] = g;
+	y->rgb[2] = b;
+}
+
+// Ein Ring aus Lichtperlen, der sich dreht. lit: so viel davon leuchtet voll
+static void Ring( const vec3_t at, const vec3_t normal, float radius, float lit, int r, int g, int b ) {
+	const int	beads = 12;
+	vec3_t		n, side, up, from, to;
+	float		a, shine;
+	int			i;
+
+	VectorNormalize2( normal, n );
+	PerpendicularVector( side, n );
+	CrossProduct( n, side, up );
+	for ( i = 0 ; i < beads ; i++ ) {
+		a = ( i + cg.time * 0.006f ) * 2 * M_PI / beads;
+		VectorMA( at, radius * cos( a ), side, from );
+		VectorMA( from, radius * sin( a ), up, from );
+		a += 1.6f * 2 * M_PI / beads;
+		VectorMA( at, radius * cos( a ), side, to );
+		VectorMA( to, radius * sin( a ), up, to );
+		shine = i < lit * beads ? 1 : 0.2f;
+		Beam( from, to, dotShader, radius * 0.22f, r * shine, g * shine, b * shine );
+	}
+}
+
+// Der Ring der Slipstream sieht in jeder Ära gleich aus. Beim Nachladen füllt er sich, bei den anderen glimmt er so lange nur.
+void CG_EraSlipRing( const vec3_t at, const vec3_t normal, float radius, const entityState_t *es ) {
+	float	lit = !( es->powerups & ( 1 << PW_SLIP ) );
+
+	if ( cg.snap && es->number == cg.snap->ps.clientNum ) {
+		lit = Com_Clamp( 0, 1, 1 - ( cg.predictedPlayerState.powerups[PW_SLIP] - cg.time ) / (float)SLIP_RELOAD );
+	}
+	Ring( at, normal, radius, lit, 90, 220, 255 );
+	if ( lit >= 1 ) {
+		Ring( at, normal, radius * 0.6f, 1, 170, 110, 255 );
+		trap_R_AddLightToScene( at, 60, 0.3f, 0.7f, 1 );
+	}
+}
 
 void CG_EraAddEffects( void ) {
 	int			i;
@@ -759,6 +970,12 @@ void CG_EraAddEffects( void ) {
 	qboolean	q2 = CG_ViewEra() >= ERA_Q2 && !FLAT( CG_ViewEra() );	// weiche Punkte
 
 	AddAmbients();
+	for ( i = 0 ; i < ARRAY_LEN( rays ) ; i++ ) {
+		age = rays[i].life ? (float)( cg.time - rays[i].start ) / rays[i].life : 1;
+		if ( age >= 0 && age < 1 ) {
+			Beam( rays[i].from, rays[i].to, rays[i].shader, rays[i].width, rays[i].rgb[0] * ( 1 - age ), rays[i].rgb[1] * ( 1 - age ), rays[i].rgb[2] * ( 1 - age ) );
+		}
+	}
 	for ( i = 0 ; i < MAX_FX ; i++ ) {
 		fx_t	*f = &fx[i];
 		int		frame;
@@ -787,7 +1004,7 @@ void CG_EraAddEffects( void ) {
 				VectorScale( f->velocity, 0.6f, f->velocity );
 				if ( f->shell ) {
 					f->shell = qfalse;
-					trap_S_StartSound( tr.endpos, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "ut/snd/shell" ) );
+					trap_S_StartSound( tr.endpos, ENTITYNUM_WORLD, CHAN_AUTO, Snd( CG_ViewEra() == ERA_ET ? "et/snd/shell" : "ut/snd/shell" ) );
 				}
 				if ( tr.plane.normal[2] > 0.7f && VectorLength( f->velocity ) < 60 ) {	// liegt
 					f->bounce = qfalse;
@@ -807,8 +1024,13 @@ void CG_EraAddEffects( void ) {
 		if ( f->light && frame < f->frames ) {
 			trap_R_AddLightToScene( at, f->light * ( 1 - (float)frame / f->frames ), f->color[0], f->color[1], f->color[2] );
 		}
-		if ( f->sprite && strlen( f->sprite ) == 6 ) {	// Bilderfolge: "EXPLOD" Quake 1, "s_bfg3" Quake 2, "u....." Unreal
-			const genPic_t	*g = Pic( f->sprite[0] == 'E' ? va( "q1/%s%i", f->sprite, frame ) : f->sprite[0] == 'u' ? va( "%s/%s%i", dirs[CG_ViewEra() == ERA_U4 ? ERA_U4 : ERA_UT], f->sprite, frame ) : va( "q2/%s_%i", f->sprite, frame ) );
+		if ( f->grow ) {
+			age = (float)( cg.time - f->start ) / f->frameTime;
+			size = f->radius + f->grow * age;
+			size *= Pull( at, 24 );
+			Card( f->sprite, at, size, f->start, f->color[0] * ( 1 - age ), f->color[1] * ( 1 - age ), f->color[2] * ( 1 - age ) );
+		} else if ( f->sprite && ( strlen( f->sprite ) == 6 || f->era >= ERA_HEXEN ) ) {	// Bilderfolge: "EXPLOD" Quake 1, "s_bfg3" Quake 2, "u....." Unreal
+			const genPic_t	*g = Pic( f->era >= ERA_HEXEN ? va( "%s/%s%i", dirs[f->era], f->sprite, frame ) : f->sprite[0] == 'E' ? va( "q1/%s%i", f->sprite, frame ) : f->sprite[0] == 'u' ? va( "%s/%s%i", dirs[MESH( CG_ViewEra() ) ? CG_ViewEra() : ERA_UT], f->sprite, frame ) : va( "q2/%s_%i", f->sprite, frame ) );
 			byte			white[4] = { 255, 255, 255, 255 };
 			vec3_t			right;
 			if ( g ) {
@@ -838,7 +1060,9 @@ void CG_EraAddEffects( void ) {
 				re.shaderRGBA[3] = 255 * ( 1 - (float)( cg.time - f->start ) / ( f->frames * f->frameTime ) );
 			}
 			re.renderfx = RF_MINLIGHT;
-			trap_R_AddRefEntityToScene( &re );
+			if ( f->model ) {
+				trap_R_AddRefEntityToScene( &re );
+			}
 			if ( f->chunk ) {	// glühender Schweif wie im Original
 				vec3_t	tail;
 				VectorMA( at, -MIN( 0.012f, ( cg.time - f->start ) * 0.001f ), f->velocity, tail );
@@ -923,6 +1147,90 @@ static void Shield( const entityState_t *es, const vec3_t origin, const vec3_t a
 	}
 }
 
+// Waffen, die im Original durchlaufen, solange gefeuert wird (AmbientSound in Unreal, weapon_sound in Quake 2).
+// shots: dazu klingt jeder Schuss einzeln
+static const struct { byte era, weapon, alt, shots; const char *loop, *start, *end; } fireLoops[] = {
+	{ ERA_Q2, WP_PLASMAGUN, 0, 1, "q2/snd/weapons_hyprbl1a", NULL, "q2/snd/weapons_hyprbd1a" },
+	{ ERA_Q2, WP_ERA_SIDEARM, 0, 1, "q2/snd/weapons_chngnl1a", "q2/snd/weapons_chngnu1a", "q2/snd/weapons_chngnd1a" },
+	{ ERA_UT, WP_PLASMAGUN, 0, 0, "ut/snd/pulse", NULL, "ut/snd/pulsedown" },
+	{ ERA_UT, WP_PLASMAGUN, 1, 0, "ut/snd/pulsealt", NULL, "ut/snd/pulsedown" },
+	{ ERA_UT, WP_MACHINEGUN, 0, 0, "ut/snd/mini", NULL, "ut/snd/minidown" },
+	{ ERA_UT, WP_MACHINEGUN, 1, 0, "ut/snd/minialt", NULL, "ut/snd/minidown" },
+	{ ERA_U4, WP_MACHINEGUN, 0, 0, "u4/snd/mini", NULL, "u4/snd/minidown" },
+	{ ERA_U4, WP_MACHINEGUN, 1, 0, "u4/snd/minialt", NULL, "u4/snd/minidown" },
+	{ ERA_U4, WP_PLASMAGUN, 1, 0, "u4/snd/pulsealt", NULL, NULL },
+	{ ERA_TUROK, WP_PLASMAGUN, 0, 0, "tk/snd/pulse", NULL, "tk/snd/pulsedown" },
+	{ ERA_EF, WP_LIGHTNING, 0, 0, "ef/snd/sun", NULL, "ef/snd/sundown" },
+	{ ERA_EF, WP_LIGHTNING, 1, 0, "ef/snd/sunalt", NULL, "ef/snd/sundown" },
+	{ ERA_EF, WP_ERA_SIDEARM, 0, 0, "ef/snd/enforcer", NULL, NULL },
+};
+
+// CG_EraFireSound merkt sich beim Schuss die Schleife, hier läuft sie bis zum Loslassen
+static void FireLoop( const centity_t *cent, int era, int sinceFire, qboolean dead ) {
+	const entityState_t	*es = &cent->currentState;
+	entAnim_t			*a = &anims[es->number];
+	int					i = a->loop - 1;
+
+	if ( i < 0 ) {
+		return;
+	}
+	if ( !dead && fireLoops[i].era == era && fireLoops[i].weapon == es->weapon && sinceFire < ( es->eFlags & ( EF_FIRING | EF_ALTFIRE ) ? 400 : 150 ) ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, vec3_origin, Snd( fireLoops[i].loop ) );
+		return;
+	}
+	a->loop = 0;
+	if ( fireLoops[i].end && sinceFire < 1000 ) {
+		trap_S_StartSound( NULL, es->number, CHAN_AUTO, Snd( fireLoops[i].end ) );
+	}
+}
+
+// Die Slipstream hat in jeder Ära ein eigenes Modell (tools/slipstream.py). Die Mitte des Rings liegt bei allen an derselben Stelle.
+static void SlipGun( refEntity_t *re, int era, float scale, entityState_t *es ) {
+	vec3_t	ring;
+	int		i;
+
+	re->hModel = trap_R_RegisterModel( va( "models/slip/%s.md3", dirs[era] ) );
+	VectorMA( re->origin, 24 * scale, re->axis[0], ring );
+	VectorMA( ring, scale, re->axis[2], ring );
+	for ( i = 0 ; i < 3 ; i++ ) {
+		VectorScale( re->axis[i], scale, re->axis[i] );
+	}
+	re->nonNormalizedAxes = qtrue;
+	VectorCopy( re->origin, re->oldorigin );
+	CG_AddRefEntityWithPowerups( re, es, TEAM_FREE );
+	if ( !( re->renderfx & RF_THIRD_PERSON ) ) {	// die eigene Figur ist nur im Spiegel zu sehen, der Ring wäre es überall
+		CG_EraSlipRing( ring, re->axis[0], 3.5f * scale, es );
+	}
+}
+
+// Wo die Figur ihre Waffe hält. Das steht Bild für Bild im Kopf der umgewandelten Waffenmodelle, als kleinster und größter Punkt
+#define HAND_FRAMES	200
+static void HandAt( int era, int frame, vec3_t at ) {
+	static const char	*guns[ERA_COUNT] = { [ERA_Q2] = "w_railgun", [ERA_UT] = "w_shock", [ERA_U4] = "w_shock", [ERA_TUROK] = "w_eight", [ERA_ET] = "w_ripper", [ERA_EF] = "w_shock" };
+	static float		boxes[ERA_COUNT][HAND_FRAMES][14];
+	static int			count[ERA_COUNT];
+	int					head[27], i;
+	fileHandle_t		f;
+
+	if ( !count[era] ) {
+		count[era] = -1;
+		if ( guns[era] && trap_FS_FOpenFile( va( "gen/%s/%s.md3", dirs[era], guns[era] ), &f, FS_READ ) > (int)sizeof( head ) ) {
+			trap_FS_Read( head, sizeof( head ), f );
+			if ( head[23] == sizeof( head ) ) {		// die Bilder folgen direkt auf den Kopf
+				count[era] = MIN( head[19], HAND_FRAMES );
+				trap_FS_Read( boxes[era], count[era] * sizeof( boxes[0][0] ), f );
+			}
+			trap_FS_FCloseFile( f );
+		}
+	}
+	VectorSet( at, 14, -6, era == ERA_Q1 ? 16 : 10 );		// Quake 1 und Hexen II: dort gehört die Waffe zur Figur
+	if ( frame < count[era] ) {
+		for ( i = 0 ; i < 3 ; i++ ) {
+			at[i] = ( boxes[era][frame][i] + boxes[era][frame][i + 3] ) / 2;
+		}
+	}
+}
+
 qboolean CG_EraPlayer( centity_t *cent ) {
 	static const range_t	q1death[6] = { { 50, 60 }, { 61, 69 }, { 70, 84 }, { 85, 93 }, { 94, 102 }, { 94, 102 } };	// die letzte fiel im Original doppelt so oft
 	static const range_t	q2death[3] = { { 178, 183 }, { 184, 189 }, { 190, 197 } };
@@ -938,11 +1246,24 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 	vec3_t			angles, feet;
 	range_t			r;
 
+	if ( !dead && ( es->powerups & ( 1 << PW_EXILE ) ) && num != cg.snap->ps.clientNum ) {	// ein Verbannter zählt doppelt, das soll man sehen
+		VectorCopy( cent->lerpOrigin, feet );
+		feet[2] += MINS_Z + 4;
+		Ring( feet, axisDefault[2], 26, 1, 255, 150, 40 );
+	}
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
+	if ( !dead && FLAT( era ) && es->weapon == SLIP_GUN && ( num != cg.snap->ps.clientNum || cg.renderingThirdPerson ) ) {	// Sprites halten nichts in der Hand, hier zeigt der Ring vor der Brust die Waffe
+		AngleVectors( cent->lerpAngles, angles, NULL, NULL );
+		VectorMA( cent->lerpOrigin, 22, angles, feet );
+		feet[2] += 8;
+		CG_EraSlipRing( feet, angles, 6, es );
+	}
 	sinceFire = cent->muzzleFlashTime ? cg.time - cent->muzzleFlashTime : 99999;
-	if ( !dead && sinceFire < 80 && slot ) {
+	if ( !dead && sinceFire < 80 && es->weapon == SLIP_GUN ) {
+		trap_R_AddLightToScene( cent->lerpOrigin, 200, 0.2f, 0.5f, 0.8f );
+	} else if ( !dead && sinceFire < 80 && slot ) {
 		trap_R_AddLightToScene( cent->lerpOrigin, 200, 1, 0.8f, 0.4f );
 	}
 	if ( !dead && quad ) {	// den Träger soll jeder erkennen, gleich in welcher Ära er steckt
@@ -950,13 +1271,14 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 	}
 	if ( !dead && era == ERA_Q2 && es->weapon == WP_RAILGUN ) {
 		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "q2/snd/weapons_rg_hum" ) );
-	} else if ( !dead && era == ERA_Q2 && es->weapon == WP_PLASMAGUN && sinceFire < 150 ) {
-		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "q2/snd/weapons_hyprbl1a" ) );
-		anims[num].spinning = qtrue;
-	} else if ( anims[num].spinning ) {	// der HyperBlaster läuft aus
-		anims[num].spinning = qfalse;
-		trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( "q2/snd/weapons_hyprbd1a" ) );
+	} else if ( !dead && era == ERA_HEXEN && es->weapon == WP_LIGHTNING && ( es->eFlags & EF_FIRING ) ) {
+		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "h2/snd/sunhum" ) );
+	} else if ( !dead && era == ERA_ET && es->weapon == WP_LIGHTNING && ( es->eFlags & EF_FIRING ) ) {
+		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "et/snd/flame" ) );
+	} else if ( !dead && era == ERA_DOOM && es->weapon == WP_ERA_EXTRA && sinceFire > 250 ) {	// die Säge tuckert im Leerlauf
+		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "d/snd/dssawidl" ) );
 	}
+	FireLoop( cent, era, sinceFire, dead );
 	if ( num == cg.snap->ps.clientNum && !cg.renderingThirdPerson && FLAT( era ) ) {
 		return qtrue;	// Sprites kennen kein "nur im Spiegel"
 	}
@@ -965,6 +1287,15 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 	} else if ( !anims[num].deadTime ) {
 		// Leichen wandern beim Respawn in eine eigene Entity, die liegt dann schon
 		anims[num].deadTime = num >= MAX_CLIENTS ? cg.time - 5000 : cg.time;
+		if ( era == ERA_HEXEN && es->frame == 100 && num < MAX_CLIENTS ) {	// der Kopf fliegt davon
+			fx_t	*f = NewFx( cent->lerpOrigin, 1, 8000 );
+
+			f->model = FigureModel( era, "head", es );
+			f->origin[2] += 24;
+			f->bounce = f->blood = qtrue;
+			VectorSet( f->velocity, crandom() * 120, crandom() * 120, 300 );
+			RandomAxis( f );
+		}
 	}
 	sinceDeath = cg.time - anims[num].deadTime;
 	sincePain = cent->pe.painTime ? cg.time - cent->pe.painTime : 99999;
@@ -972,13 +1303,14 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 	air = es->groundEntityNum == ENTITYNUM_NONE;
 
 	if ( era == ERA_DOOM ) {
-		char	name[16];
+		char		name[16];
+		const char	*body = doomBodies[Figure( es )];
 
 		VectorCopy( cent->lerpOrigin, feet );
 		feet[2] += MINS_Z;
 		if ( dead ) {
 			frame = sinceDeath / ( 10 * TIC );
-			Com_sprintf( name, sizeof( name ), "d/%s%c0", Second( es ) ? "PLY2" : "PLAY", 'H' + ( frame > 6 ? 6 : frame ) );
+			Com_sprintf( name, sizeof( name ), "d/%s%c0", body, 'H' + ( frame > 6 ? 6 : frame ) );
 		} else {
 			int c = moving ? 'A' + (int)( cg.time / ( 4 * TIC ) ) % 4 : 'A';
 			if ( sincePain < 8 * TIC ) {
@@ -988,20 +1320,22 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 			} else if ( sinceFire < 12 * TIC ) {
 				c = 'E';
 			}
-			Com_sprintf( name, sizeof( name ), "d/%s%c%i", Second( es ) ? "PLY2" : "PLAY", c, Rotation( cent->lerpOrigin, cent->lerpAngles[YAW] ) );
+			Com_sprintf( name, sizeof( name ), "d/%s%c%i", body, c, Rotation( cent->lerpOrigin, cent->lerpAngles[YAW] ) );
 		}
 		Sprite( name, feet, !dead && sinceFire < 6 * TIC, quad ? quadTint : NULL, 0 );
 	} else if ( era == ERA_DUKE ) {	// Aktionen des Spielers aus GAME.CON
-		char	name[16];
+		static const char	*walks[3] = { "PLAY", "PIGS", "LIZS" }, *falls[3] = { "DEAD", "PIGD", "LIZD" };
+		char				name[16];
+		int					fig = Figure( es );
 
 		VectorCopy( cent->lerpOrigin, feet );
 		feet[2] += MINS_Z;
 		if ( dead || sincePain < 380 ) {
 			frame = dead ? sinceDeath / 170 : 0;
-			Com_sprintf( name, sizeof( name ), "duke/%s%c0", Second( es ) ? "PIGD" : "DEAD", 'A' + ( frame > 5 ? 5 : frame ) );
+			Com_sprintf( name, sizeof( name ), "duke/%s%c0", falls[fig], 'A' + ( frame > 5 ? 5 : frame ) );
 		} else {
 			int c = air ? ( es->pos.trDelta[2] > 0 ? 'G' : 'H' ) : !slot && sinceFire < 300 ? 'F' : moving ? 'B' + ( cg.time / 115 ) % 4 : 'A';
-			Com_sprintf( name, sizeof( name ), "duke/%s%c%i", Second( es ) ? "PIGS" : "PLAY", c, Rotation( cent->lerpOrigin, cent->lerpAngles[YAW] ) );
+			Com_sprintf( name, sizeof( name ), "duke/%s%c%i", walks[fig], c, Rotation( cent->lerpOrigin, cent->lerpAngles[YAW] ) );
 		}
 		Sprite( name, feet, !dead && sinceFire < 100, quad ? quadTint : NULL, 0 );
 	} else {
@@ -1027,9 +1361,9 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 					frame = Loop( r, 10 );
 				}
 			}
-		} else if ( UNREAL( era ) ) {
+		} else if ( MESH( era ) ) {
 			if ( dead ) {
-				r = utdeath[( es->clientNum + ( legs >> 1 ) ) % 3];
+				r = utdeath[era != ERA_HEXEN ? ( es->clientNum + ( legs >> 1 ) ) % 3 : es->frame == 100 ? 2 : ( es->clientNum + ( legs >> 1 ) ) & 1];
 				frame = Once( r, sinceDeath, 10 );
 				frame = frame < 0 ? r.last : frame;
 			} else if ( sincePain < 150 ) {
@@ -1038,7 +1372,7 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 				frame = 22;
 			} else {
 				r = moving ? ( sinceFire < 400 ? (range_t){ 13, 18 } : (range_t){ 7, 12 } ) : sinceFire < 300 ? (range_t){ 19, 21 } : (range_t){ 0, 6 };
-				frame = Loop( r, moving ? 17 : sinceFire < 300 ? 15 : 6 );
+				frame = Loop( r, moving ? ( era == ERA_HEXEN ? 10 : 17 ) : sinceFire < 300 ? 15 : 6 );
 			}
 		} else {
 			if ( dead ) {
@@ -1080,6 +1414,20 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 		if ( !dead && look->hold ) {
 			re.hModel = FigureModel( era, look->hold, es );
 			CG_AddRefEntityWithPowerups( &re, es, TEAM_FREE );
+		}
+		if ( !dead && es->weapon == SLIP_GUN ) {
+			vec3_t	hand, old;
+			int		k;
+
+			HandAt( era, re.frame, hand );
+			HandAt( era, re.oldframe, old );
+			for ( k = 0 ; k < 3 ; k++ ) {
+				VectorMA( re.origin, hand[k] + ( old[k] - hand[k] ) * re.backlerp, re.axis[k], re.origin );
+			}
+			angles[PITCH] = cent->lerpAngles[PITCH];
+			AnglesToAxis( angles, re.axis );
+			re.frame = re.oldframe = 0;
+			SlipGun( &re, era, 0.8f, es );
 		}
 	}
 	if ( !dead && ( num != cg.snap->ps.clientNum || cg.renderingThirdPerson ) ) {
@@ -1124,16 +1472,17 @@ static const struct {
 
 // Grad je Sekunde. Quake 1: EF_ROTATE steckt im Modell, Quake 2: in g_items.c, Unreal: RotationRate
 static float ItemSpin( int era, itemType_t type ) {
-	static const float	spin[ERA_COUNT][4] = {	// Waffe, Rüstung, Gesundheit, Verstärker. Munition lag überall still
-		[ERA_Q1] = { 100, 100, 0, 100 }, [ERA_Q2] = { 100, 100, 0, 100 }, [ERA_UT] = { 27.5f, 0, 0, 27.5f }, [ERA_U4] = { 180, 132, 132, 132 } };
+	static const float	spin[ERA_COUNT][4] = {	// Waffe, Rüstung, Gesundheit, Verstärker. Munition drehte sich nur in Hexen II
+		[ERA_Q1] = { 100, 100, 0, 100 }, [ERA_Q2] = { 100, 100, 0, 100 }, [ERA_UT] = { 27.5f, 0, 0, 27.5f }, [ERA_U4] = { 180, 132, 132, 132 }, [ERA_TUROK] = { 100, 100, 100, 100 }, [ERA_HEXEN] = { 100, 100, 100, 100 }, [ERA_EF] = { 0, 150, 0, 0 } };
 
-	return type == IT_WEAPON ? spin[era][0] : type == IT_ARMOR ? spin[era][1] : type == IT_HEALTH ? spin[era][2] : type == IT_AMMO ? 0 : spin[era][3];
+	return type == IT_WEAPON ? spin[era][0] : type == IT_ARMOR ? spin[era][1] : type == IT_HEALTH ? spin[era][2] : type == IT_AMMO && era != ERA_HEXEN ? 0 : spin[era][3];
 }
 
 qboolean CG_EraItem( centity_t *cent ) {
-	int			i, era = bg_numZones ? BG_ZoneEra( cent->lerpOrigin, 0 ) : CG_ViewEra();
+	int			i, era = CG_ViewEra();
 	const gitem_t *item = &bg_itemlist[cent->currentState.modelindex];
 	const char	*classname = item->classname, *art;
+	int			gun = BG_EraItemGun( item->giType, item->giTag, era, cg.snap->ps.stats[STAT_WEAPONS] );
 	refEntity_t	re;
 	vec3_t		mins, maxs, feet;
 	float		scale, spin = ItemSpin( era, item->giType );
@@ -1141,9 +1490,14 @@ qboolean CG_EraItem( centity_t *cent ) {
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
-	if ( item->giType == IT_WEAPON ) {
+	if ( gun ) {
 		i = -1;
-		art = looks[era][BG_EraItemWeapon( item->giTag, era )].ground;
+		art = looks[era][gun].ground;
+		if ( !art && item->giType == IT_AMMO ) {
+			gun = 0;	// Quake 2s Handgranaten: Die Waffe ist die Munition
+		}
+	}
+	if ( gun ) {
 		if ( !art ) {
 			return qfalse;
 		}
@@ -1151,7 +1505,7 @@ qboolean CG_EraItem( centity_t *cent ) {
 			art = "backpack";	// wer starb, ließ in Quake 1 einen Rucksack fallen
 		}
 	} else {
-		if ( item->giType == IT_AMMO ) {	// Munition, die es in dieser Welt nicht gibt, sieht aus wie die, die man dafür bekommt
+		if ( item->giType == IT_AMMO && !( era == ERA_HEXEN && bg_arsenal ) ) {	// Munition, die es in dieser Welt nicht gibt, sieht aus wie die, die man dafür bekommt
 			int	cost;
 			switch ( BG_EraPool( BG_EraItemWeapon( item->giTag, era ), era, &cost ) ) {
 			case WP_MACHINEGUN:			classname = "ammo_bullets"; break;
@@ -1169,7 +1523,7 @@ qboolean CG_EraItem( centity_t *cent ) {
 		if ( i == ARRAY_LEN( items ) ) {
 			return qfalse;
 		}
-		art = era == ERA_DOOM ? items[i].doom : era == ERA_Q1 ? items[i].q1 : UNREAL( era ) ? items[i].ut : era == ERA_DUKE ? items[i].duke : items[i].q2;
+		art = era == ERA_DOOM ? items[i].doom : era == ERA_Q1 ? items[i].q1 : MESH( era ) ? items[i].ut : era == ERA_DUKE ? items[i].duke : items[i].q2;
 	}
 	VectorCopy( cent->lerpOrigin, feet );
 	feet[2] -= ITEM_RADIUS;
@@ -1271,6 +1625,162 @@ static void BfgBall( const vec3_t at ) {
 	}
 }
 
+// Geschosse aus Enemy Territory. Was es dort nicht gab, ist eine Leuchtspur
+static void EtMissile( centity_t *cent, const vec3_t at, int slot ) {
+	const entityState_t	*es = &cent->currentState;
+	refEntity_t			re;
+	const char			*model = slot == 4 ? "rocket" : slot == 6 ? "warhead" : slot != 5 ? NULL : es->frame == ERA_SHELL ? "chunk" : "gel";
+
+	memset( &re, 0, sizeof( re ) );
+	VectorCopy( at, re.origin );
+	VectorCopy( at, re.oldorigin );
+	if ( !model ) {
+		static const byte	glow[4] = { 255, 200, 110, 230 };
+		re.reType = RT_SPRITE;
+		re.radius = 4;
+		re.customShader = dotShader;
+		memcpy( re.shaderRGBA, glow, 4 );
+		trap_R_AddRefEntityToScene( &re );
+		return;
+	}
+	if ( slot != 5 || es->frame == ERA_SHELL ) {
+		Trail( cent, at, ERA_ET, qfalse );
+	}
+	if ( slot != 5 ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( slot == 4 ? "et/snd/rocketfly" : "et/snd/shellfly" ) );
+	}
+	if ( slot == 4 ) {
+		trap_R_AddLightToScene( at, 200, 1, 0.75f, 0.3f );
+	}
+	re.hModel = Model( ERA_ET, model );
+	re.renderfx = RF_NOSHADOW | RF_MINLIGHT;
+	if ( slot == 5 && es->frame != ERA_SHELL ) {	// die Handgranate überschlägt sich, bis sie liegt
+		vec3_t	angles = { es->pos.trType == TR_STATIONARY ? 90 : ( cg.time / 2 ) % 360, 0, 0 };
+		if ( es->pos.trType != TR_STATIONARY ) {
+			angles[YAW] = YawOf( es->pos.trDelta );
+		}
+		AnglesToAxis( angles, re.axis );
+	} else {
+		BG_EvaluateTrajectoryDelta( &es->pos, cg.time, re.axis[0] );	// die Mörsergranate neigt sich mit der Flugbahn
+		if ( VectorNormalize( re.axis[0] ) == 0 ) {
+			re.axis[0][0] = 1;
+		}
+		RotateAroundDirection( re.axis, 0 );
+	}
+	trap_R_AddRefEntityToScene( &re );
+}
+
+// Mündung der eigenen Waffe, aus den Modellen der Hände (tag_barrel): vorn, links, oben
+static void EfMuzzle( int weapon, vec3_t at ) {
+	static const vec3_t	tip[ARSENAL] = { [WP_MACHINEGUN] = { 31.8f, -5.4f, -5.3f }, [WP_SHOTGUN] = { 27.3f, -6.1f, -1.1f }, [WP_PLASMAGUN] = { 32.3f, -5.8f, -8.6f }, [WP_LIGHTNING] = { 28.4f, -6.4f, -8.4f },
+		[WP_RAILGUN] = { 43.5f, -8.5f, -0.6f }, [WP_ERA_SHOTGUN] = { 67.5f, -15.5f, -8.2f }, [WP_ERA_SIDEARM] = { 53.4f, -9.4f, -14.8f }, [WP_ERA_EXTRA] = { 32.5f, -8.2f, -10 } };
+	int			i;
+
+	VectorCopy( cg.refdef.vieworg, at );
+	for ( i = 0 ; i < 3 ; i++ ) {
+		VectorMA( at, tip[weapon][i], cg.refdef.viewaxis[i], at );
+	}
+}
+
+// Geschosse aus Elite Force II: Lichter, nur die Granaten sind Modelle
+static void EfMissile( centity_t *cent, const vec3_t at, int slot ) {
+	const entityState_t	*es = &cent->currentState;
+	const float			turn = cg.time * 0.006f;
+	const char			*fly = NULL;
+	refEntity_t			re;
+
+	if ( slot == 4 ) {			// Quantentorpedo
+		fly = "rocketfly";
+		Card( "ef/stern", at, 34 + 4 * sin( cg.time * 0.02f ), turn, 0.5f, 0.6f, 1 );
+		Card( "ef/ring", at, 11, -2 * turn, 0.7f, 0.8f, 1 );
+		trap_R_AddLightToScene( at, 240, 0.35f, 0.5f, 1 );
+	} else if ( slot == 6 ) {	// Kugel des Radiation Disruptor
+		fly = "shellfly";
+		Card( "ef/kugel", at, 34 + 3 * sin( cg.time * 0.015f ), turn, 1, 0.8f, 0.5f );
+		Card( "ef/glut", at, 60, -turn, 1, 0.55f, 0.2f );
+		trap_R_AddLightToScene( at, 300, 1, 0.5f, 0.15f );
+	} else if ( slot == 5 ) {
+		Trail( cent, at, ERA_EF, qfalse );
+		memset( &re, 0, sizeof( re ) );
+		VectorCopy( at, re.origin );
+		VectorCopy( at, re.oldorigin );
+		re.hModel = Model( ERA_EF, es->frame == ERA_SHELL ? "chunk" : "gel" );
+		re.renderfx = RF_NOSHADOW | RF_MINLIGHT;
+		if ( VectorNormalize2( es->pos.trDelta, re.axis[0] ) == 0 ) {
+			re.axis[0][0] = 1;
+		}
+		RotateAroundDirection( re.axis, es->pos.trType == TR_STATIONARY ? 0 : cg.time / 2 );
+		trap_R_AddRefEntityToScene( &re );
+		return;
+	} else if ( es->EF_LOOK == 1 ) {	// Assault Rifle
+		Card( "ef/ring2", at, 15, 2 * turn, 1, 1, 1 );
+		Card( "ef/spike", at, 14, turn, 0.5f, 0.6f, 1 );
+		trap_R_AddLightToScene( at, 160, 0.3f, 0.45f, 1 );
+	} else if ( es->EF_LOOK == 3 ) {	// Tetryon Gatling
+		Card( "ef/funke", at, 11, 3 * turn, 1, 0.8f, 0.5f );
+		trap_R_AddLightToScene( at, 120, 1, 0.45f, 0.15f );
+	} else if ( es->EF_LOOK == 4 ) {	// Gaskanister des Arc Launcher
+		static int	next[MAX_GENTITIES];
+
+		fly = "gelfly";
+		Card( "ef/gas", at, 9, turn, 0.6f, 1, 0.5f );
+		if ( cg.time - next[es->number] >= 30 || cg.time < next[es->number] ) {
+			next[es->number] = cg.time;
+			Glow( "ef/gas", at, 5, 9, 500, 0.35f, 0.7f, 0.25f );
+		}
+	} else {	// Kompressionsgewehr und alles aus anderen Ären
+		Card( "ef/spike", at, es->EF_LOOK == 2 ? 15 : 7, turn, 1, 0.7f, 0.15f );
+		trap_R_AddLightToScene( at, es->EF_LOOK == 2 ? 160 : 90, 0.6f, 0.4f, 0.05f );
+	}
+	if ( fly ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( va( "ef/snd/%s", fly ) ) );
+	}
+}
+
+// Geschosse aus Hexen II, je Waffe ein eigenes Modell
+static void HexenMissile( centity_t *cent, const vec3_t at, int slot ) {
+	const entityState_t	*es = &cent->currentState;
+	const qboolean		sun = es->weapon == WP_ERA_EXTRA && UNREAL( es->generic1 );	// Kugel der Shock Rifle
+	const char			*model = sun || slot == 3 ? "ball" : slot == 4 ? "rocket" : slot == 5 ? "gel" : slot == 6 ? "warhead" : slot == 8 ? "bore" : slot == 2 ? "arrow" :
+		es->weapon == WP_ERA_SIDEARM ? "ice" : es->weapon == WP_ERA_EXTRA ? "blade" : "fire";
+	refEntity_t			re;
+	vec3_t				spin;
+	int					i;
+
+	memset( &re, 0, sizeof( re ) );
+	memset( re.shaderRGBA, 255, 4 );
+	VectorCopy( at, re.origin );
+	VectorCopy( at, re.oldorigin );
+	re.renderfx = RF_NOSHADOW | RF_MINLIGHT;
+	re.hModel = Model( ERA_HEXEN, model );
+	if ( slot == 4 ) {
+		Trail( cent, at, ERA_Q1, qfalse );
+		trap_R_AddLightToScene( at, 200, 1, 0.6f, 0.25f );
+	} else if ( slot == 3 || sun ) {	// eine Kugel mit zwei kreisenden Sternen
+		trap_R_AddLightToScene( at, 130, 0.5f, 0.5f, 1 );
+		for ( i = 0 ; i < 3 ; i++ ) {
+			re.hModel = Model( ERA_HEXEN, i ? "star" : "ball" );
+			VectorSet( spin, ( cg.time * ( i ? 0.7f : 0.3f ) ) + i * 90, ( cg.time * ( i & 1 ? 0.5f : -0.4f ) ), i * 45 );
+			AnglesToAxis( spin, re.axis );
+			trap_R_AddRefEntityToScene( &re );
+		}
+		return;
+	} else if ( slot != 5 && slot != 2 && es->weapon != WP_ERA_EXTRA ) {
+		trap_R_AddLightToScene( at, slot == 6 ? 160 : 100, es->weapon == WP_ERA_SIDEARM ? 0.4f : 1, slot == 6 ? 0.4f : 0.7f, es->weapon == WP_ERA_SIDEARM || slot == 6 ? 1 : 0.3f );
+	}
+	if ( es->weapon == WP_ERA_EXTRA ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( "h2/snd/bladefly" ) );
+		VectorSet( spin, 0, cg.time * 2 % 360, 0 );	// das Beil liegt flach und kreist
+		AnglesToAxis( spin, re.axis );
+	} else {
+		if ( VectorNormalize2( es->pos.trDelta, re.axis[0] ) == 0 ) {
+			re.axis[0][2] = 1;
+		}
+		RotateAroundDirection( re.axis, slot == 5 || slot == 4 ? cg.time / 3 : 0 );
+	}
+	trap_R_AddRefEntityToScene( &re );
+}
+
 qboolean CG_EraMissile( centity_t *cent ) {
 	entityState_t	*es = &cent->currentState;
 	int				era = CG_ViewEra(), slot = Slot( es->weapon );
@@ -1280,7 +1790,7 @@ qboolean CG_EraMissile( centity_t *cent ) {
 	float			side, size = 1;
 	int				i;
 
-	if ( era == ERA_Q3 && slot > 2 ) {
+	if ( era == ERA_Q3 && slot > 2 && es->weapon != WP_RAILGUN ) {	// die Cerebral Bore kennt Quake 3 nicht
 		return qfalse;
 	}
 	// Das Geschoss fliegt genau auf der Blickachse, von hinten sieht man es dort nicht. Gezeigt wird es wie im Original
@@ -1292,20 +1802,39 @@ qboolean CG_EraMissile( centity_t *cent ) {
 		CrossProduct( dir, up, right );
 		VectorNormalize( right );
 		CrossProduct( right, dir, up );
-		VectorMA( at, side * ( FLAT( era ) ? 0 : era >= ERA_Q2 ? 8 : era == ERA_Q1 && slot == 1 ? ( es->number & 1 ? 4 : -4 ) : 0 ), right, at );
+		VectorMA( at, side * MuzzleSide( era, es->weapon, Distance( es->pos.trBase, cg.refdef.vieworg ) < 200 ? LeftBarrel( es->pos.trTime + 50 ) : es->number & 1 ), right, at );
 		VectorMA( at, side * ( FLAT( era ) ? -9 : era == ERA_Q1 ? -6 : -8 ), up, at );
 	}
-	if ( slot == 4 && ( era == ERA_Q2 || UNREAL( era ) ) ) {	// Doom, Quake 1 und Duke schossen stumme Raketen
+	if ( slot == 4 && ( era == ERA_Q2 || MESH( era ) ) && era < ERA_HEXEN ) {	// Doom, Quake 1 und Duke schossen stumme Raketen
 		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( era == ERA_Q2 ? "q2/snd/weapons_rockfly" : va( "%s/snd/rocketfly", dirs[era] ) ) );
 	}
-	if ( slot == 4 ) {
+	if ( slot == 6 && ( era == ERA_Q2 || UNREAL( era ) ) ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( era == ERA_Q2 ? "q2/snd/weapons_bfg__l1a" : va( "%s/snd/nukefly", dirs[era] ) ) );
+	} else if ( era == ERA_UT && es->weapon == WP_ERA_SHOTGUN ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( "ut/snd/bladefly" ) );
+	}
+	if ( era == ERA_HEXEN ) {
+		HexenMissile( cent, at, slot );
+		return qtrue;
+	}
+	if ( era == ERA_ET ) {
+		EtMissile( cent, at, slot );
+		return qtrue;
+	}
+	if ( era == ERA_EF ) {
+		EfMissile( cent, at, slot );
+		return qtrue;
+	}
+	if ( era == ERA_TUROK && ( slot == 0 || slot == 8 ) ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( slot ? "tk/snd/boring" : "tk/snd/bladefly" ) );
+	} else if ( slot == 4 ) {
 		trap_R_AddLightToScene( at, 200, 1, 0.75f, 0.3f );
 	} else if ( slot == 6 ) {
-		trap_R_AddLightToScene( at, 260, era == ERA_Q1 ? 1 : 0.3f, era == ERA_Q1 ? 0.6f : 1, 0.2f );
+		trap_R_AddLightToScene( at, 260, era == ERA_Q1 ? 1 : 0.3f, era == ERA_Q1 ? 0.6f : era == ERA_TUROK ? 0.5f : 1, era == ERA_TUROK ? 1 : 0.2f );	// die Nuke leuchtet blau
 	} else if ( slot == 5 ) {	// Granaten leuchten nicht
 	} else if ( UNREAL( era ) && es->weapon == WP_ERA_EXTRA ) {
 		trap_R_AddLightToScene( at, 110, 0.6f, 0.4f, 1 );
-	} else if ( UNREAL( era ) ) {
+	} else if ( MESH( era ) ) {
 		trap_R_AddLightToScene( at, 110, 0.3f, 1, 0.3f );
 	} else if ( slot != 1 && era != ERA_Q1 ) {
 		trap_R_AddLightToScene( at, era == ERA_Q2 ? 200 : 110, era == ERA_Q2 ? 1 : 0.3f, era == ERA_Q2 ? 1 : 0.5f, era == ERA_Q2 ? 0 : 1 );
@@ -1362,8 +1891,8 @@ qboolean CG_EraMissile( centity_t *cent ) {
 		}
 		return qtrue;
 	}
-	if ( era == ERA_UT && slot < 4 && slot != 2 ) {	// Pulse Gun
-		const genPic_t	*g = Pic( va( "%s/uplasm0", dirs[era] ) );
+	if ( ( era == ERA_UT && slot < 4 && slot != 2 ) || ( era == ERA_TUROK && ( slot == 1 || slot == 3 ) ) ) {	// Pulse Gun, Plasma Rifle
+		const genPic_t	*g = Pic( era == ERA_UT ? "ut/uplasm0" : "tk/bolt" );
 		byte			white[4] = { 255, 255, 255, 255 };
 		if ( g ) {
 			VectorNegate( cg.refdef.viewaxis[1], right );
@@ -1371,14 +1900,14 @@ qboolean CG_EraMissile( centity_t *cent ) {
 		}
 		return qtrue;
 	}
-	if ( UNREAL( era ) ) {
+	if ( MESH( era ) ) {
 		if ( slot == 4 || slot == 6 ) {
 			Trail( cent, at, era, qfalse );
 		}
-		if ( slot == 5 ) {
+		if ( slot == 5 && era != ERA_TUROK ) {
 			size = es->frame == ERA_SHELL ? 2 : 1 + es->frame * 0.25f;	// geladenes Gel wächst
 		}
-		model = slot == 5 ? es->frame == ERA_SHELL ? "chunk" : "gel" : slot == 6 ? "warhead" : slot == 4 ? "rocket" : era == ERA_U4 ? "link" : "blade";
+		model = slot == 5 ? es->frame == ERA_SHELL && era != ERA_TUROK ? "chunk" : "gel" : slot == 6 ? "warhead" : slot == 4 ? "rocket" : era == ERA_U4 ? "link" : era == ERA_TUROK && slot == 8 ? "bore" : "blade";
 	} else if ( slot >= 4 ) {
 		Trail( cent, at, era, qfalse );
 		model = slot == 5 ? "grenade" : slot == 6 ? "lavaball" : era == ERA_Q1 ? "missile" : "rocket";
@@ -1393,12 +1922,12 @@ qboolean CG_EraMissile( centity_t *cent ) {
 	if ( VectorNormalize2( es->pos.trDelta, re.axis[0] ) == 0 ) {
 		re.axis[0][2] = 1;
 	}
-	RotateAroundDirection( re.axis, slot > 4 && !UNREAL( era ) ? cg.time / 4 : 0 );
-	if ( era == ERA_UT && slot == 2 ) {	// das Sägeblatt liegt flach und kreist um seine Achse
+	RotateAroundDirection( re.axis, slot > 4 && !UNREAL( era ) ? cg.time / ( slot == 8 ? 1 : 4 ) : 0 );
+	if ( ( era == ERA_UT && slot == 2 ) || ( era == ERA_TUROK && ( slot == 0 || slot == 2 ) ) ) {	// das Sägeblatt liegt flach und kreist um seine Achse
 		VectorSet( dir, 0, ( cg.time * 2 ) % 360, 0 );
 		AnglesToAxis( dir, re.axis );
 	}
-	if ( slot < 4 && !UNREAL( era ) ) {	// die Originale sind nur 1,5 Einheiten dick und bei 1500 Einheiten/s kaum zu sehen
+	if ( slot < 4 && !MESH( era ) ) {	// die Originale sind nur 1,5 Einheiten dick und bei 1500 Einheiten/s kaum zu sehen
 		size = 1.6f;
 	}
 	if ( size != 1 ) {
@@ -1419,6 +1948,21 @@ qboolean CG_EraMissile( centity_t *cent ) {
 	return qtrue;
 }
 
+// Schuss aus Elite Force II, der sofort trifft: ein Lichtstrahl ab der Mündung
+static void EfShot( const vec3_t from, const vec3_t to, int weapon ) {
+	static const struct { const char *pic; float width; int life; byte r, g, b; } shots[ARSENAL] = {
+		[WP_MACHINEGUN] = { "burst", 1.6f, 130, 255, 255, 255 }, [WP_SHOTGUN] = { "assault", 1.5f, 170, 255, 255, 255 }, [WP_PLASMAGUN] = { "phaser", 2.6f, 200, 255, 255, 255 },
+		[WP_RAILGUN] = { "phaser", 2.2f, 600, 255, 220, 180 }, [WP_ERA_SHOTGUN] = { "arc", 4, 150, 255, 255, 255 }, [WP_ERA_SIDEARM] = { "tetryon", 1.5f, 90, 255, 255, 255 }, [WP_ERA_EXTRA] = { "imod", 2.6f, 320, 255, 255, 255 } };
+	const int	w = weapon >= 0 && weapon < ARSENAL && shots[weapon].pic ? weapon : WP_MACHINEGUN;
+	vec3_t		at;
+
+	VectorCopy( from, at );
+	if ( !cg.renderingThirdPerson && Distance( from, cg.refdef.vieworg ) < 60 ) {
+		EfMuzzle( w, at );
+	}
+	Ray( at, to, trap_R_RegisterShader( va( "gen/ef/beam/%s", shots[w].pic ) ), shots[w].width, shots[w].life, shots[w].r, shots[w].g, shots[w].b );
+}
+
 // Splitter der Flak Cannon. Der Treffer zählt sofort, die Splitter fliegen nur fürs Auge hinterher und prallen einmal ab.
 // shortcut: schneller als im Original, damit Bild und Treffer zusammenpassen. Echte Geschosse nehmen, falls Flak langsam fliegen soll.
 void CG_EraChunk( const vec3_t start, const trace_t *hit ) {
@@ -1427,13 +1971,17 @@ void CG_EraChunk( const vec3_t start, const trace_t *hit ) {
 	float	len;
 	fx_t	*f;
 
-	if ( !UNREAL( era ) ) {
+	if ( era == ERA_EF ) {
+		EfShot( start, hit->endpos, WP_SHOTGUN );
+		return;
+	}
+	if ( !UNREAL( era ) && era != ERA_HEXEN ) {
 		return;
 	}
 	VectorSubtract( hit->endpos, start, d );
 	VectorNormalize( d );
 	BG_ShotgunAxis( d, right, up );
-	VectorMA( start, 8, right, from );
+	VectorMA( start, MuzzleSide( era, WP_SHOTGUN, qfalse ), right, from );
 	VectorMA( from, -8, up, from );
 	VectorMA( from, 30, d, from );
 	VectorSubtract( hit->endpos, from, d );
@@ -1466,11 +2014,11 @@ Einschläge, Blut, Fleisch, Teleport
 */
 
 // Faust, Axt und Hammer treffen eine Figur: Klang in der Ära des Angreifers
-void CG_EraMeleeHit( vec3_t origin, int era ) {
+void CG_EraMeleeHit( vec3_t origin, int era, int weapon ) {
 	if ( era == ERA_DUKE ) {
 		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "duke/snd/kickhit" ) );
-	} else if ( era == ERA_DOOM || era == ERA_Q1 ) {
-		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( era ? "q1/snd/player_axhit1" : "d/snd/dspunch" ) );
+	} else if ( era == ERA_DOOM || QUAKE1( era ) || era == ERA_ET || era == ERA_EF ) {
+		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( era == ERA_HEXEN ? "h2/snd/fist" : era == ERA_ET ? "et/snd/fist" : era == ERA_EF ? "ef/snd/fist" : era ? "q1/snd/player_axhit1" : weapon == WP_ERA_EXTRA ? "d/snd/dssawhit" : "d/snd/dspunch" ) );
 	}
 }
 
@@ -1479,11 +2027,124 @@ static void Mark( int era, const char *name, const vec3_t at, const vec3_t dir, 
 	CG_ImpactMark( trap_R_RegisterShader( va( "gen/%s/mark/%s", dirs[era], name ) ), at, dir, random() * 360, 1, 1, 1, 1, qtrue, radius, qfalse );
 }
 
+static void HexenHit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
+	const char	*snd = "plasmahit";
+
+	if ( weapon == WP_NONE ) {
+		snd = "fistwall";
+		Dots( at, dir, 6, 30, 20, 100, 1.5f, 400, 130, 120, 110 );
+	} else if ( slot == 4 || slot == 5 ) {
+		snd = slot == 4 ? "boom" : "gelhit";
+		Puff( "boom", at, 12, 300, 1, 0.7f, 0.3f );
+		Dots( at, NULL, 60, 180, 0, 100, 2, 700, 255, 160, 50 );
+	} else if ( slot == 6 ) {
+		snd = "nuke";
+		Puff( "raven", at, 12, 250, 0.5f, 0.4f, 1 );
+	} else if ( slot == 3 ) {
+		snd = "boom";
+		Puff( "magic", at, 17, 160, 0.5f, 0.5f, 1 );
+	} else if ( slot == 2 ) {
+		snd = weapon == WP_ERA_SHOTGUN ? "arrowhit" : rand() & 3 ? NULL : "bonehit";
+		Puff( "smoke", at, 5, 0, 0, 0, 0 );
+	} else if ( slot >= 7 ) {
+		snd = slot == 7 ? NULL : "boom";
+		Dots( at, dir, slot == 7 ? 4 : 30, 50, 40, 200, 1.6f, 400, 255, 220, 90 );
+	} else if ( weapon == WP_ERA_SIDEARM ) {
+		snd = "icehit";
+		Puff( "frost", at, 6, 80, 0.4f, 0.7f, 1 );
+	} else if ( weapon == WP_ERA_EXTRA ) {
+		snd = "bladehit";
+		Dots( at, dir, 12, 60, 60, 300, 1.5f, 500, 255, 210, 120 );
+	} else {
+		Puff( "spark", at, 12, 90, 1, 0.8f, 0.4f );
+	}
+	if ( snd ) {
+		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "h2/snd/%s", snd ) ) );
+	}
+}
+
+static void EtHit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
+	const char	*snd = NULL;
+
+	if ( weapon == WP_NONE ) {
+		snd = "fistwall";
+	} else if ( slot >= 4 && slot <= 6 ) {
+		snd = slot == 4 ? "boom" : slot == 5 ? "gelhit" : "nuke";
+		Puff( slot == 6 ? "gross" : "boom", at, 12, slot == 6 ? 450 : 300, 1, 0.7f, 0.3f )->frameTime = 70;
+		Puff( "qualm", at, 12, 0, 0, 0, 0 )->frameTime = 110;
+		fx[( nextFx - 1 ) % MAX_FX].start += 250;
+		fx[( nextFx - 1 ) % MAX_FX].velocity[2] = 40;
+		Dots( at, NULL, 50, 260, 0, 500, 2, 900, 90, 75, 55 );	// Erde und Splitter
+		Mark( ERA_ET, "burn", origin, dir, slot == 6 ? 90 : 50 );
+	} else if ( slot == 7 ) {
+		if ( rand() % 4 == 0 ) {
+			Puff( "feuer", at, 12, 0, 0, 0, 0 );
+		}
+	} else {
+		snd = rand() & 1 ? va( "stein%i", 1 + rand() % 4 ) : NULL;
+		Dots( at, dir, 9, 40, 60, 400, 1.6f, 500, 150, 135, 110 );
+		Mark( ERA_ET, "bullet", origin, dir, 3 );
+	}
+	if ( snd ) {
+		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "et/snd/%s", snd ) ) );
+	}
+}
+
+static void EfHit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
+	const char	*snd = NULL;
+	int			i;
+
+	if ( weapon == WP_NONE ) {
+		snd = "fistwall";
+		Dots( at, dir, 10, 50, 60, 400, 1.3f, 400, 255, 220, 150 );
+	} else if ( slot == 4 ) {
+		snd = "photonhit";
+		for ( i = 0 ; i < 6 ; i++ ) {
+			Glow( "ef/ring", at, 20 + 6 * i, 90 - 8 * i, 500 + 60 * i, 0.5f, 0.6f, 1 )->start += 30 * i;
+		}
+		Glow( "ef/stern", at, 80, 60, 450, 0.7f, 0.8f, 1 )->light = 420;
+		Dots( at, NULL, 50, 230, 0, 100, 2, 700, 130, 170, 255 );
+	} else if ( slot == 5 || cg_eraLook == 1 || cg_eraLook == 2 ) {
+		snd = slot == 5 ? "gelhit" : "boom";
+		Puff( slot == 5 ? "feuer" : "boom", at, 12, 300, 1, 0.65f, 0.3f );
+		Glow( cg_eraLook == 1 ? "ef/ring2" : "ef/aufprall", at, 20, 70, 400, 0.8f, 0.8f, 1 );
+		Dots( at, NULL, 40, 200, 0, 400, 2, 700, 255, 170, 80 );
+	} else if ( slot == 6 ) {
+		snd = "nuke";
+		Glow( "ef/kugel", at, 60, 330, 900, 1, 0.7f, 0.35f )->light = 700;
+		Glow( "ef/glut", at, 120, 380, 700, 1, 0.5f, 0.2f );
+		Puff( "feuer", at, 12, 0, 0, 0, 0 )->frameTime = 80;
+		Dots( at, NULL, 160, 400, 0, 200, 2.5f, 900, 255, 150, 50 );
+	} else if ( cg_eraLook == 4 ) {
+		snd = "goo";
+		for ( i = 0 ; i < 5 ; i++ ) {
+			Glow( "ef/gas", at, 30, 70 + 20 * i, 500 + 120 * i, 0.5f, 1, 0.4f );
+		}
+		Glow( "ef/stern", at, 60, 80, 350, 0.5f, 1, 0.5f )->light = 380;
+	} else if ( slot != 7 || rand() % 4 == 0 ) {	// Strahl und Kugel
+		const qboolean	blue = weapon == WP_ERA_SHOTGUN, green = weapon == WP_ERA_EXTRA;
+
+		Glow( "ef/aufprall", at, 7, 6, 200, blue ? 0.4f : green ? 0.6f : 1, green ? 1 : 0.7f, blue ? 1 : 0.4f );
+		Dots( at, dir, 6, 40, 50, 400, 1.3f, 450, blue ? 120 : green ? 180 : 255, green ? 255 : 170, blue ? 255 : 80 );
+	}
+	if ( weapon && slot != 7 ) {
+		Mark( ERA_EF, slot >= 4 && slot <= 6 ? "burn" : "bullet", origin, dir, slot == 6 ? 90 : slot == 4 || slot == 5 || cg_eraLook ? 35 : 3 );
+	}
+	if ( snd ) {
+		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "ef/snd/%s", snd ) ) );
+	}
+}
+
 qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 	int		era = CG_ViewEra(), slot = Slot( weapon ), i;
 	vec3_t	at;
 	fx_t	*f;
 
+	if ( weapon == SLIP_GUN ) {		// verpufft in jeder Ära gleich
+		Dots( origin, dir, 50, 110, 60, 0, 2.2f, 700, 90, 220, 255 );
+		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, trap_S_RegisterSound( "sound/world/teleout.wav", qfalse ) );
+		return qtrue;
+	}
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
@@ -1491,6 +2152,18 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "q1/snd/player_axhit2" ) );
 	}
 	VectorMA( origin, slot >= 4 && slot <= 6 ? 12 : 3, dir, at );
+	if ( era == ERA_HEXEN ) {
+		HexenHit( weapon, slot, origin, at, dir );
+		return qtrue;
+	}
+	if ( era == ERA_ET ) {
+		EtHit( weapon, slot, origin, at, dir );
+		return qtrue;
+	}
+	if ( era == ERA_EF ) {
+		EfHit( weapon, slot, origin, at, dir );
+		return qtrue;
+	}
 	if ( era == ERA_DUKE ) {
 		if ( slot >= 4 && slot <= 6 ) {
 			SpriteFx( era, "BOOMABCDEFGHIJKLMNOPQRSTU", at, 1.35f, 0 );
@@ -1510,8 +2183,15 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 		}
 		return qtrue;
 	}
-	if ( UNREAL( era ) ) {
+	if ( MESH( era ) ) {
 		static const char	*snd[9] = { "plasmahit", NULL, NULL, "plasmahit", "boom", "gelhit", "nuke", "shockhit", "shockhit" };
+
+		if ( era == ERA_TUROK && slot == 5 ) {	// dort eine Granate und kein Gel
+			slot = 4;
+		} else if ( era == ERA_TUROK && slot == 0 ) {	// Scheibe des Razor Wind
+			slot = 1;
+			trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "tk/snd/bladehit" ) );
+		}
 
 		if ( slot != 5 && slot != 7 && weapon ) {
 			Mark( era, slot == 1 || slot == 2 ? "bullet" : slot == 4 || slot == 6 ? "burn" : era == ERA_UT ? "shock" : "burn", origin, dir, slot == 6 ? 90 : slot == 4 ? 30 : slot == 1 || slot == 2 ? 2 : weapon == WP_ERA_EXTRA ? 14 : 7 );
@@ -1618,7 +2298,8 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 }
 
 qboolean CG_EraBleed( vec3_t origin, int entityNum ) {
-	int	era = CG_ViewEra();
+	int			era = CG_ViewEra();
+	qboolean	green = era == ERA_EF && entityNum >= 0 && entityNum < MAX_CLIENTS && EntEra( entityNum ) == ERA_EF && cgs.clientinfo[entityNum].figure == 2;	// der Klingone
 
 	if ( era == ERA_Q3 ) {
 		return qfalse;
@@ -1626,14 +2307,14 @@ qboolean CG_EraBleed( vec3_t origin, int entityNum ) {
 	if ( entityNum == cg.snap->ps.clientNum && !cg.renderingThirdPerson ) {
 		return qtrue;	// eigenes Blut nicht vor die Kamera
 	}
-	if ( ( UNREAL( era ) || era == ERA_DUKE ) && rand() & 1 ) {	// spritzt an die nächste Wand
+	if ( ( ( MESH( era ) && era != ERA_HEXEN ) || era == ERA_DUKE ) && rand() & 1 ) {	// spritzt an die nächste Wand
 		trace_t	tr;
 		vec3_t	end;
 
 		VectorSet( end, origin[0] + crandom() * 140, origin[1] + crandom() * 140, origin[2] - random() * 60 );
 		CG_Trace( &tr, origin, NULL, NULL, end, entityNum, CONTENTS_SOLID );
 		if ( tr.fraction < 1 && !( tr.surfaceFlags & SURF_NOMARKS ) ) {
-			Mark( era, "blood", tr.endpos, tr.plane.normal, 8 + rand() % 7 );
+			Mark( era, green ? "bloodg" : "blood", tr.endpos, tr.plane.normal, 8 + rand() % 7 );
 		}
 	}
 	if ( era == ERA_DOOM ) {
@@ -1642,14 +2323,14 @@ qboolean CG_EraBleed( vec3_t origin, int entityNum ) {
 		SpriteFx( era, "BLUDABCD", origin, 5, -20 );
 	} else {
 		// dunkles Blutrot wie in der Palette von Quake 2, helles Rot würde beim Ausblenden rosa
-		Dots( origin, NULL, 14, 45, 0, UNREAL( era ) ? 350 : 40, 1.6f, 600, 135, era == ERA_Q2 ? 22 : 8, 0 );
+		Dots( origin, NULL, 14, 45, 0, MESH( era ) ? 350 : 40, 1.6f, 600, green ? 30 : 135, green ? 120 : era == ERA_Q2 ? 22 : 8, green ? 40 : 0 );
 	}
 	return qtrue;
 }
 
 qboolean CG_EraGib( centity_t *cent ) {
-	static const char	*parts[ERA_COUNT][4] = { { NULL }, { "h_player", "gib1", "gib2", "gib3" }, { "head2", "sm_meat", "sm_meat", "sm_meat" }, { NULL }, { "gib1", "gib2", "gib3", "gib4" }, { "JIBSA", "JIBSB", "JIBSC", "JIBSD" }, { "gib1", "gib2", "gib3", "gib4" } };
-	static const char	*snd[ERA_COUNT] = { "d/snd/dsslop", "q1/snd/player_udeath", "q2/snd/misc_udeath", NULL, "ut/snd/gib", "duke/snd/gib", "u4/snd/gib" };
+	static const char	*parts[ERA_COUNT][4] = { { NULL }, { "h_player", "gib1", "gib2", "gib3" }, { "head2", "sm_meat", "sm_meat", "sm_meat" }, { NULL }, { "gib1", "gib2", "gib3", "gib4" }, { "JIBSA", "JIBSB", "JIBSC", "JIBSD" }, { "gib1", "gib2", "gib3", "gib4" }, { "gib1", "gib2", "gib3", "gib4" }, { "head", "gib1", "gib2", "gib3" } };
+	static const char	*snd[ERA_COUNT] = { "d/snd/dsslop", "q1/snd/player_udeath", "q2/snd/misc_udeath", NULL, "ut/snd/gib", "duke/snd/gib", "u4/snd/gib", "tk/snd/gib", "h2/snd/gib", "et/snd/gib", "ef/snd/gib" };
 	int					i, era = EntEra( cent->currentState.number );
 	fx_t				*f;
 	vec3_t				at;
@@ -1659,16 +2340,30 @@ qboolean CG_EraGib( centity_t *cent ) {
 	}
 	trap_S_StartSound( NULL, cent->currentState.number, CHAN_BODY, Snd( snd[era] ) );
 	VectorCopy( cent->lerpOrigin, at );
+	if ( era == ERA_EF ) {	// der Phaser löste seine Opfer auf, Stücke gab es nicht
+		Glow( "ef/stern", at, 50, 40, 700, 1, 0.6f, 0.25f )->light = 300;
+		Dots( at, NULL, 120, 90, 0, -60, 2, 1100, 255, 170, 80 );
+		return qtrue;
+	}
 	if ( era == ERA_DOOM ) {
 		at[2] += MINS_Z;
-		SpriteFx( era, Second( &cent->currentState ) ? "PLY2OPQRSTUVW" : "PLAYOPQRSTUVW", at, 5, 0 );
+		static const char	*bursts[3] = { "PLAYOPQRSTUVW", "PLY2OPQRSTUVW", "PLY3OPQRSTUVW" };
+
+		SpriteFx( era, bursts[Figure( &cent->currentState )], at, 5, 0 );
 		fx[( nextFx - 1 ) % MAX_FX].hold = 6000;
 		return qtrue;
 	}
 	for ( i = 0 ; i < 8 ; i++ ) {
 		const char	*part = parts[era][i ? 1 + i % 3 : 0];	// nur einen Kopf
 
-		f = NewFx( at, 1, era == ERA_Q1 || era == ERA_Q2 ? 10000 + rand() % 10000 : 3000 + rand() % 2000 );
+		if ( era == ERA_ET ) {	// das Original zerlegte niemanden: Helm und Rucksack fliegen davon
+			if ( i > 1 ) {
+				break;
+			}
+			part = Second( &cent->currentState ) ? i ? "pack2" : "helm2" : i ? "thigh" : "shard";
+		}
+
+		f = NewFx( at, 1, QUAKE1( era ) || era == ERA_Q2 ? 10000 + rand() % 10000 : 3000 + rand() % 2000 );
 		if ( era == ERA_DUKE ) {
 			f->sprite = part;
 			f->era = era;
@@ -1677,7 +2372,7 @@ qboolean CG_EraGib( centity_t *cent ) {
 			if ( !f->model ) {
 				f->model = Model( era, "chest" );
 			}
-			f->blood = era == ERA_Q1 || era == ERA_Q2;
+			f->blood = QUAKE1( era ) || era == ERA_Q2;
 		}
 		f->bounce = qtrue;
 		VectorSet( f->velocity, crandom() * 250, crandom() * 250, 250 + crandom() * 120 );
@@ -1687,14 +2382,14 @@ qboolean CG_EraGib( centity_t *cent ) {
 	return qtrue;
 }
 
-// Leere Hülsen, für Duke und UT99. Quake 3 wirft seine eigenen, die anderen warfen keine
+// Leere Hülsen, für Duke, UT99 und Enemy Territory. Quake 3 wirft seine eigenen, die anderen warfen keine
 void CG_EraBrass( centity_t *cent ) {
 	int			era = EntEra( cent->currentState.number ), weapon = cent->currentState.weapon;
 	qboolean	mine = cent->currentState.number == cg.snap->ps.clientNum && !cg.renderingThirdPerson;
 	vec3_t		axis[3], at;
 	fx_t		*f;
 
-	if ( !( era == ERA_DUKE || era == ERA_UT ) || !( weapon == WP_ERA_SIDEARM || weapon == WP_MACHINEGUN || weapon == ( era == ERA_DUKE ? WP_SHOTGUN : WP_RAILGUN ) ) || cg_brassTime.integer <= 0 ) {
+	if ( !( era == ERA_DUKE || era == ERA_UT || era == ERA_ET ) || !( weapon == WP_ERA_SIDEARM || weapon == WP_MACHINEGUN || ( era == ERA_ET && ( weapon == WP_SHOTGUN || weapon == WP_PLASMAGUN || weapon == WP_ERA_EXTRA ) ) || weapon == ( era == ERA_DUKE ? WP_SHOTGUN : WP_RAILGUN ) ) || cg_brassTime.integer <= 0 ) {
 		return;
 	}
 	AnglesToAxis( cent->lerpAngles, axis );
@@ -1728,13 +2423,13 @@ void CG_EraItemFog( const centity_t *cent ) {
 		SpriteFx( era, era == ERA_DOOM ? "IFOGABABCDE" : "STARABCDEFFEDCBA", at, era == ERA_DOOM ? 6 : 2.3f, 0 );
 	} else if ( era == ERA_Q2 ) {
 		Dots( at, NULL, 64, 60, 0, 40, 1.6f, 800, 60, 230, 60 );
-	} else if ( UNREAL( era ) ) {
+	} else if ( MESH( era ) ) {
 		Dots( at, NULL, 40, 70, 0, 0, 2, 700, era == ERA_U4 ? 255 : 170, era == ERA_U4 ? 220 : 200, era == ERA_U4 ? 90 : 255 );
 	}
 }
 
 qboolean CG_EraTeleport( vec3_t origin ) {
-	static const char	*snd[ERA_COUNT] = { "d/snd/dstelept", "q1/snd/misc_r_tele1", "q2/snd/misc_tele1", NULL, "ut/snd/tele", "duke/snd/tele", "u4/snd/tele" };
+	static const char	*snd[ERA_COUNT] = { "d/snd/dstelept", "q1/snd/misc_r_tele1", "q2/snd/misc_tele1", NULL, "ut/snd/tele", "duke/snd/tele", "u4/snd/tele", "tk/snd/tele", "h2/snd/tele", "et/snd/tele", "ef/snd/tele" };
 	int					era = CG_ViewEra();
 	vec3_t				at;
 
@@ -1751,6 +2446,15 @@ qboolean CG_EraTeleport( vec3_t origin ) {
 		SpriteFx( era, "TFOGABABCDEFGHIJ", at, 6, 0 );
 	} else if ( era == ERA_DUKE ) {
 		SpriteFx( era, "STARABCDEF", at, 3, 0 );
+	} else if ( era == ERA_EF ) {	// der Transporter: eine Säule aus blauem Glitzern
+		vec3_t	p;
+		int		i;
+
+		for ( i = 0 ; i < 160 ; i++ ) {
+			VectorSet( p, at[0] + crandom() * 16, at[1] + crandom() * 16, at[2] - 24 + random() * 56 );
+			Dots( p, NULL, 1, 4, 0, -20, 1.8f, 1300, 130, 180, 255 );
+		}
+		Glow( "ef/stern", at, 45, 10, 1200, 0.35f, 0.5f, 1 )->light = 220;
 	} else {
 		vec3_t	d, p;	// R_TeleportSplash: ein Gitter in Körpergröße, das auseinanderfliegt
 
@@ -1776,21 +2480,57 @@ Klänge
 */
 
 qboolean CG_EraFireSound( centity_t *cent ) {
-	static int	humTime[MAX_GENTITIES];
+	static int	humTime[MAX_GENTITIES], lastShot[MAX_GENTITIES];
+	static const int	altSounds[2] = {	// Zweitfeuer mit eigenem Klang: Unreal Tournament, UT2004
+		1 << WP_GAUNTLET | 1 << WP_SHOTGUN | 1 << WP_ROCKET_LAUNCHER | 1 << WP_ERA_SHOTGUN | 1 << WP_ERA_EXTRA,
+		1 << WP_SHOTGUN | 1 << WP_ERA_SIDEARM | 1 << WP_ERA_EXTRA };
 	int			num = cent->currentState.number, era = EntEra( num ), weapon = cent->currentState.weapon;
 	const char	*snd = looks[era][weapon].sound;
+	qboolean	alt = cent->currentState.eventParm > 0, fresh = cg.time - lastShot[num] > 300 || cg.time < lastShot[num];
+	int			i;
 
-	if ( era == ERA_Q3 ) {
+	if ( num == cg.snap->ps.clientNum ) {
+		shotTime[++shots & 7] = cg.time;
+	}
+	if ( era == ERA_Q3 || weapon == SLIP_GUN ) {
 		return qfalse;
+	}
+	lastShot[num] = cg.time;
+	for ( i = 0 ; i < ARRAY_LEN( fireLoops ) ; i++ ) {
+		if ( fireLoops[i].era == era && fireLoops[i].weapon == weapon && fireLoops[i].alt == alt ) {
+			if ( fireLoops[i].start && !anims[num].loop ) {
+				trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( fireLoops[i].start ) );
+			}
+			anims[num].loop = i + 1;
+			if ( fireLoops[i].shots ) {
+				break;
+			}
+			return qtrue;
+		}
+	}
+	if ( alt && ( era == ERA_EF ? weapon != WP_GAUNTLET && weapon != WP_ROCKET_LAUNCHER : UNREAL( era ) && ( altSounds[era == ERA_U4] & 1 << weapon ) ) ) {
+		snd = va( "%salt", snd );
+	}
+	if ( weapon == WP_GAUNTLET && ( era == ERA_ET || era == ERA_TUROK ) && ( i = rand() % ( era == ERA_ET ? 3 : 2 ) ) != 0 ) {	// Messer und War Blade zischen verschieden
+		snd = va( "%s%i", snd, i + 1 );
+	}
+	if ( era == ERA_Q1 && weapon == WP_LIGHTNING && fresh ) {
+		trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( "q1/snd/weapons_lstart" ) );
 	}
 	if ( era == ERA_Q2 && ( weapon == WP_MACHINEGUN || weapon == WP_ERA_SIDEARM ) ) {
 		snd = va( "q2/snd/weapons_machgf%ib", 1 + rand() % 5 );
 	}
-	if ( weapon == WP_LIGHTNING ) {	// der Donner aus Quake 1 dauert länger als ein Schuss
-		if ( cg.time - humTime[num] >= 0 && cg.time - humTime[num] < 600 ) {
+	if ( weapon == WP_LIGHTNING ) {	// der Donner aus Quake 1 dauert länger als ein Schuss, beim Lightbringer klingt nur der erste
+		if ( cg.time - humTime[num] >= 0 && cg.time - humTime[num] < ( era >= ERA_HEXEN ? 200 : 600 ) ) {
+			if ( era >= ERA_HEXEN ) {
+				humTime[num] = cg.time;
+			}
 			return qtrue;
 		}
 		humTime[num] = cg.time;
+	}
+	if ( era == ERA_ET && axisGuns[weapon] && Second( &cent->currentState ) ) {
+		snd = va( "%s2", snd );
 	}
 	if ( snd ) {
 		trap_S_StartSound( NULL, num, CHAN_WEAPON, Snd( snd ) );
@@ -1801,24 +2541,27 @@ qboolean CG_EraFireSound( centity_t *cent ) {
 // Schmerz, Tod, Sprung und Sturz in der Ära der Figur. 0 = Quake 3 ist zuständig.
 sfxHandle_t CG_EraCustomSound( int num, const char *name ) {
 	int			era = EntEra( num );
-	qboolean	second = num >= 0 && num < MAX_GENTITIES && Second( &cg_entities[num].currentState );
-	const char	*n = name + 1, *b = second ? "b" : "", *sex;
+	int			second = num >= 0 && num < MAX_GENTITIES ? Figure( &cg_entities[num].currentState ) : 0;
+	const char	*n = name + 1, *b = second == 1 ? "b" : second && ( UNREAL( era ) || era == ERA_EF ) ? "c" : "", *sex;
 
 	if ( era == ERA_Q3 || name[0] != '*' ) {
 		return 0;
 	}
-	if ( !strncmp( n, "gasp", 4 ) && era != ERA_U4 ) {
+	if ( era == ERA_HEXEN && ( !strncmp( n, "gasp", 4 ) || ( !strncmp( n, "death", 5 ) && num < MAX_GENTITIES && cg_entities[num].currentState.frame == 100 ) ) ) {
+		return Snd( va( "h2/snd/%s%s", *n == 'g' ? "gasp" : "behead", b ) );
+	}
+	if ( !strncmp( n, "gasp", 4 ) && era < ERA_U4 ) {
 		return Snd( era == ERA_DOOM ? "null" : era == ERA_Q1 ? "q1/snd/player_gasp2" : era == ERA_Q2 ? "q2/snd/player_gasp1" : va( "%s/snd/gasp", dirs[era] ) );
 	}
-	sex = second && Model( ERA_Q2, "player2" ) ? "female" : "male";
-	if ( UNREAL( era ) || era == ERA_DUKE ) {
+	sex = second == 1 && Model( ERA_Q2, "player2" ) ? "female" : second == 2 && Model( ERA_Q2, "player3" ) ? "cyborg" : "male";
+	if ( MESH( era ) || era == ERA_DUKE ) {
 		if ( era == ERA_DUKE && second && ( !strncmp( n, "death", 5 ) || !strncmp( n, "pain", 4 ) ) ) {
-			return Snd( *n == 'd' ? "duke/snd/pigdeath" : "duke/snd/pigpain" );
+			return Snd( va( "duke/snd/%s%s", second == 1 ? "pig" : "liz", *n == 'd' ? "death" : "pain" ) );
 		}
-		b = era == ERA_DUKE ? "" : b;
-		return !strncmp( n, "death", 5 ) ? Snd( era == ERA_DUKE ? "duke/snd/death" : va( "%s/snd/death%i%s", dirs[era], 1 + rand() % 4, b ) )
+		b = era == ERA_DUKE || era == ERA_ET ? "" : b;
+		return ( era == ERA_ET || era == ERA_EF ) && !strncmp( n, "gasp", 4 ) ? Snd( va( "%s/snd/gasp", dirs[era] ) ) : !strncmp( n, "death", 5 ) ? Snd( era == ERA_DUKE ? "duke/snd/death" : va( "%s/snd/death%i%s", dirs[era], 1 + rand() % 4, b ) )
 			: !strncmp( n, "pain", 4 ) ? Snd( va( "%s/snd/pain%i%s", dirs[era], 1 + rand() % 4, b ) )
-			: !strncmp( n, "jump", 4 ) ? Snd( era == ERA_DUKE ? "null" : va( "%s/snd/jump%s", dirs[era], b ) ) : !strncmp( n, "fall1", 5 ) ? Snd( va( "%s/snd/land%s", dirs[era], b ) )
+			: !strncmp( n, "jump", 4 ) ? Snd( era == ERA_DUKE || era == ERA_ET ? "null" : va( "%s/snd/jump%s", dirs[era], b ) ) : !strncmp( n, "fall1", 5 ) ? Snd( va( "%s/snd/land%s", dirs[era], era == ERA_EF ? "" : b ) )
 			: !strncmp( n, "taunt", 5 ) || !strncmp( n, "falling", 7 ) ? Snd( "null" ) : 0;
 	}
 	if ( !strncmp( n, "death", 5 ) ) {
@@ -1855,7 +2598,7 @@ sfxHandle_t CG_EraPickupSound( const gitem_t *item, qboolean mine ) {
 	if ( era == ERA_DUKE ) {
 		return Snd( item->giType == IT_WEAPON ? "duke/snd/weapon" : item->giType != IT_HEALTH ? "duke/snd/get" : item->quantity == 100 ? "duke/snd/atomic" : item->quantity == 5 ? "duke/snd/drink" : "duke/snd/get" );
 	}
-	if ( UNREAL( era ) ) {
+	if ( MESH( era ) ) {
 		switch ( item->giType ) {
 		case IT_WEAPON:		return Snd( va( "%s/snd/w_pkup", dirs[era] ) );
 		case IT_AMMO:		return Snd( va( "%s/snd/am_pkup", dirs[era] ) );
@@ -1918,11 +2661,19 @@ static void U4Frame( refEntity_t *re, const look_t *look, const playerState_t *p
 		at = 4.99f * ( ps->weaponstate == WEAPON_RAISING ? 1 - drop : drop );
 	} else if ( look->loop ) {	// der Lauf der Minigun dreht sich dreimal je Sekunde
 		at = since < 150 ? fmod( cg.time * ( ps->weapon == WP_MACHINEGUN ? 0.03 : 0.02 ), look->loop ) : 1000;
+		if ( ps->generic1 == ERA_HEXEN && ps->weapon == WP_MACHINEGUN && since < 150 ) {	// ein Lauf je Schuss, der linke zuerst
+			at = MIN( since * 0.03f, 2.99f ) + ( shots & 1 ? 0 : 3 );
+		}
 	}
 	re->oldframe = first + (int)at;
 	re->backlerp = 1 - ( at - (int)at );
 	re->frame = re->oldframe + 1;
-	if ( re->oldframe > last ) {
+	if ( re->oldframe > last && look->attack.last && drop <= 0 ) {	// Hexen II: Die Hand bewegt sich auch in der Ruhe
+		at = fmod( cg.time * 0.01, look->attack.last - look->attack.first + 1 );
+		re->oldframe = look->attack.first + (int)at;
+		re->backlerp = 1 - ( at - (int)at );
+		re->frame = re->oldframe == look->attack.last ? look->attack.first : re->oldframe + 1;
+	} else if ( re->oldframe > last ) {
 		re->oldframe = re->frame = rest;
 	} else if ( re->frame > last ) {
 		re->frame = drop > 0 && ps->weaponstate == WEAPON_DROPPING ? last : look->loop && drop <= 0 ? first : rest;
@@ -1943,6 +2694,20 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	vec3_t		angles;
 	float		up;
 
+	if ( ps->weapon == SLIP_GUN ) {
+		if ( !FLAT( era ) && !cg.zoomed ) {		// Doom und Duke zeichnen sie als Bild, siehe SlipPic
+			since = cg.predictedPlayerEntity.muzzleFlashTime ? cg.time - cg.predictedPlayerEntity.muzzleFlashTime : 99999;
+			memset( &re, 0, sizeof( re ) );
+			CG_CalculateWeaponPosition( re.origin, angles );
+			AnglesToAxis( angles, re.axis );
+			VectorMA( re.origin, 13 - 5 * Com_Clamp( 0, 1, 1 - since / 350.0f ), re.axis[0], re.origin );
+			VectorMA( re.origin, hand == HAND_LEFT ? 7 : hand == HAND_CENTER ? 0 : -7, re.axis[1], re.origin );
+			VectorMA( re.origin, -7 - 24 * WeaponDrop( ps ), re.axis[2], re.origin );
+			re.renderfx = RF_DEPTHHACK | RF_FIRST_PERSON | RF_MINLIGHT;
+			SlipGun( &re, era, 0.7f, &cg.predictedPlayerEntity.currentState );
+		}
+		return qtrue;
+	}
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
@@ -1958,9 +2723,17 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( angles, 14, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, hand == HAND_LEFT ? 8 : -8, cg.refdef.viewaxis[1], angles );
 		}
+		if ( era == ERA_ET ) {	// Mündung des Flammenwerfers
+			VectorMA( cg.refdef.vieworg, 23, cg.refdef.viewaxis[0], angles );
+			VectorMA( angles, -5, cg.refdef.viewaxis[1], angles );
+			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
+		}
+		if ( era == ERA_EF ) {
+			EfMuzzle( WP_LIGHTNING, angles );
+		}
 		CG_LightningBolt( &cg.predictedPlayerEntity, angles );
 	}
-	if ( cg.zoomed && UNREAL( era ) ) {
+	if ( cg.zoomed && ( UNREAL( era ) || era == ERA_ET || era == ERA_EF ) ) {
 		return qtrue;	// Blick durchs Zielfernrohr
 	}
 	if ( era == ERA_DOOM || !look->view ) {
@@ -1980,8 +2753,8 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	}
 	memset( &re, 0, sizeof( re ) );
 	CG_CalculateWeaponPosition( re.origin, angles );
-	up = era == ERA_U4 ? 0 : -24 * WeaponDrop( ps );
-	if ( era == ERA_Q1 ) {
+	up = era >= ERA_U4 ? 0 : -24 * WeaponDrop( ps );
+	if ( QUAKE1( era ) ) {
 		up += 2;	// wie im Original bei voller Statusleiste, sonst verschwinden die Schrotflinten dahinter
 	} else if ( cg_fov.integer > 90 ) {
 		up -= 0.1f * ( cg_fov.integer - 90 );
@@ -1993,7 +2766,10 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	VectorCopy( re.origin, re.oldorigin );
 	AnglesToAxis( angles, re.axis );
 	re.hModel = Model( era, hand == HAND_LEFT ? va( "%s_l", look->view ) : look->view );
-	if ( era == ERA_U4 ) {
+	if ( era == ERA_ET ) {
+		re.hModel = FigureModel( era, look->view, &cg.predictedPlayerEntity.currentState );
+	}
+	if ( era >= ERA_U4 ) {	// auch Turok 2 und Hexen II
 		U4Frame( &re, look, ps, since );
 	} else {
 		Lerp( &lerp, &re, era * ARSENAL + ps->weapon, frame );
@@ -2046,6 +2822,13 @@ static void PutNum( const char *prefix, int value, float right, float y, float w
 	}
 }
 
+// Doom und Duke zeigen Waffen als Bild. Die Nummer sagt, wie weit der Ring geladen ist: 0 leer, 4 voll, 5 Schuss
+static void SlipPic( const playerState_t *ps, int era, int since, float x, float y, float w ) {
+	int		n = since < 150 ? 5 : 4 * Com_Clamp( 0, 1, 1 - ( ps->powerups[PW_SLIP] - cg.time ) / (float)SLIP_RELOAD );
+
+	trap_R_DrawStretchPic( ox + x * sx, y * sy, w * sx, w * sx, 0, 0, 1, 1, trap_R_RegisterShaderNoMip( va( "models/slip/%s%i.tga", dirs[era], n ) ) );
+}
+
 static void DoomWeapon( playerState_t *ps ) {
 	static const struct { char pic; int tics; } ssg[] = { { 'A', 7 }, { 'B', 7 }, { 'C', 7 }, { 'D', 7 }, { 'E', 7 }, { 'F', 7 }, { 'G', 6 }, { 'H', 6 }, { 'A', 3 } };
 	static const struct { char pic; int tics; } fist[] = { { 'B', 4 }, { 'C', 4 }, { 'D', 5 }, { 'C', 4 }, { 'B', 5 } };
@@ -2057,7 +2840,7 @@ static void DoomWeapon( playerState_t *ps ) {
 	byte		rgba[4];
 	vec4_t		color;
 
-	if ( !art || ps->stats[STAT_HEALTH] <= 0 || !cg_drawGun.integer || cg.renderingThirdPerson ) {
+	if ( ( !art && ps->weapon != SLIP_GUN ) || ps->stats[STAT_HEALTH] <= 0 || !cg_drawGun.integer || cg.renderingThirdPerson ) {
 		return;
 	}
 	since = cg.predictedPlayerEntity.muzzleFlashTime ? cg.time - cg.predictedPlayerEntity.muzzleFlashTime : 99999;
@@ -2153,7 +2936,11 @@ static void DoomWeapon( playerState_t *ps ) {
 	LightAt( cg.refdef.vieworg, since < 110, rgba );
 	color[0] = rgba[0] / 255.0f; color[1] = rgba[1] / 255.0f; color[2] = rgba[2] / 255.0f; color[3] = 1;
 	trap_R_SetColor( color );
-	PutPic( va( "d/%s%c0", art, base ), x, y );
+	if ( ps->weapon == SLIP_GUN ) {
+		SlipPic( ps, ERA_DOOM, since, x + 100, y + 64 + ( since < 200 ? 6 : 0 ), 120 );
+	} else {
+		PutPic( va( "d/%s%c0", art, base ), x, y );
+	}
 	trap_R_SetColor( NULL );
 	if ( flash[0] ) {
 		PutPic( flash, x, y );
@@ -2194,6 +2981,9 @@ static void DukeWeapon( playerState_t *ps ) {
 				PutPic( "duke/v2522", x + 160, y + 214 );
 			}
 		}
+		break;
+	case SLIP_GUN:
+		SlipPic( ps, ERA_DUKE, since, x + 150, y + 150 + ( since < 200 ? 6 : 0 ), 120 );
 		break;
 	case WP_ERA_SIDEARM:
 		PutPic( va( "duke/v%i", 2524 + ( tick < 5 ? pistol[tick] : 0 ) ), x + 183 - ( tick == 2 ? 3 : 0 ), y + 244 );
@@ -2375,6 +3165,7 @@ qboolean CG_EraViewBob( vec3_t origin, vec3_t angles ) {
 		}
 		return qtrue;
 	case ERA_Q1:
+	case ERA_HEXEN:
 		origin[2] += Quake1Bob();
 		side = DotProduct( cg.predictedPlayerState.velocity, cg.refdef.viewaxis[1] );
 		angles[ROLL] -= Com_Clamp( -2, 2, side / 100 );	// V_CalcRoll
@@ -2399,10 +3190,10 @@ qboolean CG_EraViewBob( vec3_t origin, vec3_t angles ) {
 
 // Lage der Waffe zum Auge. qfalse: wie in cg_weapons.c
 qboolean CG_EraGunBob( vec3_t origin ) {
-	if ( CG_ViewEra() == ERA_Q1 && cg_eraBob.integer ) {
+	if ( QUAKE1( CG_ViewEra() ) && cg_eraBob.integer ) {
 		VectorMA( origin, Quake1Bob() * 0.4f, cg.refdef.viewaxis[0], origin );
 	}
-	return !cg_eraBob.integer || CG_ViewEra() == ERA_Q1 || UNREAL( CG_ViewEra() );
+	return !cg_eraBob.integer || QUAKE1( CG_ViewEra() ) || UNREAL( CG_ViewEra() );
 }
 
 /*
@@ -2415,6 +3206,11 @@ enum { LEFT, MIDDLE, RIGHT };
 
 static char	deathText[128];	// wie der Betrachter zuletzt starb, im Wortlaut seiner Ära
 static int	boardTime;		// die Punktetafel steht gerade
+
+// Größe der Schrift für Unreal und Turok 2, die Bilder kommen verschieden groß
+static float TextScale( int era ) {
+	return cgs.glconfig.vidHeight / 900.0f * ( era == ERA_U4 ? 0.5f : era == ERA_TUROK || era == ERA_ET ? 0.6f : era == ERA_HEXEN ? 2.2f : era == ERA_EF ? 1.4f : 1 );
+}
 
 // Text in der Schrift einer Ära, Koordinaten in Bildpunkten des Bildschirms. kx, ky: Größe eines Bildpunkts der Schrift
 static void Write( int era, const char *s, float x, float y, float kx, float ky, int align, const float *color ) {
@@ -2429,12 +3225,12 @@ static void Write( int era, const char *s, float x, float y, float kx, float ky,
 				i++;
 				continue;
 			}
-			c = FLAT( era ) ? toupper( s[i] & 127 ) : s[i] & 127;
+			c = FLAT( era ) || era == ERA_TUROK ? toupper( s[i] & 127 ) : s[i] & 127;
 			g = glyphs[era][c];
 			if ( g && pass ) {
 				trap_R_DrawStretchPic( x, y, g->w * kx, g->h * ky, 0, 0, g->s, g->t, g->shader );
 			}
-			*( pass ? &x : &w ) += kx * ( era == ERA_Q1 || era == ERA_Q2 ? 8 : g ? g->w + ( era == ERA_DUKE ) : FLAT( era ) ? 4 : era == ERA_U4 ? 12 : 6 );
+			*( pass ? &x : &w ) += kx * ( QUAKE1( era ) || era == ERA_Q2 ? 8 : g ? g->w + ( era == ERA_DUKE ) + 2 * ( era == ERA_TUROK ) : FLAT( era ) ? 4 : era >= ERA_U4 ? 12 : 6 );
 		}
 		if ( !pass ) {
 			x -= align == MIDDLE ? w / 2 : w;
@@ -2481,6 +3277,8 @@ static void DukeTitle( const char *s, float y ) {
 	}
 }
 
+static void Plate( float x, float y, float w, float h, float r, float g, float b, float a );
+
 // Der Ladebildschirm der eigenen Ära, wie ihn das Original zeigte. qfalse: Quake 3 hat seinen eigenen
 qboolean CG_EraLoading( void ) {
 	char		value[8];
@@ -2496,7 +3294,7 @@ qboolean CG_EraLoading( void ) {
 	}
 	Q_strncpyz( text, title, sizeof( text ) );
 	k = cgs.glconfig.vidHeight / 480.0f;
-	FullPic( era == ERA_U4 ? va( "u4/load%i", (int)( map[0] + strlen( map ) ) & 3 ) : va( "%s/load", dirs[era] ) );
+	FullPic( era == ERA_EF ? "" : era == ERA_U4 ? va( "u4/load%i", (int)( map[0] + strlen( map ) ) & 3 ) : va( "%s/load", dirs[era] ) );
 	Canvas( 200 );
 	switch ( era ) {
 	case ERA_DOOM:
@@ -2508,7 +3306,8 @@ qboolean CG_EraLoading( void ) {
 		}
 		break;
 	case ERA_Q1:
-		Centered( "q1/loading", 64 );
+	case ERA_HEXEN:
+		Centered( va( "%s/loading", dirs[era] ), 64 );
 		break;
 	case ERA_Q2:
 		Canvas( 240 );
@@ -2524,15 +3323,50 @@ qboolean CG_EraLoading( void ) {
 			Write( era, word, cgs.glconfig.vidWidth / 2 - 280 * k, y * k, 0.8f * k, 0.8f * k, LEFT, colorWhite );
 		}
 		break;
+	case ERA_ET: {	// Foto der Karte auf der Landkarte Europas
+		const genPic_t	*g = Pic( va( "et/shot_%s", map ) );
+		if ( !g ) {
+			g = Pic( "et/shot" );
+		}
+		if ( g ) {
+			trap_R_DrawStretchPic( cgs.glconfig.vidWidth / 2 - 110 * k, 100 * k, 220 * k, 220 * k, 0, 0, g->s, g->t, g->shader );
+		}
+		Plate( cgs.glconfig.vidWidth / 2 - 170 * k, 340 * k, 340 * k, 30 * k, 0, 0, 0, 0.6f );
+		Write( era, title, cgs.glconfig.vidWidth / 2, 344 * k, 0.6f * k, 0.6f * k, MIDDLE, colorWhite );
+		break;
+	}
+	case ERA_EF: {	// Zeichen der Föderation, darüber der Schriftzug, daneben das Bild der Karte
+		const genPic_t	*g = Pic( "ef/load" ), *logo = Pic( "ef/logo" ), *shot = Pic( va( "ef/shot_%s", map ) );
+		const float		mid = cgs.glconfig.vidWidth / 2;
+
+		if ( logo ) {
+			trap_R_DrawStretchPic( mid - 160 * k, -30 * k, 320 * k, 160 * k, 0, 0, logo->s, logo->t, logo->shader );
+		}
+		if ( g ) {
+			trap_R_DrawStretchPic( mid - ( shot ? 270 : 130 ) * k, 110 * k, 260 * k, 260 * k, 0, 0, g->s, g->t, g->shader );
+		}
+		if ( shot ) {
+			trap_R_DrawStretchPic( mid + 20 * k, 120 * k, 240 * k, 240 * k, 0, 0, shot->s, shot->t, shot->shader );
+		}
+		Write( era, title, mid, 400 * k, 1.5f * k, 1.5f * k, MIDDLE, colorWhite );
+		break;
+	}
 	default:
 		Write( era, va( "Loading %s", title ), cgs.glconfig.vidWidth / 2 + 300 * k, 420 * k, 0.8f * k, 0.8f * k, RIGHT, colorWhite );
 	}
 	return qtrue;
 }
 
+static void Plus( float x, float y, float size, float thick, const float *color ) {
+	trap_R_SetColor( color );
+	trap_R_DrawStretchPic( x - size / 2, y - thick / 2, size, thick, 0, 0, 0, 0, cgs.media.whiteShader );
+	trap_R_DrawStretchPic( x - thick / 2, y - size / 2, thick, size, 0, 0, 0, 0, cgs.media.whiteShader );
+	trap_R_SetColor( NULL );
+}
+
 // qfalse: Quake 3 zeichnet sein eigenes Fadenkreuz
 qboolean CG_EraCrosshair( void ) {
-	static const vec4_t	green = { 0, 0.94f, 0, 1 };
+	static const vec4_t	green = { 0, 0.94f, 0, 1 }, orange = { 1, 0.55f, 0.1f, 1 }, gold = { 0.8f, 0.68f, 0.36f, 1 }, red = { 0.9f, 0.1f, 0.08f, 1 };
 	// Mitte des Sichtfelds: In Quake 1 und Duke endet es über der Statusleiste
 	float				cx = cg.refdef.x + cg.refdef.width / 2.0f, cy = cg.refdef.y + cg.refdef.height / 2.0f, k = cgs.glconfig.vidHeight / 240.0f;
 	const genPic_t		*g = NULL;
@@ -2541,10 +3375,24 @@ qboolean CG_EraCrosshair( void ) {
 		return qfalse;
 	}
 	switch ( CG_ViewEra() ) {
-	case ERA_DOOM:	k = cgs.glconfig.vidHeight / 100.0f; Write( ERA_DOOM, "+", cx, cy - 2.5f * k, k / 1.2f, k, MIDDLE, NULL ); return qtrue;	// Doom hatte keins, das Plus stammt aus seiner Schrift, doppelt so groß
+	case ERA_DOOM:	Plus( cx, cy, 8 * k, k, red ); return qtrue;	// Doom hatte keins. Das Plus aus seiner Schrift ist zu dick, um damit zu zielen
 	case ERA_Q1:	Write( ERA_Q1, "+", cx, cy - 4 * k, k, k, MIDDLE, NULL ); return qtrue;
+	case ERA_HEXEN:	// das Plus aus seiner Schrift, aber ohne deren Schatten: Der sah aus wie ein zweites Fadenkreuz
+		Plus( cx, cy, 6 * k, 1.5f * k, gold );
+		return qtrue;
 	case ERA_Q2:	g = Pic( "q2/ch1" ); break;
 	case ERA_DUKE:	g = Pic( "duke/v2523" ); k = cgs.glconfig.vidHeight / 200.0f; break;
+	case ERA_TUROK:	// vier kurze, dünne Striche, die Mitte ist frei
+		k = cgs.glconfig.vidHeight / 900.0f;
+		trap_R_SetColor( orange );
+		trap_R_DrawStretchPic( cx - 13 * k, cy - k, 8 * k, 2 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+		trap_R_DrawStretchPic( cx + 5 * k, cy - k, 8 * k, 2 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+		trap_R_DrawStretchPic( cx - k, cy - 13 * k, 2 * k, 8 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+		trap_R_DrawStretchPic( cx - k, cy + 5 * k, 2 * k, 8 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+		trap_R_SetColor( NULL );
+		return qtrue;
+	case ERA_ET:	g = Pic( "et/cross" ); k = cgs.glconfig.vidHeight / 640.0f; break;	// 48 von 480 Zeilen, das Bild hat 64
+	case ERA_EF:	g = Pic( "ef/cross" ); k = cgs.glconfig.vidHeight / 480.0f; break;
 	case ERA_UT:
 	case ERA_U4:	g = Pic( va( "%s/cross", dirs[CG_ViewEra()] ) ); k = cgs.glconfig.vidHeight / 900.0f; trap_R_SetColor( green ); break;
 	}
@@ -2564,13 +3412,24 @@ static int ClientEra( int num ) {	// auch für Spieler, die gerade nicht zu sehe
 
 // Gesicht des Spielers aus seiner Ära in einem Feld auf Quake 3s 640 x 480. qfalse: der Kopf aus Quake 3
 qboolean CG_EraFace( float x, float y, float w, float h, int clientNum ) {
-	static const char	*faces[ERA_COUNT] = { "d/STFST01", "q1/FACE1", "q2/face", NULL, "ut/face", "duke/FACE", "u4/face" };
-	static const char	*faces2[ERA_COUNT] = { [ERA_Q2] = "q2/face2", [ERA_UT] = "ut/face2", [ERA_DUKE] = "duke/FACE2", [ERA_U4] = "u4/face2" };
-	static const vec4_t	back = { 0, 0, 0, 0.6f }, shirt[2][2] = { { { 0.2f, 0.45f, 0.15f, 1 }, { 0.6f, 0.1f, 0.1f, 1 } }, { { 0, 0, 0, 0.6f }, { 0.1f, 0.1f, 0.75f, 1 } } };	// Doom und Quake 1 zeigen dasselbe Gesicht, dahinter die Farbe
-	int					era = ClientEra( clientNum ), second = clientNum >= 0 && clientNum < MAX_CLIENTS && cgs.clientinfo[clientNum].figure;
-	const genPic_t		*g = second && faces2[era] ? Pic( faces2[era] ) : NULL;
+	static const char	*faces[ERA_COUNT] = { "d/STFST01", "q1/FACE1", "q2/face", NULL, "ut/face", "duke/FACE", "u4/face", "tk/face", "h2/face" };
+	static const vec4_t	back = { 0, 0, 0, 0.6f }, shirt[2][3] = { { { 0.2f, 0.45f, 0.15f, 1 }, { 0.6f, 0.1f, 0.1f, 1 }, { 0.25f, 0.25f, 0.28f, 1 } }, { { 0, 0, 0, 0.6f }, { 0.1f, 0.1f, 0.75f, 1 }, { 0.6f, 0.1f, 0.1f, 1 } } };	// Doom und Quake 1 zeigen dasselbe Gesicht, dahinter die Farbe
+	int					era = ClientEra( clientNum ), second = clientNum >= 0 && clientNum < MAX_CLIENTS ? cgs.clientinfo[clientNum].figure : 0;
+	const genPic_t		*g = second && era > ERA_Q1 && faces[era] ? Pic( va( "%s%i", faces[era], second + 1 ) ) : NULL;
 	float				k;
 
+	if ( era == ERA_ET || era == ERA_EF ) {	// dort dreht sich der Kopf der Figur
+		qhandle_t	head = Model( era, second == 2 ? "head3" : second ? "head2" : "head" );
+		vec3_t		origin = { 40, 0, -4 }, angles = { 0, 180, 0 };
+
+		if ( !head ) {
+			return qfalse;
+		}
+		angles[YAW] += 14 * sin( cg.time * 0.0008f + clientNum );
+		CG_FillRect( x, y, w, h, back );
+		CG_Draw3DModel( x, y, w, h, head, 0, origin, angles );
+		return qtrue;
+	}
 	if ( !g ) {
 		g = faces[era] ? Pic( faces[era] ) : NULL;
 	}
@@ -2606,8 +3465,9 @@ static void Plate( float x, float y, float w, float h, float r, float g, float b
 qboolean CG_EraScoreboard( void ) {
 	static const vec4_t	gold = { 1, 0.84f, 0, 1 }, cyan = { 0.5f, 1, 1, 1 }, white = { 1, 1, 1, 1 }, green = { 0.5f, 1, 0.5f, 1 };
 	int			era = CG_ViewEra(), i, n = cg.numScores > 12 ? 12 : cg.numScores;
+	const int	top = era == ERA_HEXEN ? 66 : 37, row = era == ERA_HEXEN ? 13 : 18;	// die Tafel von Hexen II hängt tief
 	float		u = cgs.glconfig.vidHeight / 900.0f, mid = cgs.glconfig.vidWidth / 2.0f, x, y;
-	float		t = era == ERA_U4 ? u / 2 : u;	// the UT2004 font comes at twice the size
+	float		t = TextScale( era );	// the UT2004 font comes at twice the size
 	char		map[MAX_QPATH];
 	const char	*killer = !cg.killerName[0] ? NULL : deathText[0] ? deathText : va( "Fragged by %s", cg.killerName );
 
@@ -2623,8 +3483,9 @@ qboolean CG_EraScoreboard( void ) {
 		Write( era, "PING", ox + 284 * sx, 23 * sy, sx, sy, RIGHT, white );
 		break;
 	case ERA_Q1:
-		Plate( ox + 28 * sx, 34 * sy, 264 * sx, ( 4 + n * 18 ) * sy, 0, 0, 0, 0.45f );
-		PutPic( "q1/RANKING", 160 - ( Pic( "q1/RANKING" ) ? Pic( "q1/RANKING" )->w / 2 : 0 ), 8 );
+	case ERA_HEXEN:
+		Plate( ox + 28 * sx, ( top - 3 ) * sy, 264 * sx, ( 4 + n * row ) * sy, 0, 0, 0, 0.45f );
+		Centered( va( "%s/RANKING", dirs[era] ), era == ERA_Q1 ? 8 : 0 );
 		break;
 	case ERA_Q2:
 		Plate( ox - 6 * sx, 26 * sy, 332 * sx, ( n > 6 ? 6 : n ) * 32 * sy + 8 * sy, 0, 0, 0, 0.4f );
@@ -2637,6 +3498,9 @@ qboolean CG_EraScoreboard( void ) {
 		break;
 	case ERA_UT:
 	case ERA_U4:
+	case ERA_TUROK:
+	case ERA_ET:
+	case ERA_EF:
 		Plate( mid - 440 * u, 120 * u, 880 * u, ( 74 + n * 58 ) * u, 0, 0, 0, 0.45f );
 		COM_StripExtension( cgs.mapname + 5, map, sizeof( map ) );	// maps/name.bsp
 		Write( era, map, mid, 128 * u, t, t, MIDDLE, white );
@@ -2651,8 +3515,11 @@ qboolean CG_EraScoreboard( void ) {
 		case ERA_DUKE:
 		case ERA_DOOM:	Write( era, killer, mid, 3 * sy, sx, sy, MIDDLE, white ); break;
 		case ERA_U4:
+		case ERA_TUROK:
+		case ERA_ET:
+		case ERA_EF:
 		case ERA_UT:	Write( era, killer, mid, 86 * u, t, t, MIDDLE, white ); break;
-		default:		Write( era, killer, mid, ( era == ERA_Q1 ? 226 : 14 ) * sy, sx, sy, MIDDLE, white ); break;
+		default:		Write( era, killer, mid, ( QUAKE1( era ) ? 226 : 14 ) * sy, sx, sy, MIDDLE, white ); break;
 		}
 	}
 	for ( i = 0 ; i < n ; i++ ) {
@@ -2689,8 +3556,9 @@ qboolean CG_EraScoreboard( void ) {
 			Write( era, va( "%i", s->ping ), ox + 284 * sx, ( y + 5 ) * sy, sx, sy, RIGHT, white );
 			break;
 		case ERA_Q1:	// Sbar_DeathmatchOverlay: Farbfeld mit Punkten, eigene Zeile zwischen Klammern
-			y = 37 + i * 18;
-			ScoreFace( s->client, ox + 36 * sx, y * sy, 16 * sy );
+		case ERA_HEXEN:
+			y = top + i * row;
+			ScoreFace( s->client, ox + 36 * sx, y * sy, ( row - 2 ) * sy );
 			Plate( ox + 64 * sx, ( y + 3 ) * sy, 40 * sx, 10 * sy, eraColor[ClientEra( s->client )][0], eraColor[ClientEra( s->client )][1], eraColor[ClientEra( s->client )][2], 1 );
 			Write( era, va( self ? "[%3i]" : " %3i ", s->score ), ox + 64 * sx, ( y + 4 ) * sy, sx, sy, LEFT, white );
 			Write( era, name, ox + 114 * sx, ( y + 4 ) * sy, sx, sy, LEFT, white );
@@ -2710,7 +3578,13 @@ qboolean CG_EraScoreboard( void ) {
 			break;
 		case ERA_UT:
 		case ERA_U4:
+		case ERA_TUROK:
+		case ERA_ET:
+		case ERA_EF:
 			y = ( 190 + i * 58 ) * u;
+			if ( era == ERA_ET && ( self || !( i & 1 ) ) ) {	// jede zweite Zeile heller, die eigene bläulich
+				Plate( mid - 440 * u, y - 4 * u, 880 * u, 58 * u, self ? 0.5f : 0.31f, self ? 0.5f : 0.31f, self ? 0.6f : 0.31f, 0.3f );
+			}
 			ScoreFace( s->client, mid - 420 * u, y, 50 * u );
 			Write( era, name, mid - 360 * u, y + 14 * u, t, t, LEFT, self ? gold : cyan );
 			Write( era, va( "%i", s->score ), mid + 180 * u, y + 14 * u, t, t, RIGHT, self ? gold : cyan );
@@ -2854,7 +3728,7 @@ static void DukeHud( playerState_t *ps ) {
 			PutPic( "duke/SMAL10", x + 4, list[i].y );
 			PutNum( "duke/SMAL", ps->ammo[pool], x + 8 + 4 * breit, list[i].y, 4, breit );
 			PutPic( "duke/SMAL11", x + 8 + 4 * breit, list[i].y );
-			PutNum( "duke/SMAL", BG_EraMaxAmmo( pool ), x + 12 + 8 * breit, list[i].y, 4, breit );
+			PutNum( "duke/SMAL", BG_EraMaxAmmo( pool, ERA_DUKE ), x + 12 + 8 * breit, list[i].y, 4, breit );
 			trap_R_SetColor( NULL );
 		}
 	}
@@ -2949,7 +3823,9 @@ static void Quake2Hud( playerState_t *ps ) {
 	if ( ammo >= 0 ) {
 		PutNum( ammo <= 5 ? "q2/anum_" : "q2/num_", ammo, 148, 216, 16, 3 );
 	}
-	PutPic( ammoPics[BG_EraPool( ps->weapon, ERA_Q2, &cost )], 150, 216 );
+	if ( ps->weapon != SLIP_GUN ) {
+		PutPic( ammoPics[BG_EraPool( ps->weapon, ERA_Q2, &cost )], 150, 216 );
+	}
 	if ( armor > 0 ) {
 		PutNum( "q2/num_", armor, 248, 216, 16, 3 );
 		PutPic( armor >= 100 ? "q2/i_bodyarmor" : armor >= 50 ? "q2/i_combatarmor" : "q2/i_jacketarmor", 250, 216 );
@@ -2989,8 +3865,8 @@ static void UtBox( float x, float y, float s, float t, int value, qboolean low )
 static const byte	utKeys[10][2] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_GRENADE_LAUNCHER }, { WP_ERA_EXTRA }, { WP_PLASMAGUN }, { WP_ERA_SHOTGUN }, { WP_MACHINEGUN }, { WP_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_RAILGUN, WP_BFG } };
 
 static void UtHud( playerState_t *ps ) {
-	static const byte	fair[5] = { WP_GAUNTLET, WP_MACHINEGUN, WP_SHOTGUN, WP_PLASMAGUN, WP_ROCKET_LAUNCHER };
-	int		health = ps->stats[STAT_HEALTH], armor = ps->stats[STAT_ARMOR], ammo = PoolAmmo( ps ), i, n = bg_arsenal ? 10 : 5;
+	static const byte	fair[6] = { WP_GAUNTLET, WP_MACHINEGUN, WP_SHOTGUN, WP_PLASMAGUN, WP_ROCKET_LAUNCHER, WP_RAILGUN };
+	int		health = ps->stats[STAT_HEALTH], armor = ps->stats[STAT_ARMOR], ammo = PoolAmmo( ps ), i, n = bg_arsenal ? 10 : 6;
 	float	right = 900.0f * cgs.glconfig.vidWidth / cgs.glconfig.vidHeight;
 
 	UtPart( "ut/man", right - 128, 0, 128, 256, 0, 0, 128, 256, 0.5f, 0.62f, 0.85f );
@@ -3100,11 +3976,242 @@ static void U4Hud( playerState_t *ps ) {
 	}
 }
 
+// Turok 2: alles in einer Zeile unten links, gelbgrünes Kreuz mit der Gesundheit, daneben die Waffe mit ihrer Munition.
+// Rüstung zeigte das Original nicht, hier steht sie klein darüber
+static void TurokHud( playerState_t *ps ) {
+	static const vec4_t	cross = { 0.78f, 0.78f, 0.2f, 1 }, khaki = { 0.8f, 0.75f, 0.52f, 1 }, red = { 1, 0.2f, 0.12f, 1 }, blue = { 0.45f, 0.7f, 1, 1 }, gold = { 1, 0.8f, 0.35f, 1 };
+	const float			u = cgs.glconfig.vidHeight / 900.0f, right = cgs.glconfig.vidWidth;
+	const int			health = MAX( 0, ps->stats[STAT_HEALTH] ), armor = ps->stats[STAT_ARMOR], ammo = PoolAmmo( ps );
+	const genPic_t		*g = ps->weapon < ARSENAL && looks[ERA_TUROK][ps->weapon].view ? Pic( va( "tk/i_%s", looks[ERA_TUROK][ps->weapon].view + 2 ) ) : NULL;
+
+	trap_R_SetColor( health <= 25 ? red : cross );
+	trap_R_DrawStretchPic( 64 * u, 789 * u, 73 * u, 26 * u, 0, 0, 0, 0, cgs.media.whiteShader );
+	trap_R_DrawStretchPic( 87 * u, 765 * u, 27 * u, 73 * u, 0, 0, 0, 0, cgs.media.whiteShader );
+	trap_R_SetColor( NULL );
+	Write( ERA_TUROK, va( "%i", health ), 169 * u, 780 * u, 1.8f * u, 1.8f * u, LEFT, health <= 25 ? red : khaki );
+	if ( armor > 0 ) {
+		Write( ERA_TUROK, va( "%i", armor ), 169 * u, 728 * u, 1.1f * u, 1.1f * u, LEFT, blue );
+	}
+	Write( ERA_TUROK, va( "%i", ps->persistant[PERS_SCORE] ), right - 30 * u, 24 * u, 1.3f * u, 1.3f * u, RIGHT, gold );
+	if ( g ) {
+		trap_R_DrawStretchPic( 330 * u, 772 * u, 120 * u, 60 * u, 0, 0, g->s, g->t, g->shader );
+	}
+	if ( ammo >= 0 ) {
+		Write( ERA_TUROK, va( "%i", ammo ), 470 * u, 780 * u, 1.8f * u, 1.8f * u, LEFT, ammo <= 5 ? red : khaki );
+	}
+}
+
+// Hexen II: graue Leiste mit Leben, Rüstung, zwei Flaschen Mana und dem roten Stein, der auf der Kette wandert.
+// Die Punkte standen dort nur auf der Tafel, hier stehen sie wie bei den anderen oben rechts
+static void HexenHud( playerState_t *ps ) {
+	const int	health = MAX( 0, ps->stats[STAT_HEALTH] ), p = MIN( health, 100 ) * 195 / 100, y = 194;
+	int			right, i, cost, pool = BG_EraPool( ps->weapon, ERA_HEXEN, &cost ), mana[2] = { ps->ammo[WP_PLASMAGUN], ps->ammo[WP_SHOTGUN] };
+
+	Canvas( 240 );
+	right = 320 + ox / sx;
+	if ( !bg_arsenal ) {	// jede Waffe hat ihren eigenen Vorrat: Er füllt die Flasche ihrer Farbe
+		mana[0] = pool == WP_PLASMAGUN || pool == WP_MACHINEGUN || pool == WP_RAILGUN ? ps->ammo[pool] : 0;
+		mana[1] = pool == WP_SHOTGUN || pool == WP_ROCKET_LAUNCHER || pool == WP_MACHINEGUN ? ps->ammo[pool] : 0;
+	}
+	PutPic( "h2/topbumpl", 0, y - 23 );
+	PutPic( "h2/topbumpm", 138, y - 8 );
+	PutPic( "h2/topbumpr", 269, y - 23 );
+	PutPic( "h2/topbar1", 0, y );
+	PutPic( "h2/topbar2", 160, y );
+	PutNum( "h2/NUM_", health, 97, y + 14, 13, 3 );
+	PutNum( "h2/NUM_", ps->stats[STAT_ARMOR], 144, y + 14, 13, 3 );
+	for ( i = 0 ; i < 2 ; i++ ) {
+		const int	x = 190 + 42 * i, full = Com_Clamp( 0, 100, mana[i] );
+		PutPic( i ? "h2/gmana" : "h2/bmana", x, y + 26 - full * 18 / 100 );
+		PutPic( i ? "h2/gmanacov" : "h2/bmanacov", x, y + 27 );
+		PutNum( "h2/t", mana[i], x + 35, y + 22, 8, 3 );
+	}
+	PutPic( "h2/hpchain", 45 + ( p & 7 ), y + 38 );
+	PutPic( "h2/hpgem", 45 + p, y + 36 );
+	PutPic( "h2/chnlcov", 43, y + 36 );
+	PutPic( "h2/chnrcov", 267, y + 36 );
+	PutNum( "h2/NUM_", ps->persistant[PERS_SCORE], right - 3, 3, 13, 3 );
+	if ( ps->powerups[PW_QUAD] > cg.time ) {
+		PutPic( va( "h2/pwrbook%i", 1 + cg.time * 16 / 1000 % 16 ), right - 36, 24 );
+	}
+}
+
+// Enemy Territory: Ausdauer und Leben als Balken, der Kopf, darunter Leben und Punkte, rechts die Waffe. Orte aus cg_newDraw.c für 640 x 480.
+// Rüstung kannte das Original nicht, hier steht sie über den Punkten; der rechte Balken zeigt die Restzeit des Verstärkers
+static struct { int time; float x, y, size; int pic; } splats[6];
+
+static void EtBar( float x, float fill, float r, float g, float b, const char *icon ) {	// 12 x 72 ab Zeile 388
+	const float		u = cgs.glconfig.vidHeight / 480.0f;
+	const genPic_t	*p = Pic( icon );
+
+	fill = Com_Clamp( 0, 1, fill );
+	Plate( x * u, 388 * u, 12 * u, 72 * u, 0, 0, 0, 0.35f );
+	Plate( ( x + 1 ) * u, ( 389 + 70 * ( 1 - fill ) ) * u, 10 * u, 70 * fill * u, r, g, b, 0.6f );
+	if ( p ) {
+		trap_R_DrawStretchPic( x * u, 463 * u, 12 * u, 12 * u, 0, 0, p->s, p->t, p->shader );
+	}
+}
+
+// Zahl mit Einheit dahinter, x ist ihre Grenze
+static void EtNumber( int value, const char *unit, float x, float y, const float *color ) {
+	const float	u = cgs.glconfig.vidHeight / 480.0f, k = 0.45f * u;
+	char		text[16];
+	int			i, pass;
+
+	Com_sprintf( text, sizeof( text ), "%i", value );
+	for ( pass = 0 ; pass < 2 ; pass++ ) {
+		const char	*s = pass ? unit : text;
+		float		w = 0, size = pass ? k * 0.8f : k;
+
+		for ( i = 0 ; s[i] ; i++ ) {
+			const genPic_t	*g = Pic( va( "et/t%i", s[i] ) );
+			w += g ? g->w * size : 0;
+		}
+		w = pass ? x * u : x * u - w;
+		trap_R_SetColor( color );
+		for ( i = 0 ; s[i] ; i++ ) {
+			const genPic_t	*g = Pic( va( "et/t%i", s[i] ) );
+			if ( g ) {
+				trap_R_DrawStretchPic( w, y * u + ( pass ? 0.2f * g->h * k : 0 ), g->w * size, g->h * size, 0, 0, g->s, g->t, g->shader );
+				w += g->w * size;
+			}
+		}
+	}
+	trap_R_SetColor( NULL );
+}
+
+static void EtHud( playerState_t *ps ) {
+	static const vec4_t	white = { 1, 1, 1, 0.9f }, red = { 1, 0.25f, 0.2f, 0.9f }, yellow = { 1, 1, 0.3f, 0.9f };
+	const float			u = cgs.glconfig.vidHeight / 480.0f, right = cgs.glconfig.vidWidth / u;
+	const int			health = MAX( 0, ps->stats[STAT_HEALTH] ), ammo = PoolAmmo( ps ), quad = ps->powerups[PW_QUAD] - cg.time;
+	const float			breath = cgs.eraReal ? 1 - ps->grapplePoint[1] / 4000.0f : 1;
+	const char			*gun = ps->weapon < ARSENAL && looks[ERA_ET][ps->weapon].view ? looks[ERA_ET][ps->weapon].view + 2 : NULL;
+	const genPic_t		*g;
+	int					i;
+
+	for ( i = 0 ; i < ARRAY_LEN( splats ) ; i++ ) {	// Blutspritzer auf dem Bild
+		const float	age = ( cg.time - splats[i].time ) / 1500.0f;
+		if ( splats[i].time && age >= 0 && age < 1 && ( g = Pic( va( "et/blut%i", splats[i].pic ) ) ) != NULL ) {
+			vec4_t	c = { 1, 1, 1, 0.8f * ( 1 - age ) };
+			trap_R_SetColor( c );
+			trap_R_DrawStretchPic( splats[i].x * right * u, splats[i].y * 480 * u, splats[i].size * u, splats[i].size * u, 0, 0, g->s, g->t, g->shader );
+			trap_R_SetColor( NULL );
+		}
+	}
+	EtBar( 4, breath, breath < 0.25f ? 1 : 0.1f, breath < 0.25f ? 0.1f : 1, 0.1f, "et/stamina" );
+	EtBar( 24, health / 100.0f, 1, health <= 25 ? 0.2f : 1, health <= 25 ? 0.2f : 1, "et/health" );
+	CG_EraFace( ( 44 * u - cgs.screenXBias ) / cgs.screenXScale, 388 * u / cgs.screenYScale, 62 * u / cgs.screenXScale, 72 * u / cgs.screenYScale, ps->clientNum );
+	EtNumber( health, "HP", 76, 460, health <= 25 ? red : white );
+	EtNumber( ps->persistant[PERS_SCORE], "XP", 132, 460, white );
+	if ( ps->stats[STAT_ARMOR] > 0 ) {
+		EtNumber( ps->stats[STAT_ARMOR], "AP", 132, 444, white );
+	}
+	if ( quad > 0 ) {
+		EtBar( right - 16, quad / 30000.0f, 0.3f, 0.5f, 1, "et/power" );
+	}
+	if ( gun ) {
+		g = Second( &cg.predictedPlayerEntity.currentState ) ? Pic( va( "et/i2_%s", gun ) ) : NULL;
+		if ( !g ) {
+			g = Pic( va( "et/i_%s", gun ) );
+		}
+		if ( g ) {
+			trap_R_DrawStretchPic( ( right - 86 ) * u, 424 * u, 60 * u, 30 * u, 0, 0, g->s, g->t, g->shader );
+		}
+	}
+	if ( ammo >= 0 ) {
+		EtNumber( ammo, "", right - 26, 456, ammo <= 5 ? yellow : white );
+	}
+}
+
+// Elite Force II: links unten Leben und Schild, rechts unten Schüsse und Energie, rechts oben der Scanner. Orte aus den Menüs des Spiels für 640 x 480
+static void EfPic( const char *name, float x, float y, float w, float h, float from, float to, const float *color ) {	// from, to: gezeigter Teil der Breite
+	const float		u = cgs.glconfig.vidHeight / 480.0f;
+	const genPic_t	*p = Pic( name );
+
+	if ( p && to > from ) {
+		trap_R_SetColor( color );
+		trap_R_DrawStretchPic( ( x + w * from ) * u, y * u, w * ( to - from ) * u, h * u, from * p->s, 0, to * p->s, p->t, p->shader );
+		trap_R_SetColor( NULL );
+	}
+}
+
+static void EfNumber( int value, float x, float y, float h, const float *color ) {	// x: rechter Rand
+	const float	k = cgs.glconfig.vidHeight / 480.0f;
+
+	Write( ERA_EF, va( "%i", value ), x * k, y * k, h / 16 * k, h / 16 * k, RIGHT, color );
+}
+
+// shortcut: Der Scanner zeigt nur, wen man auch sehen kann. Im Original zeigt er jeden, das wäre gegen die anderen Ären ein Vorteil
+static void EfRadar( const playerState_t *ps, float x, float y, float size ) {
+	static const vec4_t	net = { 0.6f, 0.6f, 0.6f, 0.6f };
+	const float			mid = x + size / 2, yaw = ps->viewangles[YAW] * M_PI / 180;
+	int					i;
+
+	EfPic( "ef/netz", x + size * 0.08f, y + size * 0.08f, size * 0.84f, size * 0.84f, 0, 1, net );
+	for ( i = 0 ; i < cgs.maxclients ; i++ ) {
+		const centity_t	*p = &cg_entities[i];
+		vec3_t			d;
+		trace_t			tr;
+
+		if ( i == ps->clientNum || !p->currentValid || ( p->currentState.eFlags & EF_DEAD ) ) {
+			continue;
+		}
+		VectorSubtract( p->lerpOrigin, cg.refdef.vieworg, d );
+		if ( d[0] * d[0] + d[1] * d[1] > 1000 * 1000 ) {
+			continue;
+		}
+		CG_Trace( &tr, cg.refdef.vieworg, NULL, NULL, p->lerpOrigin, ps->clientNum, CONTENTS_SOLID );
+		if ( tr.fraction == 1 ) {
+			EfPic( "ef/punkt", mid + ( d[0] * sin( yaw ) - d[1] * cos( yaw ) ) * size * 0.00042f - 4, y + size / 2 - ( d[0] * cos( yaw ) + d[1] * sin( yaw ) ) * size * 0.00042f - 4, 8, 8, 0, 1, eraColor[ClientEra( i )] );
+		}
+	}
+	EfPic( "ef/radar", x, y, size, size, 0, 1, NULL );
+}
+
+static void EfHud( playerState_t *ps ) {
+	static const vec4_t	orange = { 0.87f, 0.58f, 0.17f, 1 }, green = { 0, 0.6f, 0.235f, 1 }, blue = { 0.41f, 0.57f, 0.76f, 1 }, red = { 1, 0.2f, 0.1f, 1 };
+	static const vec4_t	energy[4] = { { 0.565f, 0.125f, 1, 1 }, { 0.2f, 0.3f, 0.95f, 1 }, { 0.2f, 1, 0.8f, 1 }, { 0.85f, 0.65f, 0.35f, 1 } };	// Plasma, Föderation, Idryll, Phaser
+	const float			right = cgs.glconfig.vidWidth / ( cgs.glconfig.vidHeight / 480.0f ), x = right - 256, y = 352;
+	const int			health = MAX( 0, ps->stats[STAT_HEALTH] ), armor = ps->stats[STAT_ARMOR], ammo = PoolAmmo( ps );
+	const char			*gun = ps->weapon < ARSENAL && looks[ERA_EF][ps->weapon].view ? looks[ERA_EF][ps->weapon].view + 2 : NULL;
+	int					cost, pool, shots, clip, limit;
+
+	EfRadar( ps, right - 100, 4, 96 );
+	EfNumber( ps->persistant[PERS_SCORE], right - 8, 104, 14, orange );
+	if ( ps->powerups[PW_QUAD] > cg.time ) {
+		EfPic( "ef/strength", right - 72, 122, 64, 32, 0, 1, NULL );
+	}
+	EfPic( "ef/hudh", 0, 416, 256, 64, 0, 1, NULL );
+	EfPic( "ef/barh", 78, 448, 73, 18, 0, Com_Clamp( 0, 1, health / 100.0f ), NULL );
+	EfPic( "ef/barr", 78, 468, 73, 12, 0, Com_Clamp( 0, 1, armor / 200.0f ), NULL );
+	EfNumber( health, 66, 449, 16, health <= 25 ? red : orange );
+	EfNumber( armor, 66, 469, 10, green );
+	if ( gun ) {
+		EfPic( va( "ef/i_%s", gun ), right - 80, 402, 72, 36, 0, 1, NULL );
+	}
+	if ( ammo < 0 || !ps->weapon ) {
+		return;
+	}
+	pool = BG_EraPool( ps->weapon, ERA_EF, &cost );
+	limit = BG_EraMaxAmmo( pool, ERA_EF );
+	clip = BG_EraOrig( ps->weapon, ERA_EF ) ? BG_EraOrig( ps->weapon, ERA_EF )->clip : 0;
+	clip = clip ? clip : MAX( 1, limit / cost );
+	shots = ammo / cost;
+	shots = shots ? ( shots - 1 ) % clip + 1 : 0;	// was noch im Magazin steckt
+	pool = pool == WP_GRENADE_LAUNCHER ? 1 : pool == WP_ERA_SHOTGUN ? 2 : pool == WP_LIGHTNING ? 3 : 0;
+	EfPic( "ef/huda", x, y + 64, 256, 64, 0, 1, NULL );
+	EfPic( "ef/hudb", x, y + 64, 256, 64, 0, 1, energy[pool] );
+	EfPic( "ef/bara", x + 105, y + 96, 73, 18, 1 - Com_Clamp( 0, 1, (float)shots / clip ), 1, NULL );
+	EfPic( "ef/barb", x + 105, y + 116, 73, 12, 1 - Com_Clamp( 0, 1, ammo / (float)MAX( 1, limit ) ), 1, energy[pool] );
+	EfNumber( ammo / cost, x + 232, y + 97, 15, ammo / cost <= 5 ? red : blue );
+	EfNumber( ammo, x + 224, y + 117, 10, energy[pool] );
+}
+
 // Statt Quake 3s Blutnebel in der Welt: das ganze Bild wird rot, wie früher über die Palette.
 // Werte aus p_user.c, view.c, p_view.c und GAME.CON; Deckkraft gedeckelt, damit man noch etwas sieht
 static const struct { float perDamage, min, max, fade; } painLook[ERA_COUNT] = {
 	[ERA_DOOM] = { 1 / 72.0f, 0.11f, 0.6f, 0.49f }, [ERA_Q1] = { 1.5f / 255, 30 / 255.0f, 0.59f, 0.59f }, [ERA_Q2] = { 0.01f, 0.2f, 0.6f, 0.6f },
-	[ERA_UT] = { 0.004f, 0.12f, 0.35f, 0.6f }, [ERA_DUKE] = { 0.01f, 0.22f, 0.6f, 0.47f } };
+	[ERA_UT] = { 0.004f, 0.12f, 0.35f, 0.6f }, [ERA_DUKE] = { 0.01f, 0.22f, 0.6f, 0.47f }, [ERA_TUROK] = { 0.006f, 0.15f, 0.45f, 0.6f }, [ERA_HEXEN] = { 1.5f / 255, 30 / 255.0f, 0.59f, 0.59f }, [ERA_ET] = { 0.006f, 0.1f, 0.6f, 1 }, [ERA_EF] = { 0.005f, 0.1f, 0.4f, 0.8f } };
 static float	pain;
 
 // Treffer: wie stark rot, wohin kippt der Blick. Nach CG_DamageFeedback, das Richtung und Stärke schon ausgerechnet hat
@@ -3129,12 +4236,22 @@ void CG_EraDamage( int damage ) {
 			}
 		}
 	}
+	if ( era == ERA_ET ) {
+		static int	next;
+
+		i = next++ % ARRAY_LEN( splats );
+		splats[i].time = cg.time;
+		splats[i].x = random() * 0.75f;
+		splats[i].y = random() * 0.6f;
+		splats[i].size = 60 + 2 * Com_Clamp( 5, 60, damage );
+		splats[i].pic = 1 + rand() % 5;
+	}
 	if ( !cg_eraBob.integer ) {
 		return;
 	}
-	if ( era == ERA_Q1 || era == ERA_Q2 ) {	// V_ParseDamage, P_DamageFeedback. Quake 1 nickt nach unten, bis 30 Grad: gedeckelt bei 15
-		k = era == ERA_Q1 ? MIN( 15, 0.6f * MAX( 10, damage / 2 ) ) : 0.3f * Com_Clamp( damage * 0.5f, 50, damage * 100.0f / MAX( 1, cg.snap->ps.stats[STAT_HEALTH] ) );
-		cg.v_dmg_pitch = era == ERA_Q1 ? k * hitFront : -k * hitFront;
+	if ( QUAKE1( era ) || era == ERA_Q2 ) {	// V_ParseDamage, P_DamageFeedback. Quake 1 nickt nach unten, bis 30 Grad: gedeckelt bei 15
+		k = era != ERA_Q2 ? MIN( 15, 0.6f * MAX( 10, damage / 2 ) ) : 0.3f * Com_Clamp( damage * 0.5f, 50, damage * 100.0f / MAX( 1, cg.snap->ps.stats[STAT_HEALTH] ) );
+		cg.v_dmg_pitch = era != ERA_Q2 ? k * hitFront : -k * hitFront;
 		cg.v_dmg_roll = -k * hitLeft;
 	} else if ( era == ERA_UT ) {	// PlayHit rollt nur
 		cg.v_dmg_pitch = 0;
@@ -3149,27 +4266,27 @@ static void Tints( void ) {
 		{ { 0.5f, 0.3f, 0.2f, 0.4f }, { 0, 0.1f, 0.05f, 0.6f }, { 1, 0.3f, 0, 0.6f } } };
 	static const struct { float r, g, b, alpha; int time; } flash[ERA_COUNT] = {
 		[ERA_DOOM] = { 0.84f, 0.73f, 0.27f, 0.25f, 170 }, [ERA_Q1] = { 0.84f, 0.73f, 0.27f, 0.2f, 500 },
-		[ERA_Q2] = { 0.85f, 0.7f, 0.3f, 0.25f, 250 }, [ERA_DUKE] = { 0, 0.5f, 0, 0.18f, 533 } };
+		[ERA_Q2] = { 0.85f, 0.7f, 0.3f, 0.25f, 250 }, [ERA_DUKE] = { 0, 0.5f, 0, 0.18f, 533 }, [ERA_HEXEN] = { 0.84f, 0.73f, 0.27f, 0.2f, 500 } };
 	static int	lastTime;
 	const float	w = cgs.glconfig.vidWidth, h = cgs.glconfig.vidHeight;
 	int			era = CG_ViewEra(), t = cg.time - cg.itemPickupBlendTime, contents, left;
 	float		k = 1;
 
-	if ( era == ERA_Q1 || era == ERA_Q2 ) {
+	if ( QUAKE1( era ) || era == ERA_Q2 ) {
 		contents = CG_PointContents( cg.refdef.vieworg, -1 );
 		if ( contents & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) {
-			const float	*c = liquid[era - ERA_Q1][contents & CONTENTS_LAVA ? 2 : contents & CONTENTS_SLIME ? 1 : 0];
+			const float	*c = liquid[era == ERA_Q2][contents & CONTENTS_LAVA ? 2 : contents & CONTENTS_SLIME ? 1 : 0];
 			Plate( 0, 0, w, h, c[0], c[1], c[2], c[3] );
 		}
 		left = cg.predictedPlayerState.powerups[PW_QUAD] - cg.time;
-		if ( left > 3000 || ( left > 0 && left & 512 ) ) {	// zum Ende blinkt es
+		if ( era != ERA_HEXEN && ( left > 3000 || ( left > 0 && left & 512 ) ) ) {	// zum Ende blinkt es
 			Plate( 0, 0, w, h, 0, 0, 1, era == ERA_Q1 ? 0.12f : 0.08f );
 		}
 	}
 	pain -= painLook[era].fade * Com_Clamp( 0, 0.2f, ( cg.time - lastTime ) * 0.001f );
 	lastTime = cg.time;
 	if ( pain > 0 && cg_blood.integer ) {
-		Plate( 0, 0, w, h, era == ERA_DUKE ? 0.75f : 1, 0, 0, pain );
+		Plate( 0, 0, w, h, era == ERA_DUKE ? 0.75f : era == ERA_ET ? 0.2f : 1, 0, 0, pain );
 	}
 	if ( pain < 0 ) {
 		pain = 0;
@@ -3227,7 +4344,7 @@ qboolean CG_EraPrint( const char *text ) {
 static void DrawNotes( void ) {
 	static const vec4_t	white = { 1, 1, 1, 1 }, blue = { 0.4f, 0.75f, 1, 1 }, red = { 1, 0.15f, 0.1f, 1 };
 	int		era = CG_ViewEra(), i, n = era == ERA_DOOM ? 1 : NOTE_LINES, y = 0;
-	float	u = cgs.glconfig.vidHeight / 900.0f, t = era == ERA_U4 ? u / 2 : u, mid = cgs.glconfig.vidWidth / 2.0f, top = ( era == ERA_U4 ? 125 : 60 ) * u;	// unter der Rundenanzeige, bei UT2004 auch unter den Punkten
+	float	u = cgs.glconfig.vidHeight / 900.0f, t = TextScale( era ), mid = cgs.glconfig.vidWidth / 2.0f, top = ( era == ERA_U4 ? 125 : 60 ) * u;	// unter der Rundenanzeige, bei UT2004 auch unter den Punkten
 
 	if ( boardTime && cg.time >= boardTime && cg.time - boardTime < 100 ) {
 		return;
@@ -3237,7 +4354,7 @@ static void DrawNotes( void ) {
 		if ( !notes[i].time || cg.time - notes[i].time > ( era == ERA_DOOM ? 4000 : 3000 ) || notes[i].time > cg.time ) {
 			continue;
 		}
-		if ( UNREAL( era ) ) {
+		if ( MESH( era ) ) {
 			Write( era, notes[i].text, 12 * u, top + 26 * u * y++, t, t, LEFT, white );
 		} else if ( era == ERA_DUKE ) {
 			Write( era, notes[i].text, mid, top + 9 * sy * y++, sx, sy, MIDDLE, white );
@@ -3246,7 +4363,7 @@ static void DrawNotes( void ) {
 		}
 	}
 	if ( pickupNote.time && cg.time >= pickupNote.time && cg.time - pickupNote.time < 3000 ) {
-		if ( UNREAL( era ) ) {
+		if ( MESH( era ) ) {
 			Write( era, pickupNote.text, mid, 730 * u, t, t, MIDDLE, white );
 		} else if ( era == ERA_Q2 ) {	// über der Statuszeile
 			PutPic( pickupIcon, 0, 190 );
@@ -3256,7 +4373,7 @@ static void DrawNotes( void ) {
 	if ( era == ERA_DUKE && killNote.time && cg.time >= killNote.time && cg.time - killNote.time < 3300 ) {	// dicht über der Statusleiste
 		Write( era, killNote.text, mid, 151 * sy, sx, sy, MIDDLE, white );
 	}
-	if ( UNREAL( era ) ) {
+	if ( MESH( era ) ) {
 		if ( killNote.time && cg.time >= killNote.time && cg.time - killNote.time < ( killedMe && era == ERA_U4 ? 6000 : 3000 ) ) {
 			Write( era, killNote.text, mid, 230 * u, t, t, MIDDLE, killedMe ? red : blue );
 		}
@@ -3267,18 +4384,23 @@ static void DrawNotes( void ) {
 }
 
 void CG_EraPickup( const gitem_t *item ) {
-	int			era = CG_ViewEra(), cost, w = 0, q = item->quantity;
+	int			era = CG_ViewEra(), cost, w = 0, q = item->quantity, type = item->giType;
 	const char	*name = item->pickup_name, *s = NULL;
 
 	if ( item->giType == IT_WEAPON || item->giType == IT_AMMO ) {
-		w = BG_EraItemWeapon( item->giTag, era );
+		w = BG_EraItemGun( item->giType, item->giTag, era, cg.snap->ps.stats[STAT_WEAPONS] );
+		if ( w ) {
+			type = IT_WEAPON;
+		} else {
+			w = BG_EraItemWeapon( item->giTag, era );
+		}
 		name = looks[era][w].name ? looks[era][w].name : name;
 	}
 	switch ( era ) {
 	case ERA_Q3:
 		return;
 	case ERA_DOOM:
-		switch ( item->giType ) {
+		switch ( type ) {
 		case IT_WEAPON:		s = w == WP_BFG ? "You got the BFG9000!  Oh, yes." : va( "You got the %s!", name ); break;
 		case IT_AMMO:
 			switch ( BG_EraPool( w, era, &cost ) ) {
@@ -3286,6 +4408,7 @@ void CG_EraPickup( const gitem_t *item ) {
 			case WP_SHOTGUN:			s = "Picked up a box of shotgun shells."; break;
 			case WP_ROCKET_LAUNCHER:
 			case WP_GRENADE_LAUNCHER:	s = "Picked up a box of rockets."; break;
+			case WP_RAILGUN:			s = "Picked up a box of slugs."; break;
 			default:					s = "Picked up an energy cell pack."; break;
 			}
 			break;
@@ -3296,13 +4419,14 @@ void CG_EraPickup( const gitem_t *item ) {
 		}
 		break;
 	case ERA_Q1:
-		switch ( item->giType ) {
+		switch ( type ) {
 		case IT_AMMO:
 			switch ( BG_EraPool( w, era, &cost ) ) {
 			case WP_SHOTGUN:			s = "You got the shells"; break;
 			case WP_ROCKET_LAUNCHER:
 			case WP_GRENADE_LAUNCHER:	s = "You got the rockets"; break;
 			case WP_LIGHTNING:			s = "You got the cells"; break;
+			case WP_RAILGUN:			s = "You got the slugs"; break;
 			default:					s = "You got the nails"; break;
 			}
 			break;
@@ -3312,7 +4436,7 @@ void CG_EraPickup( const gitem_t *item ) {
 		}
 		break;
 	case ERA_Q2:
-		switch ( item->giType ) {
+		switch ( type ) {
 		case IT_AMMO:
 			switch ( BG_EraPool( w, era, &cost ) ) {
 			case WP_MACHINEGUN:			s = "Bullets"; break;
@@ -3329,7 +4453,7 @@ void CG_EraPickup( const gitem_t *item ) {
 		}
 		break;
 	case ERA_DUKE:
-		switch ( item->giType ) {
+		switch ( type ) {
 		case IT_WEAPON:		s = va( "%s!", name ); break;
 		case IT_AMMO:		s = va( "Ammo for %s!", name ); break;
 		case IT_ARMOR:		s = "Armor"; break;
@@ -3338,8 +4462,44 @@ void CG_EraPickup( const gitem_t *item ) {
 		default:			break;
 		}
 		break;
+	case ERA_HEXEN:
+		switch ( type ) {
+		case IT_AMMO:		s = va( "You got the %s Mana", BG_EraPool2( w, era ) ? "Combined" : BG_EraPool( w, era, &cost ) == WP_PLASMAGUN ? "Blue" : "Green" ); break;
+		case IT_ARMOR:		s = va( "You have the %s", q >= 100 ? "Breastplate" : q >= 50 ? "Helmet" : "Bracers" ); break;
+		case IT_HEALTH:		s = q >= 100 ? "You possess the Mystic Urn" : q >= 25 ? "You possess the Quartz Flask" : "You got the Health"; break;
+		case IT_POWERUP:	s = item->giTag == PW_QUAD ? "You possess the Tome of Power" : va( "You possess the %s", name ); break;
+		default:			s = va( "You got the %s", name ); break;
+		}
+		break;
+	case ERA_TUROK:
+		switch ( type ) {
+		case IT_WEAPON:		s = name; break;
+		case IT_AMMO:		s = va( "%s ammo", name ); break;
+		case IT_ARMOR:		s = va( "Armor +%i", q ); break;
+		case IT_HEALTH:		s = q >= 100 ? va( "Ultra Health +%i", q ) : va( "Health +%i", q ); break;
+		default:			s = name; break;
+		}
+		break;
+	case ERA_ET:
+		switch ( type ) {
+		case IT_AMMO:		s = va( "Picked up %s Ammo", name ); break;
+		case IT_ARMOR:		s = va( "Picked up %s", q >= 100 ? "the Gold Crate" : q >= 50 ? "a Backpack" : "a Helmet" ); break;
+		case IT_HEALTH:		s = va( "Picked up %s", q >= 100 ? "Adrenaline" : q >= 50 ? "Hot Meal" : q >= 25 ? "Med Health" : "Small Health" ); break;
+		case IT_POWERUP:	s = item->giTag == PW_QUAD ? "Picked up the Secret War Documents" : va( "Picked up %s", name ); break;
+		default:			s = va( "Picked up %s", name ); break;
+		}
+		break;
+	case ERA_EF:
+		switch ( type ) {
+		case IT_AMMO:		s = BG_EraPool( w, era, &cost ) == WP_GRENADE_LAUNCHER ? "Federation Energy" : BG_EraPool( w, era, &cost ) == WP_ERA_SHOTGUN ? "Idryllium Energy" : "Plasma Energy"; break;
+		case IT_ARMOR:		s = va( "%s Shield +%i", q >= 100 ? "Large" : q >= 50 ? "Medium" : "Small", q ); break;
+		case IT_HEALTH:		s = va( "%s +%i", q >= 100 ? "Regeneration" : q >= 25 ? "Large Hypospray" : "Small Hypospray", q ); break;
+		case IT_POWERUP:	s = item->giTag == PW_QUAD ? "Strength" : name; break;
+		default:			s = name; break;
+		}
+		break;
 	default:	// Unreal
-		switch ( item->giType ) {
+		switch ( type ) {
 		case IT_WEAPON:		s = va( "You got the %s.", name ); break;
 		case IT_AMMO:		s = va( "You picked up ammo for the %s.", name ); break;
 		case IT_ARMOR:		s = era == ERA_U4 ? va( "You picked up a Shield Pack +%i.", q ) : q >= 100 ? "You got the Body Armor." : "You got the Thigh Pads."; break;
@@ -3356,11 +4516,11 @@ void CG_EraPickup( const gitem_t *item ) {
 		static const char	*ammo[ARSENAL] = { [WP_MACHINEGUN] = "a_bullets", [WP_SHOTGUN] = "a_shells", [WP_GRENADE_LAUNCHER] = "a_grenades", [WP_ROCKET_LAUNCHER] = "a_rockets", [WP_PLASMAGUN] = "a_cells", [WP_RAILGUN] = "a_slugs" };
 		static const char	*guns[ARSENAL] = { [WP_GAUNTLET] = "w_blaster", [WP_ERA_SHOTGUN] = "w_shotgun", [WP_SHOTGUN] = "w_sshotgun", [WP_MACHINEGUN] = "w_machinegun", [WP_ERA_SIDEARM] = "w_chaingun", [WP_GRENADE_LAUNCHER] = "w_glauncher",
 			[WP_ROCKET_LAUNCHER] = "w_rlauncher", [WP_PLASMAGUN] = "w_hyperblaster", [WP_RAILGUN] = "w_railgun", [WP_BFG] = "w_bfg", [WP_ERA_EXTRA] = "a_grenades" };
-		const char			*icon = item->giType == IT_WEAPON ? guns[w] : item->giType == IT_AMMO ? ammo[BG_EraPool( w, era, &cost )] : item->giType == IT_HEALTH ? "i_health" :
-			item->giType == IT_ARMOR ? q >= 100 ? "i_bodyarmor" : q >= 50 ? "i_combatarmor" : "i_jacketarmor" : item->giTag == PW_QUAD ? "p_quad" : NULL;
+		const char			*icon = type == IT_WEAPON ? guns[w] : type == IT_AMMO ? ammo[BG_EraPool( w, era, &cost )] : type == IT_HEALTH ? "i_health" :
+			type == IT_ARMOR ? q >= 100 ? "i_bodyarmor" : q >= 50 ? "i_combatarmor" : "i_jacketarmor" : item->giTag == PW_QUAD ? "p_quad" : NULL;
 		Com_sprintf( pickupIcon, sizeof( pickupIcon ), "q2/%s", icon ? icon : "none" );
 	}
-	if ( era == ERA_Q2 || UNREAL( era ) ) {
+	if ( era == ERA_Q2 || MESH( era ) ) {
 		Note( &pickupNote, s );
 	} else {
 		CG_EraPrint( s );
@@ -3415,6 +4575,25 @@ static qboolean Obituary( int target, int attacker, int mod ) {
 		if ( FLAT( era ) ) {
 			return qtrue;	// Doom und Duke meldeten Unfälle nicht
 		}
+		if ( era == ERA_HEXEN && attacker == target ) {
+			CG_Printf( mod == MOD_SUICIDE ? "%s becomes bored with life...\n" : "%s must be a masochist!\n", victim );
+			return qtrue;
+		}
+		if ( era == ERA_ET ) {
+			switch ( mod ) {
+			case MOD_WATER:				s = "drowned"; break;
+			case MOD_SLIME:				s = "died by toxic materials"; break;
+			case MOD_LAVA:				s = "was incinerated"; break;
+			case MOD_FALLING:			s = "fell to his death"; break;
+			case MOD_CRUSH:				s = "was crushed"; break;
+			case MOD_ROCKET_SPLASH:		s = "vaporized himself"; break;
+			case MOD_GRENADE_SPLASH:	s = "dove on his own grenade"; break;
+			case MOD_BFG_SPLASH:		s = "never saw his own mortar round coming"; break;
+			default:					s = attacker == target ? "killed himself" : "was killed"; break;
+			}
+			CG_Printf( "%s %s.\n", victim, s );
+			return qtrue;
+		}
 		if ( era != ERA_Q1 ) {
 			return qfalse;
 		}
@@ -3438,6 +4617,9 @@ static qboolean Obituary( int target, int attacker, int mod ) {
 	}
 	// shortcut: Waffe, die der Schütze jetzt hält; stimmt nicht, wenn er zwischen Schuss und Treffer gewechselt hat. Sonst müsste sie im Ereignis stehen
 	w = attacker == me ? cg.snap->ps.weapon : cg_entities[attacker].currentState.weapon;
+	if ( w == SLIP_GUN ) {	// sie tötet nicht, also war es eine andere Waffe oder ein Sturz
+		w = WP_NONE;
+	}
 	switch ( era ) {
 	case ERA_DOOM:	// kannte keine Todesmeldungen, nur die Zahl in der Leiste
 		return qtrue;
@@ -3482,11 +4664,58 @@ static qboolean Obituary( int target, int attacker, int mod ) {
 		default:					s = "%s was killed by %s\n"; break;
 		}
 		break;
+	case ERA_HEXEN: {	// strings.txt und progs.dat; eine Waffe aus einer anderen Ära hat dort keinen Satz
+		static const char	*texts[ARSENAL] = { [WP_GAUNTLET] = "%s got KO'd by %s's fists of fury!\n", [WP_MACHINEGUN] = "%s's evil ways were purified by %s!\n",
+			[WP_PLASMAGUN] = "%s was mowed down by %s's Magic Missiles!\n", [WP_ROCKET_LAUNCHER] = "%s took a nice hot meteor shower courtesy of %s!\n", [WP_GRENADE_LAUNCHER] = "%s sucked down %s's grenade!\n",
+			[WP_LIGHTNING] = "%s smells like fried chicken thanks to %s's Sunstaff!\n", [WP_RAILGUN] = "%s got cored by %s's Scarab Staff!\n", [WP_BFG] = "%s befell the black magic of %s's Ravenstaff!\n",
+			[WP_ERA_SHOTGUN] = "%s took one of %s's arrows to the heart!\n", [WP_ERA_SIDEARM] = "%s gets the cold shoulder from %s!\n", [WP_ERA_EXTRA] = "%s got a nasty papercut from %s's axeblade!\n" };
+
+		if ( mod == MOD_TELEFRAG ) {
+			s = "%s was telefragged by %s\n";
+		} else if ( EntEra( attacker ) != ERA_HEXEN || w <= WP_NONE || w >= ARSENAL ) {
+			s = "%s was killed by %s\n";
+		} else if ( cg_entities[target].currentState.frame == 100 ) {
+			s = "%s lost their head over %s!\n";
+		} else if ( w == WP_SHOTGUN ) {
+			CG_Printf( "%s broke %s's bones with the bone shard spell!\n", killer, victim );
+			return qtrue;
+		} else {
+			s = texts[w];
+		}
+		break;
+	}
 	default: {	// Unreal nennt die Waffe beim Namen
 		int				from = EntEra( attacker );
 		const gitem_t	*item = w > WP_NONE && w <= WP_GRAPPLING_HOOK ? BG_FindItemForWeapon( w ) : NULL;
-		const char		*name = w >= 0 && w < ARSENAL && looks[from][w].name ? looks[from][w].name : item ? item->pickup_name : NULL;
+		const char		*name = w >= 0 && w < ARSENAL && looks[from][w].name ? WeaponName( from, w, &cg_entities[attacker].currentState ) : item ? item->pickup_name : NULL;
 
+		if ( era == ERA_TUROK ) {	// Meldungen aus dem Mehrspielerprogramm
+			switch ( mod ) {
+			case MOD_GAUNTLET:			s = "%s was sliced and diced by %s.\n"; break;
+			case MOD_MACHINEGUN:		s = "%s took a fatal slug from %s.\n"; break;
+			case MOD_SHOTGUN:			s = "%s couldn't dodge %s's buckshot.\n"; break;
+			case MOD_PLASMA:
+			case MOD_PLASMA_SPLASH:		s = w == WP_ERA_EXTRA ? "%s was sliced and diced by %s.\n" : "%s got seared by %s.\n"; break;
+			case MOD_ROCKET:			s = "%s was vaporized by %s's rocket.\n"; break;
+			case MOD_GRENADE:			s = "%s tried to run from %s's grenade.\n"; break;
+			case MOD_GRENADE_SPLASH:
+			case MOD_ROCKET_SPLASH:		s = "%s got caught in %s's blast zone.\n"; break;
+			case MOD_RAILGUN:			s = from == ERA_TUROK ? "%s got a noogie from %s.\n" : "%s took a fatal slug from %s.\n"; break;
+			case MOD_BFG:
+			case MOD_BFG_SPLASH:		s = "%s saw %s's mushroom cloud.\n"; break;
+			case MOD_TELEFRAG:			s = "%s was telefragged by %s.\n"; break;
+			default:					s = "%s was killed by %s.\n"; break;
+			}
+			CG_Printf( s, victim, killer );
+		} else if ( era == ERA_ET && name && mod != MOD_TELEFRAG ) {	// Meldungen aus cg_event.c, die der Waffen fremder Ären sind schlicht
+			static const char	*texts[ARSENAL] = { [WP_GAUNTLET] = "stabbed by", [WP_ROCKET_LAUNCHER] = "blasted by", [WP_GRENADE_LAUNCHER] = "exploded by", [WP_LIGHTNING] = "cooked by", [WP_RAILGUN] = "silenced by", [WP_ERA_EXTRA] = "mown down by" };
+
+			if ( from == ERA_ET && w == WP_BFG ) {
+				CG_Printf( "%s never saw %s's mortar round coming.\n", victim, killer );
+			} else {
+				CG_Printf( "%s was %s %s's %s.\n", victim, from == ERA_ET && texts[w] ? texts[w] : "killed by", killer, name );
+			}
+		} else
 		if ( name && mod != MOD_TELEFRAG ) {
 			CG_Printf( "%s was killed by %s's %s.\n", victim, killer, name );
 		} else {
@@ -3536,7 +4765,7 @@ void CG_EraRestart( void ) {
 
 // qfalse: Quake 3 zeichnet sein eigenes HUD
 qboolean CG_EraHud( void ) {
-	if ( CG_ViewEra() == ERA_Q2 || UNREAL( CG_ViewEra() ) ) {
+	if ( CG_ViewEra() == ERA_Q2 || MESH( CG_ViewEra() ) ) {
 		Tints();
 	}
 	if ( CG_ViewEra() != ERA_Q3 ) {
@@ -3549,6 +4778,10 @@ qboolean CG_EraHud( void ) {
 	case ERA_DUKE:	DukeHud( &cg.predictedPlayerState );	Tints();	return qtrue;
 	case ERA_UT:	UtHud( &cg.predictedPlayerState );		return qtrue;
 	case ERA_U4:	U4Hud( &cg.predictedPlayerState );		return qtrue;
+	case ERA_TUROK:	TurokHud( &cg.predictedPlayerState );	return qtrue;
+	case ERA_HEXEN:	HexenHud( &cg.predictedPlayerState );	return qtrue;
+	case ERA_ET:	EtHud( &cg.predictedPlayerState );		return qtrue;
+	case ERA_EF:	EfHud( &cg.predictedPlayerState );		return qtrue;
 	}
 	return qfalse;
 }
@@ -3627,6 +4860,15 @@ void CG_EraDrawRound( void ) {
 		Com_sprintf( buf, sizeof( buf ), "Chaos in %i", ( chaosTime - cg.time ) / 1000 + 1 );
 		CG_DrawStringExt( 320 - strlen( buf ) * 6, 36, buf, colorYellow, qtrue, qtrue, 12, 16, 0 );
 	}
+	left = cg.predictedPlayerState.powerups[PW_SLIP] - cg.time;		// die Slipstream lädt auch nach, während man eine andere Waffe hält
+	if ( left > 0 ) {
+		CG_FillRect( 300, 272, 40.0f * ( SLIP_RELOAD - left ) / SLIP_RELOAD, 3, colorCyan );
+	}
+	left = cg.snap->ps.powerups[PW_EXILE] - cg.time;
+	if ( left > 0 && cg.snap->ps.stats[STAT_HEALTH] > 0 && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {	// beim Zuschauen steht dort der Name
+		Com_sprintf( buf, sizeof( buf ), "Home in %i or with a frag", left / 1000 + 1 );
+		CG_DrawStringExt( 320 - strlen( buf ) * 6, 36, buf, colorYellow, qtrue, qtrue, 12, 16, 0 );
+	}
 	if ( phase == ROUND_COUNTDOWN && fightEnd > cg.time ) {
 		Com_sprintf( buf, sizeof( buf ), "%i", ( fightEnd - cg.time ) / 1000 + 1 );
 		CG_DrawStringExt( 320 - strlen( buf ) * 16, 130, buf, colorWhite, qtrue, qtrue, 32, 40, 0 );
@@ -3638,6 +4880,10 @@ void CG_EraDrawRound( void ) {
 			CG_DrawStringExt( 320 - 37 * 4, 176, "Expect to swap era and gear mid-fight", colorWhite, qtrue, qtrue, 8, 10, 0 );
 		} else if ( cgs.eraMode == 4 ) {
 			CG_DrawStringExt( 320 - 32 * 4, 176, "Every zone of the map has its era", colorWhite, qtrue, qtrue, 8, 10, 0 );
+		} else if ( cgs.eraMode == 5 ) {
+			CG_DrawStringExt( 320 - 28 * 4, 176, "Dying takes you to a new era", colorWhite, qtrue, qtrue, 8, 10, 0 );
+		} else if ( cgs.eraMode == 6 ) {
+			CG_DrawStringExt( 320 - 46 * 4, 176, "Q or E draws the Slipstream. One hit is enough", colorWhite, qtrue, qtrue, 8, 10, 0 );
 		}
 	} else if ( phase == ROUND_RESULT && roundWinner >= 0 && roundWinner < ERA_COUNT ) {
 		Com_sprintf( buf, sizeof( buf ), "%s wins the round", eraName[roundWinner] );
@@ -3699,7 +4945,7 @@ void CG_EraFrame( void ) {
 	static qboolean	scope;
 	int				era = CG_ViewEra();
 	const playerState_t	*ps = &cg.predictedPlayerState;
-	qboolean		want = ( ps->eFlags & EF_ALTFIRE ) && ps->weapon == WP_RAILGUN && ps->stats[STAT_HEALTH] > 0;	// Zielfernrohr aus Unreal
+	qboolean		want = ( ps->eFlags & EF_ALTFIRE ) && ps->weapon == WP_RAILGUN && ps->stats[STAT_HEALTH] > 0;	// Zielfernrohr aus Unreal und Enemy Territory
 
 	Watch( ps );
 	if ( want != scope ) {
@@ -3711,18 +4957,18 @@ void CG_EraFrame( void ) {
 	}
 
 	// shortcut: Wechsel in einem einzigen Bild; aufteilen, falls 86 Remaps messbar haken
-	if ( era != worldEra && !bg_numZones ) {
+	if ( era != worldEra ) {
 		SetWorld( era );
 	}
-	if ( era == ERA_Q1 ) {
+	if ( QUAKE1( era ) ) {
 		cg.landChange = 0;	// Quake 1 federt bei der Landung nicht
 	}
 	if ( era != lastEra ) {
 		if ( lastEra >= 0 && phase == ROUND_FIGHT && cgs.eraMode != 3 && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
-			CG_CenterPrint( va( cgs.eraMode ? "%s" : "Taken over: you are now %s", eraName[era] ), 120, 12 );
+			CG_CenterPrint( va( cgs.eraMode == 6 ? cg.snap->ps.powerups[PW_EXILE] ? "Exiled to %s" : "Back in %s" : cgs.eraMode ? "%s" : "Taken over: you are now %s", eraName[era] ), 120, 12 );
 		}
-		// Slipstream: diese Waffe gibt es hier nicht. Absolute Chaos: es gilt die Waffe des anderen
-		if ( cgs.eraMode == 3 || !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << cg.weaponSelect ) ) ) {
+		// Slipstream: diese Waffe gibt es hier nicht. Absolute Chaos und Exile: es gilt die Waffe, die der Server zieht
+		if ( cgs.eraMode == 3 || cgs.eraMode == 6 || !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << cg.weaponSelect ) ) ) {
 			cg.weaponSelect = cg.snap->ps.weapon;
 		}
 		trap_Cvar_Set( "r_eraLook", era == ERA_DOOM ? "1" : era == ERA_Q1 ? "2" : era == ERA_DUKE ? "3" : "0" );
@@ -3744,11 +4990,15 @@ int CG_EraWeaponKey( int key ) {
 		{ { WP_GAUNTLET }, { WP_ERA_SHOTGUN }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_PLASMAGUN }, { WP_GRENADE_LAUNCHER }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING } },
 		{ { WP_GAUNTLET }, { WP_ERA_SHOTGUN }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_ERA_SIDEARM }, { WP_GRENADE_LAUNCHER, WP_ERA_EXTRA }, { WP_ROCKET_LAUNCHER }, { WP_PLASMAGUN }, { WP_RAILGUN }, { WP_BFG } },
 		[ERA_DUKE] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_ROCKET_LAUNCHER }, { WP_GRENADE_LAUNCHER }, { 0 }, { WP_BFG }, { 0 }, { WP_PLASMAGUN } },
+		[ERA_TUROK] = { { WP_GAUNTLET, WP_ERA_EXTRA }, { WP_MACHINEGUN }, { WP_SHOTGUN }, { WP_ERA_SIDEARM, WP_PLASMAGUN }, { WP_GRENADE_LAUNCHER }, { WP_ROCKET_LAUNCHER }, { WP_RAILGUN }, { WP_BFG } },
+		[ERA_HEXEN] = { { WP_GAUNTLET, WP_ERA_EXTRA }, { WP_ERA_SHOTGUN }, { WP_SHOTGUN }, { WP_MACHINEGUN, WP_ERA_SIDEARM }, { WP_PLASMAGUN }, { WP_GRENADE_LAUNCHER }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING }, { WP_RAILGUN }, { WP_BFG } },
+		[ERA_ET] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_MACHINEGUN }, { WP_SHOTGUN, WP_RAILGUN }, { WP_PLASMAGUN }, { WP_GRENADE_LAUNCHER, WP_ERA_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING }, { WP_ERA_EXTRA }, { WP_BFG } },
+		[ERA_EF] = { { WP_GAUNTLET }, { WP_LIGHTNING }, { WP_PLASMAGUN, WP_MACHINEGUN }, { WP_ERA_EXTRA }, { WP_SHOTGUN }, { WP_GRENADE_LAUNCHER }, { WP_RAILGUN }, { WP_ERA_SHOTGUN, WP_ERA_SIDEARM }, { WP_ROCKET_LAUNCHER }, { WP_BFG } },
 	};
 	const byte	*k;
 
 	if ( !bg_arsenal ) {
-		return key == 4 ? WP_PLASMAGUN : key;	// fünf Waffen auf 1 bis 5
+		return key == 4 ? WP_PLASMAGUN : key == 6 ? WP_RAILGUN : key;	// fünf Waffen auf 1 bis 5
 	}
 	if ( key < 1 || key > 10 || CG_ViewEra() == ERA_Q3 ) {
 		return key;
@@ -3757,9 +5007,29 @@ int CG_EraWeaponKey( int key ) {
 	return k[1] && cg.weaponSelect == k[0] ? k[1] : k[0];
 }
 
+// Q und E: im Modus Slipstream die nächste Ära, in Exile die Slipstream ziehen und wieder wegstecken
+void CG_EraSlip_f( void ) {
+	static int	before = WP_MACHINEGUN;
+	int			next;
+
+	if ( cgs.eraMode != 6 ) {
+		trap_SendClientCommand( va( "slip %s", CG_Argv( 1 ) ) );
+		return;
+	}
+	if ( !cg.snap || ( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+		return;
+	}
+	next = cg.weaponSelect == SLIP_GUN ? before : SLIP_GUN;
+	if ( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << next ) ) {
+		before = cg.weaponSelect;
+		cg.weaponSelect = next;
+		cg.weaponSelectTime = cg.time;
+	}
+}
+
 // Quake 3 zeigt Bilder seiner Waffen, die alten Welten nennen den Namen.
 qboolean CG_EraWeaponSelect( const float *color ) {
-	const char	*name = looks[CG_ViewEra()][cg.weaponSelect].name;
+	const char	*name = WeaponName( CG_ViewEra(), cg.weaponSelect, &cg.predictedPlayerEntity.currentState );
 
 	if ( CG_ViewEra() == ERA_Q3 ) {
 		return qfalse;
@@ -3771,8 +5041,11 @@ qboolean CG_EraWeaponSelect( const float *color ) {
 }
 
 // Blitz aus Quake 1: ein Modell von 30 Einheiten Länge, immer wieder aneinandergesetzt und zufällig gedreht
+static qboolean	strong;		// der nächste Strahl kommt aus dem Zweitfeuer des Phasers
+
 qboolean CG_EraIsBeam( const entityState_t *es ) {	// Donnerkeil oder das Zweitfeuer von Pulse und Link Gun
-	return es->weapon == WP_LIGHTNING || ( es->weapon == WP_PLASMAGUN && ( es->eFlags & EF_ALTFIRE ) );
+	strong = es->weapon == WP_LIGHTNING && ( es->eFlags & EF_ALTFIRE );
+	return es->weapon == WP_LIGHTNING || ( es->weapon == WP_PLASMAGUN && ( es->eFlags & EF_ALTFIRE ) && UNREAL( BG_Era( es->generic1 ) ) );
 }
 
 qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
@@ -3785,6 +5058,44 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 		Beam( from, to, dotShader, 6 + sin( cg.time * 0.03f ), 40, 200, 40 );
 		Beam( from, to, dotShader, 2.5f, 220, 255, 200 );
 		trap_R_AddLightToScene( to, 120, 0.3f, 1, 0.3f );
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_HEXEN ) {	// Lightbringer: ein goldener Strahl
+		Beam( from, to, dotShader, 7 + sin( cg.time * 0.03f ), 255, 170, 30 );
+		Beam( from, to, dotShader, 3, 255, 250, 200 );
+		trap_R_AddLightToScene( to, 160, 1, 0.8f, 0.3f );
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_EF ) {	// Phaser
+		Beam( from, to, trap_R_RegisterShader( "gen/ef/beam/phaser" ), strong ? 5 + sin( cg.time * 0.03f ) : 2.6f, 255, strong ? 200 : 255, strong ? 160 : 255 );
+		Beam( from, to, dotShader, strong ? 1.6f : 0.8f, 255, 200, 120 );
+		if ( strong ) {
+			Beam( from, to, trap_R_RegisterShader( "gen/ef/beam/phaser2" ), 7, 255, 255, 255 );
+		}
+		trap_R_AddLightToScene( to, strong ? 180 : 110, 1, 0.6f, 0.25f );
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_ET ) {	// Flammenwerfer: Feuerbälle, die zum Ende hin wachsen
+		vec3_t	right, at;
+		float	i, size;
+		byte	c[4] = { 255, 255, 255, 255 };
+
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		VectorNegate( cg.refdef.viewaxis[1], right );
+		for ( i = fmod( cg.time * 0.6f, 14 ) ; i < len ; i += 14 ) {
+			const genPic_t	*g = Pic( va( "et/feuer%i", 1 + (int)( 9 * i / FLAME_RANGE ) ) );	// dieselben Bilder wie die Explosion, sie verglühen auf dem Weg. Das erste ist fast leer
+
+			size = 3 + i * 0.1f;
+			c[0] = c[1] = c[2] = 255 * Com_Clamp( 0.25f, 1, 1.1f - i / FLAME_RANGE );
+			VectorMA( from, i, d, at );
+			at[2] += i * i * 0.00006f + crandom() * size * 0.15f;	// Hitze steigt
+			if ( g ) {
+				Quad( g->shader, at, right, cg.refdef.viewaxis[2], -size, size, -size, size, 0, g->s, g->t, c );
+			}
+		}
+		VectorMA( from, len * 0.6f, d, at );
+		trap_R_AddLightToScene( at, 220 + ( rand() & 31 ), 1, 0.6f, 0.2f );
 		return qtrue;
 	}
 	if ( CG_ViewEra() != ERA_Q1 ) {
@@ -3810,7 +5121,36 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	vec3_t	d, side, up, at, p;
 	float	len, i, a, step, x = 0, y = 0;
+	qhandle_t	core;
 
+	if ( weapon == SLIP_GUN ) {		// in jeder Ära gleich: ein heller Strahl, um den Ringe aufgehen
+		core = trap_R_RegisterShader( "railCore" );	// dotShader wird zum Auge hin blass
+		Ray( from, to, core, 5, 700, 60, 170, 255 );
+		Ray( from, to, core, 1.5f, 500, 230, 250, 255 );
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		len = MIN( len, 1400 );
+		PerpendicularVector( side, d );
+		CrossProduct( d, side, up );
+		for ( i = 24 ; i < len ; i += 56 ) {
+			for ( a = 0 ; a < 2 * M_PI ; a += M_PI / 6 ) {
+				VectorScale( side, cos( a ), p );
+				VectorMA( p, sin( a ), up, p );
+				VectorMA( from, i, d, at );
+				VectorMA( at, 4, p, at );
+				Dots( at, p, 1, 0, 14, 0, 2, 800, 170, 110, 255 );
+			}
+		}
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_EF ) {
+		EfShot( from, to, weapon );
+		return qtrue;
+	}
+	if ( weapon == WP_PLASMAGUN || weapon == WP_ERA_SHOTGUN ) {	// Strahlenwaffen aus Elite Force II, gesehen aus einer anderen Ära
+		Ray( from, to, dotShader, 1.2f, 140, 140, 190, 255 );
+		return qtrue;
+	}
 	if ( CG_ViewEra() == ERA_Q3 ) {
 		return qfalse;
 	}
@@ -3835,11 +5175,28 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 		}
 		return qtrue;
 	}
+	if ( CG_ViewEra() == ERA_HEXEN ) {	// Set Staff: Der Treffer zählt sofort, der Skarabäus fliegt fürs Auge hinterher
+		fx_t	*f = NewFx( from, 1, len / 4 );
+		f->model = Model( ERA_HEXEN, "bore" );
+		VectorCopy( d, f->axis[0] );
+		VectorCopy( side, f->axis[1] );
+		VectorCopy( up, f->axis[2] );
+		VectorScale( d, 4000, f->velocity );
+	}
+	if ( CG_ViewEra() == ERA_ET ) {	// Kugeln zogen keine Spur, nur ab und zu leuchtet eine
+		VectorMA( from, MIN( len, 60 ), d, at );
+		Beam( at, to, dotShader, 0.7f, 200, 180, 130 );
+		return qtrue;
+	}
 	len = MIN( len, 1400 );		// shortcut: 1500 Punkte im Bild sind die Grenze, weiter entfernte Teile fehlen
 	for ( i = 0 ; i < len ; i += 7 ) {
 		VectorMA( from, i, d, at );
 		if ( UNREAL( CG_ViewEra() ) ) {
 			Dots( at, NULL, 1, 5, 0, 0, 5, 500, 150, 90, 255 );
+			continue;
+		}
+		if ( CG_ViewEra() == ERA_HEXEN ) {
+			Dots( at, NULL, 1, 6, 0, 0, 1.6f, 600, 120, 230, 90 );
 			continue;
 		}
 		Dots( at, NULL, 1, 6, 0, 0, 1.5f, 700, 190, 190, 200 );
@@ -3853,12 +5210,54 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	return qtrue;
 }
 
+// Kugeln treffen sofort. Damit man jeden Schuss sieht, auch den ersten, fliegt fürs Auge etwas hinterher: in Quake 1 und
+// Hexen II ihr Geschoss, sonst eine Leuchtspur. Elite Force II zeichnet Lichtstrahlen.
+void CG_EraTracer( const vec3_t from, const vec3_t to, int num ) {
+	int			era = CG_ViewEra(), weapon = num == cg.snap->ps.clientNum ? cg.snap->ps.weapon : cg_entities[num].currentState.weapon;
+	qboolean	mine = num == cg.snap->ps.clientNum && !cg.renderingThirdPerson;
+	vec3_t		start, d, right, up;
+	float		len, time;
+	fx_t		*f;
+
+	if ( era == ERA_EF ) {
+		EfShot( from, to, weapon );
+		return;
+	}
+	VectorSubtract( to, from, d );
+	VectorNormalize( d );
+	BG_ShotgunAxis( d, right, up );
+	VectorMA( from, QUAKE1( era ) ? 40 : 10, d, start );
+	if ( mine ) {
+		VectorMA( start, MuzzleSide( era, weapon, LeftBarrel( cg.snap->serverTime - 50 ) ), right, start );
+		VectorMA( start, -8, up, start );
+	}
+	VectorSubtract( to, start, d );
+	len = VectorNormalize( d );
+	if ( len < 16 ) {
+		return;
+	}
+	time = MAX( len / ( QUAKE1( era ) ? 3 : 5 ), 50 );	// 3000 und 5000 Einheiten je Sekunde, aber mindestens drei Bilder lang
+	f = NewFx( start, 1, time );
+	VectorScale( d, len * 1000 / time, f->velocity );
+	VectorCopy( d, f->axis[0] );
+	VectorCopy( right, f->axis[1] );
+	VectorCopy( up, f->axis[2] );
+	if ( QUAKE1( era ) ) {
+		f->model = Model( era, era == ERA_Q1 ? "s_spike" : "fire" );
+	} else {
+		f->chunk = qtrue;
+	}
+	if ( !mine && random() < cg_tracerChance.value ) {
+		trap_S_StartSound( (float *)to, ENTITYNUM_WORLD, CHAN_AUTO, cgs.media.tracerSound );
+	}
+}
+
 qboolean CG_EraBounce( int num ) {
-	int	era = CG_ViewEra();
+	int	era = CG_ViewEra(), weapon = cg_entities[num].currentState.weapon;
 
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
-	trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( era == ERA_DUKE ? "duke/snd/bounce" : UNREAL( era ) ? va( "%s/snd/bladehit", dirs[era] ) : era == ERA_Q2 ? "q2/snd/weapons_grenlb1b" : "q1/snd/weapons_bounce" ) );
+	trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( era == ERA_EF ? weapon == WP_GRENADE_LAUNCHER ? "ef/snd/bounce" : "ef/snd/ballbounce" : era == ERA_ET ? "et/snd/bounce" : era == ERA_HEXEN ? weapon == WP_ERA_SIDEARM ? "h2/snd/icehit" : weapon == WP_ERA_EXTRA ? "h2/snd/bladehit" : "h2/snd/bounce" : era == ERA_DUKE ? "duke/snd/bounce" : era == ERA_TUROK ? "tk/snd/bounce" : UNREAL( era ) ? va( "%s/snd/bladehit", dirs[era] ) : era == ERA_Q2 ? "q2/snd/weapons_grenlb1b" : "q1/snd/weapons_bounce" ) );
 	return qtrue;
 }

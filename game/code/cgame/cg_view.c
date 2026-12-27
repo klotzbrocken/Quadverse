@@ -343,8 +343,8 @@ static void CG_OffsetFirstPersonView( void ) {
 			return;
 		}
 		// Quake 1 lies on the side, Quake 2 tilts
-		angles[ROLL] = era == ERA_Q1 ? 80 : 40;
-		angles[PITCH] = era == ERA_Q1 ? 0 : -15;
+		angles[ROLL] = QUAKE1( era ) ? 80 : 40;
+		angles[PITCH] = QUAKE1( era ) ? 0 : -15;
 		angles[YAW] = cg.snap->ps.stats[STAT_DEAD_YAW];
 		origin[2] += cg.predictedPlayerState.viewheight;
 		return;
@@ -716,7 +716,7 @@ static void CG_PowerupTimerSounds( void ) {
 	int		t;
 
 	// powerup timers going away
-	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
+	for ( i = 0 ; i < PW_SCOUT ; i++ ) {	// dahinter liegen die Uhren von Exile
 		t = cg.snap->ps.powerups[i];
 		if ( t <= cg.time ) {
 			continue;
@@ -724,7 +724,7 @@ static void CG_PowerupTimerSounds( void ) {
 		if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
 			continue;
 		}
-		if ( ( CG_ViewEra() == ERA_Q1 || CG_ViewEra() == ERA_Q2 ) && ( t - cg.time ) / POWERUP_BLINK_TIME != 2 ) {
+		if ( ( QUAKE1( CG_ViewEra() ) || CG_ViewEra() == ERA_Q2 ) && ( t - cg.time ) / POWERUP_BLINK_TIME != 2 ) {
 			continue;	// die alten Quakes warnten einmal, drei Sekunden vorher
 		}
 		if ( ( t - cg.time ) / POWERUP_BLINK_TIME != ( t - cg.oldTime ) / POWERUP_BLINK_TIME ) {
@@ -819,7 +819,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 	// decide on third person view
 	cg.renderingThirdPerson = cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR
-							&& (cg_thirdPerson.integer || (cg.snap->ps.stats[STAT_HEALTH] <= 0 && ( CG_ViewEra() == ERA_Q3 || UNREAL( CG_ViewEra() ) )));
+							&& (cg_thirdPerson.integer || (cg.snap->ps.stats[STAT_HEALTH] <= 0 && ( CG_ViewEra() == ERA_Q3 || ( MESH( CG_ViewEra() ) && CG_ViewEra() != ERA_HEXEN ) )));
 
 	// build cg.refdef
 	inwater = CG_CalcViewValues();

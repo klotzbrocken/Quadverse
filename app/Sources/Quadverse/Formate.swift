@@ -24,6 +24,20 @@ func stueck(_ u: URL, _ o: Int, _ n: Int) -> Bytes? {
     var b = Bytes(repeating: 0, count: n); return fseek(f, o, SEEK_SET) == 0 && fread(&b, 1, n, f) == n ? b : nil
 }
 
+/// Dateien eines Ordners auf einem CD-Abbild (ISO 9660), Namen groß geschrieben. nil: Es ist kein Abbild, oder den Ordner gibt es nicht
+func isoOrdner(_ u: URL, _ pfad: [String] = []) -> [String: (ab: Int, lang: Int)]? {
+    guard let p = stueck(u, 16 * 2048, 2048), p.name(1, 5) == "CD001" else { return nil }; var ort = (ab: p.i32(158) * 2048, lang: p.i32(166))
+    for i in 0...pfad.count {
+        guard ort.lang < 1 << 20, let w = stueck(u, ort.ab, ort.lang) else { return nil }; var o = 0, z: [String: (ab: Int, lang: Int)] = [:]
+        while o < w.count {
+            let l = Int(w[o]); if l == 0 { o = (o / 2048 + 1) * 2048; continue }; guard l > 33, o + l <= w.count else { break }
+            z[String(w.name(o + 33, min(Int(w[o + 32]), l - 33)).prefix { $0 != ";" }).uppercased()] = (w.i32(o + 2) * 2048, w.i32(o + 10)); o += l
+        }
+        if i == pfad.count { return z }; guard let n = z[pfad[i]] else { return nil }; ort = n
+    }
+    return nil
+}
+
 typealias Bytes = [UInt8]
 extension Array where Element == UInt8 {
     func u16(_ o: Int) -> Int { o >= 0 && o + 2 <= count ? Int(self[o]) | Int(self[o+1]) << 8 : 0 }
@@ -46,7 +60,7 @@ extension Array where Element == UInt8 {
 
 /// Palettenbild; index -1 ist durchsichtig.
 struct Bild {
-    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0, deck = Bytes(); var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
+    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0, deck = Bytes(), hd: String?, umgefaerbt = 0; var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
     init(_ w: Int, _ h: Int) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = Array(repeating: -1, count: w * h) }
     init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
 
@@ -55,7 +69,8 @@ struct Bild {
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
     }
-    func farben(_ f: (Int16) -> Int16) -> Bild { var z = self; z.px = px.map(f); return z }
+    /// `hd`: So weit liegt der neue Verlauf unter Dooms Grün, siehe HDPaket.rot
+    func farben(hd: Int = 0x50, _ f: (Int16) -> Int16) -> Bild { var z = self; z.px = px.map(f); z.umgefaerbt = hd; return z }
     /// Abdruck auf der Wand: Unreal multipliziert ihn mit der Fläche (Mittelgrau ändert nichts), hier wird daraus Farbe mit Deckkraft.
     var abdruck: Bild {
         var z = self; z.deck = Bytes(repeating: 0, count: px.count)
@@ -332,6 +347,15 @@ func wav(_ werte: [Float], rate: Int, pegel: Float?, kanaele: Int = 1) -> Bytes 
     o.le32(rate); o.le32(rate * 2 * kanaele); o.le16(2 * kanaele); o.le16(16); o += Bytes("data".utf8); o.le32(werte.count * 2)
     werte.forEach { o.le16(Int(max(-1, min(1, $0 * g)) * 32767)) }
     return o
+}
+/// Legt weitere Klänge zu einem Schuss, jeden ab seiner Sekunde: Nachladen, das im Original kurz nach dem Schuss kam.
+func gemischt(_ a: ([Float], Int), _ dazu: [(([Float], Int), ab: Double)]) -> ([Float], Int) {
+    var z = a.0
+    for ((w, rate), ab) in dazu {
+        let von = Int(ab * Double(a.1)), n = Int(Double(w.count) * Double(a.1) / Double(rate)); if z.count < von + n { z += [Float](repeating: 0, count: von + n - z.count) }
+        for i in 0..<n { z[von + i] += w[min(w.count - 1, Int(Double(i) * Double(rate) / Double(a.1)))] }
+    }
+    return (z, a.1)
 }
 func leseWav(_ b: Bytes) throws -> ([Float], Int) {
     guard b.name(0, 4) == "RIFF" else { throw ImportFehler(text: "Damaged sound file.") }

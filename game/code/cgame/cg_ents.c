@@ -415,6 +415,27 @@ static void CG_Item( centity_t *cent ) {
 CG_Missile
 ===============
 */
+// Ein eigener Schuss kommt erst mit dem nächsten Bild vom Server an, dann ist er schon über 100 Einheiten weit weg.
+// Gezeigt wird er ab der Mündung, in 0,3 s holt er seine echte Bahn ein.
+static void Launch( centity_t *cent ) {
+	static int			last[MAX_GENTITIES], seen[MAX_GENTITIES], late[MAX_GENTITIES];
+	const trajectory_t	*pos = &cent->currentState.pos;
+	int					n = cent->currentState.number, back;
+
+	if ( cg.time - last[n] > 200 || cg.time < last[n] ) {	// neu, kein Abpraller
+		seen[n] = cg.time;
+		late[n] = cg.time - pos->trTime - 50;	// MISSILE_PRESTEP_TIME: genau an der Mündung füllt ein Nagel das halbe Bild
+		if ( late[n] > 400 || Distance( pos->trBase, cg.refdef.vieworg ) > 200 ) {
+			late[n] = 0;
+		}
+	}
+	last[n] = cg.time;
+	back = late[n] * ( 1 - ( cg.time - seen[n] ) / 300.0f );
+	if ( back > 0 && cg.time - back >= pos->trTime ) {
+		BG_EvaluateTrajectory( pos, cg.time - back, cent->lerpOrigin );
+	}
+}
+
 static void CG_Missile( centity_t *cent ) {
 	refEntity_t			ent;
 	entityState_t		*s1;
@@ -430,6 +451,7 @@ static void CG_Missile( centity_t *cent ) {
 	// calculate the axis
 	VectorCopy( s1->angles, cent->lerpAngles);
 
+	Launch( cent );
 	if ( CG_EraMissile( cent ) ) {
 		return;
 	}

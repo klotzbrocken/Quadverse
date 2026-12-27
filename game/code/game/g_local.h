@@ -292,7 +292,9 @@ struct gclient_s {
 	int			lastkilled_client;	// last client that this client killed
 	int			lasthurt_client;	// last client that damaged this client
 	int			lasthurt_mod;		// type of damage the client did
-	int			slipTime, slipPools;	// slipstream: last change, ammo pools already handed out (bits)
+	int			slipTime, slipPools, found, rail;	// rail: holds a railgun its era does not know. slipstream: last change, ammo pools already handed out (bits)
+	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
+	struct { int era, weapon, weapons, rail, found, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
 	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
 
 	// timers
@@ -505,11 +507,14 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd );
 qboolean Era_Friends( gentity_t *a, gentity_t *b );
 int Era_OfHit( gentity_t *attacker );
 gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
-void Era_Killed( gentity_t *self, gentity_t *attacker );
+int Era_Killed( gentity_t *self, gentity_t *attacker );
 const char *Era_ReplaceItem( const char *classname );
 void Era_Loadout( gclient_t *client );
 void Era_Slip( gentity_t *ent, int step );
-void Era_GiveAmmo( gentity_t *item, gentity_t *other );
+void Era_Arm( gclient_t *client );
+void Era_Exile( gentity_t *ent, gentity_t *by );
+void Era_Give( gentity_t *item, gentity_t *other );
+int Era_BotGun( const playerState_t *ps );
 void Era_Bfg( gentity_t *ball, qboolean exploded );
 
 //
@@ -730,6 +735,8 @@ extern	vmCvar_t	g_eraStep;
 extern	vmCvar_t	g_eraWorlds;
 extern	vmCvar_t	g_eraMode;
 extern	vmCvar_t	g_rocketArena;
+extern	vmCvar_t	g_weaponStay;
+extern	vmCvar_t	g_eraZones;
 extern	vmCvar_t	g_arsenal;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;

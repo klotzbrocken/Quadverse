@@ -6,7 +6,7 @@ for datei in sys.argv[2:]:
     era={}; zeiten=[]; pausen=[]; runden=[]; paare=0; offen=None
     for z in open(datei,encoding='latin-1'):
         if 'InitGame' in z: era={}; zeiten=[]; offen=None; runden.append(0)
-        elif m:=re.search(r'EraSwap: (\d+) (\d+) (\d+) (\d) (\d)',z):
+        elif m:=re.search(r'EraSwap: (\d+) (\d+) (\d+) (\d+) (\d+)',z):
             t,a,b,ea,eb=map(int,m.groups())
             assert a!=b and ea!=eb,f'{datei}: {z.strip()}'
             assert era.get(a,eb)==eb and era.get(b,ea)==ea,f'{datei}: {z.strip()} passt nicht zu {era}'
@@ -14,7 +14,7 @@ for datei in sys.argv[2:]:
             if not zeiten or zeiten[-1]!=t:
                 if zeiten: pausen.append((t-zeiten[-1])/1000)
                 zeiten.append(t); runden[-1]+=1
-        elif m:=re.search(r'EraKill: \d+ (\d)',z): offen=int(m[1])
+        elif m:=re.search(r'EraKill: \d+ (\d+)',z): offen=int(m[1])
         elif m:=re.search(r'Kill: (\d+) (\d+) \d+:',z):
             assert offen is None or era.get(int(m[1]),offen)==offen,f'{datei}: {z.strip()} zaehlt Aera {offen}'
             offen=None

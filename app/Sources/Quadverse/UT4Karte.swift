@@ -56,7 +56,7 @@ struct UT4Karte {
         let s = (w.vektor("DrawScale3D") ?? V3(repeating: 1)) * (w.komma("DrawScale") ?? 1), m = Self.welt * simd_float3x3(Pose.dreh(w.dreh("Rotation") ?? SIMD3())) * simd_float3x3(diagonal: s)
         return (m, Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + dazu) - m * (w.vektor("PrePivot") ?? V3()))
     }
-    private static func lot(_ p: [V3]) -> V3 { (1..<(p.count - 1)).reduce(V3()) { $0 + simd_cross(p[$1] - p[0], p[$1 + 1] - p[0]) } }
+    static func lot(_ p: [V3]) -> V3 { (1..<(p.count - 1)).reduce(V3()) { $0 + simd_cross(p[$1] - p[0], p[$1 + 1] - p[0]) } }
     /// Fasst Dreiecke in derselben Ebene zu gewölbten Vielecken zusammen. Sonst besteht ein fein unterteiltes Bauteil aus Tausenden Körpern, und bspc verkraftet nur 131072 Seiten je Map.
     static func vielecke(_ dreiecke: [[V3]]) -> [[V3]] {
         func k(_ a: V3, _ b: V3) -> [SIMD3<Int32>] { [a, b].map { SIMD3<Int32>(($0 * 8).rounded(.toNearestOrAwayFromZero)) } }
@@ -75,7 +75,7 @@ struct UT4Karte {
         }
         return p.compactMap { $0 }
     }
-    private static func kiste(_ a: V3, _ b: V3) -> [Ebene] { (0..<3).flatMap { k -> [Ebene] in var e = D3(); e[k] = 1; return [Ebene(n: -e, d: -Double(a[k])), Ebene(n: e, d: Double(b[k]))] } }
+    static func kiste(_ a: V3, _ b: V3) -> [Ebene] { (0..<3).flatMap { k -> [Ebene] in var e = D3(); e[k] = 1; return [Ebene(n: -e, d: -Double(a[k])), Ebene(n: e, d: Double(b[k]))] } }
 
     func alsQ3() throws -> (karte: Bytes, himmel: [Bild]?, stoffe: [String: Stoff]) {
         guard let e = p.exporte.filter({ p.klasse($0) == "Model" }).max(by: { $0.laenge < $1.laenge }) else { throw p.kaputt }
@@ -168,15 +168,9 @@ struct UT4Karte {
                 // shortcut: Bots kennen diese Kleinteile nicht, ein Hüllkörper je Bauteil hilft, falls sie daran hängen bleiben
                 let v = Self.vielecke(f.dreiecke.filter { f.stoffe[$0.stoff].fest }.map { [pt[$0.0], pt[$0.1], pt[$0.2]] }), mass = v.map { p in p.reduce(Float(0)) { max($0, simd_distance($1, p[0])) } }, zier = mass.filter { $0 < 32 }.count > 60
                 let a = pt.reduce(e0) { simd_min($0, $1) }, b = pt.reduce(e0) { simd_max($0, $1) }
-                if v.count > 60, simd_reduce_max(b - a) < 90 { _ = z.brush(Self.kiste(a, b), Q3Bau.fest) } else { for (p, k) in zip(v, mass) { platte(p, klein: k < 32, zier && k < 64 ? Q3Bau.koerperteil : Q3Bau.fest) } }
+                if v.count > 60, simd_reduce_max(b - a) < 90 { _ = z.brush(Self.kiste(a, b), Q3Bau.fest) } else { for (p, k) in zip(v, mass) { z.platte(p, klein: k < 32, zier && k < 64 ? Q3Bau.koerperteil : Q3Bau.fest) } }
             }
             return (pt.reduce(e0) { simd_min($0, $1) }, pt.reduce(e0) { simd_max($0, $1) })
-        }
-        /// Dünner Keil hinter einem Vieleck
-        func platte(_ p: [V3], klein: Bool, _ inhalt: Int) {
-            let k = D3(Self.lot(p)), l = simd_length(k); if l < 8 { return }; let n = k / l, m = D3(p.reduce(V3(), +)) / Double(p.count)
-            _ = z.brush([Ebene(n: n, d: simd_dot(n, D3(p[0])) + 0.5), Ebene(n: -n, d: 0.5 - simd_dot(n, D3(p[0])))] + p.indices.map { i in
-                let a = p[i], b = p[(i + 1) % p.count]; var e = simd_normalize(simd_cross(D3(b - a), n)); if simd_dot(e, m - D3(a)) > 0 { e = -e }; return Ebene(n: e, d: simd_dot(e, D3(a))) }, inhalt, schraegen: !klein)   // an so kleinen Stücken bleibt niemand hängen
         }
         func an(_ w: Werte, _ n: String) -> Bool { w[n] == nil || w.ja(n) }
         for a in dinge where a.w.objekt("StaticMesh") != nil {

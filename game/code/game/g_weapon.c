@@ -58,14 +58,38 @@ GAUNTLET
 ======================================================================
 */
 
+// Regel „Original“: Werte der Waffe in der Hand, NULL beim Zweitfeuer (siehe Alt) und wenn Quake 3 seine eigenen behält
+static const eraOrig_t *Orig( gentity_t *ent ) {
+	const eraOrig_t	*o = BG_EraOrig( ent->client->ps.weapon, ent->client->ps.generic1 );
+
+	return o && o->min && ( !s_alt || ent->client->ps.weapon == WP_BFG ) ? o : NULL;
+}
+
+// Schaden eines Treffers: gewürfelt wie im Original, sonst der ausgewogene
+static int Hurt( gentity_t *ent, int fair ) {
+	const eraOrig_t	*o = Orig( ent );
+
+	return o ? o->min + o->step * ( rand() % ( ( o->max - o->min ) / o->step + 1 ) ) : fair;
+}
+
+static int Alt( int fair, int original ) {
+	return bg_arsenal == ORIGINAL ? original : fair;
+}
+
 // Bringt die �ra des Sch�tzen ans Projektil. Es beh�lt sie, auch wenn der Sch�tze inzwischen �bernommen wurde.
 static void EraMissile( gentity_t *ent, gentity_t *m, int weapon ) {
 	int era = BG_Era( ent->client->ps.generic1 );
+	const eraOrig_t	*o = Orig( ent );
 
 	m->s.generic1 = era;
 	m->s.weapon = weapon;
 	VectorScale( forward, BG_EraMissileSpeed( weapon, era, g_eraPhysics.integer ), m->s.pos.trDelta );
 	SnapVector( m->s.pos.trDelta );
+	if ( o ) {
+		m->damage = Hurt( ent, 0 );
+		m->splashDamage = o->splash;
+		m->splashRadius = o->radius;
+	}
 }
 
 // Bolzen ohne Splash: Q2-Blaster und die fliegenden N�gel aus Quake 1
@@ -75,10 +99,74 @@ static gentity_t *EraBolt( gentity_t *ent, int weapon, int damage, int mod ) {
 	gentity_t	*m = fire_plasma( ent, muzzle, forward );
 
 	EraMissile( ent, m, weapon );
-	m->damage = damage * s_quadFactor;
+	m->damage = Hurt( ent, damage ) * s_quadFactor;
 	m->splashDamage = 0;
 	m->methodOfDeath = mod;
 	return m;
+}
+
+// Mehrere Bolzen nebeneinander: Armbrust und Raven Staff aus Hexen II
+static void EraFan( gentity_t *ent, int weapon, int count, float gap, int damage, int mod ) {
+	vec3_t	middle;
+	int		i;
+
+	VectorCopy( forward, middle );
+	for ( i = 0 ; i < count ; i++ ) {
+		VectorMA( middle, gap * ( i - ( count - 1 ) * 0.5f ), right, forward );
+		VectorNormalize( forward );
+		EraBolt( ent, weapon, damage, mod );
+	}
+	VectorCopy( middle, forward );
+}
+
+// Cerebral Bore aus Turok 2: Das Geschoss biegt auf den Kopf des nächsten sichtbaren Gegners vor ihm ein
+void G_ExplodeMissile( gentity_t *ent );
+static void Bore_Think( gentity_t *m ) {
+	gentity_t	*best = NULL;
+	vec3_t		dir, d, head;
+	float		len, speed = VectorNormalize2( m->s.pos.trDelta, dir ), bestLen = 2000;
+	trace_t		tr;
+	int			i;
+
+	if ( level.time > m->timestamp ) {
+		G_ExplodeMissile( m );
+		return;
+	}
+	m->nextthink = level.time + 50;
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		gentity_t	*p = &g_entities[i];
+
+		if ( !p->inuse || !p->client || p == m->parent || p->health <= 0 || p->client->sess.sessionTeam == TEAM_SPECTATOR || Era_Friends( m->parent, p ) ) {
+			continue;
+		}
+		VectorCopy( p->r.currentOrigin, head );
+		head[2] += p->client->ps.viewheight;
+		VectorSubtract( head, m->r.currentOrigin, d );
+		len = VectorNormalize( d );
+		if ( len >= bestLen || DotProduct( d, dir ) < 0.5f ) {
+			continue;
+		}
+		trap_Trace( &tr, m->r.currentOrigin, NULL, NULL, head, m->s.number, MASK_SOLID );
+		if ( tr.fraction < 1 ) {
+			continue;
+		}
+		best = p;
+		bestLen = len;
+	}
+	if ( !best ) {
+		return;
+	}
+	VectorCopy( best->r.currentOrigin, head );
+	head[2] += best->client->ps.viewheight;
+	VectorSubtract( head, m->r.currentOrigin, d );
+	VectorNormalize( d );
+	VectorMA( dir, 0.25f, d, dir );		// höchstens 14 Grad je Schritt, wer dicht um eine Ecke geht, entkommt
+	VectorNormalize( dir );
+	VectorCopy( m->r.currentOrigin, m->s.pos.trBase );
+	SnapVector( m->s.pos.trBase );
+	m->s.pos.trTime = level.time;
+	VectorScale( dir, speed, m->s.pos.trDelta );
+	SnapVector( m->s.pos.trDelta );
 }
 
 // Quake 3 checks the gauntlet before the move (g_active.c). Every other era swings first and hits then.
@@ -130,6 +218,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		tent->s.eventParm = DirToByte( tr.plane.normal );
 		tent->s.weapon = era == ERA_Q3 ? ent->s.weapon : WP_NONE;
 		tent->s.generic1 = era;
+		tent->s.frame = ent->s.weapon;	// für den Klang: Faust oder Säge
 	} else if ( era != ERA_Q3 && tr.fraction < 1 ) {
 		tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
 		tent->s.eventParm = DirToByte( tr.plane.normal );
@@ -152,7 +241,14 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	}
 #endif
 
-	damage = ( ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : s_alt ? 25 : 50 ) * s_quadFactor;	// chainsaw: many small bites
+	damage = ( s_alt ? ( era == ERA_EF ? Alt( 100, 80 ) : Alt( 25, 30 ) ) : Hurt( ent, ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : 50 ) ) * s_quadFactor;	// chainsaw: many small bites
+	if ( era == ERA_ET && bg_arsenal == ORIGINAL && traceEnt->client ) {	// das Messer von hinten
+		vec3_t	theirs;
+		AngleVectors( traceEnt->client->ps.viewangles, theirs, NULL, NULL );
+		if ( DotProduct( theirs, forward ) > 0.6f ) {
+			damage = 100 * s_quadFactor;
+		}
+	}
 	G_Damage( traceEnt, ent, ent, forward, tr.endpos,
 		damage, 0, MOD_GAUNTLET );
 
@@ -210,7 +306,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 	gentity_t	*traceEnt;
 	int			i, passent;
 
-	damage *= s_quadFactor;
+	damage = Hurt( ent, damage ) * s_quadFactor;
 
 	r = random() * M_PI * 2.0f;
 	u = sin(r) * crandom() * spread * 16;
@@ -223,7 +319,11 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 	for (i = 0; i < 10; i++) {
 
 		trap_Trace (&tr, muzzle, NULL, NULL, end, passent, MASK_SHOT);
-		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
+		if ( tr.surfaceFlags & SURF_NOIMPACT ) {	// into the sky: no impact, but the tracer is still drawn
+			SnapVectorTowards( tr.endpos, muzzle );
+			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
+			tent->s.eventParm = 255;
+			tent->s.otherEntityNum = ent->s.number;
 			return;
 		}
 
@@ -247,9 +347,11 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 
 		if ( traceEnt->takedamage) {
 			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
-			if ( mod == MOD_RAILGUN && g_eraPhysics.integer && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
-				damage = 100 * s_quadFactor;
+			if ( mod == MOD_RAILGUN && ( bg_arsenal == ORIGINAL ? BG_Era( ent->client->ps.generic1 ) != ERA_EF : g_eraPhysics.integer ) && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
+				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ? 100 : Alt( 100, 150 ) ) * s_quadFactor;
 				level.headShot = qtrue;
+			} else if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
+				damage = MAX( 50 * s_quadFactor, damage * 2 );	// jede Kugel, G_DamageHead
 			}
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
@@ -292,10 +394,14 @@ static gentity_t *BFG_Fire ( gentity_t *ent ) {
 
 	m = fire_bfg (ent, muzzle, forward);
 	EraMissile( ent, m, WP_BFG );
-	if ( BG_EraFireTime( WP_BFG, BG_Era( ent->client->ps.generic1 ), 0 ) > 200 ) {	// one big ball instead of a stream, see also Era_Bfg
+	if ( !Orig( ent ) && BG_EraFireTime( WP_BFG, BG_Era( ent->client->ps.generic1 ), 0 ) > 200 ) {	// one big ball instead of a stream, see also Era_Bfg
 		m->damage = 200;
 		m->splashDamage = 150;
-		m->splashRadius = UNREAL( BG_Era( ent->client->ps.generic1 ) ) ? 300 : 200;	// Redeemer
+		m->splashRadius = MESH( BG_Era( ent->client->ps.generic1 ) ) ? 300 : 200;	// Redeemer, Nuke
+	}
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// Mörser: im Bogen
+		m->s.pos.trType = TR_GRAVITY;
+		m->s.pos.trDelta[2] += 200;
 	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
@@ -340,7 +446,7 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 		}
 
 		if ( traceEnt->takedamage) {
-			damage = ( ent->s.weapon == WP_ERA_SHOTGUN ? 8 : BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && g_doomSSG.integer ? 16 : DEFAULT_SHOTGUN_DAMAGE ) * s_quadFactor;
+			damage = Hurt( ent, ent->s.weapon == WP_ERA_SHOTGUN ? 8 : BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && g_doomSSG.integer ? 16 : DEFAULT_SHOTGUN_DAMAGE ) * s_quadFactor;
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
 				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
@@ -383,7 +489,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	BG_ShotgunAxis( localForward, localRight, localUp );
 
 	// generate the "random" spread pattern
-	for ( i = 0 ; i < BG_EraPellets( ent->s.weapon ) ; i++ ) {
+	for ( i = 0 ; i < BG_EraPellets( ent->s.weapon, ent->client->ps.generic1 ) ; i++ ) {
 		r = Q_crandom( &seed ) * spreadR * 16;
 		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, localForward, end);
@@ -424,12 +530,22 @@ GRENADE LAUNCHER
 static gentity_t *weapon_grenadelauncher_fire (gentity_t *ent) {
 	gentity_t	*m;
 
+	qboolean	rifle = BG_Era( ent->client->ps.generic1 ) == ERA_ET && ent->client->ps.weapon == WP_ERA_SHOTGUN;	// Gewehrgranate
+
 	// extra vertical velocity
-	forward[2] += 0.2f;
+	forward[2] += rifle ? 0.05f : 0.2f;
 	VectorNormalize( forward );
 
 	m = fire_grenade (ent, muzzle, forward);
 	EraMissile( ent, m, WP_GRENADE_LAUNCHER );
+	if ( rifle ) {
+		VectorScale( forward, BG_EraMissileSpeed( WP_ERA_SHOTGUN, ERA_ET, g_eraPhysics.integer ), m->s.pos.trDelta );
+		SnapVector( m->s.pos.trDelta );
+		m->s.frame = ERA_SHELL;
+	}
+	if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {
+		m->nextthink = level.time + 4000;
+	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -445,13 +561,14 @@ ROCKET
 ======================================================================
 */
 
-void Weapon_RocketLauncher_Fire (gentity_t *ent) {
+static gentity_t *Weapon_RocketLauncher_Fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	m = fire_rocket (ent, muzzle, forward);
 	EraMissile( ent, m, WP_ROCKET_LAUNCHER );
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
+	return m;
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
 }
@@ -522,7 +639,7 @@ static void ShockCombo( gentity_t *ent, vec3_t end ) {
 	}
 	if ( combo ) {
 		combo->count = WP_ROCKET_LAUNCHER;
-		combo->splashDamage = 100 * s_quadFactor;
+		combo->splashDamage = Alt( 100, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 200 : 247 ) * s_quadFactor;
 		combo->splashRadius = 200;
 	}
 }
@@ -537,15 +654,16 @@ void weapon_railgun_fire (gentity_t *ent) {
 	int			damage;
 	int			i;
 	int			hits;
+	qboolean	beam = BG_Era( ent->client->ps.generic1 ) == ERA_EF;	// Kompressionsgewehr, Arc Launcher und I-Mod: endet am ersten Treffer
 	int			unlinked;
 	int			passent;
 	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
 
 	combo = NULL;
-	damage = ( ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) * s_quadFactor;	// UT shock rifle
+	damage = ( s_alt ? Alt( 75, 60 ) : Hurt( ent, beam ? ent->s.weapon == WP_PLASMAGUN ? 32 : ent->s.weapon == WP_ERA_SHOTGUN ? 12 : 40 : ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) ) * s_quadFactor;	// UT shock rifle
 
 	VectorMA (muzzle, 8192, forward, end);
-	if ( ent->s.weapon == WP_ERA_EXTRA ) {
+	if ( ent->s.weapon == WP_ERA_EXTRA && !beam ) {
 		ShockCombo( ent, end );
 	}
 
@@ -591,10 +709,13 @@ void weapon_railgun_fire (gentity_t *ent) {
 				if( LogAccuracyHit( traceEnt, ent ) ) {
 					hits++;
 				}
-				G_Damage (traceEnt, ent, ent, forward, trace.endpos, damage, 0, MOD_RAILGUN);
+				level.headShot = bg_arsenal == ORIGINAL && ent->s.weapon == WP_RAILGUN && BG_Era( ent->client->ps.generic1 ) == ERA_U4
+					&& traceEnt->client && trace.endpos[2] > traceEnt->r.currentOrigin[2] + 24;
+				G_Damage (traceEnt, ent, ent, forward, trace.endpos, level.headShot ? 2 * damage : damage, 0, beam ? MOD_PLASMA : MOD_RAILGUN);
+				level.headShot = qfalse;
 #endif
 		}
-		if ( trace.contents & CONTENTS_SOLID ) {
+		if ( beam || ( trace.contents & CONTENTS_SOLID ) ) {
 			break;		// we hit something solid enough to stop the beam
 		}
 		// unlink this entity, so the next trace will go past it
@@ -619,6 +740,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 	// set player number for custom colors on the railtrail
 	tent->s.clientNum = ent->s.clientNum;
 	tent->s.weapon = ent->s.weapon;
+	tent->s.generic1 = ent->client->ps.generic1;
 
 	VectorCopy( muzzle, tent->s.origin2 );
 	// move origin a bit to come closer to the drawn gun muzzle
@@ -637,7 +759,9 @@ void weapon_railgun_fire (gentity_t *ent) {
 	}
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
-	if ( hits == 0 ) {
+	if ( beam ) {
+		ent->client->accuracy_hits += hits;
+	} else if ( hits == 0 ) {
 		// complete miss
 		ent->client->accurateCount = 0;
 	} else {
@@ -714,11 +838,11 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	gentity_t	*traceEnt, *tent;
 	int			damage, i, passent;
 
-	damage = ( s_alt ? 16 : 8 ) * s_quadFactor;		// the beam of the Pulse and Link Gun hurts every 100 ms
+	damage = ( s_alt ? BG_Era( ent->client->ps.generic1 ) == ERA_EF ? Alt( 12, 3 ) : Alt( 16, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 8 : 11 ) : Hurt( ent, 8 ) ) * s_quadFactor;		// the beam of the Pulse and Link Gun hurts every 100 ms
 
 	passent = ent->s.number;
 	for (i = 0; i < 10; i++) {
-		VectorMA( muzzle, LIGHTNING_RANGE, forward, end );
+		VectorMA( muzzle, BG_Era( ent->client->ps.generic1 ) == ERA_ET ? FLAME_RANGE : LIGHTNING_RANGE, forward, end );
 
 		trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
 
@@ -972,7 +1096,7 @@ static gentity_t *Shell( gentity_t *ent, vec3_t dir, float speed, int damage, in
 	return m;
 }
 
-// Der Redeemer folgt dem Fadenkreuz seines Schützen.
+// Der Redeemer und der Torpedo des Quantum Burst folgen dem Fadenkreuz ihres Schützen.
 // shortcut: gelenkt wird aus den eigenen Augen, das Original schaut aus der Rakete. Kamera einbauen, falls das fehlt.
 static void Guide( gentity_t *m ) {
 	gentity_t	*ent = m->parent;
@@ -985,7 +1109,7 @@ static void Guide( gentity_t *m ) {
 		G_ExplodeMissile( m );
 		return;
 	}
-	if ( !ent->inuse || !ent->client || ent->health <= 0 || !( ent->client->buttons & BUTTON_ALT ) || ent->client->ps.weapon != WP_BFG || !UNREAL( BG_Era( ent->client->ps.generic1 ) ) ) {
+	if ( !ent->inuse || !ent->client || ent->health <= 0 || !( ent->client->buttons & BUTTON_ALT ) || ent->client->ps.weapon != m->s.weapon || BG_Era( ent->client->ps.generic1 ) != m->s.generic1 ) {
 		return;		// losgelassen: fliegt geradeaus weiter
 	}
 	VectorCopy( ent->client->ps.origin, start );
@@ -1004,38 +1128,92 @@ static void Guide( gentity_t *m ) {
 	SnapVector( m->s.pos.trDelta );
 }
 
+// Zweitfeuer aus Elite Force II, Längen mal 0,65
+static void FireAltEF( gentity_t *ent ) {
+	static const struct { short look, speed, damage[2], splash[2], radius[2]; } ball[WP_NUM_WEAPONS] = {	// fair, Original
+		[WP_SHOTGUN] = { 1, 1300, { 60, 75 }, { 50, 75 }, { 100, 98 } },
+		[WP_PLASMAGUN] = { 2, 877, { 35, 35 }, { 40, 45 }, { 120, 146 } },
+		[WP_ERA_SIDEARM] = { 3, 1950, { 40, 40 } },
+		[WP_ERA_SHOTGUN] = { 4, 1625, { 0, 0 }, { 100, 150 }, { 180, 292 } } };
+	gentity_t	*m;
+	int			i = bg_arsenal == ORIGINAL;
+
+	switch ( ent->s.weapon ) {
+	case WP_GAUNTLET:
+		CheckGauntletAttack( ent );
+		break;
+	case WP_LIGHTNING:
+		Weapon_LightningFire( ent );
+		break;
+	case WP_ERA_EXTRA:
+		weapon_railgun_fire( ent );
+		break;
+	case WP_MACHINEGUN:
+		Shell( ent, forward, 829, Alt( 70, 60 ), 130, qfalse );
+		break;
+	case WP_ROCKET_LAUNCHER:
+		m = Weapon_RocketLauncher_Fire( ent );
+		m->think = Guide;
+		m->nextthink = level.time + 50;
+		m->timestamp = level.time + 8000;
+		break;
+	case WP_SHOTGUN:
+	case WP_PLASMAGUN:
+	case WP_ERA_SIDEARM:
+	case WP_ERA_SHOTGUN:
+		m = EraBolt( ent, ent->s.weapon, 0, MOD_PLASMA );
+		m->s.EF_LOOK = ball[ent->s.weapon].look;
+		m->damage = ball[ent->s.weapon].damage[i] * s_quadFactor;
+		m->splashDamage = ball[ent->s.weapon].splash[i] * s_quadFactor;
+		m->splashRadius = ball[ent->s.weapon].radius[i];
+		VectorScale( forward, ball[ent->s.weapon].speed, m->s.pos.trDelta );
+		if ( ent->s.weapon == WP_ERA_SIDEARM ) {
+			m->s.eFlags |= EF_BOUNCE;
+			m->nextthink = level.time + 2000;
+		} else if ( ent->s.weapon == WP_ERA_SHOTGUN ) {
+			m->s.pos.trType = TR_GRAVITY;
+		}
+		SnapVector( m->s.pos.trDelta );
+		break;
+	}
+}
+
 static void FireAlt( gentity_t *ent ) {
 	int			era = BG_Era( ent->client->ps.generic1 ), n = s_alt - 1, i;
 	gentity_t	*m;
 	vec3_t		d;
 
+	if ( era == ERA_EF ) {
+		FireAltEF( ent );
+		return;
+	}
 	switch ( ent->s.weapon ) {
 	case WP_GAUNTLET:	// schwächer, aber doppelt so schnell
 		CheckGauntletAttack( ent );
 		break;
 	case WP_ERA_SIDEARM:
 		if ( era == ERA_U4 ) {
-			Shell( ent, forward, 800, 70, 110, qtrue )->nextthink = level.time + 1500;
+			Shell( ent, forward, 800, 70, Alt( 110, 158 ), qtrue )->nextthink = level.time + 1500;
 		} else {	// Enforcer quer gehalten
-			Bullet_Fire( ent, 700, 12, MOD_MACHINEGUN );
+			Bullet_Fire( ent, 700, Alt( 12, 25 ), MOD_MACHINEGUN );
 		}
 		break;
 	case WP_MACHINEGUN:
 		if ( era == ERA_U4 ) {
-			Bullet_Fire( ent, 100, 14, MOD_MACHINEGUN );
+			Bullet_Fire( ent, 100, Alt( 14, 15 ), MOD_MACHINEGUN );
 		} else {
-			Bullet_Fire( ent, 500, 5, MOD_MACHINEGUN );
+			Bullet_Fire( ent, 500, Alt( 5, 17 ), MOD_MACHINEGUN );
 		}
 		break;
 	case WP_SHOTGUN:
-		Shell( ent, forward, 960, 90, 120, qfalse );
+		Shell( ent, forward, 960, Alt( 90, era == ERA_U4 ? 90 : 105 ), Alt( 120, era == ERA_U4 ? 158 : 120 ), qfalse );
 		break;
 	case WP_PLASMAGUN:
 		Weapon_LightningFire( ent );
 		break;
 	case WP_GRENADE_LAUNCHER:	// ein Klumpen aus allem, was geladen ist
 		m = weapon_grenadelauncher_fire( ent );
-		m->damage = m->splashDamage = ( 40 + 30 * n ) * s_quadFactor;
+		m->damage = m->splashDamage = Alt( 40 + 30 * n, era == ERA_U4 ? 39 + 34 * n : 112 + 74 * n ) * s_quadFactor;
 		m->s.frame = n;
 		break;
 	case WP_ROCKET_LAUNCHER:
@@ -1048,23 +1226,23 @@ static void FireAlt( gentity_t *ent ) {
 				EraMissile( ent, m, WP_ROCKET_LAUNCHER );
 				VectorScale( d, VectorLength( m->s.pos.trDelta ), m->s.pos.trDelta );
 				SnapVector( m->s.pos.trDelta );
-				m->damage *= s_quadFactor;
-				m->splashDamage *= s_quadFactor;
+				m->damage = m->splashDamage = Alt( 100, 90 ) * s_quadFactor;
+				m->splashRadius = Alt( 120, 158 );
 			} else {
-				Shell( ent, d, 650 + 40 * ( i & 1 ), 100, 120, qtrue );
+				Shell( ent, d, 650 + 40 * ( i & 1 ), Alt( 100, 120 ), Alt( 120, 160 ), qtrue );
 			}
 		}
 		break;
 	case WP_ERA_SHOTGUN:	// Ripper: explodiert, statt abzuprallen
-		m = EraBolt( ent, WP_ERA_SHOTGUN, 60, MOD_PLASMA );
-		m->splashDamage = 60 * s_quadFactor;
-		m->splashRadius = 90;
+		m = EraBolt( ent, WP_ERA_SHOTGUN, Alt( 60, 51 ), MOD_PLASMA );
+		m->splashDamage = Alt( 60, 51 ) * s_quadFactor;
+		m->splashRadius = Alt( 90, 144 );
 		m->count = WP_ROCKET_LAUNCHER;
 		break;
 	case WP_ERA_EXTRA:		// Shock-Kugel, siehe ShockCombo
-		m = EraBolt( ent, WP_ERA_EXTRA, 45, MOD_PLASMA );
-		m->splashDamage = 30 * s_quadFactor;
-		m->splashRadius = 60;
+		m = EraBolt( ent, WP_ERA_EXTRA, Alt( 45, era == ERA_U4 ? 45 : 82 ), MOD_PLASMA );
+		m->splashDamage = Alt( 30, era == ERA_U4 ? 45 : 82 ) * s_quadFactor;
+		m->splashRadius = Alt( 60, era == ERA_U4 ? 108 : 56 );
 		VectorScale( forward, 820, m->s.pos.trDelta );
 		SnapVector( m->s.pos.trDelta );
 		break;
@@ -1082,6 +1260,28 @@ static void FireAlt( gentity_t *ent ) {
 FireWeapon
 ===============
 */
+// Exile: trifft sofort wie eine Railgun, aber nur den Ersten und ohne Schaden. Was der Treffer tut, steht in Era_Exile
+static void Weapon_Slipstream_Fire( gentity_t *ent ) {
+	vec3_t		end;
+	trace_t		tr;
+	gentity_t	*tent;
+
+	VectorMA( muzzle, 8192, forward, end );
+	trap_Trace( &tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT );
+	if ( tr.entityNum < level.maxclients ) {
+		Era_Exile( &g_entities[tr.entityNum], ent );
+	}
+	SnapVectorTowards( tr.endpos, muzzle );
+	tent = G_TempEntity( tr.endpos, EV_RAILTRAIL );
+	tent->s.clientNum = ent->s.clientNum;
+	tent->s.weapon = SLIP_GUN;
+	tent->s.generic1 = ent->client->ps.generic1;
+	VectorMA( muzzle, 10, forward, tent->s.origin2 );
+	VectorMA( tent->s.origin2, 6, right, tent->s.origin2 );
+	VectorMA( tent->s.origin2, -6, up, tent->s.origin2 );
+	tent->s.eventParm = ( tr.surfaceFlags & SURF_NOIMPACT ) ? 255 : DirToByte( tr.plane.normal );
+}
+
 void FireWeapon( gentity_t *ent, int alt ) {
 	s_alt = alt && BG_EraAlt( ent->s.weapon, ent->client->ps.generic1 ) ? alt : 0;
 	if (ent->client->ps.powerups[PW_QUAD] ) {
@@ -1131,10 +1331,14 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		Weapon_LightningFire( ent );
 		break;
 	case WP_SHOTGUN:
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// Garand und K43: eine Kugel
+			Bullet_Fire( ent, 100, 50, MOD_SHOTGUN );
+			break;
+		}
 		weapon_supershotgun_fire( ent );
 		break;
 	case WP_MACHINEGUN:
-		if ( g_eraPhysics.integer && BG_Era( ent->client->ps.generic1 ) == ERA_Q1 ) {
+		if ( ( g_eraPhysics.integer || bg_arsenal == ORIGINAL ) && QUAKE1( BG_Era( ent->client->ps.generic1 ) ) ) {
 			EraBolt( ent, WP_MACHINEGUN, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
 		} else if ( g_gametype.integer != GT_TEAM ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
@@ -1147,6 +1351,12 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			gentity_t *m = EraBolt( ent, WP_ERA_SHOTGUN, 30, MOD_PLASMA );
 			m->s.eFlags |= EF_BOUNCE;
 			m->nextthink = level.time + 3000;
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN ) {	// crossbow
+			EraFan( ent, WP_ERA_SHOTGUN, 3, 0.035f, 14, MOD_PLASMA );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {
+			weapon_grenadelauncher_fire( ent );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {	// Arc Launcher
+			weapon_railgun_fire( ent );
 		} else {
 			weapon_supershotgun_fire( ent );
 		}
@@ -1156,8 +1366,18 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 15, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// Colt, Luger
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 18, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {	// Tetryon Gatling Gun
+			Bullet_Fire( ent, 400, 5, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_TUROK ) {	// Plasma Rifle: ein einzelner schneller Bolzen
+			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA )->s.weapon = WP_PLASMAGUN;
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN ) {	// ice mace
+			gentity_t *m = EraBolt( ent, WP_ERA_SIDEARM, 12, MOD_PLASMA );
+			m->s.eFlags |= EF_BOUNCE;
+			m->nextthink = level.time + 1500;
 		} else {
 			Bullet_Fire( ent, 500, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
 		}
@@ -1167,8 +1387,15 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			CheckGauntletAttack( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_Q2 ) {
 			weapon_grenadelauncher_fire( ent );
-		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) ) {
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// MG 42
+			Bullet_Fire( ent, Alt( 500, 2500 ), 7, MOD_MACHINEGUN );
+		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {
 			weapon_railgun_fire( ent );
+		} else {	// Turok 2: das Razor Wind prallt ab wie die Klingen des Ripper. Hexen II: die Axt
+			qboolean	axe = BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN;
+			gentity_t *m = EraBolt( ent, WP_ERA_EXTRA, axe ? 45 : 70, MOD_PLASMA );
+			m->s.eFlags |= EF_BOUNCE;
+			m->nextthink = level.time + ( axe ? 2000 : 3000 );
 		}
 		break;
 	case WP_GRENADE_LAUNCHER:
@@ -1178,20 +1405,37 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		Weapon_RocketLauncher_Fire( ent );
 		break;
 	case WP_PLASMAGUN:
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// FG 42: Kugeln treffen sofort, dafür mit weniger Schaden
+			Bullet_Fire( ent, Alt( 300, 500 ), 13, MOD_PLASMA );
+			break;
+		}
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {	// Kompressionsgewehr
+			weapon_railgun_fire( ent );
+			break;
+		}
 		Weapon_Plasmagun_Fire( ent );
 		break;
 	case WP_RAILGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT || BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {
 			Bullet_Fire( ent, 0, 45, MOD_RAILGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_TUROK ) {
+			gentity_t *m = EraBolt( ent, WP_RAILGUN, 100, MOD_RAILGUN );
+			m->timestamp = level.time + 8000;
+			m->think = Bore_Think;
+			m->nextthink = level.time + 100;
 		} else {
 			weapon_railgun_fire( ent );
 		}
 		break;
 	case WP_BFG:
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN ) {	// raven staff: five birds side by side
+			EraFan( ent, WP_BFG, 5, 0.05f, 40, MOD_BFG );
+			break;
+		}
 		BFG_Fire( ent );
 		break;
 	case WP_GRAPPLING_HOOK:
-		Weapon_GrapplingHook_Fire( ent );
+		Weapon_Slipstream_Fire( ent );
 		break;
 #ifdef MISSIONPACK
 	case WP_NAILGUN:

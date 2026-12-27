@@ -9,7 +9,7 @@ for datei in sys.argv[1:]:
         elif 'EraFight' in z: era=dict(start); laeuft=True
         elif 'EraRound' in z: laeuft=False   # danach stehen alle wieder auf ihrer Startaera
         elif not laeuft: continue
-        elif m:=re.search(r'EraKill: \d+ (\d)',z): offen=int(m[1])
+        elif m:=re.search(r'EraKill: \d+ (\d+)',z): offen=int(m[1])
         elif m:=re.search(r'Kill: (\d+) (\d+) \d+:',z):
             a,b=m[1],m[2]
             if offen is not None and a!=b and a in era:

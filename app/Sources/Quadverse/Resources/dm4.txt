@@ -1,16 +1,16 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
-textures/q1/mmetal1_3	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:1:0
-textures/q1/cop1_2	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	1:0:1:0
-textures/q1/metal1_6	tile	lm	*	*	*	~CEIL3_5!	-	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	HumanoidArchitecture.cel01HA!	1:0:1:0
-textures/q1/metal6_1	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:1:0
-textures/q1/metal1_4	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	1:0:0.25:0.75
-textures/q1/light3_7	lamp	lm	*	*	*	~CEIL1_2	-	e1u1/plite1_1	base_light/proto_light:0:78	Mine.mLantern	326	cp_Evil3.cp_trimlight18	1:0:1:0
-textures/q1/-lava1	lava	lm	*	*	*	~LAVA1	-	e1u2/brlava	liquids/lavahell:128:61	GenFluid.Lava1	1082	SC_Volcano_T.SC_Lava1_T	1:0:1:0
-textures/q1/metal5_8	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:0.5:0.5
-textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	0.75:0.38:1:0
-textures/q1/metal1_3	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:0.5:0.5
-textures/q1/metal6_2	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Mironfx3	398	HumanoidArchitecture.bas05bHA	1:0:2:0
-textures/q1/cop1_7	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	1:0:1:0
-textures/q1/cop3_4	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	1:0:1:0
-textures/q1/-teleport	water	lm	*	*	*	BFALL1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	1:0:1:0
-textures/q1/z_exit	fit	lm	*	*	*	EXITSIGN	-	e1u1/endsign2	gothic_wall/skull4:0:63	city.Danger	3392	AbaddonArchitecture.wal46go	2:0:2:0
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/q1/mmetal1_3	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	2-plate!	rtex342!	battery_wall/wall02_mid:128:37!	k-7_starbase/k7_wall1c:64:58!	1:0:1:0
+textures/q1/cop1_2	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	7-floorc	rtex072	xlab_floor/xfloor_c05:128:23	k-7_starbase/k7_cfloor7:128:65	1:0:1:0
+textures/q1/metal1_6	tile	lm	*	*	*	~CEIL3_5!	-	e1u1/metal14_1!	base_wall/concrete_dark:128:63!	Mine.mCeilin1!	182!	HumanoidArchitecture.cel01HA!	armroof!	rtex028!	miltary_wall/concrete_m05c:128:48!	attrexian-colony/achall1:128:61!	1:0:1:0
+textures/q1/metal6_1	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	2-plate!	rtex278!	battery_wall/wall02_mid:128:37!	k-7_starbase/k7_wall1c:64:58!	1:0:1:0
+textures/q1/metal1_4	tile	lm	*	*	*	BROWN96!	-	e1u1/metal3_2!	gothic_trim/metalsupport4b:128:54!	Mine.IRNWALL3!	396!	HumanoidArchitecture.wal11HA!	2-plate!	rtex278!	battery_wall/wall02_mid:128:37!	k-7_starbase/k7_wall1c:64:58!	1:0:0.25:0.75
+textures/q1/light3_7	lamp	lm	*	*	*	~CEIL1_2	-	e1u1/plite1_1	base_light/proto_light:0:78	Mine.mLantern	326	cp_Evil3.cp_trimlight18	7-fltrlt	rtex083	lights/light_c04:64:74	attrexian-colony/aclight7:64:88	1:0:1:0
+textures/q1/-lava1	lava	lm	*	*	*	~LAVA1	-	e1u2/brlava	liquids/lavahell:128:61	GenFluid.Lava1	1082	SC_Volcano_T.SC_Lava1_T	lav*	*lava000	temperate_sd/rock_grayvar:256:80:1 0.3 0.04	liquids/lavapool2:256:48	1:0:1:0
+textures/q1/metal5_8	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	2-pnl-1	rtex073	metal_misc/ametal_m07a:128:27	k-7_starbase/k7bosspan1:128:86	1:0:0.5:0.5
+textures/q1/sky4	sky	lm	*	*	*	RSKY1	-	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	0.75:0.38:1:0
+textures/q1/metal1_3	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	2-pnl-1	rtex073	metal_misc/ametal_m07a:128:27	k-7_starbase/k7bosspan1:128:86	1:0:0.5:0.5
+textures/q1/metal6_2	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Mironfx3	398	HumanoidArchitecture.bas05bHA	2-pnl-1	rtex073	xlab_wall/xmetal_c03:128:27	attrexian-station/aspanel7:64:42	1:0:2:0
+textures/q1/cop1_7	tile	lm	*	*	*	BROWN144	-	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Mine.Rust2	398	HumanoidArchitecture.bas05bHA	2-pnl-1	rtex073	metal_misc/ametal_m07a:128:27	k-7_starbase/k7bosspan1:128:86	1:0:1:0
+textures/q1/cop3_4	tile	lm	*	*	*	~SLIME14	-	e1u1/florr1_5	base_floor/clangdark:64:41	Mine.Mfloorz	815	HumanoidArchitecture.flr03HA	7-floorc	rtex072	xlab_floor/xfloor_c05:128:23	k-7_starbase/k7_cfloor7:128:65	1:0:1:0
+textures/q1/-teleport	water	lm	*	*	*	BFALL1	-	e1u1/bluwter	liquids/pool2:64:20	GenFluid.water6	336	SC_Animated.SC_Water5	bluerefl	*lowlight	liquids_sd/siwa_water:64:31	liquids/pool3d_3b:64:62	1:0:1:0
+textures/q1/z_exit	fit	lm	*	*	*	EXITSIGN	-	e1u1/endsign2	gothic_wall/skull4:0:63	city.Danger	3392	AbaddonArchitecture.wal46go	radsym	rtex240	props/board_c03:0:57	klingon/klogo:0:61	2:0:2:0

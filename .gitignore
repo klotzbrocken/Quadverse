@@ -11,5 +11,7 @@ __pycache__/
 *.WAD
 *.pak
 *.pk3
+# own work, made by tools/slipstream.py
+!lib/slipstream.pk3
 *.bsp
 *.aas

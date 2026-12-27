@@ -939,7 +939,7 @@ void CG_NewClientInfo( int clientNum ) {
 
 	// team task
 	v = Info_ValueForKey( configstring, "fig" );
-	newInfo.figure = atoi( v ) != 0;
+	newInfo.figure = Com_Clamp( 0, 2, atoi( v ) );
 
 	v = Info_ValueForKey( configstring, "tt" );
 	newInfo.teamTask = atoi(v);
@@ -954,8 +954,8 @@ void CG_NewClientInfo( int clientNum ) {
 	v = Info_ValueForKey( configstring, "g_blueteam" );
 	Q_strncpyz(newInfo.blueTeam, v, MAX_TEAMNAME);
 
-	// Quadverse: two fixed figures per era
-	v = newInfo.figure ? "xaero" : "sarge";
+	// Quadverse: three fixed figures per era
+	v = newInfo.figure == 2 ? "major" : newInfo.figure ? "xaero" : "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches
@@ -999,7 +999,7 @@ void CG_NewClientInfo( int clientNum ) {
 	}
 
 	// head model
-	v = newInfo.figure ? "xaero" : "sarge";
+	v = newInfo.figure == 2 ? "major" : newInfo.figure ? "xaero" : "sarge";
 	if ( cg_forceModel.integer ) {
 		// forcemodel makes everyone use a single model
 		// to prevent load hitches

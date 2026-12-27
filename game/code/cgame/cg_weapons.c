@@ -694,13 +694,7 @@ void CG_RegisterWeapon( int weaponNum ) {
 
 	case WP_GRAPPLING_HOOK:
 		MAKERGB( weaponInfo->flashDlightColor, 0.6f, 0.6f, 1.0f );
-		weaponInfo->missileModel = trap_R_RegisterModel( "models/ammo/rocket/rocket.md3" );
-		weaponInfo->missileTrailFunc = CG_GrappleTrail;
-		weaponInfo->missileDlight = 200;
-		MAKERGB( weaponInfo->missileDlightColor, 1, 0.75f, 0 );
-		weaponInfo->readySound = trap_S_RegisterSound( "sound/weapons/melee/fsthum.wav", qfalse );
-		weaponInfo->firingSound = trap_S_RegisterSound( "sound/weapons/melee/fstrun.wav", qfalse );
-		cgs.media.lightningShader = trap_R_RegisterShader( "lightningBoltNew");
+		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/world/jumppad.wav", qfalse );
 		break;
 
 #ifdef MISSIONPACK
@@ -1028,7 +1022,7 @@ void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	VectorMA( muzzlePoint, 14, forward, muzzlePoint );
 
 	// project forward by the lightning range
-	VectorMA( muzzlePoint, LIGHTNING_RANGE, forward, endPoint );
+	VectorMA( muzzlePoint, BG_Era( cent->currentState.generic1 ) == ERA_ET && cent->currentState.weapon == WP_LIGHTNING ? FLAME_RANGE : LIGHTNING_RANGE, forward, endPoint );
 
 	// see if it hit a wall
 	CG_Trace( &trace, muzzlePoint, vec3_origin, vec3_origin, endPoint, 
@@ -1300,6 +1294,15 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		CG_AddWeaponWithPowerups( &barrel, cent->currentState.powerups );
 	}
 
+	if ( weaponNum == SLIP_GUN ) {	// Figuren aus Quake 3, die eigene Hand zeichnet CG_EraViewWeapon
+		if ( cent->currentState.number != cg.snap->ps.clientNum || cg.renderingThirdPerson ) {	// die eigene Figur ist nur im Spiegel zu sehen, der Ring wäre es überall
+			VectorMA( gun.origin, 24, gun.axis[0], flash.origin );
+			VectorMA( flash.origin, 1, gun.axis[2], flash.origin );
+			CG_EraSlipRing( flash.origin, gun.axis[0], 3.5f, &cent->currentState );
+		}
+		return;
+	}
+
 	// make sure we aren't looking at cg.predictedPlayerEntity for LG
 	nonPredictedCent = &cg_entities[cent->currentState.number];
 
@@ -1311,7 +1314,7 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	}
 
 	// add the flash
-	if ( ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK )
+	if ( ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET )
 		&& ( nonPredictedCent->currentState.eFlags & EF_FIRING ) )
 		|| ( weaponNum == WP_PLASMAGUN && ( nonPredictedCent->currentState.eFlags & EF_ALTFIRE ) ) )
 	{
@@ -1724,7 +1727,7 @@ void CG_FireWeapon( centity_t *cent ) {
 
 	// lightning gun only does this this on initial press
 	if ( ent->weapon == WP_LIGHTNING ) {
-		if ( cent->pe.lightningFiring ) {
+		if ( cent->pe.lightningFiring && BG_Era( ent->generic1 ) == ERA_Q3 ) {
 			return;
 		}
 	}
@@ -1982,6 +1985,10 @@ CG_MissileHitPlayer
 =================
 */
 void CG_MissileHitPlayer( int weapon, vec3_t origin, vec3_t dir, int entityNum ) {
+	if ( weapon == SLIP_GUN ) {
+		CG_EraHitWall( weapon, origin, dir );
+		return;
+	}
 	CG_Bleed( origin, entityNum );
 
 	// some weapons will make an explosion with the blood, while
@@ -1997,6 +2004,9 @@ void CG_MissileHitPlayer( int weapon, vec3_t origin, vec3_t dir, int entityNum )
 		CG_MissileHitWall( weapon, 0, origin, dir, IMPACTSOUND_FLESH );
 		break;
 	default:
+		if ( cg_eraLook ) {	// Kugeln und Kanister aus Elite Force II
+			CG_MissileHitWall( weapon, 0, origin, dir, IMPACTSOUND_FLESH );
+		}
 		break;
 	}
 }
@@ -2083,7 +2093,7 @@ static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int othe
 	BG_EraShotgunSpread( weapon, era, cgs.eraReal, &spreadR, &spreadU );
 
 	// generate the "random" spread pattern
-	for ( i = 0 ; i < BG_EraPellets( weapon ) ; i++ ) {
+	for ( i = 0 ; i < BG_EraPellets( weapon, era ) ; i++ ) {
 		r = Q_crandom( &seed ) * spreadR * 16;
 		u = Q_crandom( &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, forward, end);
@@ -2127,86 +2137,6 @@ BULLETS
 
 ============================================================================
 */
-
-
-/*
-===============
-CG_Tracer
-===============
-*/
-void CG_Tracer( vec3_t source, vec3_t dest ) {
-	vec3_t		forward, right;
-	polyVert_t	verts[4];
-	vec3_t		line;
-	float		len, begin, end;
-	vec3_t		start, finish;
-	vec3_t		midpoint;
-
-	// tracer
-	VectorSubtract( dest, source, forward );
-	len = VectorNormalize( forward );
-
-	// start at least a little ways from the muzzle
-	if ( len < 100 ) {
-		return;
-	}
-	begin = 50 + random() * (len - 60);
-	end = begin + cg_tracerLength.value;
-	if ( end > len ) {
-		end = len;
-	}
-	VectorMA( source, begin, forward, start );
-	VectorMA( source, end, forward, finish );
-
-	line[0] = DotProduct( forward, cg.refdef.viewaxis[1] );
-	line[1] = DotProduct( forward, cg.refdef.viewaxis[2] );
-
-	VectorScale( cg.refdef.viewaxis[1], line[1], right );
-	VectorMA( right, -line[0], cg.refdef.viewaxis[2], right );
-	VectorNormalize( right );
-
-	VectorMA( finish, cg_tracerWidth.value, right, verts[0].xyz );
-	verts[0].st[0] = 0;
-	verts[0].st[1] = 1;
-	verts[0].modulate[0] = 255;
-	verts[0].modulate[1] = 255;
-	verts[0].modulate[2] = 255;
-	verts[0].modulate[3] = 255;
-
-	VectorMA( finish, -cg_tracerWidth.value, right, verts[1].xyz );
-	verts[1].st[0] = 1;
-	verts[1].st[1] = 0;
-	verts[1].modulate[0] = 255;
-	verts[1].modulate[1] = 255;
-	verts[1].modulate[2] = 255;
-	verts[1].modulate[3] = 255;
-
-	VectorMA( start, -cg_tracerWidth.value, right, verts[2].xyz );
-	verts[2].st[0] = 1;
-	verts[2].st[1] = 1;
-	verts[2].modulate[0] = 255;
-	verts[2].modulate[1] = 255;
-	verts[2].modulate[2] = 255;
-	verts[2].modulate[3] = 255;
-
-	VectorMA( start, cg_tracerWidth.value, right, verts[3].xyz );
-	verts[3].st[0] = 0;
-	verts[3].st[1] = 0;
-	verts[3].modulate[0] = 255;
-	verts[3].modulate[1] = 255;
-	verts[3].modulate[2] = 255;
-	verts[3].modulate[3] = 255;
-
-	trap_R_AddPolyToScene( cgs.media.tracerShader, 4, verts );
-
-	midpoint[0] = ( start[0] + finish[0] ) * 0.5;
-	midpoint[1] = ( start[1] + finish[1] ) * 0.5;
-	midpoint[2] = ( start[2] + finish[2] ) * 0.5;
-
-	// add the tracer sound
-	trap_S_StartSound( midpoint, ENTITYNUM_WORLD, CHAN_AUTO, cgs.media.tracerSound );
-
-}
 
 
 /*
@@ -2282,17 +2212,14 @@ void CG_Bullet( vec3_t end, int sourceEntityNum, vec3_t normal, qboolean flesh, 
 				CG_BubbleTrail( trace.endpos, end, 32 );
 			}
 
-			// draw a tracer
-			if ( random() < cg_tracerChance.value ) {
-				CG_Tracer( start, end );
-			}
+			CG_EraTracer( start, end, sourceEntityNum );
 		}
 	}
 
 	// impact splash and mark
 	if ( flesh ) {
 		CG_Bleed( end, fleshEntityNum );
-	} else {
+	} else if ( fleshEntityNum != ENTITYNUM_NONE ) {
 		CG_MissileHitWall( WP_MACHINEGUN, 0, end, normal, IMPACTSOUND_DEFAULT );
 	}
 

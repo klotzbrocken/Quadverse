@@ -101,7 +101,11 @@ void TossClientItems( gentity_t *self ) {
 	}
 
 	if ( weapon > WP_GRAPPLING_HOOK ) {	// no item of its own
-		weapon = weapon == WP_ERA_SHOTGUN ? WP_SHOTGUN : WP_NONE;
+		weapon = weapon == WP_ERA_SHOTGUN && bg_arsenal != ORIGINAL ? WP_SHOTGUN : WP_NONE;
+	}
+	if ( bg_arsenal == ORIGINAL && self->s.weapon > WP_NONE && BG_EraShots( &self->client->ps, self->s.weapon ) ) {	// das Fundstück, aus dem in dieser Ära diese Waffe wird
+		for ( weapon = WP_BFG ; weapon >= WP_MACHINEGUN && BG_EraItemGun( IT_WEAPON, weapon, self->client->ps.generic1, 0 ) != self->s.weapon ; weapon-- ) {
+		}
 	}
 	if ( weapon > WP_MACHINEGUN && weapon != WP_GRAPPLING_HOOK && 
 		BG_EraShots( &self->client->ps, weapon ) ) {
@@ -443,7 +447,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	int			anim;
 	int			contents;
 	int			killer;
-	int			i;
+	int			i, worth;
 	char		*killerName, *obit;
 
 	if ( self->client->ps.pm_type == PM_DEAD ) {
@@ -455,7 +459,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	}
 
 	attacker = Era_Killer( self, attacker );
-	Era_Killed( self, attacker );
+	worth = Era_Killed( self, attacker );
 
 	// check for an almost capture
 	CheckAlmostCapture( self, attacker );
@@ -519,7 +523,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		if ( attacker == self || OnSameTeam (self, attacker ) ) {
 			AddScore( attacker, self->r.currentOrigin, -1 );
 		} else {
-			AddScore( attacker, self->r.currentOrigin, 1 );
+			AddScore( attacker, self->r.currentOrigin, worth );
 
 			if( meansOfDeath == MOD_GAUNTLET ) {
 				
@@ -607,17 +611,18 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	self->s.angles[0] = 0;
 	self->s.angles[2] = 0;
 	i = BG_Era( self->client->ps.generic1 );
-	if ( i == ERA_Q1 || UNREAL( i ) ) {	// these fall the way they stood
+	if ( i == ERA_Q1 || MESH( i ) ) {	// these fall the way they stood
 		self->client->ps.stats[STAT_DEAD_YAW] = self->client->ps.viewangles[YAW];
 		self->s.angles[YAW] = self->client->ps.viewangles[YAW];
 	} else {
 		LookAtKiller (self, inflictor, attacker);
 	}
-	if ( i == ERA_Q1 && self->client->ps.velocity[2] < 10 ) {
+	if ( QUAKE1( i ) && self->client->ps.velocity[2] < 10 ) {
 		self->client->ps.velocity[2] += random() * 300;	// PlayerDie in Quake 1
 	}
 	// Which death animation, 1 to 60. 100 = the special one: killed with the axe in hand (Quake 1), ducked (Quake 2).
-	self->s.frame = ( i == ERA_Q1 && self->client->ps.weapon == WP_GAUNTLET ) || ( i == ERA_Q2 && ( self->client->ps.pm_flags & PMF_DUCKED ) ) ? 100 : 1 + rand() % 60;
+	// Hexen II: 100 = beheaded, by fists or the axe
+	self->s.frame = ( i == ERA_Q1 && self->client->ps.weapon == WP_GAUNTLET ) || ( i == ERA_Q2 && ( self->client->ps.pm_flags & PMF_DUCKED ) ) || ( i == ERA_HEXEN && ( meansOfDeath == MOD_GAUNTLET || ( attacker && attacker->client && BG_Era( attacker->client->ps.generic1 ) == ERA_HEXEN && inflictor && inflictor->s.eType == ET_MISSILE && inflictor->s.weapon == WP_ERA_EXTRA ) ) ) ? 100 : 1 + rand() % 60;
 
 	VectorCopy( self->s.angles, self->client->ps.viewangles );
 
@@ -969,6 +974,11 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		}
 #endif
 
+		// Enemy Territory: die ersten drei Sekunden nach dem Einstieg kann einem niemand etwas tun, in Elite Force II vier
+		if ( client && bg_arsenal == ORIGINAL && ( BG_Era( client->ps.generic1 ) == ERA_ET ? level.time < client->respawnTime + 3000 : BG_Era( client->ps.generic1 ) == ERA_EF && level.time < client->respawnTime + 4000 ) ) {
+			return;
+		}
+
 		// check for godmode
 		if ( targ->flags & FL_GODMODE ) {
 			return;
@@ -1010,7 +1020,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// always give half damage if hurting self
 	// calculated after knockback, so rocket jumping works
-	if ( targ == attacker) {
+	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_DUKE || BG_Era( client->ps.generic1 ) == ERA_ET ) ) ) {
 		damage *= 0.5;
 	}
 

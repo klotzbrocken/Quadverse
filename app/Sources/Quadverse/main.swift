@@ -5,9 +5,10 @@ import Foundation
 #endif
 
 let args = CommandLine.arguments
-if (8...10).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke und UT2004
-    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }
+if (8...14).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory und Elite Force II
+    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }; if args.count > 10 { d.turok = args[10] }; if args.count > 11 { d.hexen = args[11] }; if args.count > 12 { d.et = args[12] }; if args.count > 13 { d.ef = args[13] }
     if let m = ProcessInfo.processInfo.environment["MAPS"] { Importer.nur = Set(m.split(separator: " ").map(String.init)) }   // zum Testen reichen oft wenige
+    for t in (ProcessInfo.processInfo.environment["HD"] ?? "").split(separator: "|") { let k = t.split(separator: "=", maxSplits: 1).map(String.init); if k.count == 2 { d.hd[k[0]] = k[1] } }   // HD="doom=/Pfad|duke=/Pfad"
     do { try Importer.starte(d, ziel: URL(filePath: args[7])) { print(Int($0 * 100), "%", $1) } } catch { print("ERROR:", error.localizedDescription); exit(1) }
     exit(0)
 }
@@ -42,12 +43,28 @@ if args.count == 2, args[1] == "--test" {
     e.spielart = .bleiben; e.waffen = .raketen; pruef(e.hindernis == nil && ["g_eraMode 1", "g_rocketArena 1", "g_arsenal 0", "fraglimit 20"].allSatisfy { e.befehle.contains("set \($0)\n") }, "in a plain deathmatch one era is enough")
     e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .fair, "Absolute Chaos starts with the fair five")
     e.waffen = .arsenal; e.spielart = .chaos; pruef(e.waffen == .arsenal && (try? JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)))?.waffen == .arsenal, "but keeps another choice, also after a restart")
+    e.waffen = .original; pruef(!e.arsenal && e.befehle.contains("set g_arsenal 2\n") && (try? JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)))?.waffen == .original, "original weapons reach the game")
     pruef(e.hindernis != nil && e.befehle.contains("set g_eraMode 3\n"), "Absolute Chaos needs two eras to swap")
-    e.spielart = .multiverse; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 4\n"), "Multiverse starts even if everyone picked the same era")
+    e.spielart = .multiverse; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 4\n"), "Multiverse starts even if everyone picked the same era"); pruef(e.befehle.contains("set g_eraZones 0\n"), "the game picks the number of eras by default"); e.zonen = 3; pruef(e.befehle.contains("set g_eraZones 3\n"), "the chosen number of eras reaches the game"); e.zonen = 0
+    e.spielart = .reborn; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 5\n"), "so does Reborn")
+    e.waffen = .raketen; e.spielart = .exil; pruef(e.hindernis == nil && e.waffen == .fair && e.befehle.contains("set g_eraMode 6\n"), "and Exile, which has no Rocket Arena"); e.waffen = .original
+    do {
+        var v = Einstellungen(); v.daten = Spieldaten(); v.daten.q3 = "/Users/x/baseq3"; v.daten.ef = "/Users/x/ef.iso"; v.daten.hd = ["doom": "/Users/x/hd"]; v.adresse = "192.0.2.7"; v.modus = .gast; v.aera = .ef
+        let t = String(decoding: try JSONEncoder().encode(v.fuerKoffer), as: UTF8.self), o = FileManager.default.temporaryDirectory.appending(path: "qv-koffer-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: o) }
+        pruef(!t.contains("x\\/") && !t.contains("192.0.2.7") && v.fuerKoffer.daten.spiele == [.q3, .ef], "a portable copy knows its games but no paths and addresses of this computer")
+        let k = Spielstart(ordner: o.appending(path: "mac"), koffer: o.appending(path: "koffer")); try FileManager.default.createDirectory(at: k.koffer!, withIntermediateDirectories: true); try Data(t.utf8).write(to: k.koffer!.appending(path: "starter.json"))
+        var a = Einstellungen(); a.name = "Gast"; a.daten.doom = "/alt/DOOM2.WAD"; try FileManager.default.createDirectory(at: k.ordner, withIntermediateDirectories: true); try JSONEncoder().encode(a).write(to: k.ordner.appending(path: "starter.json"))
+        pruef(k.lade().name == "Gast" && k.lade().daten == v.fuerKoffer.daten && !k.importNoetig(k.lade().daten), "a portable copy keeps the settings of this computer and plays the games inside it")
+    }
+    pruef(e.befehle.contains("set g_weaponStay 0\n"), "weapons are taken off the map by default"); e.waffenBleiben = true; pruef(e.befehle.contains("set g_weaponStay 1\n"), "weapon stay reaches the game"); e.waffenBleiben = false
     pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); e.spielart = .uebernahme; e.waffen = .fair
-    pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 1; return x.befehle.contains("setu fig 1\n") }(), "every era has two characters, and the choice reaches the game")
+    pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 2; return Einstellungen.figuren.allSatisfy { $0.count == 3 } && x.befehle.contains("setu fig 2\n") }(), "every era has three characters, and the choice reaches the game")
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
+    #if canImport(SwiftUI)
+    pruef(MainActor.assumeIsolated { Spiel.allCases.allSatisfy { Raum.bild($0, breite: 64, hoehe: 32).width > 0 } }, "every era has its picture in the launcher")
+    #endif
     pruef(Einstellungen.maps.allSatisfy { Importer.tabelle($0.id) != nil }, "every arena has its texture table")
+    pruef(Einstellungen.maps.allSatisfy { k in (try? String(contentsOf: Importer.tabelle(k.id)!, encoding: .utf8))?.split(separator: "\n").allSatisfy { $0.split(separator: "\t", omittingEmptySubsequences: false).count == 7 + Importer.kuerzel.count } == true }, "with one column for every era")
     let lang = ["AbaddonHardwareBrush.brushes.ASupLowPanel512", "AbaddonHardwareBrush.brushes.ASupLowPanel256"].map { UT4Karte.kurz($0).split(separator: "/").last! }
     pruef(lang[0] != lang[1] && lang.allSatisfy { "gen/duke/w/20/u4_\($0)_v".count < 64 && "gen/u4/tex/u4_\($0)_v_nativ.tga".count < 64 }, "long UT2004 texture names stay distinct and fit the engine")
     var schach = Bild(2, 1); schach.px = [Unreal.farbe(0, 0, 0), Unreal.farbe(248, 248, 248)]
@@ -63,6 +80,24 @@ if args.count == 2, args[1] == "--test" {
     pruef(gelesen?.toene.map(\.a) == [60, 60] && gelesen?.toene.first?.b == 100 && abs(dauer - 1.5) < 0.01, "Doom's music is read note by note"); mus[0] = 0; pruef((try? leseMus(mus)) == nil, "damaged music is refused")
     pruef(Importer.dukeLied(Bytes("music 0 a.mid\nmusic 1 one.mid two.mid\n  three.mid\nmusic 2 x.mid\n".utf8), "e1l3") == "THREE.MID" && Importer.dukeLied([], "e1l3") == "", "each Duke level finds its song")
     pruef(["drip1", "wind54", "afire1", "Stream3", "mach10", "hum5", "wpipes7"].map { Laut(name: "x." + $0, ort: V3(), laut: 1, weite: 1).art } == ["drip", "wind", "fire", "water", "machine", "hum", "water"], "ambient sounds are sorted by kind")
+    pruef([Bytes(), Bytes("RNC".utf8), Bytes("RNC\u{1}".utf8) + Bytes(repeating: 1, count: 60), Bytes("RNC\u{2}".utf8) + [0, 0, 1, 0, 0, 0, 0, 40] + Bytes(repeating: 0xA5, count: 60)].allSatisfy { (try? rnc($0)) == nil }, "damaged Turok 2 data is refused")
+    // HD-Pakete: Anordnungen der Ports, dazu ein PNG mit 2 x 1 Bildpunkten (Dooms Grün, halb durchsichtiges Grau)
+    do {
+        let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-hd-\(UUID())"); defer { try? FileManager.default.removeItem(at: o) }
+        let bild = Bytes(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGMUWSD3P+dBUiMAEFYEAlHDjqgAAAAASUVORK5CYII=")!)
+        func lege(_ p: String, _ b: Bytes) throws { let u = o.appending(path: p); try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(b).write(to: u) }
+        for p in ["doom/filter/doom/HIRES/Monsters/PLAYA1.png", "doom/filter/doom.doom1/hires/STBAR.png", "duke/highres/a.png", "duke/highres/0022.png", "hexen/data1/textures/ravdm5/#Lava1.png", "hexen/data1/models/paladin_0.png"] { try lege(p, bild) }
+        try lege("duke/duke3d.def", Bytes("// Kopf\ninclude \"teil.def\"\nmodel \"x.md3\" { skin { pal 0 file \"highres/a.png\" } texture 99 { pal 0 { file \"highres/a.png\" } } }\n".utf8))
+        try lege("duke/teil.def", Bytes("define KISTE 7 /* { */\ntexture KISTE { pal 21 { file \"highres/0022.png\" } pal 0 { file \"highres\\A.PNG\" } glow { file \"highres/0022.png\" } }\ntilefromtexture 8 { file \"highres/a.png\" xoffset 1 }".utf8))
+        func paket(_ s: Spiel, _ p: String) throws -> HDPaket { try HDPaket(s, o.appending(path: p).path) }
+        let d = try paket(.doom, "doom"), k = try paket(.duke, "duke"), h = try paket(.hexen, "hexen"); func da(_ p: HDPaket, _ n: String) -> Bool { p.hdFuer(Bild(1, 1), n).hd != nil }
+        pruef(d.zahl == 1 && da(d, "PLAYA1") && k.zahl == 2 && da(k, "7") && da(k, "8") && !da(k, "99") && h.hexenWand(Bild(1, 1), "*LAVA1", "ravdm5").hd != nil && h.hexenWand(Bild(1, 1), "*lava1", "ravdm1").hd != nil && da(h, "models/paladin_0"), "HD packs of the usual ports are understood")
+        var pal = Bytes(repeating: 0, count: 768); for i in 0..<16 { pal[(0x70 + i) * 3 + 1] = UInt8(255 - i * 16); pal[(0x20 + i) * 3] = UInt8(200 - i * 10) }
+        let rot = HDPaket.rot(bild, pal); pruef(HDPaket.png(bild).map { $0.0 == 2 && $0.1 == 1 && $0.2 == [20, 160, 30, 255, 128, 128, 128, 128] } ?? false, "a PNG is read"); pruef(rot.map { Bytes($0[18...]) } == [0, 0, 140, 255, 128, 128, 128, 128], "the second marine turns red in HD as well")
+        let kopf: Bytes = [0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 24, 0x20]; pruef(HDPaket.gekippt(kopf + [0x81, 1, 2, 3, 0, 7, 8, 9]).map { Bytes($0[17...]) } == [0, 7, 8, 9, 1, 2, 3, 1, 2, 3] && HDPaket.gekippt(kopf + [0x81, 1, 2]) == nil, "a TGA stored from the top is turned")
+        pruef(HDPaket.png(Bytes(bild.dropLast(40))) == nil && (try? paket(.doom, "hexen/data1/models")) == nil && (try? HDPaket(.duke, o.path + "/duke/duke3d.def")) == nil, "a pack without pictures and damaged files are refused")
+    } catch { pruef(false, "HD packs: \(error)") }
+    pruef(Aerenwert.alle.count == Spiel.allCases.count && Aerenwert.alle.first?.aera == .doom && Aerenwert.alle.allSatisfy { $0.tempo > 0 && $0.schaden > 0 }, "the info tab knows speed and weapons of every era")
     func antwort(_ s: String) -> Partie? { Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\abc\(s)".utf8), von: "10.0.0.2:27960", frage: "abc") }
     let gut = "\\game\\quadverse\\qv\\\(Importer.version)\\worlds\\\(e.welten)\\clients\\4\\sv_maxclients\\8\\mapname\\dm3\\hostname\\Ann;quit"
     pruef(antwort(gut)?.hindernis(e) == nil && antwort(gut)?.karte == "The Abandoned Base" && antwort(gut)?.name == "Annquit's game", "a friend's game can be joined")
@@ -71,20 +106,35 @@ if args.count == 2, args[1] == "--test" {
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
     exit(0)
 }
-if args.count == 4, args[1] == "--stoffe" {   // Texturen der Maps aus UT2004, für tools/make_tables.py
+if (4...5).contains(args.count), args[1] == "--stoffe" {   // Texturen der Maps aus UT2004 und Turok 2 (dahinter), für tools/make_tables.py
     let u = Unreal(URL(filePath: args[2]), ut4: true)
-    let z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
+    var z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
+    if args.count > 4 {
+        let t = try Turok(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
+        func teile(_ v: String) -> (String, Int) { let w = v.split(separator: "|"); return (String(w[0]), Int(w[1])!) }
+        for k in Einstellungen.maps where k.heimat == .turok {
+            z += Set(try TurokKarte(t, k.datei).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { s in let (d, i) = teile(s.voll); return "\(k.id)\t\(s.grund)\t\(try ort[s.voll] ?? t.textur(t.satz(d), i).name)\n" }).sorted()
+        }
+        for (n, v) in t.stoffe.sorted(by: { $0.key < $1.key }) {   // Messwerte: Breite, Höhe, Mittel, Streuung der Helligkeit
+            let (d, i) = teile(v); guard let b = try? t.bild(t.satz(d), i) else { continue }; var m = V3(0, 0, 0), h: [Float] = []
+            for p in b.px where p >= 0 { let c = V3(Float(Unreal.palette[Int(p) * 3]), Float(Unreal.palette[Int(p) * 3 + 1]), Float(Unreal.palette[Int(p) * 3 + 2])); m += c; h.append(0.3 * c.x + 0.59 * c.y + 0.11 * c.z) }
+            guard h.count * 50 > b.px.count * 49 else { continue }; let l = h.reduce(0, +) / Float(h.count); m /= Float(h.count)
+            z.append("=\t\(n)\t\(Int(b.weltW))\t\(Int(b.weltH))\t\(m.x)\t\(m.y)\t\(m.z)\t\((h.reduce(0) { $0 + ($1 - l) * ($1 - l) } / Float(h.count)).squareRoot())\n")
+        }
+    }
     try Data(z.joined().utf8).write(to: URL(filePath: args[3])); exit(0)
 }
 #if os(WASI)
 // Unter Windows ruft der Starter (windows/quadverse.c) diese drei Schritte auf. Pfade kommen als /C/Ordner. Ausgabe: Name, Tabulator, Wert.
 if args.count == 3 {
-    let s = Spielstart(ordner: URL(filePath: args[2])), e = s.lade()
+    let o = URL(filePath: args[2]), s = Spielstart(ordner: o, koffer: o.lastPathComponent == "portable" ? o : nil), e = s.lade()   // so heißt der Ordner nur in einer portablen Kopie
     do {
         switch args[1] {
-        case "--pruefe": print("import\t\(s.importNoetig(e.daten) ? 1 : 0)"); for x in Spiel.allCases { print("\(x.rawValue)\t\(e.daten.spiele.contains(x) ? Spieldaten.pruefe(x, e.daten[x]) ?? "" : "")") }
+        case "--pruefe": print("import\t\(s.importNoetig(e.daten) ? 1 : 0)"); for x in Spiel.allCases { print("\(x.rawValue)\t\(s.koffer == nil && e.daten.spiele.contains(x) ? Spieldaten.pruefe(x, e.daten[x]) ?? "" : "")") }
+            for x in Spiel.allCases { if let k = x.hd, let p = e.daten.hd[k] { do { print("hd\(x.rawValue)\t\(try HDPaket(x, p).zahl) pictures found\(s.hdTreffer(x, e.daten).map { ", \($0) in use" } ?? "")") } catch { print("hd\(x.rawValue)\t!\(error.localizedDescription)") } } }
         case "--plan": try s.schreibe(e); print("import\t\(s.importNoetig(e.daten) ? 1 : 0)\nq3\t\(e.daten.q3)"); s.argumente(e).forEach { print("arg\t\($0)") }
         case "--umwandeln": try Importer.starte(e.daten, ziel: s.ordner.appending(path: "data/import")) { print("\(Int($0 * 100))\t\($1)"); fflush(stdout) }
+        case "--koffer": try JSONEncoder().encode(e.fuerKoffer).write(to: o.appending(path: "koffer.json"))
         default: exit(2)
         }
     } catch { print("fehler\t\(error.localizedDescription)"); exit(1) }
@@ -95,25 +145,31 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
     let z = URL(filePath: args[2])
     try MainActor.assumeIsolated {
         for s in Spiel.allCases { try png(Raum.bild(s, breite: 1880, hoehe: 352)).write(to: z.appending(path: "raum\(s.rawValue).png")) }
-        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4"]   // wie in Spieldaten
+        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4", "turok", "hexen", "et", "ef"]   // wie in Spieldaten
         let spiele = Spiel.allCases.map { s -> [String: Any] in
             let c = NSColor(s.farbe).usingColorSpace(.sRGB)!
-            return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s == .ut4 ? "UT 2004" : s == .ut ? "UT 99" : s.titel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s == .doom || s == .duke, "freiwillig": s.freiwillig,
-                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))]
+            return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,
+                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? ""]
         }
+        let regeln = [false, true].map { t in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.waffen = w; return Aerenwert.regeln(r) } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
-        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele,
+        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }
     exit(0)
 }
 if args.count == 3, args[1] == "--icon" { try MainActor.assumeIsolated { try symbol(URL(filePath: args[2])) }; exit(0) }
-if (4...5).contains(args.count), args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(URL(filePath: args[2]), URL(filePath: args[3]), teil: args.count > 4 ? .init(rawValue: args[4]) : nil) }; exit(0) }
+if (4...5).contains(args.count), args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(args[2] == "-" ? .standard : Spielstart(ordner: URL(filePath: args[2])), URL(filePath: args[3]), teil: args.count > 4 ? .init(rawValue: args[4]) : nil) }; exit(0) }
 if args.count == 2, args[1] == "--suche" { for p in Netz.frage(nil) { print(p.adresse, p.name, p.karte, p.spieler, separator: " | ") }; exit(0) }   // Spiele im Heimnetz
+if args.count == 4, args[1] == "--koffer" {   // derselbe Weg wie „Make portable“, für Tests
+    let s = Spielstart(ordner: URL(filePath: args[2])); var alt = -1
+    do { try s.packe(s.lade(), nach: URL(filePath: args[3])) { let n = Int($0 * 10); if n != alt { alt = n; print(n * 10, "%", $1) } } } catch { print("ERROR:", error.localizedDescription); exit(1) }
+    exit(0)
+}
 // Ohne Fenster: `--start <Ordner> [Engine-Argumente]` nimmt denselben Weg wie der Knopf „Play“ (für Tests).
 if args.count >= 3, args[1] == "--start" {
-    let s = Spielstart(ordner: URL(filePath: args[2]))
+    let s = args[2] == "-" ? Spielstart.standard : Spielstart(ordner: URL(filePath: args[2]))   // „-“: der eigene Ordner der App
     do {
         let p = try s.bereite(s.lade(), zusatz: Array(args.dropFirst(3))) { print(Int($0 * 100), "%", $1) }
         try p.run(); p.waitUntilExit(); print(s.fehlerzeile ?? "finished without errors"); exit(p.terminationStatus)

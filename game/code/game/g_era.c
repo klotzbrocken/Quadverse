@@ -7,8 +7,13 @@
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
 #define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
-#define ZONE_INSET		24		// so weit muss man in der neuen Zone stehen
+#define ZONE_LARGE		3400	// ab dieser Länge der Map sind drei Ären zugleich voreingestellt, sonst zwei
+#define ZONE_PAUSE		2000	// ms bis zum nächsten Wechsel, sonst flackert die Map im Kampf an der Grenze
+#define ZONE_INSET		64		// so weit muss man in der neuen Zone stehen
 #define CHAOS_WARNING	3000	// so lange vorher zählt die Anzeige herunter
+#define EXILE_TIME		10000	// so lange dauert eine Verbannung höchstens
+#define EXILE_SHELTER	5000	// danach kann einen so lange niemand wieder verbannen
+#define EXILE_FRAG		500		// ms zwischen dem Frag und der Heimkehr, sonst nennt die Todesmeldung schon die Waffe von zu Hause
 #define CHAOS_REST		300		// ms ohne Schuss nach dem Tausch, bis die neue Waffe auch beim Client gewählt ist
 
 static struct {
@@ -56,77 +61,66 @@ void Era_Init( void ) {
 	round_.winner = -1;
 }
 
-static int	zoneAxis;
+// Multiverse: Streifen quer zur längeren Seite der Map, siehe BG_ZoneBand. Nur der Server kennt sie, jeder sieht die ganze Map in seiner Ära.
+static struct {
+	int		num, axis;			// 0 Streifen: ein anderer Modus
+	float	from, size;
+	int		eras[ERA_COUNT], numEras;
+} zones;
 
-static int CompareSpots( const void *a, const void *b ) {
-	float	d = ( *(gentity_t **)a )->s.origin[zoneAxis] - ( *(gentity_t **)b )->s.origin[zoneAxis];
+// Legt die Streifen fest, sobald alle Gegenstände und Startplätze der Map da sind
+void Era_InitZones( void ) {
+	float	mins[2] = { 99999, 99999 }, maxs[2] = { -99999, -99999 };
+	char	s[MAX_INFO_STRING] = "";
+	int		i, a, other;
 
-	return d < 0 ? -1 : d > 0;
-}
-
-static float	mapBox[4];
-
-// Teilt entlang der längeren Seite, bis jede Ära ihren Anteil hat: auf halbem Weg zwischen gleich viel Fläche und gleich vielen Orten.
-static void SplitZones( gentity_t **spots, int numSpots, const int *eras, int numEras, const float *box, char *out, int size ) {
-	float	first[4], second[4], at;
-	int		a, left = numEras / 2, cut = numSpots * left / numEras;
-
-	if ( numEras == 1 ) {	// am Rand der Map offen
-		Q_strcat( out, size, va( "%i %.0f %.0f %.0f %.0f ", eras[0], box[0] == mapBox[0] ? -99999 : box[0], box[1] == mapBox[1] ? -99999 : box[1],
-			box[2] == mapBox[2] ? 99999 : box[2], box[3] == mapBox[3] ? 99999 : box[3] ) );
+	memset( &zones, 0, sizeof( zones ) );
+	if ( g_eraMode.integer != 4 ) {
 		return;
 	}
-	a = zoneAxis = box[3] - box[1] > box[2] - box[0];
-	qsort( spots, numSpots, sizeof( *spots ), CompareSpots );
-	at = box[a] + ( box[a + 2] - box[a] ) * left / numEras;
-	if ( cut > 0 ) {
-		at = ( at + ( spots[cut - 1]->s.origin[a] + spots[cut]->s.origin[a] ) / 2 ) / 2;
+	for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
+		if ( g_entities[i].inuse && ( g_entities[i].item || !Q_stricmp( g_entities[i].classname, "info_player_deathmatch" ) ) ) {
+			for ( a = 0 ; a < 2 ; a++ ) {
+				mins[a] = MIN( mins[a], g_entities[i].s.origin[a] );
+				maxs[a] = MAX( maxs[a], g_entities[i].s.origin[a] );
+			}
+		}
 	}
-	at = floor( at );
-	for ( cut = 0 ; cut < numSpots && spots[cut]->s.origin[a] < at ; cut++ ) {
+	zones.axis = maxs[1] - mins[1] > maxs[0] - mins[0];
+	zones.from = mins[zones.axis];
+	zones.size = MAX( 1, maxs[zones.axis] - mins[zones.axis] );
+	for ( i = 0 ; i < ERA_COUNT ; i++ ) {	// gemischt, damit nicht jede Partie gleich beginnt
+		if ( g_eraWorlds.integer & ( 1 << i ) ) {
+			other = rand() % ( zones.numEras + 1 );
+			zones.eras[zones.numEras++] = zones.eras[other];
+			zones.eras[other] = i;
+		}
 	}
-	memcpy( first, box, sizeof( first ) );
-	memcpy( second, box, sizeof( second ) );
-	first[a + 2] = second[a] = at;
-	SplitZones( spots, cut, eras, left, first, out, size );
-	SplitZones( spots + cut, numSpots - cut, eras + left, numEras - left, second, out, size );
+	zones.num = g_eraZones.integer > 0 ? g_eraZones.integer : zones.size > ZONE_LARGE ? 3 : 2;
+	zones.num = MIN( MIN( zones.num, 4 ), zones.numEras );
+	for ( i = 0 ; i < zones.numEras ; i++ ) {
+		Q_strcat( s, sizeof( s ), va( " %i", zones.eras[i] ) );
+	}
+	G_LogPrintf( "EraZones: %i of%s\n", zones.num, s );
 }
 
-// Multiverse: legt die Zonen fest, sobald alle Gegenstände und Startplätze der Map da sind
-void Era_InitZones( void ) {
-	gentity_t	*spots[MAX_GENTITIES];
-	char		s[MAX_INFO_STRING] = "";
-	int			i, a, numSpots = 0, numEras = 0, eras[ERA_COUNT];
+// Ära an diesem Ort, -1 näher als „inset“ an einer Grenze. So flackert die Ära nicht, wenn jemand auf der Grenze steht.
+static int ZoneEra( const vec3_t at, float inset ) {
+	int	msec = level.time - level.startTime, band;
 
-	if ( g_eraMode.integer == 4 ) {
-		mapBox[0] = mapBox[1] = 99999;
-		mapBox[2] = mapBox[3] = -99999;
-		for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
-			if ( g_entities[i].inuse && ( g_entities[i].item || !Q_stricmp( g_entities[i].classname, "info_player_deathmatch" ) ) ) {
-				spots[numSpots++] = &g_entities[i];
-				for ( a = 0 ; a < 2 ; a++ ) {
-					mapBox[a] = MIN( mapBox[a], g_entities[i].s.origin[a] );
-					mapBox[a + 2] = MAX( mapBox[a + 2], g_entities[i].s.origin[a] );
-				}
-			}
-		}
-		for ( i = 0 ; i < ERA_COUNT ; i++ ) {
-			if ( g_eraWorlds.integer & ( 1 << i ) ) {
-				eras[numEras++] = i;
-			}
-		}
-		if ( numEras ) {
-			SplitZones( spots, numSpots, eras, numEras, mapBox, s, sizeof( s ) );
-		}
-		G_LogPrintf( "EraZones: %s\n", s );
+	if ( !zones.num ) {
+		return -1;
 	}
-	trap_SetConfigstring( CS_ZONES, s );
-	BG_ZonesParse( s );
+	band = BG_ZoneBand( ( at[zones.axis] - inset - zones.from ) / zones.size, msec, zones.num );
+	if ( band != BG_ZoneBand( ( at[zones.axis] + inset - zones.from ) / zones.size, msec, zones.num ) ) {
+		return -1;
+	}
+	return zones.eras[band % zones.numEras];
 }
 
 // Ära, in der jemand an diesem Ort startet
 void Era_Spawn( gclient_t *client, const vec3_t origin ) {
-	int	era = BG_ZoneEra( origin, 0 );
+	int	era = ZoneEra( origin, 0 );
 
 	if ( era >= 0 ) {
 		client->pers.era = era;
@@ -173,18 +167,48 @@ gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker ) {
 	return attacker;
 }
 
-void Era_Killed( gentity_t *self, gentity_t *attacker ) {
-	int	era;
+// Reborn: irgendeine erlaubte Ära außer der jetzigen, jede gleich wahrscheinlich. Gibt es keine, bleibt es dabei.
+static void Reborn( gentity_t *ent ) {
+	int	i, seen = 0, era = BG_Era( ent->client->pers.era ), other = era;
+
+	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
+		if ( i != era && ( g_eraWorlds.integer & ( 1 << i ) ) && rand() % ++seen == 0 ) {
+			other = i;
+		}
+	}
+	ent->client->pers.era = other;	// gilt ab dem Respawn, siehe Era_Spawn
+	G_LogPrintf( "EraReborn: %i %i %i\n", ent->s.number, era, other );
+}
+
+// Gibt zurück, wie viele Punkte dieser Tod dem Täter bringt
+int Era_Killed( gentity_t *self, gentity_t *attacker ) {
+	int			era, was = BG_Era( self->client->pers.era ), worth = 1;
+	gclient_t	*c = self->client;
+
+	if ( c->exileEnd ) {	// der Tod bringt nach Hause, dort steigt man mit neuer Ausrüstung ein
+		c->exileEnd = 0;
+		c->pers.era = c->home.era;
+		worth = 2;
+	}
 
 	if ( !attacker || !attacker->client || attacker == self ) {
-		return;
+		if ( round_.phase == ROUND_FIGHT && g_eraMode.integer == 5 ) {	// auch ein Sturz bringt eine neue
+			Reborn( self );
+		}
+		return worth;
+	}
+	if ( attacker->client->exileEnd ) {
+		attacker->client->exileEnd = attacker->client->ps.powerups[PW_EXILE] = MIN( attacker->client->exileEnd, level.time + EXILE_FRAG );
 	}
 	era = Era_OfHit( attacker );
 	G_LogPrintf( "EraKill: %i %i %i %i %i\n", level.time, era, attacker->s.weapon,
-		BG_Era( self->client->pers.era ), (int)Distance( self->r.currentOrigin, attacker->r.currentOrigin ) );
-	if ( round_.phase == ROUND_FIGHT && !g_eraMode.integer ) {
+		was, (int)Distance( self->r.currentOrigin, attacker->r.currentOrigin ) );
+	if ( round_.phase == ROUND_FIGHT && g_eraMode.integer == 5 ) {
+		Reborn( self );
+	} else if ( round_.phase == ROUND_FIGHT && !g_eraMode.integer ) {
 		self->client->pers.era = era;
 	}
+	return worth;
 }
 
 static void ResetItems( void ) {
@@ -296,11 +320,33 @@ static int ChaosPause( void ) {
 	return ( 20 + 4 * ( minutes ? MIN( minutes, 20 ) : 10 ) ) * ( 600 + 800 * random() );
 }
 
+// Ausgewogene Waffen: Doom, Quake 1 und Duke haben keine Railgun. Wer mit einer dorthin wechselt, bekommt sie in der nächsten Ära zurück, die sie kennt.
+static void Era_FitRail( gclient_t *client ) {
+	playerState_t	*ps = &client->ps;
+
+	if ( bg_arsenal ) {
+		return;
+	}
+	if ( BG_EraWeapons( ps->generic1 ) & 1 << WP_RAILGUN ) {
+		ps->stats[STAT_WEAPONS] |= client->rail;
+		client->rail = 0;
+	} else if ( ps->stats[STAT_WEAPONS] & 1 << WP_RAILGUN ) {
+		client->rail = 1 << WP_RAILGUN;
+		ps->stats[STAT_WEAPONS] &= ~client->rail;
+		if ( ps->weapon == WP_RAILGUN ) {
+			ps->weapon = ps->stats[STAT_WEAPONS] & 1 << WP_ROCKET_LAUNCHER && ps->ammo[WP_ROCKET_LAUNCHER] ? WP_ROCKET_LAUNCHER : WP_MACHINEGUN;
+			ps->weaponstate = WEAPON_READY;
+		}
+	}
+}
+
 // Zwei Spieler tauschen Ära und Inventar: Waffen, Munition, Rüstung, Powerups. Ort und Leben behält jeder.
 static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 	playerState_t	*p = &a->client->ps, *q = &b->client->ps, old = *p;
-	int				i;
+	int				i, rail = a->client->rail;
 
+	a->client->rail = b->client->rail;
+	b->client->rail = rail;
 #define SWAP( field )	( p->field = q->field, q->field = old.field )
 	SWAP( generic1 );
 	SWAP( weapon );
@@ -318,6 +364,7 @@ static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 		gentity_t	*ent = i ? b : a, *other = i ? a : b;
 
 		ent->client->pers.era = ent->client->ps.generic1;
+		Era_FitRail( ent->client );
 		ent->client->ps.stats[STAT_LOAD] = 0;
 		ent->client->ps.weaponstate = WEAPON_FIRING;
 		ent->client->ps.weaponTime = CHAOS_REST;
@@ -366,7 +413,7 @@ static int ChaosRound( void ) {
 	}
 }
 
-// Ende eines Deathmatchs (g_eraMode 1 bis 4): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
+// Ende eines Deathmatchs (g_eraMode 1 bis 6): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
 static qboolean MatchDecided( void ) {
 	int	i, score, best = -9999, leaders = 0;
 
@@ -386,6 +433,7 @@ static qboolean MatchDecided( void ) {
 }
 
 static void ZoneFrame( void );
+static void ExileFrame( void );
 
 void Era_RunFrame( void ) {
 	int	i, players, alive = 0, best = 0, tied = 0, count[ERA_COUNT];
@@ -394,6 +442,7 @@ void Era_RunFrame( void ) {
 		return;
 	}
 	ZoneFrame();
+	ExileFrame();
 	players = CountEras( count );
 	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
 		alive += count[i] > 0;
@@ -453,16 +502,16 @@ void Era_RunFrame( void ) {
 // Q3-Items ohne Platz in den fünf Slots. NULL heißt: bleibt weg.
 const char *Era_ReplaceItem( const char *classname ) {
 	static const char *table[][2] = {
-		{ "weapon_railgun", "weapon_plasmagun" }, { "weapon_lightning", "weapon_plasmagun" },
+		{ "weapon_lightning", "weapon_plasmagun" },
 		{ "weapon_grenadelauncher", "weapon_shotgun" }, { "weapon_bfg", "weapon_rocketlauncher" },
-		{ "ammo_slugs", "ammo_cells" }, { "ammo_lightning", "ammo_cells" },
+		{ "ammo_lightning", "ammo_cells" },
 		{ "ammo_grenades", "ammo_shells" }, { "ammo_bfg", "ammo_rockets" },
 		{ "holdable_teleporter", NULL }, { "holdable_medkit", NULL }, { "item_haste", NULL },
 		{ "item_regen", NULL }, { "item_enviro", NULL }, { "item_invis", NULL }, { "item_flight", NULL },
 	};
 	int	i;
 
-	for ( i = bg_arsenal ? 8 : 0 ; i < ARRAY_LEN( table ) ; i++ ) {	// die ersten acht sind Waffen und Munition
+	for ( i = bg_arsenal ? 6 : 0 ; i < ARRAY_LEN( table ) ; i++ ) {	// die ersten sechs sind Waffen und Munition. Die Railgun bleibt, siehe BG_EraItemWeapon
 		if ( !Q_stricmp( classname, table[i][0] ) ) {
 			return table[i][1];
 		}
@@ -474,8 +523,25 @@ const char *Era_ReplaceItem( const char *classname ) {
 Alle Waffen der Welt (g_arsenal): Jeder startet damit, Fundstücke füllen nur noch die Munition auf.
 */
 static int AmmoGift( int pool, int era ) {
+	int	w, cost;
+
+	if ( bg_arsenal == ORIGINAL ) {	// eine Packung
+		for ( w = WP_GAUNTLET ; w < WP_NUM_WEAPONS ; w++ ) {
+			if ( ( BG_EraWeapons( era ) & ( 1 << w ) ) && BG_EraPool( w, era, &cost ) == pool && BG_EraOrig( w, era )->box ) {
+				return BG_EraOrig( w, era )->box;
+			}
+		}
+		return 0;
+	}
+	if ( era == ERA_HEXEN ) {
+		return 30;	// Mana
+	}
+	if ( era == ERA_EF && pool == WP_LIGHTNING ) {
+		return 200;	// Phaser, lädt sich selbst
+	}
 	switch ( pool ) {
 	case WP_MACHINEGUN:			return 50;
+	case WP_ERA_SHOTGUN:		return 40;	// Idryll, sonst hat hier niemand einen Vorrat
 	case WP_SHOTGUN:			return 10;
 	case WP_GRENADE_LAUNCHER:
 	case WP_ROCKET_LAUNCHER:	return 5;
@@ -487,24 +553,58 @@ static int AmmoGift( int pool, int era ) {
 	return 0;
 }
 
+// Regel „Original“: Startwaffen der Ära und was die Fundstücke dieses Lebens in ihr bedeuten. So geht beim Wechsel der Ära nichts verloren.
+static void GiveOriginal( gclient_t *client ) {
+	int	w, cost, pool, era = client->ps.generic1, owned = BG_EraStart( era );
+
+	for ( w = 0 ; w < 32 ; w++ ) {
+		if ( client->found & ( 1u << w ) ) {
+			owned |= 1 << BG_EraItemGun( w < 16 ? IT_WEAPON : IT_AMMO, w & 15, era, 0 );
+		}
+	}
+	client->ps.stats[STAT_WEAPONS] = owned &= ~1;
+	for ( w = WP_GAUNTLET ; w < WP_NUM_WEAPONS ; w++ ) {
+		const eraOrig_t	*o = BG_EraOrig( w, era );
+
+		pool = BG_EraPool( w, era, &cost );
+		if ( ( owned & ( 1 << w ) ) && o->limit ) {
+			if ( !( client->slipPools & ( 1 << pool ) ) ) {
+				client->slipPools |= 1 << pool;
+				client->ps.ammo[pool] = o->start ? o->start : o->give;
+			}
+			if ( BG_EraPool2( w, era ) && !( client->slipPools & ( 1 << BG_EraPool2( w, era ) ) ) ) {
+				client->slipPools |= 1 << BG_EraPool2( w, era );
+				client->ps.ammo[BG_EraPool2( w, era )] = o->give;
+			}
+			client->ps.ammo[pool] = MIN( client->ps.ammo[pool], BG_EraMaxAmmo( pool, era ) );
+		} else if ( owned & ( 1 << w ) ) {
+			client->ps.ammo[w] = -1;
+		}
+	}
+}
+
 // Alle Waffen der jetzigen Ära. Ein Vorrat wird je Leben nur einmal gefüllt, sonst gäbe jeder Slip neue Munition.
 static void GiveArsenal( gclient_t *client ) {
 	int	w, cost, pool, era = client->ps.generic1;
 
+	if ( bg_arsenal == ORIGINAL ) {
+		GiveOriginal( client );
+		return;
+	}
 	client->ps.stats[STAT_WEAPONS] = BG_EraWeapons( era );
 	for ( w = WP_MACHINEGUN ; w < WP_NUM_WEAPONS ; w++ ) {
 		if ( client->ps.stats[STAT_WEAPONS] & ( 1 << w ) ) {
 			pool = BG_EraPool( w, era, &cost );
 			if ( pool != WP_GAUNTLET && !( client->slipPools & ( 1 << pool ) ) ) {	// Kettensäge
 				client->slipPools |= 1 << pool;
-				client->ps.ammo[pool] = pool == WP_MACHINEGUN ? 100 : pool == WP_SHOTGUN ? 20 : pool == WP_PLASMAGUN ? 50 : AmmoGift( pool, era );
+				client->ps.ammo[pool] = era == ERA_HEXEN ? 90 : pool == WP_MACHINEGUN ? 100 : pool == WP_SHOTGUN ? 20 : pool == WP_PLASMAGUN ? 50 : AmmoGift( pool, era );
 			}
 		}
 	}
 }
 
 void Era_Loadout( gclient_t *client ) {
-	client->slipPools = 0;
+	client->slipPools = client->found = 0;
 	if ( g_rocketArena.integer ) {
 		memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
 		client->ps.stats[STAT_WEAPONS] = 1 << WP_ROCKET_LAUNCHER;
@@ -522,10 +622,15 @@ static void EnterEra( gentity_t *ent, int era ) {
 	gclient_t	*client = ent->client;
 
 	client->pers.era = client->ps.generic1 = era;
+	Era_FitRail( client );
 	if ( bg_arsenal ) {
 		GiveArsenal( client );
 		if ( !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ) {
 			client->ps.weapon = WP_MACHINEGUN;
+			if ( bg_arsenal == ORIGINAL ) {
+				for ( client->ps.weapon = WP_NUM_WEAPONS - 1 ; client->ps.weapon > WP_GAUNTLET && !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ; client->ps.weapon-- ) {
+				}
+			}
 			client->ps.weaponstate = WEAPON_READY;
 		}
 	}
@@ -561,21 +666,153 @@ static void ZoneFrame( void ) {
 	int	i, era;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( Playing( i ) && g_entities[i].health > 0 ) {
-			era = BG_ZoneEra( level.clients[i].ps.origin, ZONE_INSET );
+		if ( Playing( i ) && g_entities[i].health > 0 && level.time >= level.clients[i].slipTime + ZONE_PAUSE ) {
+			era = ZoneEra( level.clients[i].ps.origin, ZONE_INSET );
 			if ( era >= 0 && era != BG_Era( level.clients[i].ps.generic1 ) ) {
+				level.clients[i].slipTime = level.time;
 				EnterEra( &g_entities[i], era );
 			}
 		}
 	}
 }
 
-void Era_GiveAmmo( gentity_t *item, gentity_t *other ) {
-	playerState_t	*ps = &other->client->ps;
-	int				cost, pool = BG_EraPool( BG_EraItemWeapon( item->item->giTag, ps->generic1 ), ps->generic1, &cost );
+// Exile: Jeder trägt von Anfang an die Slipstream, sie braucht keine Munition
+void Era_Arm( gclient_t *client ) {
+	if ( g_eraMode.integer == 6 && !g_rocketArena.integer ) {
+		client->ps.stats[STAT_WEAPONS] |= 1 << SLIP_GUN;
+		client->ps.ammo[SLIP_GUN] = -1;
+	}
+}
 
-	if ( ps->ammo[pool] >= 0 ) {
-		ps->ammo[pool] = MIN( BG_EraMaxAmmo( pool ), ps->ammo[pool] + AmmoGift( pool, ps->generic1 ) );
+// Wohin? Bei den Originalwaffen in eine der drei schwächsten Ären, sonst sind alle etwa gleich gut. -1: Es gibt keine fremde.
+static int ExileEra( int home ) {
+	int	i, era, seen = 0, pick = -1;
+
+	for ( i = 0 ; i < ERA_COUNT && !( bg_arsenal == ORIGINAL && seen == 3 ) ; i++ ) {
+		era = bg_arsenal == ORIGINAL ? bg_eraWeakest[i] : i;
+		if ( era != home && ( g_eraWorlds.integer & ( 1 << era ) ) && rand() % ++seen == 0 ) {
+			pick = era;
+		}
+	}
+	return pick;
+}
+
+// Nach der Reise zieht auch der Client erst die Waffe, die er jetzt hat
+static void Arrive( gentity_t *ent ) {
+	ent->client->ps.stats[STAT_LOAD] = 0;
+	ent->client->ps.weaponstate = WEAPON_FIRING;
+	ent->client->ps.weaponTime = CHAOS_REST;
+	Flash( ent );
+}
+
+// Ein Treffer mit der Slipstream: Das Opfer landet mit der Startwaffe in einer fremden Ära, Ort, Leben, Rüstung und Powerups behält es.
+// shortcut: Was es dort aufsammelt, verliert es bei der Heimkehr. Mit „Weapon Stay“ liegt dieselbe Waffe erst im nächsten Leben wieder für es da.
+void Era_Exile( gentity_t *ent, gentity_t *by ) {
+	gclient_t		*c = ent->client;
+	playerState_t	*ps = &c->ps;
+	int				era, cost;
+
+	if ( g_eraMode.integer != 6 || round_.phase != ROUND_FIGHT || !by || !by->client || ent->health <= 0 || c->exileEnd || ps->powerups[PW_SHELTER] > level.time ) {
+		return;
+	}
+	c->home.era = BG_Era( c->pers.era );
+	era = ExileEra( c->home.era );
+	if ( era < 0 ) {
+		return;
+	}
+	c->home.weapon = ps->weapon;
+	c->home.weapons = ps->stats[STAT_WEAPONS];
+	c->home.rail = c->rail;
+	c->home.found = c->found;
+	c->home.slipPools = c->slipPools;
+	memcpy( c->home.ammo, ps->ammo, sizeof( c->home.ammo ) );
+
+	c->pers.era = ps->generic1 = era;
+	c->rail = c->found = c->slipPools = 0;
+	memset( ps->ammo, 0, sizeof( ps->ammo ) );
+	ps->ammo[WP_GAUNTLET] = -1;
+	if ( bg_arsenal == ORIGINAL ) {
+		GiveOriginal( c );
+		for ( ps->weapon = WP_NUM_WEAPONS - 1 ; ps->weapon > WP_GAUNTLET && !( ps->stats[STAT_WEAPONS] & ( 1 << ps->weapon ) ) ; ps->weapon-- ) {
+		}
+	} else {
+		ps->weapon = WP_MACHINEGUN;
+		ps->stats[STAT_WEAPONS] = 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN;
+		ps->ammo[BG_EraPool( WP_MACHINEGUN, era, &cost )] = 100;
+		if ( BG_EraPool2( WP_MACHINEGUN, era ) ) {
+			ps->ammo[BG_EraPool2( WP_MACHINEGUN, era )] = 100;
+		}
+	}
+	c->exileEnd = ps->powerups[PW_EXILE] = level.time + EXILE_TIME;
+	c->eraHurtBy = by->s.number;	// wer vor Schreck in die Lava springt, zählt für den Schützen
+	c->eraHurtTime = level.time;
+	Arrive( ent );
+	by->client->ps.persistant[PERS_HITS]++;		// die Waffe macht keinen Schaden, also sonst auch keinen Ton
+	trap_SendServerCommand( by - g_entities, va( "cp \"%s ^7is in exile\n2 points if you finish the job\n\"", c->pers.netname ) );
+	G_LogPrintf( "EraExile: %i %i %i %i %i\n", level.time, ent->s.number, by->s.number, c->home.era, era );
+}
+
+static void ExileFrame( void ) {
+	int	i;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		gclient_t		*c = &level.clients[i];
+		playerState_t	*ps = &c->ps;
+
+		if ( !Playing( i ) || !c->exileEnd || level.time < c->exileEnd ) {
+			continue;
+		}
+		c->exileEnd = ps->powerups[PW_EXILE] = 0;
+		c->pers.era = ps->generic1 = c->home.era;
+		ps->weapon = c->home.weapon;
+		ps->stats[STAT_WEAPONS] = c->home.weapons;
+		c->rail = c->home.rail;
+		c->found = c->home.found;
+		c->slipPools = c->home.slipPools;
+		memcpy( ps->ammo, c->home.ammo, sizeof( ps->ammo ) );
+		ps->powerups[PW_SHELTER] = level.time + EXILE_SHELTER;
+		Arrive( &g_entities[i] );
+		G_LogPrintf( "EraHome: %i %i %i\n", level.time, i, c->home.era );
+	}
+}
+
+static void AddPool( playerState_t *ps, int weapon, int amount ) {
+	int	cost, pool;
+
+	for ( pool = BG_EraPool( weapon, ps->generic1, &cost ) ; pool ; pool = pool == BG_EraPool2( weapon, ps->generic1 ) ? 0 : BG_EraPool2( weapon, ps->generic1 ) ) {
+		if ( ps->ammo[pool] >= 0 ) {
+			ps->ammo[pool] = MIN( BG_EraMaxAmmo( pool, ps->generic1 ), ps->ammo[pool] + ( amount ? amount : AmmoGift( pool, ps->generic1 ) ) );
+		}
+	}
+}
+
+// Waffe oder Munition aufgehoben
+void Era_Give( gentity_t *item, gentity_t *other ) {
+	gclient_t	*client = other->client;
+	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, main = BG_EraItemWeapon( tag, era );
+
+	if ( bg_arsenal != ORIGINAL ) {
+		AddPool( &client->ps, main, 0 );
+		return;
+	}
+	gun = BG_EraItemGun( type, tag, era, client->ps.stats[STAT_WEAPONS] );
+	if ( gun ) {
+		client->found |= 1u << ( type == IT_WEAPON ? tag : tag + 16 );
+		client->ps.stats[STAT_WEAPONS] |= 1 << gun;
+		client->slipPools |= 1 << BG_EraPool( gun, era, &cost ) | 1 << BG_EraPool2( gun, era );
+		if ( BG_EraOrig( gun, era )->give ) {
+			AddPool( &client->ps, gun, BG_EraOrig( gun, era )->give );
+		}
+		return;
+	}
+	// Munition, auch für Waffen mit eigenem Vorrat, für die es keine Packung gibt: Ripper, Dukes Pistole, Assault Rifle
+	AddPool( &client->ps, main, 0 );
+	gun = BG_EraItemGun( IT_AMMO, tag, era, 0 );
+	if ( gun && BG_EraPool( gun, era, &cost ) != BG_EraPool( main, era, &cost ) ) {
+		AddPool( &client->ps, gun, 0 );
+	}
+	if ( tag == WP_MACHINEGUN && ( era == ERA_DUKE || era == ERA_U4 || era == ERA_ET ) ) {
+		AddPool( &client->ps, WP_ERA_SIDEARM, 0 );
 	}
 }
 
@@ -585,8 +822,9 @@ void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 	gentity_t	*owner = ball->parent, *from = era == ERA_DOOM ? owner : ball;
 	vec3_t		forward, d;
 	trace_t		tr;
+	float		dist;
 
-	if ( !bg_arsenal || ball->s.weapon != WP_BFG || !owner || !owner->client || era != ( exploded ? ERA_DOOM : ERA_Q2 ) ) {
+	if ( !bg_arsenal || ball->s.weapon != WP_BFG || !owner || !owner->client || ( exploded ? era != ERA_DOOM && !( era == ERA_Q2 && bg_arsenal == ORIGINAL ) : era != ERA_Q2 ) ) {
 		return;
 	}
 	if ( !exploded ) {
@@ -603,12 +841,18 @@ void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 			continue;
 		}
 		VectorSubtract( t->r.currentOrigin, from->r.currentOrigin, d );
-		if ( VectorNormalize( d ) > ( exploded ? 1024 : 256 ) || ( exploded && DotProduct( d, forward ) < 0.7f ) ) {
+		dist = VectorNormalize( d );
+		if ( dist > ( exploded ? 1000 : 256 ) || ( exploded && era == ERA_DOOM && DotProduct( d, forward ) < 0.7f ) ) {
 			continue;
 		}
 		trap_Trace( &tr, from->r.currentOrigin, NULL, NULL, t->r.currentOrigin, from->s.number, MASK_SOLID );
 		if ( tr.fraction == 1 ) {
-			G_Damage( t, ball, owner, d, t->r.currentOrigin, exploded ? 60 : 10, 0, MOD_BFG_SPLASH );
+			int	hurt = exploded ? 60 : 10;
+
+			if ( bg_arsenal == ORIGINAL ) {	// Doom: 40 Strahlen über 90 Grad zu je 67, nah treffen mehr davon. Quake 2: 5 im Flug, am Ende 200 mal ( 1 - Wurzel des Abstands )
+				hurt = !exploded ? 5 : era == ERA_Q2 ? 200 * ( 1 - sqrt( dist / 1000 ) ) : 67 * MAX( 1, (int)( 814 / MAX( dist, 40 ) ) );
+			}
+			G_Damage( t, ball, owner, d, t->r.currentOrigin, hurt, 0, MOD_BFG_SPLASH );
 		}
 	}
 }
@@ -639,6 +883,22 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 	return tr.fraction == 1;
 }
 
+// Regel „Original“: Welche Waffe seiner Ära nimmt ein Bot, wenn er zum Maschinengewehr greift und keines hat? 0: hat eines oder gar nichts
+int Era_BotGun( const playerState_t *ps ) {
+	static const int	guns[3] = { WP_ERA_SHOTGUN, WP_ERA_SIDEARM, WP_ERA_EXTRA };
+	int					i;
+
+	if ( bg_arsenal != ORIGINAL || ( ( ps->stats[STAT_WEAPONS] & ( 1 << WP_MACHINEGUN ) ) && BG_EraShots( ps, WP_MACHINEGUN ) ) ) {
+		return 0;
+	}
+	for ( i = 0 ; i < ARRAY_LEN( guns ) ; i++ ) {
+		if ( ( ps->stats[STAT_WEAPONS] & ( 1 << guns[i] ) ) && BG_EraShots( ps, guns[i] ) ) {
+			return guns[i];
+		}
+	}
+	return 0;
+}
+
 /*
 Bots cannot see an abyss: their paths know ledges, but not how far a world carries them. Before a bot
 walks or jumps off, its flight is computed. Unless it lands within a second, or there is floor right below
@@ -654,11 +914,21 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
 		return;
 	}
+	if ( cmd->weapon == WP_MACHINEGUN && Era_BotGun( ps ) ) {
+		cmd->weapon = Era_BotGun( ps );
+	}
+	// Exile: Alle acht Sekunden greift ein Bot für zwei zur Slipstream, wenn sie geladen ist
+	if ( ( ps->stats[STAT_WEAPONS] & ( 1 << SLIP_GUN ) ) && ps->powerups[PW_SLIP] <= ps->commandTime && ( level.time / 1000 + ent->s.number * 3 ) % 8 < 2 ) {
+		cmd->weapon = SLIP_GUN;
+	}
 	// Jede vierte Zeitspanne von zwei Sekunden schießen Bots mit dem Zweitfeuer, sofern sie eines haben
 	if ( ( cmd->buttons & BUTTON_ATTACK ) && ( level.time / 2000 + ent->s.number ) % 4 == 0 && ( alt = BG_EraAlt( ps->weapon, ps->generic1 ) ) != NULL && alt->time ) {
 		cmd->buttons ^= BUTTON_ATTACK | BUTTON_ALT;
 	}
 	if ( ps->groundEntityNum == ENTITYNUM_NONE ) {
+		if ( g_eraPhysics.integer && BG_Era( ps->generic1 ) == ERA_TUROK && ps->velocity[2] > 0 && ( ps->pm_flags & PMF_JUMP_HELD ) ) {
+			cmd->upmove = 127;	// Bots tippen nur, damit springt Turok 18 statt 58 hoch
+		}
 		VectorSet( v, 0, 0, ps->velocity[2] );
 		if ( ps->velocity[2] < 300 && ent->pain_debounce_time + 1500 < level.time && Era_Abyss( ent, ps->velocity ) && !Era_Abyss( ent, v ) ) {
 			cmd->forwardmove = cmd->rightmove = 0;

@@ -11,7 +11,7 @@ struct Ebene { var n: D3, d: Double; var gegen: Ebene { Ebene(n: -n, d: -d) } }
 
 /// Baut eine Map im Format von Quake 3 (IBSP 46) aus konvexen Brushes, Flächen und einem Raumbaum. Für Spiele, deren Maps keine Brushes speichern.
 struct Q3Bau {
-    static let fest = 1, lava = 8, schleim = 16, wasser = 32, spielerClip = 0x10000, meiden = 0x200000, koerperteil = 0x2000000
+    static let fest = 1, lava = 8, schleim = 16, wasser = 32, spielerClip = 0x10000, meiden = 0x200000, koerperteil = 0x2000000, nurBots = 0x400000, ohneBots = 0x8000001   // nurBots hält nur Bots auf, ohneBots ist fest, zählt aber nicht für ihre Wege (siehe bspc/aas_map.c)
     static let glatt = 2, himmel = 0x4 | 0x10
 
     /// Eine konvexe Fläche mit fertigen Texturkoordinaten. `licht` liefert die Lichtpunkte, alle 16 Einheiten einen.
@@ -88,14 +88,29 @@ struct Q3Bau {
         brushes.append((fertig.map { ebene($0) }, Array(repeating: s, count: fertig.count), inhalt)); return brushes.count - 1
     }
 
+    /// Dünner Keil hinter einem Vieleck
+    mutating func platte(_ p: [V3], klein: Bool, _ inhalt: Int) {
+        let k = D3(UT4Karte.lot(p)), l = simd_length(k); if l < 8 { return }; let n = k / l, m = D3(p.reduce(V3(), +)) / Double(p.count)
+        _ = brush([Ebene(n: n, d: simd_dot(n, D3(p[0])) + 0.5), Ebene(n: -n, d: 0.5 - simd_dot(n, D3(p[0])))] + p.indices.map { i in
+            let a = p[i], b = p[(i + 1) % p.count]; var e = simd_normalize(simd_cross(D3(b - a), n)); if simd_dot(e, m - D3(a)) > 0 { e = -e }; return Ebene(n: e, d: simd_dot(e, D3(a))) }, inhalt, schraegen: !klein)   // an so kleinen Stücken bleibt niemand hängen
+    }
+
     /// Nächster Platz, an dem ein Item nicht in der Wand steckt: Quake 3 löscht es sonst. Findet sich keiner, bleibt der Ort. `drin` hält es davon ab, durch eine dünne Wand nach draußen zu rutschen.
     func frei(_ p: D3, drin: (D3) -> Bool) -> D3 {
-        let r = 15.25, nah = brushes.filter { b in b.inhalt == Self.fest && b.seiten.prefix(6).allSatisfy { let e = ebenen[$0]; return simd_dot(e.n, p) - e.d < 64 } }.map { $0.seiten.map { ebenen[$0] } }
+        let r = 15.25, nah = brushes.filter { b in (b.inhalt == Self.fest || b.inhalt == Self.ohneBots) && b.seiten.prefix(6).allSatisfy { let e = ebenen[$0]; return simd_dot(e.n, p) - e.d < 64 } }.map { $0.seiten.map { ebenen[$0] } }
         func passt(_ q: D3) -> Bool { !nah.contains { $0.allSatisfy { simd_dot($0.n, q) - $0.d - r * simd_reduce_add(simd_abs($0.n)) < 0 } } }
         for weite in stride(from: 0.0, through: 40, by: 4) { for dz in [0.0, 8, 16] { for k in 0..<(weite == 0 ? 1 : 16) {
             let w = Double(k) * .pi / 8, q = D3((p.x + cos(w) * weite).rounded(), (p.y + sin(w) * weite).rounded(), p.z + dz); if passt(q), drin(q) { return q }
         } } }
         return p
+    }
+
+    /// Kommt ein Spieler auf der Bahn eines Sprungfelds (trigger_push in g_trigger.c: am Ziel ist der höchste Punkt) ohne anzustoßen ans Ziel?
+    func bahnFrei(_ von: V3, _ ziel: V3) -> Bool {
+        let a = D3(von), b = D3(ziel), h = D3(15.25, 15.25, 28), lo = simd_min(a, b) - 60, hi = simd_max(a, b) + 60
+        let nah = brushes.filter { b in (b.inhalt == Self.fest || b.inhalt == Self.ohneBots) && b.seiten.prefix(6).allSatisfy { let e = ebenen[$0]; return simd_dot(e.n, D3(e.n.x > 0 ? lo.x : hi.x, e.n.y > 0 ? lo.y : hi.y, e.n.z > 0 ? lo.z : hi.z)) < e.d } }.map { $0.seiten.map { ebenen[$0] } }
+        return (0...40).allSatisfy { i in let t = Double(i) / 40, q = D3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * (1 - (1 - t) * (1 - t)) + 4)   // der Körper reicht von 24 unter bis 32 über den Ursprung
+            return !nah.contains { $0.allSatisfy { simd_dot($0.n, q) - $0.d - simd_dot(h, simd_abs($0.n)) < 0 } } }
     }
 
     /// Raumbaum für Maps ohne eigenen: teilt die Kiste längs der Achsen, bis in jedem Blatt nur noch wenige Körper und Flächen liegen.

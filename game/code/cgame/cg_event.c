@@ -413,11 +413,18 @@ static void CG_ItemPickup( int itemNum ) {
 	cg.itemPickupBlendTime = cg.time;
 	CG_EraPickup( &bg_itemlist[itemNum] );
 	// see if it should be the grabbed weapon
-	if ( bg_itemlist[itemNum].giType == IT_WEAPON ) {
+	if ( bg_arsenal == ORIGINAL ) {
+		int	gun = BG_EraItemGun( bg_itemlist[itemNum].giType, bg_itemlist[itemNum].giTag, cg.predictedPlayerState.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
+
+		if ( cg_autoswitch.integer && gun ) {
+			cg.weaponSelectTime = cg.time;
+			cg.weaponSelect = gun;
+		}
+	} else if ( bg_itemlist[itemNum].giType == IT_WEAPON ) {
 		// select it immediately
 		if ( cg_autoswitch.integer && bg_itemlist[itemNum].giTag != WP_MACHINEGUN ) {
 			cg.weaponSelectTime = cg.time;
-			cg.weaponSelect = bg_itemlist[itemNum].giTag;
+			cg.weaponSelect = BG_EraItemWeapon( bg_itemlist[itemNum].giTag, cg.predictedPlayerState.generic1 );
 		}
 	}
 
@@ -549,6 +556,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		clientNum = 0;
 	}
 	ci = &cgs.clientinfo[ clientNum ];
+	cg_eraLook = event >= EV_MISSILE_HIT && event <= EV_MISSILE_MISS_METAL && es->generic1 == ERA_EF ? es->EF_LOOK : 0;
 
 	switch ( event ) {
 	//
@@ -988,7 +996,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		DEBUGNAME("EV_MISSILE_HIT");
 		ByteToDir( es->eventParm, dir );
 		if ( es->weapon == WP_NONE ) {
-			CG_EraMeleeHit( position, es->generic1 );
+			CG_EraMeleeHit( position, es->generic1, es->frame );
 		}
 		CG_MissileHitPlayer( es->weapon, position, dir, es->otherEntityNum );
 		break;
@@ -1012,6 +1020,10 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		
 		if(es->clientNum == cg.snap->ps.clientNum && !cg.renderingThirdPerson)
 		{
+			if ( CG_ViewEra() == ERA_HEXEN ) {	// der Server rückt den Start 4 nach rechts, das Set Staff steht in der Mitte
+				VectorMA( es->origin2, 4, cg.refdef.viewaxis[1], es->origin2 );
+				VectorMA( es->origin2, -7, cg.refdef.viewaxis[2], es->origin2 );
+			}
 			if(cg_drawGun.integer == 2)
 				VectorMA(es->origin2, 8, cg.refdef.viewaxis[1], es->origin2);
 			else if(cg_drawGun.integer == 3)
@@ -1025,14 +1037,14 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		// if the end was on a nomark surface, don't make an explosion
 		if ( es->eventParm != 255 ) {
 			ByteToDir( es->eventParm, dir );
-			CG_MissileHitWall( es->weapon, es->clientNum, position, dir, IMPACTSOUND_DEFAULT );
+			CG_MissileHitWall( CG_ViewEra() == ERA_EF || weapon == SLIP_GUN ? weapon : es->weapon, es->clientNum, position, dir, IMPACTSOUND_DEFAULT );
 		}
 		break;
 
 	case EV_BULLET_HIT_WALL:
 		DEBUGNAME("EV_BULLET_HIT_WALL");
 		ByteToDir( es->eventParm, dir );
-		CG_Bullet( es->pos.trBase, es->otherEntityNum, dir, qfalse, ENTITYNUM_WORLD );
+		CG_Bullet( es->pos.trBase, es->otherEntityNum, dir, qfalse, es->eventParm == 255 ? ENTITYNUM_NONE : ENTITYNUM_WORLD );	// 255: in den Himmel
 		break;
 
 	case EV_BULLET_HIT_FLESH:

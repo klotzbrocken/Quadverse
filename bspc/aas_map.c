@@ -733,6 +733,13 @@ void AAS_CreateMapBrushes(mapbrush_t *brush, entity_t *mapent, int addbevels)
 		brush->numsides = 0;
 		return;
 	} //end if
+	// Quadverse: sichtbare Flächen aus Turok 2, die Bots rechnen dort nur mit dem Laufnetz des Originals
+	if (brush->contents & CONTENTS_DETAIL)
+	{
+		nummapbrushsides -= brush->numsides;
+		brush->numsides = 0;
+		return;
+	} //end if
 	//
 	AAS_PositionBrush(mapent, brush);
 	//from all normal solid brushes only the textured brush sides will

@@ -381,7 +381,7 @@ After sitting around for five seconds, fall into the ground and disappear
 =============
 */
 void BodySink( gentity_t *ent ) {
-	if ( BG_Era( ent->s.generic1 ) != ERA_Q3 && !UNREAL( BG_Era( ent->s.generic1 ) ) ) {
+	if ( BG_Era( ent->s.generic1 ) != ERA_Q3 && !MESH( BG_Era( ent->s.generic1 ) ) ) {
 		return;	// stays until the next body needs the place, as in the original
 	}
 	if ( level.time - ent->timestamp > 6500 ) {
@@ -859,13 +859,13 @@ void ClientUserinfoChanged( int clientNum ) {
 		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\fig\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
 			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader, clientNum & 1 );
+			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader, clientNum % 3 );
 	}
 	else
 	{
 		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\fig\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader, atoi( Info_ValueForKey( userinfo, "fig" ) ) & 1 );	// second figure of the era
+			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader, (int)Com_Clamp( 0, 2, atoi( Info_ValueForKey( userinfo, "fig" ) ) ) );	// second or third figure of the era
 	}
 
 	trap_SetConfigstring( CS_PLAYERS+clientNum, s );
@@ -1197,9 +1197,10 @@ void ClientSpawn(gentity_t *ent) {
 	if ( bg_arsenal || g_rocketArena.integer ) {
 		Era_Loadout( client );
 	}
+	Era_Arm( client );
 
 	// health will count down towards max_health
-	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + ( g_rocketArena.integer ? 0 : 25 );
+	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + ( g_rocketArena.integer || ( bg_arsenal == ORIGINAL && BG_Era( client->ps.generic1 ) != ERA_Q3 ) ? 0 : 25 );	// nur Quake 3 beginnt mit 125
 
 	G_SetOrigin( ent, spawn_origin );
 	VectorCopy( spawn_origin, client->ps.origin );
@@ -1232,8 +1233,8 @@ void ClientSpawn(gentity_t *ent) {
 			// select the highest weapon number available, after any spawn given items have fired
 			client->ps.weapon = 1;
 
-			for (i = bg_arsenal ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; i > 0 ; i--) {
-				if (client->ps.stats[STAT_WEAPONS] & (1 << i)) {
+			for (i = bg_arsenal == 1 ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; i > 0 ; i--) {
+				if (i != SLIP_GUN && client->ps.stats[STAT_WEAPONS] & (1 << i)) {
 					client->ps.weapon = i;
 					break;
 				}

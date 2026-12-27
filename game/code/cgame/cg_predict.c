@@ -301,16 +301,24 @@ static void CG_TouchItem( centity_t *cent ) {
 	BG_AddPredictableEventToPlayerstate( EV_ITEM_PICKUP, cent->currentState.modelindex , &cg.predictedPlayerState);
 
 	// remove it from the frame so it won't be drawn
-	cent->currentState.eFlags |= EF_NODRAW;
+	if ( !bg_weaponStay || item->giType != IT_WEAPON || cent->currentState.modelindex2 ) {
+		cent->currentState.eFlags |= EF_NODRAW;
+	}
 
 	// don't touch it again this prediction
 	cent->miscTime = cg.time;
 
 	// if it's a weapon, give them some predicted ammo so the autoswitch will work
-	if ( item->giType == IT_WEAPON && !bg_arsenal ) {
-		cg.predictedPlayerState.stats[ STAT_WEAPONS ] |= 1 << item->giTag;
-		if ( !cg.predictedPlayerState.ammo[ item->giTag ] ) {
-			cg.predictedPlayerState.ammo[ item->giTag ] = 1;
+	if ( bg_arsenal == ORIGINAL ? BG_EraItemGun( item->giType, item->giTag, cg.predictedPlayerState.generic1, cg.predictedPlayerState.stats[STAT_WEAPONS] ) : item->giType == IT_WEAPON && !bg_arsenal ) {
+		int	cost, gun = BG_EraItemGun( item->giType, item->giTag, cg.predictedPlayerState.generic1, cg.predictedPlayerState.stats[STAT_WEAPONS] ), pool = BG_EraPool( gun, cg.predictedPlayerState.generic1, &cost );
+
+		cg.predictedPlayerState.stats[ STAT_WEAPONS ] |= 1 << gun;
+		if ( !cg.predictedPlayerState.ammo[ pool ] ) {
+			cg.predictedPlayerState.ammo[ pool ] = cost;
+		}
+		pool = BG_EraPool2( gun, cg.predictedPlayerState.generic1 );
+		if ( pool && !cg.predictedPlayerState.ammo[ pool ] ) {
+			cg.predictedPlayerState.ammo[ pool ] = cost;
 		}
 	}
 }

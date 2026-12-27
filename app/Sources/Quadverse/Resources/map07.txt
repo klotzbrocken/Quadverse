@@ -1,22 +1,22 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
-textures/doom/brick4	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	750	BarrensArchitecture.bas07BA	1:0:1:0
-textures/doom/bronze1	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	1:0:0.188:0
-textures/doom/bronze3	tile	lm	*	*	*	-	metal4_4!	e2u1/mine04_1!	gothic_wall/iron01_e:128:55!	Ancient.BRIXK3!	750!	AbaddonArchitecture.wal20go!	1:0:0.938:0
-textures/doom/brown1	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	0.5:0:0.938:0
-textures/doom/doortrak	tile	lm	*	*	*	-	wmet1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	Ancient.TRIMH!	348!	AbaddonArchitecture.bas16go!	1:0:0.812:0
-textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0:97	UTcrypt.xlamp12	197	AlleriaArchitecture.wal18AL	0.5:0:1:0
-textures/doom/metal2	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	3:0:0.062:0
-textures/doom/step1	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128:59	Mine.Msteps	755	AbaddonArchitecture.bas16go	*
-textures/doom/stone	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	750	BarrensArchitecture.bas07BA	*
-textures/doom/sw1dirt	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	1:0:0.625:0
-textures/doom/sw1garg	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	*
-textures/doom/sw1satyr	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	1:0:0.875:0.25
-textures/doom/sw1skin	tile	lm	*	*	*	-	dem4_1	e1u1/pipe1_1	skin/skin6:128:64	DecayedS.Pipes2	1139	ArboreaArchitecture.bas03ar	1:0:0.5:0.44
-textures/doom/f_ceil5_1	tile	lm	*	*	*	-	wall16_7!	e1u1/c_met5_1!	gothic_block/blocks18c:128:52!	Ancient.UNCARVD1!	372!	AbaddonArchitecture.wal20go!	0.125:0.25:0.5:0.25
-textures/doom/f_flat5_5	tile	lm	*	*	*	-	metflor2_1	e3u1/marble1_4	base_floor/tilefloor7:128:29	UTcrypt.nucryptfloor2	815	AbaddonArchitecture.flr17go	0.5:0.5:1:0
-textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	1:0:1:0
-textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.rockm2	780	ArboreaTerrain.flr02ar	1:0:1:0
-textures/doom/f_rrock15	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.rockm2	780	ArboreaTerrain.flr02ar	1:0:1:0
-textures/doom/f_rrock19	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128:64	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar	1:0:1:0
-textures/doom/f_rrock20	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128:64	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar	3:1:3:1
-textures/doom/f_slime15	tile	lm	*	*	*	-	metflor2_1	e3u1/marble1_4	base_floor/tilefloor7:128:29	UTcrypt.nucryptfloor2	815	AbaddonArchitecture.flr17go	1:0:1:0
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/doom/brick4	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	750	BarrensArchitecture.bas07BA	triwall3	rtex272	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	1:0:1:0
+textures/doom/bronze1	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	2-mblk-1	rtex054	metal_misc/ametal_m07a:128:27	drull_ruins1_exterior/d1_metalplates_05:128:78	1:0:0.188:0
+textures/doom/bronze3	tile	lm	*	*	*	-	metal4_4!	e2u1/mine04_1!	gothic_wall/iron01_e:128:55!	Ancient.BRIXK3!	750!	AbaddonArchitecture.wal20go!	tmplbrik!	rtex021!	battery_wall/wall02_mid:128:37!	drull_ruins1_exterior/dtech1:128:56!	1:0:0.938:0
+textures/doom/brown1	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	2-mblk-1	rtex054	metal_misc/ametal_m07a:128:27	drull_ruins1_exterior/d1_metalplates_05:128:78	0.5:0:0.938:0
+textures/doom/doortrak	tile	lm	*	*	*	-	wmet1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	Ancient.TRIMH!	348!	AbaddonArchitecture.bas16go!	2-bar!	rtex427!	bunker_sd/girder03:128:46!	drull_ruins1_exterior/d1_archtrim:64:90!	1:0:0.812:0
+textures/doom/exitsign	lamp	lm	*	*	*	-	light1_4	e1u1/baselt_b	base_light/light1red:0:97	UTcrypt.xlamp12	197	AlleriaArchitecture.wal18AL	7-litea	rtex083	lights/light_c04:64:74	attrexian-colony/aclight7:64:88	0.5:0:1:0
+textures/doom/metal2	tile	lm	*	*	*	-	metal2_2	e1u1/metal3_5	gothic_trim/pitted_rust:64:51	Ancient.UNCARVD1	372	AbaddonArchitecture.bas16go	2-mblk-1	rtex054	xlab_wall/xmetal_c03:128:27	klingon/k_base1:128:44	3:0:0.062:0
+textures/doom/step1	tile	lm	*	*	*	-	azfloor1_1	e1u1/stairs1_1	gothic_floor/xstepborder3:128:59	Mine.Msteps	755	AbaddonArchitecture.bas16go	p-track	rtex256	egypt_wood_sd/wood1a:128:68	drull_ruins1_interior/dstrim2:64:88	*
+textures/doom/stone	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	750	BarrensArchitecture.bas07BA	triwall3	rtex272	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	*
+textures/doom/sw1dirt	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	triwall3	rtex272	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	1:0:0.625:0
+textures/doom/sw1garg	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	triwall3	rtex272	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	*
+textures/doom/sw1satyr	tile	lm	*	*	*	-	city6_7	e2u1/rocks17_2	gothic_block/blocks15:128:69	Ancient.BRIXK3	748	BarrensArchitecture.bas07BA	triwall3	rtex272	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	1:0:0.875:0.25
+textures/doom/sw1skin	tile	lm	*	*	*	-	dem4_1	e1u1/pipe1_1	skin/skin6:128:64	DecayedS.Pipes2	1139	ArboreaArchitecture.bas03ar	cvbone1	rtex400	temperate_sd/rock_grayvar:128:69	drull_ruins1_exterior/dbase3:128:47	1:0:0.5:0.44
+textures/doom/f_ceil5_1	tile	lm	*	*	*	-	wall16_7!	e1u1/c_met5_1!	gothic_block/blocks18c:128:52!	Ancient.UNCARVD1!	372!	AbaddonArchitecture.wal20go!	2-rf-2!	rtex306!	miltary_wall/concrete_m05c:128:48!	drull_ruins1_interior/d1base7:128:64!	0.125:0.25:0.5:0.25
+textures/doom/f_flat5_5	tile	lm	*	*	*	-	metflor2_1	e3u1/marble1_4	base_floor/tilefloor7:128:29	UTcrypt.nucryptfloor2	815	AbaddonArchitecture.flr17go	2-stslb	rtex328	egypt_floor_sd/afloor_m02:128:47	drull_ruins1_exterior/dfloor1:128:90	0.5:0.5:1:0
+textures/doom/f_f_sky1	sky	lm	*	*	*	-	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	1:0:1:0
+textures/doom/f_rrock09	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.rockm2	780	ArboreaTerrain.flr02ar	brknwal	rtex119	egypt_floor_sd/sandy_dirt_01:256:65	drull_ruins1_exterior/ndrock1:256:74	1:0:1:0
+textures/doom/f_rrock15	tile	lm	*	*	*	-	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.rockm2	780	ArboreaTerrain.flr02ar	brknwal	rtex119	egypt_floor_sd/sandy_dirt_01:256:65	drull_ruins1_exterior/ndrock1:256:74	1:0:1:0
+textures/doom/f_rrock19	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128:64	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar	cvmosgrs	rtex388	temperate_sd/master_grass_dirt3:256:34	drull_ruins1_exterior/ndrock1:256:74	1:0:1:0
+textures/doom/f_rrock20	tile	lm	*	*	*	-	rock4_1	e1u1/grass1_4	organics/dirt:128:64	Ancient.FLORROK1	1219	ArboreaTerrain.flr02ar	cvmosgrs	rtex388	egypt_floor_sd/sandy_dirt_01:256:65	drull_ruins1_exterior/ndrock1:256:74	3:1:3:1
+textures/doom/f_slime15	tile	lm	*	*	*	-	metflor2_1	e3u1/marble1_4	base_floor/tilefloor7:128:29	UTcrypt.nucryptfloor2	815	AbaddonArchitecture.flr17go	tmplflor	rtex433	egypt_floor_sd/afloor_m02:128:47	drull_ruins1_exterior/dfloor1:128:90	1:0:1:0

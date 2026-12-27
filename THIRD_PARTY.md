@@ -9,6 +9,7 @@ Quadverse is licensed under the GNU GPL, version 2 or later. The complete source
 | bspc, Copyright (C) 1999-2005 id Software, Inc. | `bspc/` | GPL-2.0-or-later, `bspc/LICENSE` |
 | MoltenVK 1.4.1, Copyright (c) 2015-2025 The Brenwill Workshop Ltd. | `lib/libMoltenVK.dylib` | Apache-2.0, `lib/LICENSE-MoltenVK.txt` |
 | SDL 2 | `engine/code/libsdl` | zlib, `lib/LICENSE-SDL2.txt` |
+| Sparkle 2.9.4, Copyright (c) Andy Matuschak and the Sparkle project | `Sparkle.framework`, Mac only | MIT, `licenses/sparkle.txt` |
 | Wasmtime 52.0.1, Copyright (c) Bytecode Alliance and contributors | `wasmtime.exe`, Windows only | Apache-2.0 with LLVM exception, `licenses/wasmtime.txt` |
 | Swift runtime and Foundation 6.4.4, Copyright (c) Apple Inc. and the Swift project authors | inside `quadverse.cwasm`, Windows only | Apache-2.0 with Runtime Library Exception, `licenses/swift.txt` |
 | ICU, Copyright (c) Unicode, Inc. (part of Foundation) | inside `quadverse.cwasm`, Windows only | Unicode License v3 |

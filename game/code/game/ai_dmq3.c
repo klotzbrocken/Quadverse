@@ -1562,6 +1562,7 @@ BotChooseWeapon
 void BotChooseWeapon(bot_state_t *bs) {
 	int newweaponnum;
 
+	if (bs->weaponnum < WP_GAUNTLET) bs->weaponnum = WP_GAUNTLET;	// fresh bot, still raising its first weapon
 	if (bs->cur_ps.weaponstate == WEAPON_RAISING ||
 			bs->cur_ps.weaponstate == WEAPON_DROPPING) {
 		trap_EA_SelectWeapon(bs->client, bs->weaponnum);
@@ -1741,6 +1742,10 @@ void BotUpdateInventory(bot_state_t *bs) {
 	bs->inventory[INVENTORY_CELLS] = BG_EraShots( &bs->cur_ps, WP_PLASMAGUN );
 	bs->inventory[INVENTORY_LIGHTNINGAMMO] = BG_EraShots( &bs->cur_ps, WP_LIGHTNING );
 	bs->inventory[INVENTORY_ROCKETS] = BG_EraShots( &bs->cur_ps, WP_ROCKET_LAUNCHER );
+	if ( Era_BotGun( &bs->cur_ps ) ) {	// the bot library only knows Quake 3's weapons
+		bs->inventory[INVENTORY_MACHINEGUN] = 1;
+		bs->inventory[INVENTORY_BULLETS] = BG_EraShots( &bs->cur_ps, Era_BotGun( &bs->cur_ps ) );
+	}
 	if ( bs->inventory[INVENTORY_ROCKETS] < 0 ) {	// rocket arena: endless
 		bs->inventory[INVENTORY_ROCKETS] = 200;
 	}

@@ -165,7 +165,8 @@ void CG_ParseServerinfo( void ) {
 	cgs.capturelimit = atoi( Info_ValueForKey( info, "capturelimit" ) );
 	cgs.timelimit = atoi( Info_ValueForKey( info, "timelimit" ) );
 	cgs.eraReal = atoi( Info_ValueForKey( info, "g_eraPhysics" ) );
-	bg_arsenal = atoi( Info_ValueForKey( info, "g_arsenal" ) ) && !atoi( Info_ValueForKey( info, "g_rocketArena" ) );
+	bg_arsenal = atoi( Info_ValueForKey( info, "g_rocketArena" ) ) ? 0 : Com_Clamp( 0, ORIGINAL, atoi( Info_ValueForKey( info, "g_arsenal" ) ) );
+	bg_weaponStay = atoi( Info_ValueForKey( info, "g_weaponStay" ) ) && bg_arsenal != 1;
 	cgs.eraSSG = atoi( Info_ValueForKey( info, "g_doomSSG" ) );
 	cgs.eraStep = atoi( Info_ValueForKey( info, "g_eraStep" ) );
 	cgs.eraMode = atoi( Info_ValueForKey( info, "g_eraMode" ) );

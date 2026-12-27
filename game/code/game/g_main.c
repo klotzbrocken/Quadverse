@@ -47,6 +47,8 @@ vmCvar_t	g_eraStep;
 vmCvar_t	g_eraWorlds;
 vmCvar_t	g_eraMode;
 vmCvar_t	g_rocketArena;
+vmCvar_t	g_weaponStay;
+vmCvar_t	g_eraZones;
 vmCvar_t	g_arsenal;
 vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
@@ -155,8 +157,10 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_eraRounds, "g_eraRounds", "5", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
-	{ &g_eraWorlds, "g_eraWorlds", "127", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
-	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, the others are plain deathmatch: 1 stay in era, 2 slipstream (a key changes the era), 3 absolute chaos (players swap era and gear), 4 multiverse (every zone of the map has its era)
+	{ &g_eraWorlds, "g_eraWorlds", "511", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
+	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, the others are plain deathmatch: 1 stay in era, 2 slipstream (a key changes the era), 3 absolute chaos (players swap era and gear), 4 multiverse (every zone of the map has its era), 5 reborn (every death leads to another era)
+	{ &g_eraZones, "g_eraZones", "0", CVAR_LATCH, 0, qfalse  },	// eras at once in multiverse, up to 4, 0 picks by the size of the map
+	{ &g_weaponStay, "g_weaponStay", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },
 	{ &g_rocketArena, "g_rocketArena", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// rockets only, no items, no self damage
 	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 	{ &g_quadfactor, "g_quadfactor", "3", 0, 0, qtrue  },
@@ -433,7 +437,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	srand( randomSeed );
 
 	G_RegisterCvars();
-	bg_arsenal = g_arsenal.integer && !g_rocketArena.integer;
+	bg_arsenal = g_rocketArena.integer ? 0 : MAX( 0, MIN( g_arsenal.integer, ORIGINAL ) );
+	bg_weaponStay = g_weaponStay.integer && bg_arsenal != 1;
 
 	G_ProcessIPBans();
 

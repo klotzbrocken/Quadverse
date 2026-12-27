@@ -9,7 +9,7 @@ struct Laut { var name: String, ort: V3, laut: Float, weite: Float, hoehe: Float
     /// Was es ist, sagt der Name. In den anderen Ären spielt dort deren eigenes Geräusch derselben Art.
     var art: String {
         let n = name.lowercased().split(whereSeparator: { "./".contains($0) }).last.map(String.init) ?? ""; func ist(_ s: String) -> Bool { s.split(separator: " ").contains { n.contains($0) } }
-        return ist("drip leak") ? "drip" : ist("wind") ? "wind" : ist("fire flare") ? "fire" : ist("water rain stream slime bubble river wpipes") ? "water" : ist("mach gener fan metal proj heli hlidle hiss steam") ? "machine" : "hum"
+        return ist("drip leak") ? "drip" : ist("wind") ? "wind" : ist("fire flare fburn") ? "fire" : ist("water rain stream slime bubble river wpipes") ? "water" : ist("mach gener fan metal proj heli hlidle hiss steam") ? "machine" : "hum"
     }
 }
 
@@ -18,8 +18,8 @@ extension Q1Karte {
     func laute() -> [Laut] {
         let namen = ["ambient_drip": "drip1", "ambient_comp_hum": "comp1", "ambient_drone": "drone6", "ambient_suck_wind": "suck1", "ambient_light_buzz": "fl_hum1", "ambient_swamp1": "swamp1", "ambient_swamp2": "swamp2", "light_fluoro": "fl_hum1", "light_fluorospark": "buzz1"]
         var aus = eintraege().compactMap { e -> Laut? in
-            guard let k = e["classname"], let o = e["origin"]?.split(separator: " ").compactMap({ Float($0) }), o.count == 3, let n = namen[k] ?? (k.hasPrefix("light_torch") || k.hasPrefix("light_flame") ? "fire1" : nil) else { return nil }
-            return Laut(name: "ambience/" + n, ort: V3(o[0], o[1], o[2]), laut: k == "ambient_comp_hum" || k.hasPrefix("ambient_drone") ? 1 : 0.5, weite: 333)
+            guard let k = e["classname"], let o = e["origin"]?.split(separator: " ").compactMap({ Float($0) }), o.count == 3, let n = namen[k] ?? (k.hasPrefix("light_torch") || k.hasPrefix("light_flame") ? hexen ? "fburn_md" : "fire1" : nil) else { return nil }
+            return Laut(name: (n == "fburn_md" ? "misc/" : "ambience/") + n, ort: V3(o[0], o[1], o[2]), laut: k == "ambient_comp_hum" || k.hasPrefix("ambient_drone") ? 1 : 0.5, weite: 333)
         }
         for (k, n) in [(24, "water1"), (25, "wind2")] {
             var raster: [SIMD3<Int>: (Int, V3)] = [:]
@@ -48,6 +48,20 @@ extension DukeKarte {
         return dinge.compactMap { d in d.bild == 5 && d.nummer > 0 ? klang[d.marke].map { Laut(name: $0, ort: V3(Float(d.p.x), Float(d.p.y), Float(d.z) + 24), laut: 0.8, weite: Float(d.nummer) / 16) } : nil }
     }
 }
+extension Wolf {
+    /// Dauergeräusche einer Karte (sound/maps/<karte>.sps), nur die im Ausschnitt der Arena
+    func laute(_ k: Einstellungen.Karte) throws -> [Laut] {
+        guard let ar = EtKarte.arenen[k.id] else { return [] }; var aus: [Laut] = [], d: [String: [String]] = [:]
+        for z in String(decoding: try lies("sound/maps/\(ar.datei).sps"), as: UTF8.self).split(whereSeparator: \.isNewline) {
+            let t = z.split(whereSeparator: { $0.isWhitespace || $0 == "\"" }).map(String.init); guard let a = t.first else { continue }
+            if a != "}" { d[a.lowercased()] = Array(t.dropFirst()); continue }
+            let o = (d["origin"] ?? []).compactMap { Float($0) }
+            if let n = d["noise"]?.first, d["looped"]?.first == "on", o.count == 3 { let p = V3(o[0], o[1], o[2]); if simd_min(p, ar.a) == ar.a, simd_max(p, ar.b) == ar.b { aus.append(Laut(name: Self.ohneEndung(n), ort: p, laut: min(1, (Float(d["volume"]?.first ?? "") ?? 127) / 255) * 0.8, weite: min(1250, Float(d["range"]?.first ?? "") ?? 1250))) } }
+            d = [:]
+        }
+        return aus
+    }
+}
 extension Unreal {
     /// Jedes Ding einer Unreal-Map kann klingen, oft sind es die Lampen.
     func laute(_ p: UPaket, _ welt: simd_float3x3, _ mass: Float) -> [Laut] {
@@ -72,10 +86,12 @@ extension Importer {
     func umgebung(_ k: Einstellungen.Karte, _ p1: Paks, _ p2: Paks) throws {
         let l: [Laut]
         switch k.heimat {
-        case .doom, .q3: return   // die Maps aus Quake 3 bringen ihre Quellen mit, siehe worldSounds in cg_era.c
+        case .doom, .q3, .turok, .ef: return   // Turoks Maps und die beiden aus Elite Force II nennen keine Quellen, die aus Quake 3 bringen ihre Quellen mit, siehe worldSounds in cg_era.c
         case .q1: l = try Q1Karte(p1.lies("maps/\(k.id).bsp")).laute()
+        case .hexen: guard let p = hexen2 else { return }; l = try Q1Karte(p.lies("maps/\(k.id).bsp"), hexen: true).laute()
         case .q2: l = try Q2Karte(p2.lies("maps/\(k.id).bsp")) { _ in (64, 64) }.laute()
         case .duke: guard let g = duke else { return }; l = try DukeKarte(g, k.id.uppercased()).laute(g)
+        case .et: guard let w = wolf else { return }; l = try w.laute(k)
         case .ut: guard let u = unreal else { return }; l = u.laute(try u.paket(k.datei), UTKarte.welt, UTKarte.mass)
         case .ut4: guard let u = unreal4 else { return }; l = u.laute(try u.paket(k.datei), UT4Karte.welt, UT4Karte.mass)
         }
@@ -83,7 +99,7 @@ extension Importer {
         for x in l where x.weite > 40 && x.laut > 0 {
             let name = "a_" + (x.name.lowercased().split(whereSeparator: { "./".contains($0) }).last.map(String.init) ?? "") + (x.hoehe == 1 ? "" : "_\(Int(x.hoehe * 64))"), pfad = "gen/\(e)/snd/\(name)"
             if erledigt[pfad] == nil {
-                guard var w = try? k.heimat == .q1 ? leseWav(p1.lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .duke ? duke!.klang(x.name) : (k.heimat == .ut ? unreal : unreal4)!.klang(x.name) else { continue }
+                guard var w = try? k.heimat == .q1 || k.heimat == .hexen ? leseWav((k.heimat == .q1 ? p1 : hexen2!).lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .et ? leseWav(wolf!.lies(x.name + ".wav")) : k.heimat == .duke ? duke!.klang(x.name) : (k.heimat == .ut ? unreal : unreal4)!.klang(x.name) else { continue }
                 w.1 = Int(Float(w.1) * x.hoehe); try laut(pfad, w); erledigt[pfad] = pfad
             }
             z += "\(name) \(x.art) \(Int(x.ort.x)) \(Int(x.ort.y)) \(Int(x.ort.z)) \((x.laut * 100).rounded() / 100) \(Int(x.weite))\n"
@@ -98,7 +114,11 @@ extension Importer {
             ("q2", ["comp_hum1", "mach1", "water1", "wind2", "lava1", "drip_amb"], { try leseWav(p2.lies("sound/world/\($0).wav")) }),
             ("ut", ["AmbModern.hum5", "AmbModern.mach10", "AmbOutside.Stream3", "AmbOutside.wind02", "Ambancient.afire1", "Ambancient.drip01"], { try self.unreal!.klang($0) }),
             ("duke", ["ENGHUM", "MACHAMB", "H2OGRGL2", "WIND54", "FIRE09", "H2OGRGL2"], { try self.duke!.klang($0) }),
-            ("u4", ["IndoorAmbience.buzz3", "IndoorAmbience.machinery1", "OutdoorAmbience.river1", "OutdoorAmbience.wind1", "GeneralAmbience.firefx10", "IndoorAmbience.leak1"], { try self.unreal4!.klang($0) })]
+            ("u4", ["IndoorAmbience.buzz3", "IndoorAmbience.machinery1", "OutdoorAmbience.river1", "OutdoorAmbience.wind1", "GeneralAmbience.firefx10", "IndoorAmbience.leak1"], { try self.unreal4!.klang($0) }),
+            ("tk", ["576", "573", "520", "522", "62", "792"], { try self.turok2!.klang(Int($0) ?? -1) }),
+            ("h2", ["ambience/newhum1", "ambience/pounding", "ambience/water1", "ambience/wind2", "misc/fburn_md", "ambience/drip1"], { try leseWav(self.hexen2!.lies("sound/\($0).wav")) }),
+            ("et", ["hum", "machine_01", "water_01", "wind_city", "fire_01", "dripping_01"], { try leseWav(self.wolf!.lies("sound/world/\($0).wav")) }),
+            ("ef", ["environment/roomtones/rmtn_lite02", "environment/machine/generator1", "environment/water/amb1", "environment/roomtones/rmtn_industrial3", "environment/fire/fire_med01", "environment/water/amb_drip1"], { try leseWav(self.trek!.lies("sound/\($0).wav")) })]
         for (e, n, lies) in namen where pal[e] != nil { for (a, s) in zip(Laut.arten, n) { try laut("gen/\(e)/snd/amb_\(a)", (try? lies(s)) ?? ([Float](repeating: 0, count: 200), 22050)) } }
     }
 
@@ -118,6 +138,10 @@ extension Importer {
             case .q3: lied[s.rawValue].append(["q3dm6": "music/fla22k_02.wav music/fla22k_02.wav", "q3dm13": "music/fla22k_04_intro.wav music/fla22k_04_loop.wav"][k.id] ?? "music/sonic5.wav music/sonic5.wav")
             case .q1: let b = try p1.lies("maps/\(k.id).bsp"); try datei(s, i, spur(daten.q1, Q1Karte(b).eintraege().first.flatMap { Int($0["sounds"] ?? "") } ?? 4))   // DM2 nennt kein Stück
             case .q2: let b = try p2.lies("maps/\(k.id).bsp"); try datei(s, i, spur(daten.q2, Q2Karte(b) { _ in (64, 64) }.eintraege().first.flatMap { Int($0["sounds"] ?? "") } ?? 2))
+            case .turok: try datei(s, i, spur(URL(filePath: daten.turok).deletingLastPathComponent().path, 2 + i))   // auch hier lag die Musik als Tonspur auf der CD
+            case .hexen: try datei(s, i, hexen2.flatMap { p in (try? Q1Karte(p.lies("maps/\(k.id).bsp"), hexen: true))?.eintraege().first?["MIDI"] }.map { URL(filePath: daten.hexen).appending(path: "music/\($0).ogg") })   // die Map nennt ihr Stück
+            case .et: guard let b = try? wolf?.lies("sound/music/menu_server.wav") else { lied[s.rawValue].append("- -"); continue }; let d = "gen/et/music/0.wav"; if i == 0 { try schreib(d, b) }; lied[s.rawValue].append("\(d) \(d)")   // das einzige Stück im Spiel
+            case .ef: guard let b = try trek?.lies("sound/music/deathmatch/\(i == 0 ? "intro_" : "finalboss1").mp3") else { lied[s.rawValue].append("- -"); continue }; try schreibMP3(n, b); lied[s.rawValue].append("\(n).wav \(n).wav")   // beide Maps nennen dieselben zwei Stücke
             case .ut4: try datei(s, i, unreal4?.musik(unreal4?.lied(unreal4!.paket(k.datei)) ?? ""))
             case .doom: let nr = Int(k.id.dropFirst(3)) ?? 1, alle = w.teile.map(\.0).filter { $0.hasPrefix("D_") }; if alle.count >= nr, let g = try? w.lies("GENMIDI"), let m = try? w.lies(alle[nr - 1]) { noten = { try spieleFM(leseMus(m), doomBank(g)) } }
             case .duke: if let g = duke, let t = try? g.lies("D3DTIMBR.TMB"), let m = try? g.lies(Self.dukeLied(g.lies("USER.CON"), k.id)) { noten = { try spieleFM(leseMidi(m), dukeBank(t)) } }
@@ -145,9 +169,55 @@ extension Importer {
         let l = w[(a + 2)...].prefix { $0.lowercased().hasSuffix(".mid") }; return l.count >= z[1] ? l[l.startIndex + z[1] - 1].uppercased() : ""
     }
 
+    /// Titelbilder für den Starter, aus den Dateien des Spielers: `titel/<Spiel>`, ein Ausschnitt im Format der Kachel. Fehlt eins, zeigt der Starter den gezeichneten Gang.
+    func titelbilder(_ w: Wad, _ p1: Paks, _ p2: Paks) {
+        /// `aus`: Ausschnitt x, y, Breite in Bildpunkten der Quelle, die Höhe folgt aus der Kachel. Was darüber hinausragt, wird schwarz.
+        func setze(_ s: Spiel, _ aus: (Int, Int, Int), hell: Int = 1, _ farben: Bytes? = nil, _ b: () throws -> Bild) {
+            guard let p = pal[["d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef"][s.rawValue]], let b = try? b() else { return }; let farbe = farben ?? p   // ohne Palette fehlt das Spiel, dann nicht erst lesen
+            let W = 328, H = 304; var z = Bytes("BM".utf8); z.le32(54 + W * H * 3); z.le32(0); z.le32(54); z.le32(40); z.le32(W); z.le32(H); z.le16(1); z.le16(24); for _ in 0..<6 { z.le32(0) }
+            for y in (0..<H).reversed() { for x in 0..<W {   // Mittel über alle Bildpunkte darunter, beim Vergrößern bleibt es einer
+                let x0 = aus.0 + x * aus.2 / W, x1 = max(x0 + 1, aus.0 + (x + 1) * aus.2 / W), y0 = aus.1 + y * aus.2 / W, y1 = max(y0 + 1, aus.1 + (y + 1) * aus.2 / W); var f = [0, 0, 0]
+                for v in (y0..<y1).clamped(to: 0..<b.h) { for u in (x0..<x1).clamped(to: 0..<b.w) { let c = Int(b.px[v * b.w + u]); if c >= 0 { for i in 0..<3 { f[i] += Int(farbe[c * 3 + 2 - i]) } } } }
+                for i in 0..<3 { z.append(UInt8(min(255, f[i] * hell / ((x1 - x0) * (y1 - y0))))) }
+            } }
+            try? schreib("titel/\(s.rawValue)", z)
+        }
+        func lmp(_ p: Paks, _ n: String) throws -> Bild { let l = try p.lies("gfx/\(n).lmp"); return try Bild(l.i32(0), l.i32(4), l.teil(8, l.i32(0) * l.i32(4))) }
+        setze(.doom, (52, 0, 216)) {
+            if let t = try? w.lies("TITLEPIC") { return doomBild(t) }
+            var b = try doomBild(w.lies("BOSSBACK")); let l = try doomBild(w.lies("M_DOOM"))   // neuere Fassungen haben kein Titelbild in der WAD
+            for y in 0..<l.h { for x in 0..<l.w where l.px[y * l.w + x] >= 0 { b.px[(y + 125) * b.w + x + (b.w - l.w) / 2] = l.px[y * l.w + x] } }; return b
+        }
+        setze(.q1, (54, 2, 212), hell: 2) { try lmp(p1, "conback") }
+        setze(.q2, (46, 14, 228), hell: 3) { try pcx(p2.lies("pics/conback.pcx")) }
+        if let b = try? Wolf(Wolf.pak(URL(filePath: daten.q3))).lies("textures/sfx/logo512.jpg") { try? schreib("titel/\(Spiel.q3.rawValue)", b) }   // JPEG, das liest der Starter selbst
+        setze(.ut, (297, 25, 420)) { try utMenue() }
+        setze(.duke, (62, 0, 216), try? duke?.titelfarben()) { try duke!.bild(2493) }
+        setze(.ut4, (0, 0, 600)) { try unreal4!.bild("2K4Menus.loadingscreen1", bis: 1024) }
+        setze(.turok, (0, 0, 260)) { turok2!.ressource("T2SOE_TRY2")! }
+        setze(.hexen, (30, -12, 250)) { try lmp(hexen2!, "menu/conback") }
+        if let wolf, let t = try? Wolf.tga(wolf.lies("ui/assets/et_logo.tga")) {
+            var b = Bild(t.w, t.w * 304 / 328), o = max(0, (b.h - t.h) / 2 * t.w); b.px = b.px.map { _ in Unreal.farbe(92, 100, 84) }   // das Schild hat schwarze Schrift
+            for i in 0..<t.w * t.h where t.px[i * 4 + 3] > 127 && o + i < b.px.count { b.px[o + i] = Unreal.farbe(Int(t.px[i * 4]), Int(t.px[i * 4 + 1]), Int(t.px[i * 4 + 2])) }
+            setze(.et, (0, 0, t.w)) { b }
+        }
+        if let trek, let t = try? Wolf.dds(trek.lies("sysimg/menu/main/logo-words.dds")), let s = try? Wolf.dds(trek.lies("sysimg/menu/main/logo-star.dds")) {   // Schrift und Stern lagen auch im Menü übereinander
+            var b = Bild(328, 304); for i in b.px.indices {
+                let x = i % 328 + 92, y = i / 328 - 24; var c = V3(4, 6, 14)
+                if y >= 0, y < 256 { for q in [s, t] { let o = (y * 512 + x) * 4, a = Float(q.px[o + 3]) / 255, f = V3(Float(q.px[o]), Float(q.px[o + 1]), Float(q.px[o + 2])); c = q.px[o + 3] > 0 && q.w == 512 ? c * (1 - a) + f * a : c } }
+                b.px[i] = Unreal.farbe(Int(c.x), Int(c.y), Int(c.z))
+            }
+            setze(.ef, (0, 0, 328)) { b }
+        }
+    }
+    /// Der Hintergrund des Menüs von Unreal Tournament, zwölf Kacheln
+    private func utMenue() throws -> Bild {
+        var z = Bild(1024, 768); for y in 0..<3 { for x in 0..<4 { let b = try unreal!.bild("UMenu.Bg\(x + 1)\(y + 1)"); for i in 0..<min(256, b.h) { for j in 0..<min(256, b.w) { z.px[(y * 256 + i) * 1024 + x * 256 + j] = b.px[i * b.w + j] } } } }; return z
+    }
+
     /// Was jedes Spiel beim Laden zeigte. „load“ füllt den Schirm im Format 4:3, der Rest liegt darauf.
     func ladebilder(_ w: Wad, _ p1: Paks, _ p2: Paks) throws {
-        func lmp(_ n: String) throws -> Bild { let l = try p1.lies("gfx/\(n).lmp"); return try Bild(l.i32(0), l.i32(4), l.teil(8, l.i32(0) * l.i32(4)), durchsichtig: 255) }
+        func lmp(_ n: String, _ p: Paks? = nil) throws -> Bild { let l = try (p ?? p1).lies("gfx/\(n).lmp"); return try Bild(l.i32(0), l.i32(4), l.teil(8, l.i32(0) * l.i32(4)), durchsichtig: 255) }
         func setze(_ e: String, _ n: String, _ b: () throws -> Bild) throws { if pal[e] != nil, var b = try? b() { b.links = 0; b.oben = 0; try bild(e, n, b, welt: false) } }   // fehlt ein Bild, bleibt der Schirm dort schwarz
         try setze("d", "load") { try doomBild(w.lies("INTERPIC")) }; try setze("d", "ENTER") { try doomBild(w.lies("WIENTER")) }
         for k in Einstellungen.maps where k.heimat == .doom { try setze("d", "n_\(k.id)") { try doomBild(w.lies(String(format: "CWILV%02d", (Int(k.id.dropFirst(3)) ?? 1) - 1))) } }
@@ -155,9 +225,9 @@ extension Importer {
         try setze("q2", "load") { try pcx(p2.lies("pics/conback.pcx")) }; try setze("q2", "loading") { try pcx(p2.lies("pics/loading.pcx"), durchsichtig: 255) }
         try setze("duke", "load") { try duke!.bild(3281) }
         for c in Array(48...57) + Array(65...90) { try setze("duke", "F\(c)") { try duke!.bild(c < 65 ? 2930 + c - 48 : 2940 + c - 65) } }   // die große rote Schrift
-        try setze("ut", "load") {   // der Hintergrund des Menüs, zwölf Kacheln
-            var z = Bild(1024, 768); for y in 0..<3 { for x in 0..<4 { let b = try unreal!.bild("UMenu.Bg\(x + 1)\(y + 1)"); for i in 0..<min(256, b.h) { for j in 0..<min(256, b.w) { z.px[(y * 256 + i) * 1024 + x * 256 + j] = b.px[i * b.w + j] } } } }; return z
-        }
+        try setze("ut", "load") { try utMenue() }
+        try setze("h2", "load") { try lmp("castle", hexen2) }; try setze("h2", "loading") { try lmp("menu/loading", hexen2) }
+        try setze("tk", "load") { turok2!.ressource("T2SOE_TRY2")! }
         for i in 0..<4 { try setze("u4", "load\(i)") { let b = try unreal4!.bild("2K4Menus.loadingscreen\(i + 1)", bis: 1024); var z = Bild(b.w, b.h * 3 / 4); z.px = Array(b.px[..<(z.w * z.h)]); return z } }
     }
 }

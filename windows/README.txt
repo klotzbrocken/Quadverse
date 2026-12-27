@@ -4,7 +4,8 @@ Quadverse for Windows
 You need: Windows 10 or 11 (64 bit), a graphics card with a current driver (Vulkan 1.1),
 about 4 GB of free memory for the first start, and your own copies of the games:
 Quake III Arena and at least one of Doom II, Quake, Quake II, Unreal Tournament (1999),
-Duke Nukem 3D and Unreal Tournament 2004.
+Duke Nukem 3D, Unreal Tournament 2004, Turok 2 (PC CD from 1998), Hexen II,
+Wolfenstein: Enemy Territory (free download) and Star Trek: Elite Force II (both CDs).
 
 1. Unpack the whole folder, for example to your desktop. Do not run it inside the zip file.
 2. Start Quadverse.exe. The program is not signed, so Windows may show "Windows protected
@@ -15,6 +16,9 @@ Duke Nukem 3D and Unreal Tournament 2004.
 The launcher opens in a window of Microsoft Edge. It talks only to your own PC.
 When you host a game, Windows asks whether Quadverse may use the network: allow it for
 private networks. For friends over the Internet, forward UDP 27960 to your PC in your router.
+
+Settings, General, "Make portable" writes a folder with everything inside, for example to a
+USB stick. It runs on other PCs without the original games. It is for your own use only.
 
 Settings and converted data are in %LOCALAPPDATA%\Quadverse. Delete that folder and this one
 to remove Quadverse. Never share the converted data: it contains parts of your games.

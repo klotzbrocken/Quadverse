@@ -372,7 +372,7 @@ typedef struct {
 	animation_t		animations[MAX_TOTALANIMATIONS];
 
 	sfxHandle_t		sounds[MAX_CUSTOM_SOUNDS];
-	qboolean		figure;			// Quadverse: die zweite Figur seiner Ära
+	int				figure;			// Quadverse: welche Figur seiner Ära, 0 bis 2
 } clientInfo_t;
 
 
@@ -1134,8 +1134,6 @@ extern	vmCvar_t		cg_gun_z;
 extern	vmCvar_t		cg_drawGun;
 extern	vmCvar_t		cg_viewsize;
 extern	vmCvar_t		cg_tracerChance;
-extern	vmCvar_t		cg_tracerWidth;
-extern	vmCvar_t		cg_tracerLength;
 extern	vmCvar_t		cg_autoswitch;
 extern	vmCvar_t		cg_ignore;
 extern	vmCvar_t		cg_simpleItems;
@@ -1460,7 +1458,7 @@ qboolean CG_EraFace( float x, float y, float w, float h, int clientNum );
 qboolean CG_EraScoreboard( void );
 enum { HAND_RIGHT, HAND_CENTER, HAND_LEFT };	// cg_eraHand
 qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir );
-void CG_EraMeleeHit( vec3_t origin, int era );
+void CG_EraMeleeHit( vec3_t origin, int era, int weapon );
 qboolean CG_EraBleed( vec3_t origin, int entityNum );
 qboolean CG_EraGib( centity_t *cent );
 qboolean CG_EraTeleport( vec3_t origin );
@@ -1479,12 +1477,16 @@ qboolean CG_EraPrint( const char *text );
 qboolean CG_EraObituary( int target, int attacker, int mod, qboolean headShot );
 void CG_EraRestart( void );
 int CG_EraWeaponKey( int key );
+void CG_EraSlip_f( void );
+void CG_EraSlipRing( const vec3_t at, const vec3_t normal, float radius, const entityState_t *es );
 qboolean CG_EraWeaponSelect( const float *color );
 qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon );
 qboolean CG_EraIsBeam( const entityState_t *es );
 void CG_EraKick( vec3_t origin, vec3_t angles );
 void CG_EraLoad( int num );
 qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon );
+void CG_EraTracer( const vec3_t from, const vec3_t to, int num );
+extern int cg_eraLook;
 void CG_EraChunk( const vec3_t start, const trace_t *hit );
 qboolean CG_EraBounce( int num );
 void CG_LightningBolt( centity_t *cent, vec3_t origin );

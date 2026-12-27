@@ -2,7 +2,7 @@ import Foundation
 
 /// Archiv von Duke Nukem 3D (DUKE3D.GRP): Bilder, Klänge und Maps in einer Datei.
 final class Duke {
-    let palette: Bytes
+    let palette: Bytes; var hd: HDPaket?
     private var dateien: [String: Bytes] = [:], tafeln: [Int: (w: Int, h: Int, lage: Int, d: Bytes)] = [:]
 
     init(_ d: Bytes) throws {
@@ -25,8 +25,10 @@ final class Duke {
     func bild(_ n: Int) throws -> Bild {
         guard let t = tafeln[n] else { throw ImportFehler(text: "Duke Nukem 3D: picture \(n) is missing.") }
         var b = Bild(t.w, t.h); for x in 0..<t.w { for y in 0..<t.h { let p = t.d[x * t.h + y]; b.px[y * t.w + x] = p == 255 ? -1 : Int16(p) } }
-        b.links = t.w / 2 + Int(Int8(truncatingIfNeeded: t.lage >> 8)); b.oben = t.h / 2 + Int(Int8(truncatingIfNeeded: t.lage >> 16)); return b
+        b.links = t.w / 2 + Int(Int8(truncatingIfNeeded: t.lage >> 8)); b.oben = t.h / 2 + Int(Int8(truncatingIfNeeded: t.lage >> 16)); return hd?.hdFuer(b, "\(n)") ?? b
     }
+    /// Farben des Titelbilds: LOOKUP.DAT hat hinter den Farbtabeln fünf Paletten, die dritte gehört ihm.
+    func titelfarben() throws -> Bytes { let l = try lies("LOOKUP.DAT"); return try l.teil(1 + 257 * Int(l.first ?? 0) + 2 * 768, 768).map { UInt8(min(255, Int($0) * 255 / 63)) } }
     func groesse(_ n: Int) -> (Int, Int) { tafeln[n].map { ($0.w, $0.h) } ?? (64, 64) }
 
     /// VOC: Kopf, dann Blöcke. Alle Klänge des Spiels sind 8 Bit, Mono.
