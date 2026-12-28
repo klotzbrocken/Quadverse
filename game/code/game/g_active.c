@@ -848,6 +848,9 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// set speed
 	client->ps.speed = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->speed;
+	if ( client->ps.powerups[PW_SHRUNK] ) {
+		client->ps.speed /= 2;
+	}
 
 	if ( Era_WeaponsLocked() ) {
 		ucmd->buttons &= ~( BUTTON_ATTACK | BUTTON_ALT );

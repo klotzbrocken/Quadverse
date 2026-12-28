@@ -187,7 +187,7 @@ typedef enum {
 #define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_HL )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
 #define BUILD( era )	( ( era ) == ERA_DUKE || ( era ) == ERA_BLOOD )	// Build-Engine: Figuren und Waffen sind Bilder
 #define SNIPER( era )	( ( era ) == ERA_UT || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_BLOOD || ( era ) == ERA_HL || ( era ) == ERA_U1 )	// die sechste Waffe schießt eine Kugel statt einer Schiene: schwächer, dafür öfter
-#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
+#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD || ( era ) == ERA_TUROK )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
 #define BLASTER( era )	( ( era ) == ERA_Q2 || ( era ) == ERA_U1 )		// die erste Waffe schießt, statt zuzuschlagen
 #define QUAKE1( era )	( ( era ) == ERA_Q1 || ( era ) == ERA_HEXEN )	// Hexen II läuft mit der Engine von Quake 1
 
@@ -222,6 +222,12 @@ void BG_EraSwitchTime( int era, int real, int *drop, int *raise );
 float BG_EraMissileSpeed( int weapon, int era, int real );
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
 int BG_EraPellets( int weapon, int era );
+// Gelegtes und Geworfenes, siehe g_bomb.c: Annäherung, Fernzünder, Stolperdraht, Snark. entityState_t.frame: 0 fliegt, 1 liegt, 2 scharf
+typedef enum { BOMB_NONE, BOMB_PROX, BOMB_REMOTE, BOMB_WIRE, BOMB_SNARK } bomb_t;
+#define	BOMB_REACH	72		// so nah muss die Wand für einen Stolperdraht sein
+#define	DETONATE	100		// Parameter von EV_FIRE_WEAPON: der Fernzünder
+bomb_t BG_EraBomb( int weapon, int era );
+#define SCOPED( weapon, era )	( ( weapon ) == WP_RAILGUN || ( ( weapon ) == WP_ERA_SHOTGUN && ( era ) == ERA_U4 ) )	// Zweitfeuer ist ein Zielfernrohr
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
@@ -323,7 +329,8 @@ typedef enum {
 	STAT_LOAD,						// rockets, grenades or gel loaded with secondary fire
 	STAT_MAX_HEALTH,				// health / armor limit, changeable by handicap
 	STAT_TOOL,						// Capture the Flag: Haken oder Scheibe ist unterwegs
-	STAT_ARMOR_KIND				// rule "Original": armour pieces worn, 1 << armorTier_t
+	STAT_ARMOR_KIND,				// rule "Original": armour pieces worn, 1 << armorTier_t
+	STAT_BOMB						// Ladungen mit Fernzünder, die draußen liegen: Dann zündet das erste Feuer
 } statIndex_t;
 
 
@@ -408,6 +415,8 @@ typedef enum {
 #define	PW_EXILE		PW_GUARD			// so lange ist man verbannt
 #define	PW_SHELTER		PW_DOUBLER			// so lange kann einen niemand wieder verbannen
 #define	SLIP_RELOAD		5000
+#define	PW_SHRUNK		PW_AMMOREGEN		// Duke: so lange ist man geschrumpft
+#define	SHRINK_TIME		10000
 
 typedef enum {
 	HI_NONE,
@@ -445,6 +454,9 @@ typedef enum {
 	WP_ERA_SHOTGUN,			// single shotgun of Doom, Quake 1 and Quake 2, UT ripper, Hexen II crossbow, Enemy Territory rifle grenade
 	WP_ERA_SIDEARM,			// Doom pistol, Quake 2 chaingun, UT enforcer, Turok 2 plasma rifle, Hexen II ice mace, Enemy Territory pistol
 	WP_ERA_EXTRA,			// Doom chainsaw, Quake 2 hand grenades, UT shock rifle, Hexen II axe, Enemy Territory MG 42
+
+	WP_ERA_FOUR,			// Schrumpfer, Bolzensäge und was sonst noch fehlte: siehe BG_EraWeapons
+	WP_ERA_FIVE,			// der 16. Platz, mehr passen nicht in STAT_WEAPONS und ps.ammo
 
 	WP_NUM_WEAPONS
 } weapon_t;

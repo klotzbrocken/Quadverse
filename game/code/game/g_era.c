@@ -456,6 +456,7 @@ void Era_RunFrame( void ) {
 	}
 	ZoneFrame();
 	ExileFrame();
+	Era_Stomp();
 	players = CountEras( count );
 	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
 		alive += count[i] > 0;
@@ -641,6 +642,18 @@ void Era_Loadout( gclient_t *client ) {
 	GiveArsenal( client );
 }
 
+// Womit man anfängt: mit allen Waffen das Maschinengewehr, sonst die letzte, die weder Nahkampf noch Bombe ist
+int Era_Best( const playerState_t *ps ) {
+	int	w, cost;
+
+	for ( w = bg_arsenal == 1 ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; w > WP_GAUNTLET ; w-- ) {
+		if ( w != SLIP_GUN && ( ps->stats[STAT_WEAPONS] & 1 << w ) && BG_EraPool( w, ps->generic1, &cost ) != WP_GAUNTLET && !BG_EraBomb( w, ps->generic1 ) ) {
+			return w;
+		}
+	}
+	return ps->stats[STAT_WEAPONS] & 1 << WP_GAUNTLET ? WP_GAUNTLET : WP_NONE;
+}
+
 static void EnterEra( gentity_t *ent, int era ) {
 	gclient_t	*client = ent->client;
 
@@ -649,11 +662,7 @@ static void EnterEra( gentity_t *ent, int era ) {
 	if ( bg_arsenal ) {
 		GiveArsenal( client );
 		if ( !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ) {
-			client->ps.weapon = WP_MACHINEGUN;
-			if ( bg_arsenal == ORIGINAL ) {
-				for ( client->ps.weapon = WP_NUM_WEAPONS - 1 ; client->ps.weapon > WP_GAUNTLET && !( client->ps.stats[STAT_WEAPONS] & ( 1 << client->ps.weapon ) ) ; client->ps.weapon-- ) {
-				}
-			}
+			client->ps.weapon = Era_Best( &client->ps );
 			client->ps.weaponstate = WEAPON_READY;
 		}
 	}
@@ -756,8 +765,7 @@ void Era_Exile( gentity_t *ent, gentity_t *by ) {
 	ps->ammo[WP_GAUNTLET] = -1;
 	if ( bg_arsenal == ORIGINAL ) {
 		GiveOriginal( c );
-		for ( ps->weapon = WP_NUM_WEAPONS - 1 ; ps->weapon > WP_GAUNTLET && !( ps->stats[STAT_WEAPONS] & ( 1 << ps->weapon ) ) ; ps->weapon-- ) {
-		}
+		ps->weapon = Era_Best( ps );
 	} else {
 		ps->weapon = WP_MACHINEGUN;
 		ps->stats[STAT_WEAPONS] = 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN;
@@ -906,16 +914,25 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 	return tr.fraction == 1;
 }
 
+// shortcut: Bots legen keine Stolperdrähte und malen nicht mit dem Ion Painter, dafür müssten sie Wände und Himmel suchen
+static qboolean BotCan( const playerState_t *ps, int weapon ) {
+	const int	era = BG_Era( ps->generic1 );
+	int			cost;
+
+	return ( ps->stats[STAT_WEAPONS] & 1 << weapon ) && BG_EraShots( ps, weapon ) && BG_EraBomb( weapon, era ) != BOMB_WIRE && !( era == ERA_U4 && weapon == WP_ERA_FIVE )
+		&& ( weapon < WP_ERA_FOUR || BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET );
+}
+
 // Regel „Original“: Welche Waffe seiner Ära nimmt ein Bot, wenn er zum Maschinengewehr greift und keines hat? 0: hat eines oder gar nichts
 int Era_BotGun( const playerState_t *ps ) {
-	static const int	guns[3] = { WP_ERA_SHOTGUN, WP_ERA_SIDEARM, WP_ERA_EXTRA };
+	static const int	guns[5] = { WP_ERA_FIVE, WP_ERA_FOUR, WP_ERA_SHOTGUN, WP_ERA_SIDEARM, WP_ERA_EXTRA };
 	int					i;
 
 	if ( bg_arsenal != ORIGINAL || ( ( ps->stats[STAT_WEAPONS] & ( 1 << WP_MACHINEGUN ) ) && BG_EraShots( ps, WP_MACHINEGUN ) ) ) {
 		return 0;
 	}
 	for ( i = 0 ; i < ARRAY_LEN( guns ) ; i++ ) {
-		if ( ( ps->stats[STAT_WEAPONS] & ( 1 << guns[i] ) ) && BG_EraShots( ps, guns[i] ) ) {
+		if ( BotCan( ps, guns[i] ) ) {
 			return guns[i];
 		}
 	}
@@ -942,6 +959,15 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	}
 	if ( cmd->weapon == WP_MACHINEGUN && Era_BotGun( ps ) ) {
 		cmd->weapon = Era_BotGun( ps );
+	}
+	// Von den zuletzt dazugekommenen Waffen wissen Bots nichts: In einer von vier Zeitspannen zu vier Sekunden nehmen sie eine
+	if ( bg_arsenal && ( cmd->buttons & BUTTON_ATTACK || ps->weapon == ent->count ) && ( level.time / 4000 + ent->s.number ) % 4 == 0 ) {
+		static const byte	late[4] = { WP_ERA_FOUR, WP_ERA_FIVE, WP_ERA_SHOTGUN, WP_LIGHTNING };
+
+		side = late[( level.time / 16000 + ent->s.number ) % 4];
+		if ( BotCan( ps, side ) ) {
+			cmd->weapon = ent->count = side;
+		}
 	}
 	// Exile: Alle acht Sekunden greift ein Bot für zwei zur Slipstream, wenn sie geladen ist
 	if ( ( ps->stats[STAT_WEAPONS] & ( 1 << SLIP_GUN ) ) && ps->powerups[PW_SLIP] <= ps->commandTime && ( level.time / 1000 + ent->s.number * 3 ) % 8 < 2 ) {

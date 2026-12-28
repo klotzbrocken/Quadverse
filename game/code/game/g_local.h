@@ -528,6 +528,17 @@ qboolean Era_DiscSpot( gentity_t *ent, const vec3_t disc, vec3_t at );
 void Era_Give( gentity_t *item, gentity_t *other );
 int Era_BotGun( const playerState_t *ps );
 void Era_Bfg( gentity_t *ball, qboolean exploded );
+int Era_Best( const playerState_t *ps );
+// g_bomb.c
+void Era_ThrowBomb( gentity_t *ent, vec3_t muzzle, vec3_t forward, float quad );
+void Era_Detonate( gentity_t *ent );
+void Era_ClearBombs( gentity_t *ent, qboolean all );
+qboolean Era_BombHit( gentity_t *m, trace_t *tr );
+qboolean Era_BombRests( gentity_t *m );
+void Era_Paint( gentity_t *ent, float quad );
+void Era_Stomp( void );
+void G_ExplodeMissile( gentity_t *ent );
+void G_BounceMissile( gentity_t *ent, trace_t *trace );
 
 //
 // g_combat.c

@@ -241,7 +241,14 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	}
 #endif
 
-	damage = ( s_alt ? ( era == ERA_EF ? Alt( 100, 80 ) : Alt( 25, 30 ) ) : Hurt( ent, ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : 50 ) ) * s_quadFactor;	// chainsaw: many small bites
+	damage = Hurt( ent, ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : ent->client->ps.weapon == WP_ERA_FIVE ? 65 : ent->client->ps.weapon == WP_GAUNTLET ? 50 : era == ERA_UT ? 18 : 45 );	// chainsaw: many small bites
+	if ( s_alt ) {
+		damage = era == ERA_EF ? Alt( 100, 80 ) : ent->client->ps.weapon == WP_ERA_FOUR ? Alt( 90, 165 ) : Alt( 25, 30 );
+	} else if ( era == ERA_HEXEN && ent->client->ps.weapon == WP_ERA_FOUR && ent->client->ps.ammo[WP_PLASMAGUN] >= 2 ) {	// Vorpal Sword: der Treffer zehrt vom blauen Mana
+		ent->client->ps.ammo[WP_PLASMAGUN] -= 2;
+		damage += 10 + rand() % 11;
+	}
+	damage *= s_quadFactor;
 	if ( era == ERA_ET && bg_arsenal == ORIGINAL && traceEnt->client ) {	// das Messer von hinten
 		vec3_t	theirs;
 		AngleVectors( traceEnt->client->ps.viewangles, theirs, NULL, NULL );
@@ -348,7 +355,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 		if ( traceEnt->takedamage) {
 			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
 			if ( mod == MOD_RAILGUN && ( bg_arsenal == ORIGINAL ? UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_ET : g_eraPhysics.integer ) && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
-				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_U1 ? 100 : Alt( 100, 150 ) ) * s_quadFactor;
+				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_U1 ? 100 : Alt( 100, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 120 : 150 ) ) * s_quadFactor;
 				level.headShot = qtrue;
 			} else if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
 				damage = MAX( 50 * s_quadFactor, damage * 2 );	// jede Kugel, G_DamageHead
@@ -467,6 +474,17 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 			}
 			G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_SHOTGUN);
 			return hitClient;
+		}
+		if ( ent->s.weapon == WP_ERA_FOUR && passent != ENTITYNUM_NONE && tr.fraction < 1 ) {	// Shredder: Jedes Korn prallt einmal ab
+			vec3_t	dir;
+
+			VectorSubtract( tr_end, tr_start, dir );
+			VectorNormalize( dir );
+			VectorMA( dir, -2 * DotProduct( dir, tr.plane.normal ), tr.plane.normal, dir );
+			VectorAdd( tr.endpos, tr.plane.normal, tr_start );
+			VectorMA( tr_start, 1500, dir, tr_end );
+			passent = ENTITYNUM_NONE;
+			continue;
 		}
 		return qfalse;
 	}
@@ -1155,6 +1173,26 @@ static void FireAltEF( gentity_t *ent ) {
 	int			i = bg_arsenal == ORIGINAL;
 
 	switch ( ent->s.weapon ) {
+	case WP_ERA_FOUR: {		// Romulan Disruptor, bis zu viermal geladen
+		static const short	hurt[2][4] = { { 20, 45, 70, 95 }, { 25, 75, 125, 175 } }, splash[2][4] = { { 20, 40, 60, 80 }, { 40, 80, 120, 160 } };
+		const int			n = Com_Clamp( 0, 3, s_alt - 2 );
+
+		m = EraBolt( ent, WP_ERA_FOUR, 0, MOD_PLASMA );
+		m->s.EF_LOOK = 5;
+		m->s.frame = n;
+		m->damage = hurt[i][n] * s_quadFactor;
+		m->splashDamage = splash[i][n] * s_quadFactor;
+		m->splashRadius = 98;
+		break;
+	}
+	case WP_ERA_FIVE:		// Drull Staff: ein Stoß rundum
+		m = G_TempEntity( ent->client->ps.origin, EV_MISSILE_MISS );
+		m->s.weapon = WP_ERA_FIVE;
+		m->s.generic1 = ERA_EF;
+		m->s.frame = 1;
+		m->s.eventParm = DirToByte( axisDefault[2] );
+		G_RadiusDamage( ent->client->ps.origin, ent, Alt( 40, 7 ) * s_quadFactor, 195, ent, MOD_PLASMA_SPLASH );
+		break;
 	case WP_GAUNTLET:
 		CheckGauntletAttack( ent );
 		break;
@@ -1192,6 +1230,68 @@ static void FireAltEF( gentity_t *ent ) {
 		SnapVector( m->s.pos.trDelta );
 		break;
 	}
+}
+
+// Die zuletzt dazugekommenen Waffen. qfalse: keine davon
+static qboolean FireLate( gentity_t *ent ) {
+	const int	era = BG_Era( ent->client->ps.generic1 ), weapon = ent->s.weapon;
+
+	if ( BG_EraBomb( weapon, era ) ) {
+		if ( s_alt == DETONATE ) {
+			Era_Detonate( ent );
+		} else {
+			Era_ThrowBomb( ent, muzzle, forward, s_quadFactor );
+		}
+		return qtrue;
+	}
+	if ( weapon == WP_ERA_SHOTGUN && era == ERA_U4 ) {	// altes Scharfschützengewehr
+		Bullet_Fire( ent, 0, 55, MOD_RAILGUN );
+		return qtrue;
+	}
+	if ( weapon < WP_ERA_FOUR || ( s_alt && era == ERA_EF ) ) {
+		return qfalse;
+	}
+	switch ( era ) {
+	case ERA_DUKE:
+		if ( weapon == WP_ERA_FOUR ) {
+			EraBolt( ent, WP_ERA_FOUR, 0, MOD_PLASMA );
+		} else {
+			Bullet_Fire( ent, 100, 14, MOD_MACHINEGUN );
+		}
+		break;
+	case ERA_UT:	// die Kettensäge, im zweiten Feuer der Hieb, oder zwei Enforcer
+		if ( weapon == WP_ERA_FOUR ) {
+			CheckGauntletAttack( ent );
+		} else if ( s_alt ) {
+			Bullet_Fire( ent, 700, Alt( 12, 25 ), MOD_MACHINEGUN );
+		} else {
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
+		}
+		break;
+	case ERA_U4:	// zwei Assault Rifles, Ion Painter
+		if ( weapon == WP_ERA_FIVE ) {
+			Era_Paint( ent, s_quadFactor );
+		} else if ( s_alt ) {
+			Shell( ent, forward, 800, 70, Alt( 110, 158 ), qtrue )->nextthink = level.time + 1500;
+		} else {
+			Bullet_Fire( ent, 500, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
+		}
+		break;
+	case ERA_TUROK:	// Shredder
+		weapon_supershotgun_fire( ent );
+		break;
+	case ERA_HEXEN:	// Vorpal Sword, Kriegshammer
+		CheckGauntletAttack( ent );
+		break;
+	case ERA_EF:	// Romulan Disruptor, Drull Staff
+		if ( weapon == WP_ERA_FOUR ) {
+			Bullet_Fire( ent, 33, 25, MOD_MACHINEGUN );
+		} else {
+			EraBolt( ent, WP_ERA_FIVE, 30, MOD_PLASMA );
+		}
+		break;
+	}
+	return qtrue;
 }
 
 static void FireAlt( gentity_t *ent ) {
@@ -1332,7 +1432,7 @@ static void Weapon_Slipstream_Fire( gentity_t *ent ) {
 }
 
 void FireWeapon( gentity_t *ent, int alt ) {
-	s_alt = alt && BG_EraAlt( ent->s.weapon, ent->client->ps.generic1 ) ? alt : 0;
+	s_alt = alt == DETONATE || ( alt && BG_EraAlt( ent->s.weapon, ent->client->ps.generic1 ) ) ? alt : 0;
 	if (ent->client->ps.powerups[PW_QUAD] ) {
 		s_quadFactor = g_quadfactor.value;
 	} else {
@@ -1366,6 +1466,9 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		DoomAim( ent );
 	}
 
+	if ( FireLate( ent ) ) {
+		return;
+	}
 	if ( s_alt ) {
 		FireAlt( ent );
 		return;

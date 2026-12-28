@@ -1262,12 +1262,7 @@ void ClientSpawn(gentity_t *ent) {
 			// select the highest weapon number available, after any spawn given items have fired
 			client->ps.weapon = 1;
 
-			for (i = bg_arsenal == 1 ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; i > 0 ; i--) {
-				if (i != SLIP_GUN && client->ps.stats[STAT_WEAPONS] & (1 << i)) {
-					client->ps.weapon = i;
-					break;
-				}
-			}
+			client->ps.weapon = Era_Best( &client->ps );
 			// positively link the client, even if the command times are weird
 			VectorCopy(ent->client->ps.origin, ent->r.currentOrigin);
 
@@ -1334,6 +1329,8 @@ void ClientDisconnect( int clientNum ) {
 			StopFollowing( &g_entities[i] );
 		}
 	}
+
+	Era_ClearBombs( ent, qtrue );
 
 	// send effect if they were completely connected
 	if ( ent->client->pers.connected == CON_CONNECTED 

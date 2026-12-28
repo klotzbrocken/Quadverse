@@ -122,7 +122,7 @@ int main( void ) {
 	// Elite Force II: Der Phaser lädt sich nach, solange er nicht schießt
 	bg_arsenal = 1; Neu( ERA_EF ); ps.weapon = nimm = WP_LIGHTNING; ps.stats[STAT_WEAPONS] = -1; ps.ammo[WP_LIGHTNING] = 20; Lauf( 1, 1000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser laedt nach", ps.ammo[WP_LIGHTNING], 80, 3 ); Lauf( 1, 4000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser voll", ps.ammo[WP_LIGHTNING], 200, 0 ); nimm = WP_MACHINEGUN;
 	// Alle Waffen der Welt: Jede hat einen Vorrat, jedes Fundstück füllt etwas, das die Welt auch verschießen kann
-	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 11, 8, 10, 10, 12, 12, 12, 10, 11, 10 }, cost, luecken = 0;
+	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 13, 11, 13, 13, 14, 12, 14, 12, 14, 10 }, cost, luecken = 0;
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		bg_arsenal = 0; int rail = e != ERA_DOOM && e != ERA_Q1 && e != ERA_DUKE; luecken += BG_EraWeapons( e ) != ( 0x12e | rail << WP_RAILGUN );
 		luecken += BG_EraItemWeapon( WP_RAILGUN, e ) != ( rail ? WP_RAILGUN : WP_ROCKET_LAUNCHER ) || BG_EraItemGun( IT_WEAPON, WP_RAILGUN, e, 0 ) != BG_EraItemWeapon( WP_RAILGUN, e ) || BG_EraItemWeapon( WP_SHOTGUN, e ) != WP_SHOTGUN;	// keine Railgun in Doom, Quake 1 und Duke
@@ -146,14 +146,14 @@ int main( void ) {
 	Neu( ERA_HEXEN ); ps.weapon = WP_MACHINEGUN; ps.ammo[WP_PLASMAGUN] = 50; ps.ammo[WP_SHOTGUN] = 7; PRUEFE( "Hexen II Purifier: knapperes Mana", BG_EraShots( &ps, WP_MACHINEGUN ), 7, 0 );
 	// Regel "Original": Start wie im Spiel, jede Waffe ist zu finden, hat Schaden, Takt und einen Vorrat, der sich nachfuellen laesst
 	bg_arsenal = ORIGINAL;
-	{ int start[ERA_COUNT] = { 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SHOTGUN, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM | 1 << WP_MACHINEGUN | 1 << WP_GRENADE_LAUNCHER, 1 << WP_GAUNTLET | 1 << WP_LIGHTNING, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET };
+	{ int start[ERA_COUNT] = { 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SHOTGUN, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_FIVE, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM | 1 << WP_MACHINEGUN | 1 << WP_GRENADE_LAUNCHER, 1 << WP_GAUNTLET | 1 << WP_LIGHTNING, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET };
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		char b[64]; int da = BG_EraStart( e ), schlecht = 0;
 		Com_sprintf( b, sizeof( b ), "%s Original: Start", N[e] ); PRUEFE( b, da, start[e], 0 );
 		for ( int w = 1; w <= WP_BFG; w++ ) { int g = BG_EraItemGun( IT_WEAPON, w, e, 0 ), k = BG_EraItemGun( IT_AMMO, w, e, 0 ); da |= 1 << g; if ( k ) da |= 1 << k; schlecht += !( BG_EraWeapons( e ) & ( 1 << g ) ) || BG_EraItemGun( IT_AMMO, w, e, -1 ); }
 		Com_sprintf( b, sizeof( b ), "%s Original: alles zu finden", N[e] ); PRUEFE( b, da & ~1, BG_EraWeapons( e ), 0 );
 		for ( int w = 1; w < WP_NUM_WEAPONS; w++ ) if ( BG_EraWeapons( e ) & ( 1 << w ) ) { const eraOrig_t *o = BG_EraOrig( w, e ); int pool = BG_EraPool( w, e, &cost );
-			schlecht += ( e != ERA_Q3 && ( !o->min || o->step < 1 || o->max < o->min || ( o->max - o->min ) % o->step || !o->time || o->time != BG_EraFireTime( w, e, 0 ) ) ) || ( o->limit && ( BG_EraMaxAmmo( pool, e ) < cost || !( o->give | o->start ) ) ); }
+			schlecht += ( e != ERA_Q3 && !( e == ERA_DUKE && w == WP_ERA_FOUR ) && ( !o->min || o->step < 1 || o->max < o->min || ( o->max - o->min ) % o->step || !o->time || o->time != BG_EraFireTime( w, e, 0 ) ) ) || ( o->limit && ( BG_EraMaxAmmo( pool, e ) < cost || !( o->give | o->start ) ) ); }
 		Com_sprintf( b, sizeof( b ), "%s Original: Luecken in der Tabelle", N[e] ); PRUEFE( b, schlecht, 0, 0 );
 	} }
 	bg_arsenal = 0; bg_eraHealth = 1;	// auch ohne Original-Waffen
@@ -188,6 +188,20 @@ int main( void ) {
 	{ int anders = 0; for ( int e = 0; e < ERA_COUNT; e++ ) for ( int w = 1; w < WP_NUM_WEAPONS; w++ ) { bg_arsenal = 1; int voll = !!BG_EraAlt( w, e ); bg_arsenal = ORIGINAL; anders += voll != !!BG_EraAlt( w, e ); } bg_arsenal = 1; PRUEFE( "Original: dasselbe Zweitfeuer wie mit allen Waffen", anders, 0, 0 ); }
 	WAFFE( ERA_Q2, WP_ROCKET_LAUNCHER, WP_ROCKET_LAUNCHER, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Quake 2 hat kein Zweitfeuer", Schuss(), -1, 0 );
 	bg_arsenal = 0; WAFFE( ERA_UT, WP_SHOTGUN, WP_SHOTGUN, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Fuenf Waffen: kein Zweitfeuer", Schuss(), -1, 0 );
+	// Bomben: Der Stolperdraht braucht eine Wand, das Zünden keine Ladung. Geschrumpfte sind niedrig und schießen nicht
+	bg_arsenal = 1;
+	WAFFE( ERA_HL, WP_ERA_FIVE, WP_GRENADE_LAUNCHER, 5 ); DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "Tripmine ohne Wand", Schuss(), -1, 0 );
+	leiter = 1; stufe = 26; WAFFE( ERA_HL, WP_ERA_FIVE, WP_GRENADE_LAUNCHER, 5 ); ps.origin[0] = 60; DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "  an der Wand", Schuss(), 0, 0 ); leiter = stufe = 0;
+	for ( bg_arsenal = 1; bg_arsenal <= ORIGINAL; bg_arsenal++ ) {
+		int kosten, vorrat = BG_EraPool( WP_ERA_FIVE, ERA_BLOOD, &kosten );
+		WAFFE( ERA_BLOOD, WP_ERA_FIVE, vorrat, 0 ); DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "Remote TNT leer", Schuss(), -1, 0 );
+		WAFFE( ERA_BLOOD, WP_ERA_FIVE, vorrat, 0 ); ps.stats[STAT_BOMB] = 2; DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "  zuendet auch ohne Vorrat", Schuss(), DETONATE, 0 ); PRUEFE( "  kostenlos", ps.ammo[vorrat], 0, 0 );
+		WAFFE( ERA_BLOOD, WP_ERA_FIVE, vorrat, 3 ); ps.stats[STAT_BOMB] = 2; DRUECKE( 200, BUTTON_ALT ); PRUEFE( "  zweites Feuer wirft weiter", Schuss(), 1, 0 ); PRUEFE( "  und kostet", ps.ammo[vorrat], 2, 0 );
+	}
+	bg_arsenal = 1;
+	WAFFE( ERA_DUKE, WP_SHOTGUN, WP_SHOTGUN, 5 ); ps.powerups[PW_SHRUNK] = 1 << 30; DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "Geschrumpft: kein Schuss", Schuss(), -1, 0 ); PRUEFE( "  Augenhoehe", ps.viewheight, -8, 0 );
+	Lauf( 1, 2400, 8, 127, 0, 0 ); PRUEFE( "  laeuft (halb macht g_active.c)", Tempo(), BG_EraPhysics( ERA_DUKE, 1 )->speed, 2 );
+	bg_arsenal = 0;
 	// Waffenwechsel: ausgewogen 450 ms, echt je nach Spiel
 	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
 		WAFFE( e, WP_MACHINEGUN, WP_SHOTGUN, 5 ); nimm = WP_SHOTGUN; int t = 0; do { Lauf( real, 8, 8, 0, 0, 0 ); t += 8; } while ( t < 2000 && !( ps.weapon == WP_SHOTGUN && ps.weaponstate == WEAPON_READY ) );

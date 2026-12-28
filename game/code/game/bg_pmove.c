@@ -998,7 +998,7 @@ static void PM_WalkMove( void ) {
 	wishspeed *= scale;
 
 	// clamp the speed lower if ducking
-	if ( pm->ps->pm_flags & PMF_DUCKED ) {
+	if ( ( pm->ps->pm_flags & PMF_DUCKED ) && !pm->ps->powerups[PW_SHRUNK] ) {
 		if ( wishspeed > pm->ps->speed * pm_duckScale ) {
 			wishspeed = pm->ps->speed * pm_duckScale;
 		}
@@ -1701,6 +1701,13 @@ static void PM_CheckDuck (void)
 	}
 
 	// Quadverse: Ducken ist für alle Ären aus
+	if ( pm->ps->powerups[PW_SHRUNK] > pm->ps->commandTime ) {	// geschrumpft: so niedrig wie geduckt, aufstehen geht erst danach
+		pm->ps->pm_flags |= PMF_DUCKED;
+		pm->maxs[2] = CROUCH_HEIGHT;
+		pm->ps->viewheight = -8;
+		return;
+	}
+
 	{	// stand up if possible
 		if (pm->ps->pm_flags & PMF_DUCKED)
 		{
@@ -1947,6 +1954,19 @@ static void PM_TorsoAnimation( void ) {
 }
 
 
+// Ein Stolperdraht braucht eine Wand vor der Nase
+static qboolean PM_WallAhead( void ) {
+	vec3_t	eye, end, forward;
+	trace_t	tr;
+
+	VectorCopy( pm->ps->origin, eye );
+	eye[2] += pm->ps->viewheight;
+	AngleVectors( pm->ps->viewangles, forward, NULL, NULL );
+	VectorMA( eye, BOMB_REACH, forward, end );
+	pm->trace( &tr, eye, vec3_origin, vec3_origin, end, pm->ps->clientNum, MASK_SOLID );
+	return tr.fraction < 1 && tr.entityNum == ENTITYNUM_WORLD && !( tr.surfaceFlags & SURF_NOIMPACT );
+}
+
 /*
 ==============
 PM_Weapon
@@ -1956,6 +1976,7 @@ Generates weapon events and modifes the weapon counter
 */
 static void PM_Weapon( void ) {
 	int		addTime, cost, pool, parm = 0;
+	bomb_t	bomb;
 	const eraAlt_t	*alt = NULL;
 
 	// don't allow attack until all buttons are up
@@ -1982,6 +2003,11 @@ static void PM_Weapon( void ) {
 	// Half-Life: In der Hivehand wachsen Hornissen nach, jede halbe Sekunde eine
 	if ( bg_arsenal == ORIGINAL && BG_Era( pm->ps->generic1 ) == ERA_HL && ( pm->ps->stats[STAT_WEAPONS] & 1 << WP_PLASMAGUN ) && pm->ps->ammo[WP_PLASMAGUN] < 8 ) {
 		pm->ps->ammo[WP_PLASMAGUN] += pm->ps->commandTime / 500 - ( pm->ps->commandTime - pml.msec ) / 500;
+	}
+
+	// Der Disruptor aus Elite Force II ebenso, vier Einheiten je FÃ¼nftelsekunde
+	if ( bg_arsenal == ORIGINAL && BG_Era( pm->ps->generic1 ) == ERA_EF && ( pm->ps->stats[STAT_WEAPONS] & 1 << WP_ERA_FOUR ) && ( pm->ps->weapon != WP_ERA_FOUR || pm->ps->weaponstate != WEAPON_FIRING ) && pm->ps->ammo[WP_ERA_FOUR] < 200 ) {
+		pm->ps->ammo[WP_ERA_FOUR] = MIN( 200, pm->ps->ammo[WP_ERA_FOUR] + pm->ps->commandTime / 50 - ( pm->ps->commandTime - pml.msec ) / 50 );
 	}
 
 	// check for item using
@@ -2043,7 +2069,8 @@ static void PM_Weapon( void ) {
 	}
 
 	// check for fire
-	if ( alt ? !alt->time : !( pm->cmd.buttons & BUTTON_ATTACK ) ) {
+	bomb = BG_EraBomb( pm->ps->weapon, pm->ps->generic1 );
+	if ( ( alt ? !alt->time : !( pm->cmd.buttons & BUTTON_ATTACK ) ) || pm->ps->powerups[PW_SHRUNK] > pm->ps->commandTime || ( bomb == BOMB_WIRE && !PM_WallAhead() ) ) {
 		pm->ps->weaponTime = 0;
 		pm->ps->weaponstate = WEAPON_READY;
 		return;
@@ -2093,6 +2120,10 @@ static void PM_Weapon( void ) {
 		cost = *load ? 0 : alt->cost;	// Geladenes ist schon bezahlt
 		parm = 1 + *load;
 		*load = 0;
+	}
+	if ( !alt && bomb == BOMB_REMOTE && pm->ps->stats[STAT_BOMB] > 0 ) {	// zÃ¼nden kostet nichts
+		cost = 0;
+		parm = DETONATE;
 	}
 	if ( alt ? pm->ps->ammo[pool] >= 0 && pm->ps->ammo[pool] < cost : !BG_EraShots( pm->ps, pm->ps->weapon ) ) {
 		PM_AddEvent( EV_NOAMMO );
@@ -2326,7 +2357,7 @@ void PmoveSingle (pmove_t *pmove) {
 		pm->ps->eFlags &= ~EF_FIRING;
 	}
 	if ( !( pm->ps->pm_flags & PMF_RESPAWNED ) && pm->ps->pm_type == PM_NORMAL && ( pm->cmd.buttons & BUTTON_ALT )
-		&& ( pm->ps->weapon == WP_RAILGUN || !( pm->cmd.buttons & BUTTON_ATTACK ) )	// durchs Zielfernrohr wird geschossen
+		&& ( SCOPED( pm->ps->weapon, BG_Era( pm->ps->generic1 ) ) || !( pm->cmd.buttons & BUTTON_ATTACK ) )	// durchs Zielfernrohr wird geschossen
 		&& ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_FIRING )
 		&& BG_EraAlt( pm->ps->weapon, pm->ps->generic1 ) && BG_EraShots( pm->ps, pm->ps->weapon ) ) {
 		pm->ps->eFlags |= EF_ALTFIRE;

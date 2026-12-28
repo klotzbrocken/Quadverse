@@ -24,7 +24,7 @@ int main( void ) {
 	bg_arsenal = ORIGINAL;
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		float d[WP_NUM_WEAPONS]; int n = 0, cost;
-		for ( int w = WP_MACHINEGUN; w < WP_NUM_WEAPONS; w++ ) if ( ( BG_EraWeapons( e ) & 1 << w ) && BG_EraPool( w, e, &cost ) != WP_GAUNTLET ) {	// ohne den Nahkampf
+		for ( int w = WP_MACHINEGUN; w < WP_NUM_WEAPONS; w++ ) if ( ( BG_EraWeapons( e ) & 1 << w ) && BG_EraPool( w, e, &cost ) != WP_GAUNTLET && !BG_EraBomb( w, e ) && !( e == ERA_DUKE && w == WP_ERA_FOUR ) ) {	// ohne den Nahkampf
 			d[n++] = Dps( w, e );
 		}
 		qsort( d, n, sizeof( *d ), Zahl );

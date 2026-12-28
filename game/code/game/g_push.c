@@ -18,9 +18,9 @@ static float Quake2Kick( int weapon, int mod ) {
 // Unreal, UT und UT2004: Impuls in Tausendern, fast immer unabhängig vom Schaden. m: das Geschoss, NULL bei Kugeln und Strahlen
 static float UnrealKick( int era, int weapon, const gentity_t *m, int damage, int mod ) {
 	static const float	kick[3][WP_NUM_WEAPONS] = {
-		{ [WP_GAUNTLET] = 66, [WP_ERA_SIDEARM] = 3, [WP_SHOTGUN] = 8 * 10, [WP_PLASMAGUN] = 10, [WP_GRENADE_LAUNCHER] = 20, [WP_ROCKET_LAUNCHER] = 80, [WP_ERA_SHOTGUN] = 15, [WP_ERA_EXTRA] = 60, [WP_RAILGUN] = 30, [WP_BFG] = 100 },
+		{ [WP_GAUNTLET] = 66, [WP_ERA_SIDEARM] = 3, [WP_SHOTGUN] = 8 * 10, [WP_PLASMAGUN] = 10, [WP_GRENADE_LAUNCHER] = 20, [WP_ROCKET_LAUNCHER] = 80, [WP_ERA_SHOTGUN] = 15, [WP_ERA_EXTRA] = 60, [WP_RAILGUN] = 30, [WP_BFG] = 100, [WP_ERA_FOUR] = 15, [WP_ERA_FIVE] = 3 },
 		// Geschätzt: Der Schild lädt hier nicht auf, 76 passt zu seinem Schaden von 75 (65 bis 100)
-		{ [WP_GAUNTLET] = 76, [WP_SHOTGUN] = 9 * 10, [WP_GRENADE_LAUNCHER] = 40, [WP_ROCKET_LAUNCHER] = 50, [WP_ERA_EXTRA] = 60, [WP_BFG] = 200 },
+		{ [WP_GAUNTLET] = 76, [WP_SHOTGUN] = 9 * 10, [WP_GRENADE_LAUNCHER] = 40, [WP_ROCKET_LAUNCHER] = 50, [WP_ERA_EXTRA] = 60, [WP_BFG] = 200, [WP_ERA_FIVE] = 150 },
 		{ [WP_ERA_SIDEARM] = 3, [WP_SHOTGUN] = 8 * 10, [WP_PLASMAGUN] = 4, [WP_GRENADE_LAUNCHER] = 20, [WP_ROCKET_LAUNCHER] = 80, [WP_ERA_SHOTGUN] = 15, [WP_ERA_EXTRA] = 50, [WP_RAILGUN] = 30 },
 	};
 
@@ -56,6 +56,11 @@ static float UnrealKick( int era, int weapon, const gentity_t *m, int damage, in
 	case WP_ERA_SHOTGUN:
 		if ( m && m->splashDamage ) {	// Zweitfeuer des Ripper
 			return 87;
+		}
+		break;
+	case WP_ERA_FOUR:
+		if ( damage > 60 ) {	// der Hieb mit der Kettensäge
+			return 10;
 		}
 		break;
 	case WP_ERA_EXTRA:

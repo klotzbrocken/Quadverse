@@ -609,6 +609,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	}
 
 	self->takedamage = qtrue;	// can still be gibbed
+	Era_ClearBombs( self, qfalse );
 
 	self->s.weapon = WP_NONE;
 	self->s.powerups = 0;

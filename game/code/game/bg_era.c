@@ -54,12 +54,31 @@ const eraPhysics_t *BG_EraPhysics( int era, int real ) {
 	return &bg_eraPhysics[real ? 1 : 0][BG_Era( era )];
 }
 
+bomb_t BG_EraBomb( int weapon, int era ) {
+	switch ( BG_Era( era ) ) {
+	case ERA_DUKE:	return weapon == WP_ERA_EXTRA ? BOMB_WIRE : BOMB_NONE;
+	case ERA_BLOOD:	return weapon == WP_ERA_FOUR ? BOMB_PROX : weapon == WP_ERA_FIVE ? BOMB_REMOTE : BOMB_NONE;
+	case ERA_HL:	return weapon == WP_ERA_FOUR ? BOMB_REMOTE : weapon == WP_ERA_FIVE ? BOMB_WIRE : weapon == WP_ERA_SHOTGUN ? BOMB_SNARK : BOMB_NONE;
+	case ERA_TUROK:	return weapon == WP_ERA_SHOTGUN ? BOMB_PROX : BOMB_NONE;
+	}
+	return BOMB_NONE;
+}
+
 // Abstand der Schüsse in Millisekunden
 int BG_EraFireTime( int weapon, int era, int ssg ) {
+	static const short	late[ERA_COUNT][WP_NUM_WEAPONS] = {
+		[ERA_DUKE] = { [WP_ERA_FOUR] = 500, [WP_ERA_FIVE] = 133, [WP_ERA_EXTRA] = 1000 }, [ERA_BLOOD] = { [WP_ERA_FOUR] = 900, [WP_ERA_FIVE] = 900 },
+		[ERA_HL] = { [WP_ERA_FOUR] = 700, [WP_ERA_FIVE] = 1000, [WP_ERA_SHOTGUN] = 500 }, [ERA_HEXEN] = { [WP_ERA_FOUR] = 500, [WP_ERA_FIVE] = 600 },
+		[ERA_UT] = { [WP_ERA_FOUR] = 150, [WP_ERA_FIVE] = 220 }, [ERA_U4] = { [WP_ERA_FOUR] = 90, [WP_ERA_FIVE] = 2500, [WP_ERA_SHOTGUN] = 900 },
+		[ERA_TUROK] = { [WP_ERA_FOUR] = 1000, [WP_ERA_SHOTGUN] = 900 }, [ERA_EF] = { [WP_ERA_FOUR] = 330, [WP_ERA_FIVE] = 300 },
+	};
 	const eraOrig_t	*o = BG_EraOrig( weapon, era );
 
 	if ( o && o->time ) {
 		return o->time;
+	}
+	if ( late[BG_Era( era )][weapon] ) {
+		return late[BG_Era( era )][weapon];
 	}
 	if ( weapon == WP_MACHINEGUN && era == ERA_TUROK ) {
 		return 50;	// Mag 60: drei Schuss kurz hintereinander, siehe BG_EraPause
@@ -115,21 +134,21 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 		{	// Unreal Tournament
 			[WP_GAUNTLET] = { 250 }, [WP_ERA_SIDEARM] = { 250, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 900, 1 }, [WP_ERA_EXTRA] = { 800, 1 },
-			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }
+			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }, [WP_ERA_FOUR] = { 700 }, [WP_ERA_FIVE] = { 125, 1 }
 		}, {	// UT2004
 			[WP_GAUNTLET] = { 0 }, [WP_ERA_SIDEARM] = { 1000, 5 }, [WP_MACHINEGUN] = { 200, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 3, 700 }, [WP_ERA_EXTRA] = { 800, 1 },
-			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }
+			[WP_RAILGUN] = { 0 }, [WP_BFG] = { 1200, 1 }, [WP_ERA_FOUR] = { 1000, 5 }
 		}, {	// Elite Force II, zuletzt mit den Kosten des Originals
 			[WP_GAUNTLET] = { 950 }, [WP_ERA_SIDEARM] = { 330, 5 }, [WP_MACHINEGUN] = { 750, 6 }, [WP_SHOTGUN] = { 750, 7 }, [WP_PLASMAGUN] = { 550, 5 }, [WP_ROCKET_LAUNCHER] = { 1500, 1 },
-			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }
+			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }, [WP_ERA_FOUR] = { 330, 5, 4, 400 }, [WP_ERA_FIVE] = { 700, 8 }
 		}, {
 			[WP_GAUNTLET] = { 950 }, [WP_ERA_SIDEARM] = { 330, 5 }, [WP_MACHINEGUN] = { 750, 6 }, [WP_SHOTGUN] = { 750, 7 }, [WP_PLASMAGUN] = { 550, 5 }, [WP_ROCKET_LAUNCHER] = { 1500, 20 },
-			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }
+			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }, [WP_ERA_FOUR] = { 330, 12, 4, 625 }, [WP_ERA_FIVE] = { 250, 20 }
 		}, {	// Half-Life: Glock schnell, Granate der MP5, beide Läufe, Zielfernrohr der Armbrust. shortcut: Die Granaten der MP5 kosten Patronen, einen eigenen Vorrat haben sie nicht
-			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_RAILGUN] = { 0 }
+			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_RAILGUN] = { 0 }, [WP_ERA_FOUR] = { 700, 1 }	// noch ein Satchel, das erste Feuer zündet
 		}, {	// Blood: beide Läufe. Balanced verdoppelt mit dem Schaden auch den Abstand
-			[WP_SHOTGUN] = { 2000, 2 }
+			[WP_SHOTGUN] = { 2000, 2 }, [WP_ERA_FIVE] = { 900, 1 }	// noch ein Bündel, das erste Feuer zündet
 		}, {	// Unreal: Dispersion Pistol lädt auf, AutoMag quer gehalten, Stinger mit fünf Splittern, die Klinge des Razorjack folgt dem Blick
 			[WP_GAUNTLET] = { 600, 0, 5, 350 }, [WP_ERA_SIDEARM] = { 250, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 800, 5 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 700, 1 }, [WP_ERA_EXTRA] = { 700, 1 },
@@ -145,7 +164,7 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 		if ( !bg_arsenal || !( alt[era == ERA_HL ? 4 : 5][weapon].time || ( era == ERA_HL && weapon == WP_RAILGUN ) ) ) {
 			return NULL;
 		}
-		return era == ERA_HL ? &alt[4][weapon] : bg_arsenal == ORIGINAL ? &barrels : &alt[5][weapon];
+		return era == ERA_HL ? &alt[4][weapon] : bg_arsenal == ORIGINAL && weapon == WP_SHOTGUN ? &barrels : &alt[5][weapon];
 	}
 	return ( UNREAL( era ) || ( era == ERA_ET && weapon == WP_RAILGUN ) ) && bg_arsenal && ( BG_EraWeapons( era ) & 1 << weapon ) ? &alt[era == ERA_U1 ? 6 : era == ERA_U4][weapon] : NULL;
 }
@@ -173,6 +192,8 @@ float BG_EraMissileSpeed( int weapon, int era, int real ) {
 	case WP_ERA_SHOTGUN:		return era == ERA_ET ? real ? 2000 : 1400 : 1000;	// Gewehrgranate, sonst Klinge und Bolzen
 	case WP_ERA_SIDEARM:		return era == ERA_HEXEN ? 1200 : 2500;	// Eiskeule, Plasma Rifle aus Turok 2
 	case WP_ERA_EXTRA:			return era == ERA_HEXEN ? 900 : 1000;	// Axt
+	case WP_ERA_FOUR:			return era == ERA_EF ? 747 : 1248;	// geladener Disruptor, Schrumpfer
+	case WP_ERA_FIVE:			return 780;		// Drull Staff
 	default:					return 1000;	// Q1-Nagel, Q2-Blaster
 	}
 }
@@ -205,21 +226,23 @@ int bg_eraHealth;
 #define B( w )	( 1 << WP_##w )
 #define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )
 
+#define NEW		( B( ERA_FOUR ) | B( ERA_FIVE ) )
+
 int BG_EraWeapons( int era ) {
 	static const int all[ERA_COUNT] = {
 		FAIR | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( ERA_SHOTGUN ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( BFG ) | B( ERA_SIDEARM ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Kettensäge, zwei Enforcer
+		FAIR | B( GRENADE_LAUNCHER ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Laser Tripbomb, Shrinker, Expander
+		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// altes Scharfschützengewehr, zwei Assault Rifles, Ion Painter
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | B( ERA_FOUR ),	// Flammenwerfer, PFM Layer, Shredder
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Vorpal Sword, Kriegshammer
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ),
-		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Romulan Disruptor, Drull Staff
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | NEW,	// Proximity und Remote TNT
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Snark, Satchel, Tripmine
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 	};
 	return all[BG_Era( era )] & ( bg_arsenal ? -1 : FAIR | B( RAILGUN ) );	// die sechste Waffe liegt nur auf manchen Karten, siehe Era_FitRail
@@ -233,10 +256,34 @@ int BG_EraPool2( int weapon, int era ) {
 
 // Vorrat einer Waffe und was ein Schuss daraus kostet
 int BG_EraPool( int weapon, int era, int *cost ) {
+	// Die zuletzt dazugekommenen Waffen: Vorrat und Kosten bei „Full arsenal“, dort füllen ihn die Fundstücke von Quake 3 auf. Bei „Original“ hat jede ihren eigenen
+	static const struct { byte pool, cost; } late[ERA_COUNT][WP_NUM_WEAPONS] = {
+		[ERA_DUKE] = { [WP_ERA_EXTRA] = { WP_GRENADE_LAUNCHER, 1 }, [WP_ERA_FOUR] = { WP_PLASMAGUN, 10 }, [WP_ERA_FIVE] = { WP_PLASMAGUN, 1 } },
+		[ERA_BLOOD] = { [WP_ERA_FOUR] = { WP_GRENADE_LAUNCHER, 1 }, [WP_ERA_FIVE] = { WP_GRENADE_LAUNCHER, 1 } },
+		[ERA_HL] = { [WP_ERA_SHOTGUN] = { WP_GRENADE_LAUNCHER, 1 }, [WP_ERA_FOUR] = { WP_GRENADE_LAUNCHER, 1 }, [WP_ERA_FIVE] = { WP_GRENADE_LAUNCHER, 1 } },
+		[ERA_U4] = { [WP_ERA_SHOTGUN] = { WP_RAILGUN, 1 }, [WP_ERA_FIVE] = { WP_BFG, 1 } },
+		[ERA_TUROK] = { [WP_ERA_SHOTGUN] = { WP_GRENADE_LAUNCHER, 1 }, [WP_ERA_FOUR] = { WP_SHOTGUN, 1 } },
+		[ERA_EF] = { [WP_ERA_FOUR] = { WP_MACHINEGUN, 2 }, [WP_ERA_FIVE] = { WP_ERA_SHOTGUN, 2 } },
+	};
+
 	*cost = 1;
 	era = BG_Era( era );
 	if ( !bg_arsenal || era == ERA_Q3 || weapon == SLIP_GUN ) {
 		return weapon;
+	}
+	if ( era == ERA_HEXEN ? weapon >= WP_ERA_FOUR : era == ERA_UT && weapon == WP_ERA_FOUR ) {	// Nahkampf
+		return WP_GAUNTLET;
+	}
+	if ( weapon >= WP_ERA_FOUR && ( era == ERA_U4 ? weapon == WP_ERA_FOUR : era == ERA_UT ) ) {	// zwei in den Händen: Patronen der einzelnen
+		return BG_EraPool( WP_ERA_SIDEARM, era, cost );
+	}
+	if ( late[era][weapon].pool ) {
+		if ( bg_arsenal == ORIGINAL ) {
+			*cost = era == ERA_EF ? weapon == WP_ERA_FOUR ? 3 : 5 : 1;
+			return era == ERA_EF && weapon == WP_ERA_FIVE ? WP_ERA_SHOTGUN : weapon;	// Idryll
+		}
+		*cost = late[era][weapon].cost;
+		return late[era][weapon].pool;
 	}
 	if ( era == ERA_HEXEN ) {
 		static const byte	mana[WP_NUM_WEAPONS] = { [WP_PLASMAGUN] = 2, [WP_ROCKET_LAUNCHER] = 8, [WP_GRENADE_LAUNCHER] = 3, [WP_RAILGUN] = 5, [WP_BFG] = 8, [WP_ERA_SHOTGUN] = 3, [WP_ERA_EXTRA] = 2 };
@@ -302,6 +349,9 @@ int BG_EraShots( const playerState_t *ps, int weapon ) {
 	if ( second && ps->ammo[second] < ammo ) {
 		ammo = ps->ammo[second];
 	}
+	if ( ammo == 0 && ps->stats[STAT_BOMB] > 0 && BG_EraBomb( weapon, ps->generic1 ) == BOMB_REMOTE ) {
+		return 1;	// zünden geht noch
+	}
 	return ammo < 0 ? -1 : ammo / cost;
 }
 
@@ -362,28 +412,33 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_GAUNTLET] = { X( 90 ), X( 90 ), 1, 0, 0, 0, 770, .start = -1 }, [WP_ERA_SIDEARM] = { X( 17 ), X( 17 ), 1, 0, 0, 0, 390, .limit = 199, .start = 30 }, [WP_MACHINEGUN] = { X( 9 ), X( 14 ), 1, 0, 0, 0, 130, 0, 0, 50, 50, 199 },
 			[WP_SHOTGUN] = { X( 16 ), X( 16 ), 1, 8, 0, 0, 770, 0, 0, 10, 10, 50 }, [WP_PLASMAGUN] = { X( 20 ), X( 20 ), 1, 0, 0, 0, 180, 0, 0, 60, 25, 199 }, [WP_ROCKET_LAUNCHER] = { X( 75 ), X( 75 ), 1, 0, X( 75 ), 176, 890, 0, 0, 6, 12, 48 },
 			[WP_GRENADE_LAUNCHER] = { X( 40 ), X( 40 ), 1, 0, X( 40 ), 120, 304, 0, 0, 25, 25, 100 }, [WP_RAILGUN] = { X( 45 ), X( 45 ), 1, 0, 0, 0, 650, 0, 0, 8, 10, 50 }, [WP_BFG] = { X( 1000 ), X( 1000 ), 1, 0, X( 1000 ), 800, 670, 0, 0, 1, 1, 2 },
-			[WP_ERA_SHOTGUN] = { X( 30 ), X( 30 ), 1, 0, 0, 0, 409, 0, 0, 15, 25, 75 }, [WP_ERA_EXTRA] = { X( 40 ), X( 40 ), 1, 0, 0, 0, 764, 0, 0, 20, 10, 50 } },
+			[WP_ERA_SHOTGUN] = { X( 30 ), X( 30 ), 1, 0, 0, 0, 409, 0, 0, 15, 25, 75 }, [WP_ERA_EXTRA] = { X( 40 ), X( 40 ), 1, 0, 0, 0, 764, 0, 0, 20, 10, 50 },
+			[WP_ERA_FOUR] = { X( 20 ), X( 20 ), 1, 0, 0, 0, 300 }, [WP_ERA_FIVE] = { X( 17 ), X( 17 ), 1, 0, 0, 0, 195, .give = 30, .limit = 199 } },
 		[ERA_DUKE] = {	// USER.CON und PLAYER.C, Atomic
 			[WP_GAUNTLET] = { 10, 17, 1, 0, 0, 0, 383, .start = -1 }, [WP_ERA_SIDEARM] = { 6, 11, 1, 0, 0, 0, 167, 12, 900, 0, 12, 200, 48 }, [WP_MACHINEGUN] = { 9, 14, 1, 0, 0, 0, 100, 0, 0, 50, 50, 200 },
 			[WP_SHOTGUN] = { 10, 15, 1, 7, 0, 0, 933, 0, 0, 10, 10, 50 }, [WP_PLASMAGUN] = { 20, 27, 1, 0, 0, 0, 133, 0, 0, 25, 25, 99 }, [WP_ROCKET_LAUNCHER] = { 105, 147, 1, 0, 140, 111, 667, 0, 0, 5, 5, 50 },
-			[WP_GRENADE_LAUNCHER] = { 105, 140, 1, 0, 140, 156, 900, 0, 0, 5, 5, 50 }, [WP_BFG] = { 27, 39, 1, 0, 36, 56, 100, 0, 0, 15, 15, 99 } },
+			[WP_GRENADE_LAUNCHER] = { 105, 140, 1, 0, 140, 156, 900, 0, 0, 5, 5, 50 }, [WP_BFG] = { 27, 39, 1, 0, 36, 56, 100, 0, 0, 15, 15, 99 },
+			[WP_ERA_EXTRA] = { 100, 100, 1, 0, 100, 242, 615, 0, 0, 1, 1, 10 }, [WP_ERA_FOUR] = { .time = 423, .give = 10, .box = 5, .limit = 50 }, [WP_ERA_FIVE] = { 15, 15, 1, 0, 0, 0, 133, 0, 0, 20, 20, 50 } },
 		[ERA_U4] = {	// XWeapons, Version 128
 			[WP_GAUNTLET] = { 75, 75, 1, 0, 0, 0, 600, .start = -1 }, [WP_ERA_SIDEARM] = { 7, 7, 1, 0, 0, 0, 160, 0, 0, 0, 50, 200, 100 }, [WP_MACHINEGUN] = { 7, 8, 1, 0, 0, 0, 67, 0, 0, 150, 50, 300 },
 			[WP_SHOTGUN] = { 13, 13, 1, 9, 0, 0, 895, 0, 0, 15, 10, 35 }, [WP_PLASMAGUN] = { 30, 30, 1, 0, 0, 0, 200, 0, 0, 70, 50, 220 }, [WP_ROCKET_LAUNCHER] = { 90, 90, 1, 0, 90, 158, 900, 0, 0, 12, 9, 30 },
 			[WP_GRENADE_LAUNCHER] = { 39, 39, 1, 0, 39, 86, 330, 0, 0, 20, 20, 50 }, [WP_RAILGUN] = { 70, 70, 1, 0, 0, 0, 1600, 0, 0, 15, 10, 40 }, [WP_BFG] = { 1000, 1000, 1, 0, 1000, 1100, 1000, 0, 0, 1, 1, 1 },
-			[WP_ERA_EXTRA] = { 45, 45, 1, 0, 0, 0, 700, 0, 0, 20, 10, 50 } },
-		[ERA_TUROK] = {	// Mehrspielerprogramm der CD. Mag 60 und Scorpion feuern Stöße zu dreien. War Blade: drei Treffer zu 30 je Hieb. Geschätzt: Klinge des Razor Wind. Takt des Firestorm aus dem Remaster
+			[WP_ERA_EXTRA] = { 45, 45, 1, 0, 0, 0, 700, 0, 0, 20, 10, 50 }, [WP_ERA_SHOTGUN] = { 60, 60, 1, 0, 0, 0, 1330, 0, 0, 15, 10, 35 },
+			[WP_ERA_FOUR] = { 7, 7, 1, 0, 0, 0, 80, .give = 50, .limit = 200 }, [WP_ERA_FIVE] = { 150, 150, 1, 0, 150, 1440, 2500, .give = 1, .limit = 1 } },	// sechs Wellen zu 150. Der Painter liegt nur einmal, seine Munition nirgends
+		[ERA_TUROK] = {	// Shredder, Flammenwerfer und PFM Layer sind geschätzt. Alles andere: Mehrspielerprogramm der CD. Mag 60 und Scorpion feuern Stöße zu dreien. War Blade: drei Treffer zu 30 je Hieb. Geschätzt: Klinge des Razor Wind. Takt des Firestorm aus dem Remaster
 			[WP_GAUNTLET] = { 90, 90, 1, 0, 0, 0, 933, .start = -1 }, [WP_MACHINEGUN] = { 7, 7, 1, 0, 0, 0, 67, 3, 333, 50, 20, 300 }, [WP_SHOTGUN] = { 8, 8, 1, 13, 0, 0, 1267, 0, 0, 12, 12, 20 },
 			[WP_PLASMAGUN] = { 20, 20, 1, 0, 0, 0, 125, 0, 0, 50, 50, 150 }, [WP_ERA_SIDEARM] = { 100, 100, 1, 0, 0, 0, 600, 0, 0, 50, 50, 150 }, [WP_ROCKET_LAUNCHER] = { 35, 35, 1, 0, 35, 100, 667, 3, 400, 6, 6, 12 },
 			[WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 100, 120, 1625, 0, 0, 5, 3, 10 }, [WP_RAILGUN] = { 70, 70, 1, 0, 0, 0, 867, 0, 0, 5, 3, 10 }, [WP_BFG] = { 200, 200, 1, 0, 200, 600, 1800, 0, 0, 1, 1, 5 },
-			[WP_ERA_EXTRA] = { 70, 70, 1, 0, 0, 0, 1200, 0, 0, 10, 5, 20 } },
+			[WP_ERA_EXTRA] = { 70, 70, 1, 0, 0, 0, 1200, 0, 0, 10, 5, 20 }, [WP_ERA_FOUR] = { 10, 10, 1, 13, 0, 0, 1267, 0, 0, 12, 12, 20 },
+			[WP_LIGHTNING] = { 5, 5, 1, 0, 0, 0, 50, 0, 0, 100, 50, 200 }, [WP_ERA_SHOTGUN] = { 150, 150, 1, 0, 150, 160, 1000, 0, 0, 3, 3, 10 } },
 		// Hexen II: Programm und HexenC 1.11, Werte der Stufe 1. Mana 90 ist die Mitte der Klassen.
 		// shortcut: Der Set Staff lädt nicht auf, sondern schießt immer halb geladen. Meteor und Knochen ohne Splitter.
 		[ERA_HEXEN] = {
 			[WP_GAUNTLET] = { 16, 28, 1, 0, 0, 0, 500, .start = -1 }, [WP_MACHINEGUN] = { 15, 25, 1, 0, 0, 0, 140, 0, 0, 25, 15, 90 }, [WP_SHOTGUN] = { 4, 5, 1, 5, 0, 0, 300, 0, 0, 25, 15, 90 },
 			[WP_PLASMAGUN] = { 20, 25, 1, 0, 22, 62, 200, 0, 0, 25, 15, 90 }, [WP_ROCKET_LAUNCHER] = { 75, 75, 1, 0, 100, 140, 700, 0, 0, 25, 15, 90 }, [WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 100, 140, 600, 0, 0, 25, 15, 90 },
 			[WP_LIGHTNING] = { 14, 14, 1, 0, 0, 0, 100, 0, 0, 25, 15, 90 }, [WP_RAILGUN] = { 85, 85, 1, 0, 0, 0, 1000, 0, 0, 25, 15, 90 }, [WP_BFG] = { 30, 30, 1, 0, 0, 0, 500, 0, 0, 25, 15, 90 },
-			[WP_ERA_SHOTGUN] = { 10, 10, 1, 0, 0, 0, 500, 0, 0, 25, 15, 90 }, [WP_ERA_SIDEARM] = { 10, 10, 1, 0, 0, 0, 150, 0, 0, 25, 15, 90 }, [WP_ERA_EXTRA] = { 30, 50, 1, 0, 0, 0, 350, 0, 0, 25, 15, 90 } },
+			[WP_ERA_SHOTGUN] = { 10, 10, 1, 0, 0, 0, 500, 0, 0, 25, 15, 90 }, [WP_ERA_SIDEARM] = { 10, 10, 1, 0, 0, 0, 150, 0, 0, 25, 15, 90 }, [WP_ERA_EXTRA] = { 30, 50, 1, 0, 0, 0, 350, 0, 0, 25, 15, 90 },
+			[WP_ERA_FOUR] = { 20, 30, 1, 0, 0, 0, 500 }, [WP_ERA_FIVE] = { 15, 25, 1, 0, 0, 0, 500, .start = -1 } },	// Vorpal Sword: mit zwei blauem Mana zehn bis zwanzig mehr, siehe CheckGauntletAttack
 		// Enemy Territory 2.60: bg_misc.c, g_weapon.c. Die Pause ist die Zeit zum Nachladen, sie kommt von selbst, wenn das Magazin leer ist.
 		// shortcut: keine halb leeren Magazine, keine Aufladezeit vor Panzerfaust und Mörser, MG 42 überhitzt nicht. K43 rechnet mit dem Magazin des Garand.
 		[ERA_ET] = {
@@ -397,21 +452,23 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_GAUNTLET] = { 45, 45, 1, 0, 0, 0, 650, .start = -1 }, [WP_LIGHTNING] = { 2, 2, 1, 0, 0, 0, 50, .limit = 200, .start = 200 }, [WP_MACHINEGUN] = { 15, 15, 1, 0, 0, 0, 150, 8, 500, 100, 50, 400 },
 			[WP_SHOTGUN] = { 9, 9, 1, 9, 0, 0, 800, 9, 650, 200, 50, 400 }, [WP_PLASMAGUN] = { 40, 40, 1, 0, 0, 0, 400, 15, 550, 150, 50, 400 }, [WP_ROCKET_LAUNCHER] = { 120, 120, 1, 0, 120, 179, 1500, 3, 1000, 200, 50, 400 },
 			[WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 80, 195, 1500, 5, 1050, 100, 50, 400 }, [WP_RAILGUN] = { 125, 125, 1, 0, 0, 0, 2500, 0, 0, 150, 50, 400 }, [WP_BFG] = { 200, 200, 1, 0, 200, 487, 2000, 0, 0, 200, 50, 400 },
-			[WP_ERA_SHOTGUN] = { 15, 15, 1, 0, 0, 0, 150, 40, 700, 150, 50, 400 }, [WP_ERA_SIDEARM] = { 5, 6, 1, 0, 0, 0, 50, 90, 1000, 200, 50, 400 }, [WP_ERA_EXTRA] = { 30, 30, 1, 0, 0, 0, 500, 14, 550, 150, 50, 400 } },
+			[WP_ERA_SHOTGUN] = { 15, 15, 1, 0, 0, 0, 150, 40, 700, 150, 50, 400 }, [WP_ERA_SIDEARM] = { 5, 6, 1, 0, 0, 0, 50, 90, 1000, 200, 50, 400 }, [WP_ERA_EXTRA] = { 30, 30, 1, 0, 0, 0, 500, 14, 550, 150, 50, 400 },
+			[WP_ERA_FOUR] = { 20, 20, 1, 0, 0, 0, 330, .give = 200, .limit = 200 }, [WP_ERA_FIVE] = { 50, 50, 1, 0, 0, 0, 250, 8, 700, 100, 50, 400 } },	// Der Disruptor lädt sich selbst, siehe PM_Weapon
 		// Blood: Der Takt steht in den Bildfolgen der Waffen (QAV), Schrot, Kugeln und Heugabel in den Tabellen des Spiels. Die Heugabel sticht mit vier Zinken zu je 17, die Schrotflinte lädt nach zwei Läufen.
 		// Geschätzt: Napalm, TNT, Spraydose, Tesla, Life Leech, Leuchtkugel und die Packungen. shortcut: Die Voodoo-Puppe würfelt ihre vier Stiche, statt sie der Reihe nach zu setzen, und zielt nicht selbst.
 		[ERA_BLOOD] = {
 			[WP_GAUNTLET] = { 17, 68, 17, 0, 0, 0, 417, .start = -1 }, [WP_ERA_SIDEARM] = { 35, 35, 1, 0, 0, 0, 533, 0, 0, 12, 12, 100 }, [WP_MACHINEGUN] = { 12, 12, 1, 0, 0, 0, 67, 0, 0, 50, 100, 500 },
 			[WP_SHOTGUN] = { 4, 4, 1, 16, 0, 0, 333, 2, 583, 8, 15, 100 }, [WP_PLASMAGUN] = { 15, 24, 1, 0, 0, 0, 100, 0, 0, 64, 32, 250 }, [WP_ROCKET_LAUNCHER] = { 50, 99, 1, 0, 70, 150, 525, 0, 0, 4, 6, 100 },
 			[WP_GRENADE_LAUNCHER] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 }, [WP_LIGHTNING] = { 4, 4, 1, 0, 0, 0, 50, 0, 0, 80, 80, 480 }, [WP_BFG] = { 40, 40, 1, 0, 30, 60, 542, 0, 0, 35, 10, 100 },
-			[WP_RAILGUN] = { 9, 34, 1, 0, 0, 0, 708, 0, 0, 100, 25, 100 } },
+			[WP_RAILGUN] = { 9, 34, 1, 0, 0, 0, 708, 0, 0, 100, 25, 100 }, [WP_ERA_FOUR] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 }, [WP_ERA_FIVE] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 } },
 		// Half-Life: Werte des Mehrspielers aus dem SDK. Die Pause ist das Nachladen, es kommt von selbst, wenn das Magazin leer ist.
 		// shortcut: keine halb leeren Magazine, die Schrotflinte lädt alle Patronen auf einmal, die Tau Cannon lädt nicht auf. Die Armbrust schießt wie durch ihr Zielfernrohr. Geschätzt: Tempo der Rakete
 		[ERA_HL] = {
 			[WP_GAUNTLET] = { 25, 25, 1, 0, 0, 0, 500, .start = -1 }, [WP_ERA_SIDEARM] = { 12, 12, 1, 0, 0, 0, 300, 17, 1500, 17, 17, 250, 85 }, [WP_MACHINEGUN] = { 12, 12, 1, 0, 0, 0, 100, 50, 1500, 25, 50, 250 },
 			[WP_SHOTGUN] = { 20, 20, 1, 4, 0, 0, 750, 8, 3000, 12, 12, 125 }, [WP_PLASMAGUN] = { 10, 10, 1, 0, 0, 0, 250, 0, 0, 8, 8, 8 }, [WP_ROCKET_LAUNCHER] = { 120, 120, 1, 0, 120, 300, 1500, 1, 2000, 2, 2, 5 },
 			[WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 100, 250, 1000, 0, 0, 5, 5, 10 }, [WP_LIGHTNING] = { 20, 20, 1, 0, 0, 0, 100, 0, 0, 20, 20, 100 }, [WP_BFG] = { 20, 20, 1, 0, 0, 0, 200, 0, 0, 20, 20, 100 },
-			[WP_RAILGUN] = { 120, 120, 1, 0, 0, 0, 750, 5, 4500, 5, 5, 50 }, [WP_ERA_EXTRA] = { 40, 40, 1, 0, 0, 0, 750, 6, 2000, 6, 6, 36 } },
+			[WP_RAILGUN] = { 120, 120, 1, 0, 0, 0, 750, 5, 4500, 5, 5, 50 }, [WP_ERA_EXTRA] = { 40, 40, 1, 0, 0, 0, 750, 6, 2000, 6, 6, 36 },
+			[WP_ERA_SHOTGUN] = { 10, 10, 1, 0, 0, 0, 300, 0, 0, 5, 5, 15 }, [WP_ERA_FOUR] = { 150, 150, 1, 0, 150, 375, 500, 0, 0, 1, 1, 5 }, [WP_ERA_FIVE] = { 150, 150, 1, 0, 150, 375, 300, 0, 0, 1, 1, 5 } },
 		// Unreal: Werte aus UnrealShare und UnrealI (Fassung 227), Längen mal 0,8. Stinger und Minigun nennen ihren Takt selbst, bei allen anderen ist er
 		// aus der Länge der Bildfolgen geschätzt, 30 Bilder je Sekunde. shortcut: Die Dispersion Pistol hat keinen eigenen Vorrat, die Rakete wird unterwegs nicht schneller.
 		[ERA_U1] = {
@@ -619,7 +676,7 @@ qboolean BG_EraFades( int era ) {
 }
 
 // Regel „Original“: Tempo mal Schaden, die schwächste Ära zuerst. tests/werte.c rechnet die Reihenfolge nach.
-const byte bg_eraWeakest[ERA_COUNT] = { ERA_EF, ERA_HL, ERA_ET, ERA_TUROK, ERA_U1, ERA_Q2, ERA_U4, ERA_BLOOD, ERA_Q3, ERA_DUKE, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_DOOM };
+const byte bg_eraWeakest[ERA_COUNT] = { ERA_EF, ERA_HL, ERA_ET, ERA_TUROK, ERA_U1, ERA_Q2, ERA_U4, ERA_DUKE, ERA_BLOOD, ERA_Q3, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_DOOM };
 
 int BG_EraStart( int era ) {
 	int	w, start = 0;
@@ -642,11 +699,15 @@ int BG_EraItemGun( int type, int tag, int era, int owned ) {
 		[ERA_ET] = { [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN }, [ERA_EF] = { [WP_LIGHTNING] = WP_ERA_SHOTGUN }, [ERA_U1] = { [WP_LIGHTNING] = WP_ERA_EXTRA, [WP_BFG] = WP_ROCKET_LAUNCHER },
 	}, boxes[ERA_COUNT][WP_BFG + 1] = {
 		[ERA_DOOM] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_Q1] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_Q2] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_EXTRA },
-		[ERA_UT] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN }, [ERA_DUKE] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_U4] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_TUROK] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_LIGHTNING] = WP_ERA_EXTRA },
-		[ERA_HEXEN] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_EXTRA, [WP_LIGHTNING] = WP_ERA_SIDEARM, [WP_PLASMAGUN] = WP_ERA_SIDEARM },
+		[ERA_UT] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN, [WP_ROCKET_LAUNCHER] = WP_ERA_FOUR, [WP_PLASMAGUN] = WP_ERA_FIVE },
+		[ERA_DUKE] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_ROCKET_LAUNCHER] = WP_ERA_EXTRA, [WP_PLASMAGUN] = WP_ERA_FOUR, [WP_LIGHTNING] = WP_ERA_FIVE },
+		[ERA_U4] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_FOUR, [WP_ROCKET_LAUNCHER] = WP_ERA_FIVE, [WP_LIGHTNING] = WP_ERA_SHOTGUN },
+		[ERA_TUROK] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_LIGHTNING] = WP_ERA_EXTRA, [WP_SHOTGUN] = WP_ERA_FOUR, [WP_GRENADE_LAUNCHER] = WP_LIGHTNING, [WP_ROCKET_LAUNCHER] = WP_ERA_SHOTGUN },
+		[ERA_HEXEN] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_EXTRA, [WP_LIGHTNING] = WP_ERA_SIDEARM, [WP_PLASMAGUN] = WP_ERA_SIDEARM, [WP_ROCKET_LAUNCHER] = WP_ERA_FOUR },
 		[ERA_ET] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_LIGHTNING] = WP_ERA_EXTRA },
-		[ERA_EF] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA, [WP_PLASMAGUN] = WP_ERA_SIDEARM, [WP_LIGHTNING] = WP_ERA_SHOTGUN },
-		[ERA_BLOOD] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM }, [ERA_HL] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA },
+		[ERA_EF] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA, [WP_PLASMAGUN] = WP_ERA_SIDEARM, [WP_LIGHTNING] = WP_ERA_SHOTGUN, [WP_ROCKET_LAUNCHER] = WP_ERA_FOUR, [WP_GRENADE_LAUNCHER] = WP_ERA_FIVE },
+		[ERA_BLOOD] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM, [WP_GRENADE_LAUNCHER] = WP_ERA_FOUR, [WP_ROCKET_LAUNCHER] = WP_ERA_FIVE },
+		[ERA_HL] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA, [WP_GRENADE_LAUNCHER] = WP_ERA_FOUR, [WP_ROCKET_LAUNCHER] = WP_ERA_FIVE, [WP_LIGHTNING] = WP_ERA_SHOTGUN },
 		[ERA_U1] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM, [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN },
 	};
 	int	w;
