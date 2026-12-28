@@ -58,9 +58,9 @@ extension Array where Element == UInt8 {
     mutating func text(_ s: String, _ n: Int) { let b = Bytes(s.utf8.prefix(n - 1)); append(contentsOf: b); append(contentsOf: Bytes(repeating: 0, count: n - b.count)) }
 }
 
-/// Palettenbild; index -1 ist durchsichtig.
+/// Palettenbild; index -1 ist durchsichtig. `tafel`: Farbtabelle, mit der `px` schon umgerechnet ist, das Bild aus dem HD-Paket noch nicht
 struct Bild {
-    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0, deck = Bytes(), hd: String?, umgefaerbt = 0; var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
+    var w: Int, h: Int, px: [Int16]; var links = 0, oben = 0, deck = Bytes(), hd: String?, umgefaerbt = 0, tafel = Bytes(); var weltW: Float, weltH: Float   // weltW, weltH: Größe an der Wand in Einheiten des Spiels
     init(_ w: Int, _ h: Int) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = Array(repeating: -1, count: w * h) }
     init(_ w: Int, _ h: Int, _ b: Bytes, durchsichtig: Int = -1) { self.w = w; self.h = h; weltW = Float(w); weltH = Float(h); px = b.map { Int($0) == durchsichtig ? -1 : Int16($0) } }
 

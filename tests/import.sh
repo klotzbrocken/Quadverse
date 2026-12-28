@@ -12,4 +12,4 @@ fehlt=(); for k in $(LC_ALL=C grep -oE '[a-z0-9]+/snd/[a-z0-9_]+[ "]' ../game/co
 for e liste in ut utSounds u4 utSounds tk turokSounds h2 hexenSounds et etSounds ef efSounds bl bloodSounds hl hlSounds duke dukeSounds; do [ -d $1/gen/$e ] || continue; for k in $(LC_ALL=C sed -n "/\*$liste/,/\"[,;]\$/p" ../game/code/cgame/cg_era.c | grep -oE '"[a-z0-9 ]+"' | tr -d '"'); do [ $e$k = u4ripper ] || [ -e $1/gen/$e/snd/$k.wav ] || fehlt+=$e/snd/$k; done; done
 [ $#fehlt -eq 0 ] && echo "ok sounds" || { echo "FAILED sounds missing: ${(u)fehlt}"; exit 1 }
 # Fehlt ein Abdruck, zeichnet das Spiel weiße Kästchen an die Wand
-[ ! -d $1/gen/bl ] || { [ -e $1/gen/bl/mark/bullet.tga ] && [ -e $1/gen/bl/mark/blood.tga ] && echo "ok marks bl" || { echo "FAILED marks missing: bl"; exit 1 } }
+[ ! -d $1/gen/bl ] || { ls $1/gen/bl/mark/bullet.* $1/gen/bl/mark/blood.* >/dev/null && echo "ok marks bl" || { echo "FAILED marks missing: bl"; exit 1 } }

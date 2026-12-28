@@ -33,7 +33,7 @@ extension Duke {
     /// Bild mit einer der Farbtabellen (PLU) des Spiels, die Maps nennen sie nach Nummer. Die erste Zeile ist volle Helligkeit.
     func bild(_ n: Int, farben k: Int) throws -> Bild {
         var b = try bild(n); guard k > 0, k < Self.farbtafeln.count else { return b }; let t = try lies(Self.farbtafeln[k] + ".PLU").teil(0, 256)
-        b.px = b.px.map { $0 < 0 ? $0 : Int16(t[Int($0)]) }; return b
+        b.px = b.px.map { $0 < 0 ? $0 : Int16(t[Int($0)]) }; b.tafel = t; return b
     }
     private static let farbtafeln = ["NORMAL", "SATURATE", "BEAST", "TOMMY", "SPIDER3", "GRAY", "GRAYISH", "SPIDER1", "SPIDER2", "FLAME", "COLD", "P1", "P2", "P3", "P4"]
 

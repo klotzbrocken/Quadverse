@@ -131,7 +131,7 @@ final class Importer {
 
     private func alles() throws {
         var wad = Wad(), q1 = Paks(), q2 = Paks()   // leer, wenn das Spiel fehlt
-        for (s, e) in [(Spiel.doom, "d"), (.duke, "duke"), (.hexen, "h2")] where !daten[s].isEmpty { if let p = daten.hd[s.hd!] { melde(0.01, "Reading the HD pack for \(s.titel)"); do { hd[e] = try HDPaket(s, p) } catch { throw ImportFehler(text: "HD pack for \(s.titel): \(error.localizedDescription)") } } }
+        for (s, e) in [(Spiel.doom, "d"), (.duke, "duke"), (.hexen, "h2"), (.blood, "bl")] where !daten[s].isEmpty { if let p = daten.hd[s.hd!] { melde(0.01, "Reading the HD pack for \(s.titel)"); do { hd[e] = try HDPaket(s, p) } catch { throw ImportFehler(text: "HD pack for \(s.titel): \(error.localizedDescription)") } } }
         try schreib("gen/null.wav", wav(Array(repeating: 0, count: 200), rate: 22050, pegel: nil))
         if !daten.doom.isEmpty { melde(0.02, "Doom II: player, weapons, sounds"); wad = try Wad(Bytes(try Data(contentsOf: URL(filePath: daten.doom)))); pal["d"] = try wad.lies("PLAYPAL").teil(0, 768); try schreib("gen/d.pal", pal["d"]!); try doom(wad) }
         if !daten.q1.isEmpty { melde(0.3, "Quake 1: models and sounds"); q1 = try Paks(URL(filePath: daten.q1)); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/q1.pal", pal["q1"]!); try quake1(q1); q1.ergaenze(Paks.neben(daten.q1, "maps/ctf2.bsp")) }
@@ -143,7 +143,7 @@ final class Importer {
         if !daten.hexen.isEmpty { melde(0.61, "Hexen II: models and sounds"); let p = try Paks(URL(filePath: daten.hexen)); hexen2 = p; pal["h2"] = try p.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/h2.pal", pal["h2"]!); try hexen(p) }
         if !daten.et.isEmpty { melde(0.62, "Enemy Territory: models and sounds"); let p = try Wolf(Wolf.pak(URL(filePath: daten.et))); wolf = p; pal["et"] = Unreal.palette; try enemyTerritory(p) }
         if !daten.ef.isEmpty { melde(0.63, "Elite Force II: models and sounds"); let p = try Wolf.eliteForce(URL(filePath: daten.ef)); trek = p; pal["ef"] = Unreal.palette; try eliteForce(p) }
-        if !daten.blood.isEmpty { melde(0.63, "Blood: pictures and sounds"); let g = try Duke(blood: URL(filePath: daten.blood)); blut = g; pal["bl"] = g.palette; try schreib("gen/bl.pal", g.palette); try blood(g) }
+        if !daten.blood.isEmpty { melde(0.63, "Blood: pictures and sounds"); let g = try Duke(blood: URL(filePath: daten.blood)); blut = g; g.hd = hd["bl"]; pal["bl"] = g.palette; try schreib("gen/bl.pal", g.palette); try blood(g) }
         if !daten.hl.isEmpty { melde(0.635, "Half-Life: models and sounds"); let h = try HalbesLeben(URL(filePath: daten.hl)); halb = h; pal["hl"] = Unreal.palette; try halfLife(h) }
         melde(0.64, "Capture the Flag: flags and teams"); try ctfTeile(wad, q1, q2)
         // Eine CTF-Map darf fehlen, sie steht dann nicht zur Wahl

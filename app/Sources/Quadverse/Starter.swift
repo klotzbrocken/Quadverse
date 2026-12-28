@@ -480,7 +480,7 @@ struct StarterView: View {
     /// Eigene Bilder in höherer Auflösung für die drei Spiele mit den gröbsten
     private var pakete: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Doom II, Duke Nukem 3D and Hexen II have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip, .pk3 or unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip, .pk3 or unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(Spiel.allCases.filter { $0.hd != nil }) { paket($0) }
             Text("The next start after a change converts the data again, which takes a few minutes. Skies and 3D models from packs are not used.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -491,7 +491,7 @@ struct StarterView: View {
             Image(systemName: p == nil ? "circle.dashed" : f ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(p == nil ? Color.secondary : f ? .orange : .green).accessibilityLabel(p == nil ? "No pack" : f ? "Problem" : "OK")
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titel)
-                Text(p == nil ? (fehlt(s) ? "Add the game first" : ["doom": "Packs for GZDoom, with a hires folder", "duke": "Packs for EDuke32, with .def files", "hexen": "Packs with a textures folder"][s.hd!]!) : f ? String(stand.dropFirst()) : l.start.hdTreffer(s, l.e.daten).map { "\(stand), \($0) in use" } ?? stand)
+                Text(p == nil ? (fehlt(s) ? "Add the game first" : ["doom": "Packs for GZDoom, with a hires folder", "duke": "Packs for EDuke32, with .def files", "hexen": "Packs with a textures folder", "blood": "Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files"][s.hd!]!) : f ? String(stand.dropFirst()) : l.start.hdTreffer(s, l.e.daten).map { "\(stand), \($0) in use" } ?? stand)
                     .font(.caption).foregroundStyle(f && p != nil ? .primary : .secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true).help(p ?? "")
             }
             Spacer()
