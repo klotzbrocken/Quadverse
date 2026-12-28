@@ -448,6 +448,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	int			contents;
 	int			killer;
 	int			i, worth;
+	qboolean	ownFault;
 	char		*killerName, *obit;
 
 	if ( self->client->ps.pm_type == PM_DEAD ) {
@@ -458,8 +459,13 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		return;
 	}
 
+	ownFault = !attacker || !attacker->client || attacker == self;
 	attacker = Era_Killer( self, attacker );
 	worth = Era_Killed( self, attacker );
+	if ( ownFault && attacker && attacker->client && attacker != self ) {	// the last enemy to hit gets the kill, the victim still pays for it
+		G_LogPrintf( "EraSelfkill: %i\n", self->s.number );
+		AddScore( self, self->r.currentOrigin, -1 );
+	}
 
 	// check for an almost capture
 	CheckAlmostCapture( self, attacker );

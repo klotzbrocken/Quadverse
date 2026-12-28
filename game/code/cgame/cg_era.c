@@ -3382,6 +3382,19 @@ static void PutNum( const char *prefix, int value, float right, float y, float w
 	}
 }
 
+static void Plate( float x, float y, float w, float h, float r, float g, float b, float a );
+
+static void PutMinus( float x, float y, float w, float h, float r, float g, float b ) {	// für Spiele, deren Ziffern kein Minus haben
+	Plate( ox + x * sx, y * sy, w * sx, h * sy, r, g, b, 1 );
+}
+
+// Punktestand ohne Vorzeichen, gibt den linken Rand der Ziffern zurück
+static float PutScore( const char *prefix, int value, float right, float y, float width, int maxDigits ) {
+	value = MIN( abs( value ), maxDigits == 2 ? 99 : 999 );
+	PutNum( prefix, value, right, y, width, maxDigits );
+	return right - ( value > 99 ? 3 : value > 9 ? 2 : 1 ) * width;
+}
+
 // Doom und Duke zeigen Waffen als Bild. Die Nummer sagt, wie weit der Ring geladen ist: 0 leer, 4 voll, 5 Schuss
 static void SlipPic( const playerState_t *ps, int era, int since, float x, float y, float w ) {
 	int		n = since < 150 ? 5 : 4 * Com_Clamp( 0, 1, 1 - ( ps->powerups[PW_SLIP] - cg.time ) / (float)SLIP_RELOAD );
@@ -3902,8 +3915,6 @@ static void DukeTitle( int era, const char *s, float y ) {
 	}
 }
 
-static void Plate( float x, float y, float w, float h, float r, float g, float b, float a );
-
 // Der Ladebildschirm der eigenen Ära, wie ihn das Original zeigte. qfalse: Quake 3 hat seinen eigenen
 qboolean CG_EraLoading( void ) {
 	char		value[8];
@@ -4315,6 +4326,7 @@ static int PoolAmmo( const playerState_t *ps ) {
 static void DoomHud( playerState_t *ps ) {
 	int				health = ps->stats[STAT_HEALTH], level, i, look;
 	char			face[16];
+	float			x;
 	static const int ammoWeapons[4] = { WP_MACHINEGUN, WP_SHOTGUN, WP_PLASMAGUN, WP_ROCKET_LAUNCHER };
 	static const int ammoY[4] = { 173, 179, 191, 185 };
 
@@ -4327,7 +4339,10 @@ static void DoomHud( playerState_t *ps ) {
 	}
 	PutNum( "d/STTNUM", health, 90, 171, 14, 3 );
 	PutPic( "d/STTPRCNT", 90, 171 );
-	PutNum( "d/STTNUM", ps->persistant[PERS_SCORE], 138, 171, 14, 2 );
+	x = PutScore( "d/STTNUM", ps->persistant[PERS_SCORE], 138, 171, 14, 2 );
+	if ( ps->persistant[PERS_SCORE] < 0 ) {
+		PutPic( "d/STTMINUS", x - 8, 171 );
+	}
 	PutNum( "d/STTNUM", ps->stats[STAT_ARMOR], 221, 171, 14, 3 );
 	PutPic( "d/STTPRCNT", 221, 171 );
 	for ( i = 0 ; i < 4 ; i++ ) {
@@ -4362,8 +4377,12 @@ static void DukeNum( int value, float mid, float y ) {	// digitalnumber: mittig,
 	for ( pass = 0 ; pass < 2 ; pass++ ) {
 		for ( i = 0 ; s[i] ; i++ ) {
 			const genPic_t	*g = Pic( va( "duke/DIGI%c", s[i] ) );
-			if ( !g ) {
-				continue;	// das Minus fehlt auch im Original
+			if ( !g ) {	// das Minus fehlt im Original
+				if ( pass ) {
+					PutMinus( x, y + 4, 5, 2, 0.77f, 0.18f, 0.07f );
+				}
+				x += 6;
+				continue;
 			}
 			if ( pass ) {
 				PutPic( g->name, x, y );
@@ -4442,6 +4461,7 @@ static void BloodHud( playerState_t *ps ) {
 	const int			health = MAX( 0, ps->stats[STAT_HEALTH] ), armor = ps->stats[STAT_ARMOR], own = ps->weapon ? BG_EraItems( ERA_BLOOD ) : 0;
 	vec4_t				c = { 1, 1, 1, 1 };
 	int					i, cost, pool;
+	float				x;
 
 	Canvas( 200 );
 	BloodWeapon( ps );
@@ -4467,7 +4487,10 @@ static void BloodHud( playerState_t *ps ) {
 			trap_R_DrawStretchPic( ox + 44 * sx, ( 174 + 8 * i ) * sy, g->w * full * sx, g->h * sy, 0, 0, g->s * full, g->t, g->shader );
 		}
 	}
-	PutNum( "bl/SMAL", ps->persistant[PERS_SCORE], 273, 178, 4, 3 );
+	x = PutScore( "bl/SMAL", ps->persistant[PERS_SCORE], 273, 178, 4, 3 );
+	if ( ps->persistant[PERS_SCORE] < 0 ) {
+		PutMinus( x - 4, 180, 3, 1, 0.58f, 0.58f, 0.58f );
+	}
 }
 
 static void ConDigits( int value, float x, float y ) {	// goldene Ziffern aus Quakes Zeichensatz
@@ -4543,13 +4566,17 @@ static void Quake1Hud( playerState_t *ps ) {
 static void Quake2Hud( playerState_t *ps ) {
 	static const char *ammoPics[ARSENAL] = { "q2/a_blaster", "q2/a_blaster", "q2/a_bullets", "q2/a_shells", "q2/a_grenades", "q2/a_rockets", "q2/a_cells", "q2/a_slugs", "q2/a_cells" };
 	int		health = ps->stats[STAT_HEALTH], armor = ps->stats[STAT_ARMOR], cost, ammo = PoolAmmo( ps );
+	float	x;
 
 	Canvas( 240 );
 	if ( health > 0 && cg.damageTime && cg.time - cg.damageTime < 300 ) {
 		PutPic( "q2/field_3", 0, 216 );
 	}
 	PutNum( health <= 25 ? "q2/anum_" : "q2/num_", health, 48, 216, 16, 3 );
-	PutNum( "q2/num_", ps->persistant[PERS_SCORE], 318 + ox / sx, 2, 16, 3 );
+	x = PutScore( "q2/num_", ps->persistant[PERS_SCORE], 318 + ox / sx, 2, 16, 3 );
+	if ( ps->persistant[PERS_SCORE] < 0 ) {
+		PutPic( "q2/num_minus", x - 16, 2 );
+	}
 	if ( ps->powerups[PW_QUAD] > cg.time ) {
 		PutNum( "q2/num_", ( ps->powerups[PW_QUAD] - cg.time ) / 1000, 294, 190, 16, 2 );
 		PutPic( "q2/p_quad", 296, 190 );
@@ -4593,10 +4620,10 @@ static void UtBox( float x, float y, float s, float t, int value, qboolean low )
 	trap_R_SetColor( dunkel );
 	trap_R_DrawStretchPic( x * k, y * k, 128 * k, 64 * k, 0, 0, 1, 1, cgs.media.whiteShader );
 	UtPart( "ut/hud", x, y, 128, 64, s, t, 128, 64, 0.5f, 0.62f, 0.85f );
-	Com_sprintf( buf, sizeof( buf ), "%i", (int)Com_Clamp( 0, 999, value ) );
+	Com_sprintf( buf, sizeof( buf ), "%i", (int)Com_Clamp( -99, 999, value ) );
 	len = strlen( buf );
 	for ( i = 0 ; i < len ; i++ ) {
-		UtPart( "ut/hud", x + 4 + ( 3 - len + i ) * 25, y + 16, 25, 40, ( buf[i] - '0' ) * 25, 0, 25, 40, 1, low ? 0.25f : 1, low ? 0.2f : 1 );
+		UtPart( "ut/hud", x + 4 + ( 3 - len + i ) * 25, y + 16, 25, 40, buf[i] == '-' ? 0 : ( buf[i] - '0' ) * 25, buf[i] == '-' ? 64 : 0, 25, 40, 1, low ? 0.25f : 1, low ? 0.2f : 1 );
 	}
 }
 
@@ -4612,7 +4639,7 @@ static void UtHud( playerState_t *ps ) {
 		UtPart( "ut/man", right - 128, 0, 128, 256, 128, 0, 128, 256, 0.9f, 0.75f, 0.2f );
 	}
 	UtBox( right - 268, 0, 0, 192, armor, qfalse );
-	UtBox( right - 268, 64, 128, 128, health, health <= 25 );
+	UtBox( right - 268, 64, 128, 128, MAX( 0, health ), health <= 25 );
 	UtBox( 0, 836, 0, 128, ps->persistant[PERS_SCORE], qfalse );
 	if ( ammo >= 0 ) {
 		UtBox( right - 128, 836, 128, 192, ammo, ammo <= 5 );
@@ -4743,6 +4770,7 @@ static void TurokHud( playerState_t *ps ) {
 // Die Punkte standen dort nur auf der Tafel, hier stehen sie wie bei den anderen oben rechts
 static void HexenHud( playerState_t *ps ) {
 	const int	health = MAX( 0, ps->stats[STAT_HEALTH] ), p = MIN( health, 100 ) * 195 / 100, y = 194;
+	float		x;
 	int			right, i, cost, pool = BG_EraPool( ps->weapon, ERA_HEXEN, &cost ), mana[2] = { ps->ammo[WP_PLASMAGUN], ps->ammo[WP_SHOTGUN] };
 
 	Canvas( 240 );
@@ -4768,7 +4796,10 @@ static void HexenHud( playerState_t *ps ) {
 	PutPic( "h2/hpgem", 45 + p, y + 36 );
 	PutPic( "h2/chnlcov", 43, y + 36 );
 	PutPic( "h2/chnrcov", 267, y + 36 );
-	PutNum( "h2/NUM_", ps->persistant[PERS_SCORE], right - 3, 3, 13, 3 );
+	x = PutScore( "h2/NUM_", ps->persistant[PERS_SCORE], right - 3, 3, 13, 3 );
+	if ( ps->persistant[PERS_SCORE] < 0 ) {
+		PutMinus( x - 9, 9, 8, 3, 0.62f, 0.48f, 0.31f );
+	}
 	if ( ps->powerups[PW_QUAD] > cg.time ) {
 		PutPic( va( "h2/pwrbook%i", 1 + cg.time * 16 / 1000 % 16 ), right - 36, 24 );
 	}
@@ -4803,7 +4834,7 @@ static void EtNumber( int value, const char *unit, float x, float y, const float
 
 		for ( i = 0 ; s[i] ; i++ ) {
 			const genPic_t	*g = Pic( va( "et/t%i", s[i] ) );
-			w += g ? g->w * size : 0;
+			w += g ? g->w * size : s[i] == '-' ? 20 * size : 0;
 		}
 		w = pass ? x * u : x * u - w;
 		trap_R_SetColor( color );
@@ -4812,6 +4843,9 @@ static void EtNumber( int value, const char *unit, float x, float y, const float
 			if ( g ) {
 				trap_R_DrawStretchPic( w, y * u + ( pass ? 0.2f * g->h * k : 0 ), g->w * size, g->h * size, 0, 0, g->s, g->t, g->shader );
 				w += g->w * size;
+			} else if ( s[i] == '-' ) {	// fehlt in dieser Schrift
+				trap_R_DrawStretchPic( w + 2 * size, y * u + 15 * size, 14 * size, 4 * size, 0, 0, 0, 0, cgs.media.whiteShader );
+				w += 20 * size;
 			}
 		}
 	}

@@ -21,6 +21,7 @@ for datei in sys.argv[3:]:
             n['zurueck nach Frag' if wer in frag else 'zurueck nach 10 s']+=1
             del weg[wer]; schutz[wer]=jetzt+5000
         elif m:=re.search(r'EraKill: (\d+) (\d+) \d+ (\d+)',z): jetzt=int(m[1]); tat=(int(m[2]),int(m[3]))
+        elif m:=re.search(r'EraSelfkill: (\d+)',z): punkte[int(m[1])]-=1
         elif m:=re.search(r' Kill: (\d+) (\d+) \d+:',z):
             wer,wen=map(int,m.groups()); doppelt=wen in weg
             if wer<64 and wer!=wen:
