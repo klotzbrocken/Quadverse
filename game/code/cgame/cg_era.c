@@ -3918,6 +3918,12 @@ qboolean CG_EraCrosshair( void ) {
 	float				cx = cg.refdef.x + cg.refdef.width / 2.0f, cy = cg.refdef.y + cg.refdef.height / 2.0f, k = cgs.glconfig.vidHeight / 240.0f;
 	const genPic_t		*g = NULL;
 
+	if ( cg.zoomed && cg.predictedPlayerState.weapon == WP_RAILGUN && UNREAL( CG_ViewEra() ) && ( g = Pic( va( "%s/scope", dirs[CG_ViewEra()] ) ) ) != NULL ) {	// Zielfernrohr, auf 640 x 480 gerechnet. Es ersetzt das Fadenkreuz
+		k = cgs.glconfig.vidHeight / 480.0f;
+		trap_R_DrawStretchPic( cx - 128 * k, cy - 128 * k, 256 * k, 256 * k, 0, 0, g->s, g->t, g->shader );
+		Write( CG_ViewEra(), va( "X%.1f", cg_fov.value / cg.refdef.fov_x ), cx + 64 * k, cy + 96 * k, 0.5f * k, 0.5f * k, 0, green );
+		return qtrue;
+	}
 	if ( !cg_eraCross.integer ) {
 		return qfalse;
 	}
@@ -5962,6 +5968,34 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 	float		len;
 	int			seed = cg.time / 40;	// öfter gedreht verschwimmen die Zacken zu einem geraden Strahl
 
+	if ( CG_ViewEra() == ERA_UT && weapon == WP_PLASMAGUN ) {	// PBolt: gezackte Stücke von 81 Einheiten aus vier gekreuzten Flächen, 20 Bilder je Sekunde. Am Anfang laufen sie spitz zu
+		static const byte	white[4] = { 255, 255, 255, 255 };
+		const int	frame = cg.time / 50;
+		vec3_t		p[4], at;
+		int			i, k, pieces;
+
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		PerpendicularVector( p[0], d );
+		CrossProduct( d, p[0], p[2] );
+		for ( i = 0 ; i < 3 ; i++ ) {
+			p[1][i] = ( p[0][i] + p[2][i] ) * M_SQRT1_2;
+			p[3][i] = ( p[0][i] - p[2][i] ) * M_SQRT1_2;
+		}
+		pieces = MAX( 1, (int)( len / 65 + 0.5f ) );	// gestaucht oder gestreckt, damit der Strahl genau am Ziel endet
+		len /= pieces;
+		for ( i = 0 ; i < pieces ; i++ ) {
+			const genPic_t	*g = Pic( va( "ut/%s%i", i ? "ubolt" : "ustart", frame % 5 ) );
+			VectorMA( from, i * len, d, at );
+			for ( k = 0 ; g && k < 4 ; k++ ) {
+				Quad( g->shader, at, p[k], d, -7.7f, 7.7f, 0, len, 0, g->s, g->t, white );
+			}
+		}
+		VectorMA( to, -4, d, at );
+		Card( va( "ut/%s%i", pieces * len > LIGHTNING_RANGE - 30 ? "ucap" : "uhit", frame % 4 ), at, 33, 0, 1, 1, 1 );
+		trap_R_AddLightToScene( to, 120, 0.3f, 1, 0.3f );
+		return qtrue;
+	}
 	if ( UNREAL( CG_ViewEra() ) && weapon == WP_PLASMAGUN ) {
 		Beam( from, to, dotShader, 6 + sin( cg.time * 0.03f ), 40, 200, 40 );
 		Beam( from, to, dotShader, 2.5f, 220, 255, 200 );
