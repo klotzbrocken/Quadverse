@@ -175,7 +175,8 @@ struct UT4Karte {
         }
         func an(_ w: Werte, _ n: String) -> Bool { w[n] == nil || w.ja(n) }
         for a in dinge where a.w.objekt("StaticMesh") != nil {
-            let w = a.w, fern = himmelZone != nil && wo(ort(w)).zone == himmelZone, lift = a.art == "mover" && (w.vektor("KeyPos", 1)?.z ?? 0) > 32
+            var w = a.w; if a.art == "xweaponbase", w["DrawScale"] == nil { w["DrawScale"] = [0: .komma(0.5)] }   // die Map nennt nur Abweichungen, 0,5 steht in der Klasse
+            let fern = himmelZone != nil && wo(ort(w)).zone == himmelZone, lift = a.art == "mover" && (w.vektor("KeyPos", 1)?.z ?? 0) > 32
             if !["staticmeshactor", "mover", "xweaponbase"].contains(a.art) || lift || w.ja("bHidden") { continue }
             _ = try stelle(w, fest: a.art != "xweaponbase" && an(w, "bCollideActors") && an(w, "bBlockActors") && an(w, "bBlockNonZeroExtentTraces"), himmel: fern)
         }
