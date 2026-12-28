@@ -112,7 +112,10 @@ final class Unreal {
         for w in [app, ordner] { for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: "Music"), includingPropertiesForKeys: nil)) ?? [] where u.pathExtension.lowercased() == (ut4 ? "ogg" : "umx") { stuecke[u.deletingPathExtension().lastPathComponent.lowercased()] = u } }
     }
     func hat(_ n: String) -> Bool { orte[n.lowercased()] != nil }
-    func musik(_ n: String) -> URL? { stuecke[n.lowercased()] }
+    func musik(_ n: String) -> URL? {   // CTF-Geothermal nennt „KR-SniperTime“, die Datei heißt „KR-Sniper-Time“
+        func glatt(_ n: String) -> String { n.lowercased().replacingOccurrences(of: "-", with: "") }
+        return stuecke[n.lowercased()] ?? stuecke.first { glatt($0.key) == glatt(n) }?.value
+    }
     func paket(_ n: String) throws -> UPaket {
         if let p = offen[n.lowercased()] { return p }
         guard let u = orte[n.lowercased()] else { throw ImportFehler(text: "Unreal Tournament: \(n) is missing.") }
@@ -162,9 +165,12 @@ final class Unreal {
             if q > 0, q <= p.exporte.count { return try bild(p, p.exporte[q - 1], bis, maske, tiefe + 1) }; let (p2, e2) = try offenes(p.voll(q)); return try bild(p2, e2, bis, maske, tiefe + 1)
         }
         var b = 0, h = 0, ort = 0, laenge = 0
-        for _ in 0..<(try p.anzahl(&o)) { if p.version >= 63 { o += 4 }; laenge = p.ci(&o); ort = o; o += laenge; b = p.i32(o); h = p.i32(o + 4); o += 10; if max(b, h) <= bis { break } }
+        for _ in 0..<(try p.anzahl(&o)) { if p.version >= 63 { o += 4 }; laenge = p.ci(&o); ort = o; o += laenge; b = p.i32(o); h = p.i32(o + 4); o += 10; if max(b, h) <= bis && laenge > 0 { break } }   // manche Stufen sind leer
         // 3: DXT1, 5: RGBA, 7 und 8: DXT3 und DXT5 mit Deckkraft vor den Farben. `weich` behält sie, `maske` schneidet bei der Hälfte.
         let art = w.zahl("Format") ?? 0, dxt = [3, 7, 8].contains(art), neu = p.version >= 90, vorweg = art > 3 ? 8 : 0
+        if laenge == 0, b > 0, h > 0, b * h <= 1 << 16, art == 0, let pi = w.objekt("Palette"), pi > 0, pi <= p.exporte.count {   // GreatFire.AncPurp hat kein Bild, nur seine Farben: die mittlere
+            var q = p.werte(p.exporte[pi - 1]).1; let n = max(1, min(256, try p.anzahl(&q))), m = (0..<3).map { k in (0..<n).reduce(0) { $0 + p.b(q + 4*$1 + k) } / n }; var z = Bild(b, h); z.px = z.px.map { _ in Self.farbe(m[0], m[1], m[2]) }; return z
+        }
         guard b > 0, h > 0, b <= 4096, h <= 4096, laenge >= (dxt ? (b + 3) / 4 * ((h + 3) / 4) * (8 + vorweg) : art == 5 ? b * h * 4 : b * h) else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) cannot be read.") }
         var z = Bild(b, h); if weich { z.deck = Bytes(repeating: 255, count: b * h) }; let mass = w.komma("DrawScale") ?? 1; z.weltW = Float(w.zahl("USize") ?? b) * mass; z.weltH = Float(w.zahl("VSize") ?? h) * mass
         if dxt { bloecke(p, ort, art, maske, weich, neu, &z)

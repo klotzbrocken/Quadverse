@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Schießt Bilder im Spiel. Aufruf: bild.sh <Datenordner> <Name> <Konsolenbefehle als Datei> [Engine-Argumente]
 R=${0:a:h:h}; DATA=$1; N=$2; CFG=$3; shift 3
-D=$(mktemp -d ${DATA:h}/bild.XXXX); ln -s $DATA/baseq3 $D/baseq3; mkdir $D/quadverse; ln -s $DATA/quadverse/{gen,scripts,maps,slipstream.pk3} $D/quadverse; cp $R/build/*.dylib $D/quadverse; cp $CFG $D/quadverse/test.cfg
+D=$(mktemp -d ${DATA:h}/bild.XXXX); ln -s $DATA/baseq3 $D/baseq3; mkdir $D/quadverse; ln -s $DATA/quadverse/{gen,scripts,maps,slipstream.pk3} $D/quadverse; cp ${BAU:-$R/build}/*.dylib $D/quadverse; cp $CFG $D/quadverse/test.cfg
 mkdir -p ${DATA:h}/bilder
 B=$R/engine/build/release-darwin-aarch64
 SDL_VULKAN_LIBRARY=$R/lib/libMoltenVK.dylib perl -e 'alarm shift; exec @ARGV' ${SEK:-40} $B/quake3e.aarch64 +set fs_basepath $D +set fs_homepath $D +set cl_renderer vulkan +set fs_game quadverse +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 \

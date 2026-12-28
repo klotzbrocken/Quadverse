@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Zwei Macs auf einem: Ein Starter lädt ein, der andere tritt über die Netzadresse bei. Prüft Verbindung, gemeinsame Runde, Abweisung und Ende.
 # Aufruf: netz.sh <Arbeitsordner> <starter.json mit gültigen Spieldaten> [Map]. Braucht make, make engine, bspc und swift build -c release.
-R=${0:a:h:h}; W=$1; J=$2; MAP=${3:-dm6}; E=$R/engine/build/release-darwin-aarch64; T=$(mktemp -d $W/netz.XXXX); X=$T/app; mkdir $X
+R=${0:a:h:h}; W=$1; J=$2; MAP=${3:-dm6}; E=$R/engine/build/release-darwin-aarch64; T=$(mktemp -d $W/netz.XXXX); X=$T/app; mkdir $X $T/Resources; cp $R/lib/slipstream.pk3 $T/Resources
 cp $R/app/.build/release/Quadverse $E/quake3e.aarch64 $E/quake3e_vulkan_aarch64.dylib $E/libSDL2-2.0.0.dylib $R/lib/libMoltenVK.dylib $R/build/{qagame,cgame}aarch64.dylib $R/bspc/bspc $X; cp -R $R/app/.build/release/Quadverse_Quadverse.bundle $X
 IP=${IP:-$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)}; PORT=${PORT:-27960}
 mach() { mkdir -p $T/$1; python3 -I - $J $T/$1/starter.json "$2" <<'P'

@@ -13,16 +13,22 @@ struct Einstellungen: Codable, Equatable {
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
     var echtesTempo = false, verbuendet = true, arsenal = false, original = false, raketen = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
-    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil }   // Reihenfolge wie g_eraMode
-    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil, raketen { waffen = .fair } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht
-    var fraggrenze = 20   // gilt nur ohne Übernahme
+    enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil, flaggen }   // Reihenfolge wie g_eraMode, danach Capture the Flag
+    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil || spielart == .flaggen, raketen { waffen = .fair }; if (spielart == .flaggen) != (oldValue == .flaggen) { umstellen() } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht
+    var fraggrenze = 20, eroberungen = 5   // gelten nur ohne Übernahme
+    /// Capture the Flag hat eigene Maps und eine übliche Spielzeit. Die Ären sind frei, auch die der Spiele, die es nicht kannten
+    private mutating func umstellen() {
+        let ctf = spielart == .flaggen, da = Self.maps.filter { $0.ctf == ctf && daten.spiele.contains($0.heimat) }
+        if let k = Self.maps.first(where: { $0.id == map }), k.ctf != ctf { map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1" }
+        if zeitlimit == (ctf ? 10 : 15) { zeitlimit = ctf ? 15 : 10 }
+    }
     enum Waffen: Int, CaseIterable { case fair, arsenal, original, raketen }   // die ersten drei in der Reihenfolge von g_arsenal
     var waffen: Waffen { get { raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
-    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, figur = 0   // 0 bis 2, siehe figuren
+    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
 
-    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "" }   // datei: Name bei Unreal, wenn er anders lautet
+    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück
     static let maps = [Karte(id: "map01", titel: "Entryway", heimat: .doom, info: "MAP01, small, 2 to 4 players"), Karte(id: "map07", titel: "Dead Simple", heimat: .doom, info: "MAP07, medium, 3 to 8 players"), Karte(id: "map11", titel: "Circle of Death", heimat: .doom, info: "MAP11, large, 4 to 8 players"), Karte(id: "map16", titel: "Suburbs", heimat: .doom, info: "MAP16, large, 4 to 8 players"),
                        Karte(id: "dm3", titel: "The Abandoned Base", heimat: .q1, info: "DM3, large, 4 to 8 players"), Karte(id: "dm6", titel: "The Dark Zone", heimat: .q1, info: "DM6, medium, 2 to 6 players"), Karte(id: "dm4", titel: "The Bad Place", heimat: .q1, info: "DM4, medium, 2 to 6 players"), Karte(id: "dm2", titel: "Claustrophobopolis", heimat: .q1, info: "DM2, large, 4 to 8 players"),
                        Karte(id: "q2dm1", titel: "The Edge", heimat: .q2, info: "Q2DM1, large, 5 to 8 players"), Karte(id: "q2dm8", titel: "Warehouse", heimat: .q2, info: "Q2DM8, large, 4 to 8 players"), Karte(id: "q2dm3", titel: "The Frag Pipe", heimat: .q2, info: "Q2DM3, medium, 3 to 6 players"), Karte(id: "q2dm2", titel: "Tokay's Towers", heimat: .q2, info: "Q2DM2, medium, 3 to 6 players"),
@@ -33,10 +39,19 @@ struct Einstellungen: Codable, Equatable {
                        Karte(id: "tkhive", titel: "The Hive", heimat: .turok, info: "The Hive, large, 4 to 8 players", datei: "Arena Levels.lsm|8"), Karte(id: "tkmarsh", titel: "The Marsh", heimat: .turok, info: "The Marsh, large, 4 to 8 players", datei: "Arena Levels.lsm|6"), Karte(id: "tkcave", titel: "The Cave", heimat: .turok, info: "The Cave, medium, 3 to 8 players", datei: "Arena Levels.lsm|7"), Karte(id: "tktemple", titel: "Temple", heimat: .turok, info: "Temple, very large, 6 to 8 players", datei: "Rok Match Levels.lsm|14"),
                        Karte(id: "ravdm5", titel: "Tom Foolery", heimat: .hexen, info: "RAVDM5, small, 2 to 4 players"), Karte(id: "ravdm3", titel: "Reckless Abandon", heimat: .hexen, info: "RAVDM3, medium, 2 to 6 players"), Karte(id: "ravdm2", titel: "Total Carnage", heimat: .hexen, info: "RAVDM2, large, 4 to 8 players"), Karte(id: "ravdm1", titel: "Atrium of Immolation", heimat: .hexen, info: "RAVDM1, large, 4 to 8 players"),
                        Karte(id: "etbunker", titel: "Battery Bunker", heimat: .et, info: "Seawall Battery, medium, 3 to 8 players"), Karte(id: "etoldtown", titel: "Old City", heimat: .et, info: "Siwa Oasis, large, 4 to 8 players"), Karte(id: "etbank", titel: "The Bank", heimat: .et, info: "Gold Rush, large, 4 to 8 players"), Karte(id: "etgarrison", titel: "Garrison", heimat: .et, info: "Siwa Oasis, medium, 2 to 6 players"),
-                       Karte(id: "dm_kirk", titel: "Shock Training", heimat: .ef, info: "DM_Kirk, in space, low gravity, 3 to 8 players", datei: "dm_kirk"), Karte(id: "dm_quarterdeck", titel: "Quarter Deck", heimat: .ef, info: "DM_QuarterDeck, starship bridge, 2 to 6 players", datei: "dm_quarterdeck")]
+                       Karte(id: "dm_kirk", titel: "Shock Training", heimat: .ef, info: "DM_Kirk, in space, low gravity, 3 to 8 players", datei: "dm_kirk"), Karte(id: "dm_quarterdeck", titel: "Quarter Deck", heimat: .ef, info: "DM_QuarterDeck, starship bridge, 2 to 6 players", datei: "dm_quarterdeck"),
+                       Karte(id: "bb3", titel: "Bodies", heimat: .blood, info: "BB3, medium, 3 to 6 players", datei: "CBLOOD7"), Karte(id: "bb5", titel: "Click!", heimat: .blood, info: "BB5, medium, 3 to 6 players", datei: "CBLOOD10"), Karte(id: "bb7", titel: "Midgard", heimat: .blood, info: "BB7, large, 4 to 8 players", datei: "CBLOOD6"), Karte(id: "bb8", titel: "Fun With Heads", heimat: .blood, info: "BB8, small, 2 to 5 players", datei: "CBLOOD8"),
+                       Karte(id: "crossfire", titel: "Crossfire", heimat: .hl, info: "crossfire, large, 4 to 8 players"), Karte(id: "stalkyard", titel: "Stalkyard", heimat: .hl, info: "stalkyard, medium, 3 to 8 players"), Karte(id: "datacore", titel: "Datacore", heimat: .hl, info: "datacore, large, 4 to 8 players"), Karte(id: "undertow", titel: "Undertow", heimat: .hl, info: "undertow, flooded, 3 to 8 players"),
+                       Karte(id: "ctf2", titel: "McKinley Station", heimat: .q1, info: "CTF2, large, open middle", ctf: true), Karte(id: "ctf4", titel: "Gloom Castles", heimat: .q1, info: "CTF4, medium, two castles", ctf: true),
+                       Karte(id: "q2ctf2", titel: "Stronghold Opposition", heimat: .q2, info: "Q2CTF2, large, two strongholds", ctf: true), Karte(id: "q2ctf5", titel: "Capture Showdown", heimat: .q2, info: "Q2CTF5, in space, long run", ctf: true),
+                       Karte(id: "q3ctf1", titel: "Dueling Keeps", heimat: .q3, info: "Q3CTF1, medium, gothic keeps", ctf: true), Karte(id: "q3ctf4", titel: "Space CTF", heimat: .q3, info: "Q3CTF4, in space, jump pads", ctf: true),
+                       Karte(id: "ctf-coret", titel: "Coret Facility", heimat: .ut, info: "CTF-Coret, large, indoors", datei: "CTF-Coret", ctf: true), Karte(id: "ctf-face", titel: "Facing Worlds", heimat: .ut, info: "CTF-Face, two towers in space", datei: "CTF-Face", ctf: true),
+                       Karte(id: "ctf-grendelkeep", titel: "Grendelkeep", heimat: .ut4, info: "CTF-Grendelkeep, large, castle halls", datei: "CTF-Grendelkeep", ctf: true), Karte(id: "ctf-geothermal", titel: "Geothermal", heimat: .ut4, info: "CTF-Geothermal, large, lava plant", datei: "CTF-Geothermal", ctf: true),
+                       Karte(id: "tkgraveyard", titel: "The Graveyard", heimat: .turok, info: "The Graveyard, small, open field", datei: "CTF Levels.lsm|0", ctf: true), Karte(id: "tkhivectf", titel: "The Hive CTF", heimat: .turok, info: "The Hive, medium, winding caves", datei: "CTF Levels.lsm|2", ctf: true),
+                       Karte(id: "dm_ctf_station", titel: "CTF Station", heimat: .ef, info: "DM_CTF_Station, small, quick", datei: "dm_ctf_station", ctf: true), Karte(id: "dm_t2_new", titel: "Romulan CTF", heimat: .ef, info: "DM_T2_New, medium, romulan base", datei: "dm_t2_new", ctf: true)]
     static let maxBots = 7
     static let staerken = ["Beginner", "Easy", "Medium", "Hard", "Nightmare"]
-    static let figuren = [["Green marine", "Red marine", "Indigo marine"], ["Ranger", "Blue ranger", "Red ranger"], ["Grunt", "Athena", "Cyborg"], ["Sarge", "Xaero", "Major"], ["Blake", "Xan", "Ivana"], ["Duke", "Pig Cop", "Assault Trooper"], ["Malcolm", "Skaarj", "Lauren"], ["Turok", "Adon", "Fireborn"], ["Paladin", "Assassin", "Necromancer"], ["Allied soldier", "Axis soldier", "Covert op"], ["Munro", "Telsia", "Klingon"]]   // je Ära drei, Reihenfolge wie Spiel
+    static let figuren = [["Green marine", "Red marine", "Indigo marine"], ["Ranger", "Blue ranger", "Red ranger"], ["Grunt", "Athena", "Cyborg"], ["Sarge", "Xaero", "Major"], ["Blake", "Xan", "Ivana"], ["Duke", "Pig Cop", "Assault Trooper"], ["Malcolm", "Skaarj", "Lauren"], ["Turok", "Adon", "Fireborn"], ["Paladin", "Assassin", "Necromancer"], ["Allied soldier", "Axis soldier", "Covert op"], ["Munro", "Telsia", "Klingon"], ["Caleb", "Cultist", "Zombie"], ["Gordon", "Barney", "Grunt"]]   // je Ära drei, Reihenfolge wie Spiel
     static let botNamen = ["Sarge", "Visor", "Major", "Grunt", "Hunter", "Keel", "Daemia"]
 
     /// Grund, warum es noch nicht losgehen kann.
@@ -46,7 +61,8 @@ struct Einstellungen: Codable, Equatable {
         if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || modus != .gast && (heimat == s || bots.contains { $0.aera == s })) }) { return "Please choose your \(s.titel) \(s.istDatei ? "file" : "folder") first." }
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
         if modus == .gast { return adresse.isEmpty ? "Pick a game from the list or enter an address." : Netz.zerlege(adresse) == nil ? "Please enter the address like 192.168.1.20 or 192.168.1.20:27960." : nil }
-        if modus == .gastgeber { return bots.count >= Self.maxBots ? "No seat is left for your friends. Remove a bot." : nil }
+        if modus == .gastgeber, bots.count >= Self.maxBots { return "No seat is left for your friends. Remove a bot." }
+        if modus == .gastgeber { return nil }
         if spielart == .uebernahme || spielart == .chaos, !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
         return nil
     }
@@ -72,12 +88,13 @@ struct Einstellungen: Codable, Equatable {
 
     /// Konsolenbefehle für den Start. `addbot` braucht eine geladene Map.
     var befehle: String {
-        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "seta cg_autoswitch \(waffenwechsel ? 1 : 0)", "setu fig \(figur)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
+        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "seta cg_autoswitch \(waffenwechsel ? 1 : 0)", "seta cg_hitSound \(trefferton ? 1 : 0)", "setu fig \(figur)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
-        var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype 0", "set fraglimit \(spielart == .uebernahme ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \(spielart.rawValue)",
+        let ctf = spielart == .flaggen
+        var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype \(ctf ? 4 : 0)", "set capturelimit \(eroberungen)", "set g_teamAutoJoin 1", "set g_friendlyFire 0", "set fraglimit \(spielart == .uebernahme || ctf ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
-        for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) free 0 \(Self.botNamen[i]) \(a.rawValue)") }
+        for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) \(ctf ? "\"\"" : "free") 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"
     }
 }
@@ -150,11 +167,11 @@ struct Spielstart {
         try FileManager.default.createDirectory(at: eigen, withIntermediateDirectories: true)
         try Data(e.befehle.utf8).write(to: eigen.appending(path: "start.cfg"))
     }
-    /// Aufruf der Engine. 60 statt 20 Serverschritte je Sekunde: Schuss bis sichtbares Geschoss 32 statt 86 ms. com_maxfps bleibt auf 125, darüber kommen die Bilder ungleichmäßig.
+    /// Aufruf der Engine. 512 MB, weil die Maps von Elite Force II mit Bots die üblichen 128 sprengen. 60 statt 20 Serverschritte je Sekunde: Schuss bis sichtbares Geschoss 32 statt 86 ms. com_maxfps bleibt auf 125, darüber kommen die Bilder ungleichmäßig.
     func argumente(_ e: Einstellungen) -> [String] {
         let feste = ["fs_basepath": daten.path, "fs_homepath": persoenlich.path, "fs_game": "quadverse", "sv_pure": "0", "vm_game": "0", "vm_cgame": "0", "vm_ui": "1",
                      "cl_renderer": "vulkan", "cl_launcher": "1", "r_fbo": "1", "r_bloom": "0", "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR", "r_ext_max_anisotropy": "16", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
-                     "com_introplayed": "1", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
+                     "com_introplayed": "1", "com_hunkMegs": "512", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
         return feste.sorted { $0.key < $1.key }.flatMap { ["+set", $0.key, $0.value] }
     }
 

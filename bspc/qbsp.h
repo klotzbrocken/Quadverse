@@ -235,9 +235,9 @@ extern	char source[1024];
 // map.c
 //=============================================================================
 
-#define MAX_MAPFILE_PLANES			256000
+#define MAX_MAPFILE_PLANES			0x100000	// Turok 2 caves
 #define MAX_MAPFILE_BRUSHES			65535
-#define MAX_MAPFILE_BRUSHSIDES		(MAX_MAPFILE_BRUSHES*8)
+#define MAX_MAPFILE_BRUSHSIDES		(MAX_MAPFILE_BRUSHES*16)
 #define MAX_MAPFILE_TEXINFO			8192
 
 extern	int			entity_num;

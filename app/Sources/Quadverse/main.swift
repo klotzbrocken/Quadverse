@@ -5,8 +5,8 @@ import Foundation
 #endif
 
 let args = CommandLine.arguments
-if (8...14).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory und Elite Force II
-    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }; if args.count > 10 { d.turok = args[10] }; if args.count > 11 { d.hexen = args[11] }; if args.count > 12 { d.et = args[12] }; if args.count > 13 { d.ef = args[13] }
+if (8...16).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory, Elite Force II, Blood und Half-Life
+    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }; if args.count > 10 { d.turok = args[10] }; if args.count > 11 { d.hexen = args[11] }; if args.count > 12 { d.et = args[12] }; if args.count > 13 { d.ef = args[13] }; if args.count > 14 { d.blood = args[14] }; if args.count > 15 { d.hl = args[15] }
     if let m = ProcessInfo.processInfo.environment["MAPS"] { Importer.nur = Set(m.split(separator: " ").map(String.init)) }   // zum Testen reichen oft wenige
     for t in (ProcessInfo.processInfo.environment["HD"] ?? "").split(separator: "|") { let k = t.split(separator: "=", maxSplits: 1).map(String.init); if k.count == 2 { d.hd[k[0]] = k[1] } }   // HD="doom=/Pfad|duke=/Pfad"
     do { try Importer.starte(d, ziel: URL(filePath: args[7])) { print(Int($0 * 100), "%", $1) } } catch { print("ERROR:", error.localizedDescription); exit(1) }
@@ -57,7 +57,7 @@ if args.count == 2, args[1] == "--test" {
         pruef(k.lade().name == "Gast" && k.lade().daten == v.fuerKoffer.daten && !k.importNoetig(k.lade().daten), "a portable copy keeps the settings of this computer and plays the games inside it")
     }
     pruef(e.befehle.contains("set g_weaponStay 0\n"), "weapons are taken off the map by default"); e.waffenBleiben = true; pruef(e.befehle.contains("set g_weaponStay 1\n"), "weapon stay reaches the game"); e.waffenBleiben = false
-    pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); e.spielart = .uebernahme; e.waffen = .fair
+    pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); pruef(e.befehle.contains("seta cg_hitSound 0\n") && { var x = e; x.trefferton = true; return x.befehle.contains("seta cg_hitSound 1\n") }(), "hits make no extra sound unless the player wants it"); e.spielart = .uebernahme; e.waffen = .fair
     pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 2; return Einstellungen.figuren.allSatisfy { $0.count == 3 } && x.befehle.contains("setu fig 2\n") }(), "every era has three characters, and the choice reaches the game")
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
     #if canImport(SwiftUI)
@@ -101,6 +101,11 @@ if args.count == 2, args[1] == "--test" {
     func antwort(_ s: String) -> Partie? { Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\abc\(s)".utf8), von: "10.0.0.2:27960", frage: "abc") }
     let gut = "\\game\\quadverse\\qv\\\(Importer.version)\\worlds\\\(e.welten)\\clients\\4\\sv_maxclients\\8\\mapname\\dm3\\hostname\\Ann;quit"
     pruef(antwort(gut)?.hindernis(e) == nil && antwort(gut)?.karte == "The Abandoned Base" && antwort(gut)?.name == "Annquit's game", "a friend's game can be joined")
+    var c = vier; c.daten.ut = "/x"; c.aera = .doom; c.map = "dm3"; c.bots = [.init(aera: .doom), .init(), .init(), .init()]; c.waffen = .raketen; c.spielart = .flaggen
+    pruef(c.hindernis == nil && c.aera == .doom && c.map == "ctf2" && c.waffen == .fair && c.zeitlimit == 15 && Set(c.botAeren).contains(.doom), "Capture the Flag brings its own maps, and every era takes part")
+    pruef(["g_gametype 4", "g_eraMode 1", "capturelimit 5", "fraglimit 0", "g_eraWorlds \(c.welten)"].allSatisfy { c.befehle.contains("set \($0)\n") } && c.befehle.contains("addbot Sarge 3 \"\" 0 Sarge "), "the game balances the teams")
+    pruef(antwort(gut + "\\gametype\\4").map { $0.hindernis(c) == nil } == true, "Doom II can join a friend's Capture the Flag")
+    c.spielart = .bleiben; pruef(c.map == "dm3" && c.zeitlimit == 10 && c.befehle.contains("set g_gametype 0\n"), "back in a deathmatch its maps return")
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
@@ -108,7 +113,7 @@ if args.count == 2, args[1] == "--test" {
 }
 if (4...5).contains(args.count), args[1] == "--stoffe" {   // Texturen der Maps aus UT2004 und Turok 2 (dahinter), für tools/make_tables.py
     let u = Unreal(URL(filePath: args[2]), ut4: true)
-    var z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
+    var z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u, k.id).alsQ3().stoffe.values.filter { $0.art == .dicht || $0.grund.range(of: "anubis-water|magmastu", options: .regularExpression) != nil }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
     if args.count > 4 {
         let t = try Turok(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
         func teile(_ v: String) -> (String, Int) { let w = v.split(separator: "|"); return (String(w[0]), Int(w[1])!) }
@@ -132,6 +137,7 @@ if args.count == 3 {
         switch args[1] {
         case "--pruefe": print("import\t\(s.importNoetig(e.daten) ? 1 : 0)"); for x in Spiel.allCases { print("\(x.rawValue)\t\(s.koffer == nil && e.daten.spiele.contains(x) ? Spieldaten.pruefe(x, e.daten[x]) ?? "" : "")") }
             for x in Spiel.allCases { if let k = x.hd, let p = e.daten.hd[k] { do { print("hd\(x.rawValue)\t\(try HDPaket(x, p).zahl) pictures found\(s.hdTreffer(x, e.daten).map { ", \($0) in use" } ?? "")") } catch { print("hd\(x.rawValue)\t!\(error.localizedDescription)") } } }
+            if s.koffer == nil { print("ohne\t\(Importer.fehlende(e.daten).sorted().joined(separator: " "))") }
         case "--plan": try s.schreibe(e); print("import\t\(s.importNoetig(e.daten) ? 1 : 0)\nq3\t\(e.daten.q3)"); s.argumente(e).forEach { print("arg\t\($0)") }
         case "--umwandeln": try Importer.starte(e.daten, ziel: s.ordner.appending(path: "data/import")) { print("\(Int($0 * 100))\t\($1)"); fflush(stdout) }
         case "--koffer": try JSONEncoder().encode(e.fuerKoffer).write(to: o.appending(path: "koffer.json"))
@@ -145,7 +151,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
     let z = URL(filePath: args[2])
     try MainActor.assumeIsolated {
         for s in Spiel.allCases { try png(Raum.bild(s, breite: 1880, hoehe: 352)).write(to: z.appending(path: "raum\(s.rawValue).png")) }
-        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4", "turok", "hexen", "et", "ef"]   // wie in Spieldaten
+        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4", "turok", "hexen", "et", "ef", "blood", "hl"]   // wie in Spieldaten
         let spiele = Spiel.allCases.map { s -> [String: Any] in
             let c = NSColor(s.farbe).usingColorSpace(.sRGB)!
             return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,
@@ -154,7 +160,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
         let regeln = [false, true].map { t in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.waffen = w; return Aerenwert.regeln(r) } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
         let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
-                                    "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
+                                    "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info, "ctf": $0.ctf] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }
     exit(0)

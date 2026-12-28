@@ -489,7 +489,6 @@ typedef struct {
 	qboolean	renderingThirdPerson;		// during deaths, chasecams, etc
 
 	// prediction state
-	qboolean	hyperspace;				// true if prediction has hit a trigger_teleport
 	playerState_t	predictedPlayerState;
 	centity_t		predictedPlayerEntity;
 	qboolean	validPPS;				// clear until the first call to CG_PredictPlayerState
@@ -1091,6 +1090,7 @@ extern	vmCvar_t		cg_runpitch;
 extern	vmCvar_t		cg_runroll;
 extern	vmCvar_t		cg_bobup;
 extern	vmCvar_t		cg_eraBob;
+extern	vmCvar_t		cg_hitSound;
 extern	vmCvar_t		cg_eraHand;
 extern	vmCvar_t		cg_eraCross;
 extern	vmCvar_t		cg_bobpitch;
@@ -1449,6 +1449,9 @@ int CG_ViewEra( void );
 qboolean CG_EraHud( void );
 qboolean CG_EraPlayer( centity_t *cent );
 qboolean CG_EraItem( centity_t *cent );
+qboolean CG_EraCarry( centity_t *cent );
+void CG_EraTool( centity_t *cent );
+void CG_EraToolSound( int num, int what );
 qboolean CG_EraMissile( centity_t *cent );
 qboolean CG_EraViewWeapon( playerState_t *ps );
 qboolean CG_EraViewBob( vec3_t origin, vec3_t angles );

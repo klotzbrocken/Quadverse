@@ -824,6 +824,11 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			trap_S_StartSound (NULL, es->number, CHAN_AUTO, cgs.media.selectSound );
 		}
 		break;
+	case EV_TOOL:
+		DEBUGNAME("EV_TOOL");
+		CG_EraToolSound( es->number, es->eventParm );
+		break;
+
 	case EV_ERA_LOAD:
 		DEBUGNAME("EV_ERA_LOAD");
 		CG_EraLoad( es->number );

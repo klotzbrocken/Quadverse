@@ -134,6 +134,7 @@ struct Q3Bau {
 
     /// Setzt alles zur fertigen Datei zusammen.
     mutating func datei() -> Bytes {
+        objekte = Self.mannschaften(objekte)
         var o = [Bytes](repeating: [], count: 17)
         func v(_ l: Int, _ p: V3) { for k in 0..<3 { o[l].f(p[k]) } }
         func ganz(_ l: Int, _ w: [Int]) { for x in w { o[l].le32(x) } }
@@ -199,6 +200,18 @@ struct Q3Bau {
             if let l = licht(q + V3(x * r, y * r, z * r * 1.4)) { return l }
         } } }
         return nil
+    }
+    /// Capture the Flag: Wer neu ins Spiel kommt, steht auf der Seite der eigenen Flagge. Eigene Startplätze der Map (team_CTF_…player) gelten für den ersten Einstieg.
+    static func mannschaften(_ t: String) -> String {
+        let e = objekte(t); func ort(_ e: [String: String]) -> V3 { let o = (e["origin"] ?? "").split(separator: " ").compactMap { Float($0) }; return o.count == 3 ? V3(o[0], o[1], o[2]) : V3() }
+        guard let rot = e.first(where: { $0["classname"] == "team_CTF_redflag" }).map(ort), let blau = e.first(where: { $0["classname"] == "team_CTF_blueflag" }).map(ort) else { return t }
+        var z = t
+        for (farbe, hier, dort) in [("red", rot, blau), ("blue", blau, rot)] {
+            let nah = e.filter { $0["classname"] == "info_player_deathmatch" && simd_distance(ort($0), hier) < simd_distance(ort($0), dort) }, viele = min(32, nah.count)   // mehr liest das Spiel nicht
+            let wahl = (0..<viele).map { nah[$0 * nah.count / viele] }, eigene = e.contains { $0["classname"] == "team_CTF_\(farbe)player" }
+            for n in eigene ? ["spawn"] : ["player", "spawn"] { for s in wahl { z += eintrag([("classname", "team_CTF_\(farbe)\(n)"), ("origin", s["origin"] ?? ""), ("angle", s["angle"] ?? "0")]) } }
+        }
+        return z
     }
     static func eintrag(_ e: [(String, String)]) -> String { "{\n" + e.map { "\"\($0.0)\" \"\($0.1)\"\n" }.joined() + "}\n" }
     /// Zerlegt die Objektliste einer Quake-Map.

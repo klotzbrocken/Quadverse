@@ -5,7 +5,8 @@ You need: Windows 10 or 11 (64 bit), a graphics card with a current driver (Vulk
 about 4 GB of free memory for the first start, and your own copies of the games:
 Quake III Arena and at least one of Doom II, Quake, Quake II, Unreal Tournament (1999),
 Duke Nukem 3D, Unreal Tournament 2004, Turok 2 (PC CD from 1998), Hexen II,
-Wolfenstein: Enemy Territory (free download) and Star Trek: Elite Force II (both CDs).
+Wolfenstein: Enemy Territory (free download), Star Trek: Elite Force II (both CDs),
+Blood and Half-Life.
 
 1. Unpack the whole folder, for example to your desktop. Do not run it inside the zip file.
 2. Start Quadverse.exe. The program is not signed, so Windows may show "Windows protected

@@ -25,7 +25,7 @@ header > div:first-child { flex: 1; font-size: 17px; }
 main { flex: 1; padding: 18px 28px; display: grid; gap: 22px; align-content: start; }
 .reihe { display: grid; gap: 28px; }
 h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10px; }
-#aeren { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 7px; }
+#aeren { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
 .kachel { display: flex; flex-direction: column; justify-content: flex-start; border-radius: 10px; border: 1px solid #ffffff1f; background: #ffffff0d; padding: 0; text-align: left; overflow: hidden; position: relative; }
 .kachel[aria-pressed=true] { border-color: var(--k, var(--farbe)); box-shadow: inset 0 0 0 1px var(--k, var(--farbe)); background: #ffffff1f; }
 .kachel[aria-pressed=true]::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 9px; background: var(--k, var(--farbe)); color: #000; font: bold 12px/18px sans-serif; text-align: center; }
@@ -54,6 +54,7 @@ h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10
 .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; flex: none; }
 #arenen { display: grid; grid-template-columns: 66px repeat(4, 1fr); gap: 6px; align-items: center; }
 #arenen .zeile { margin: 0; padding: 4px 10px; }
+#arenen > span { grid-column: 1; }
 .kopfzeile { display: flex; justify-content: space-between; align-items: start; }
 fieldset { border: 0; margin: 0; padding: 0; display: inline-flex; background: #ffffff1a; border-radius: 7px; text-shadow: none; }
 fieldset label { position: relative; padding: 6px 13px; border-radius: 6px; font-size: 14px; }
@@ -87,7 +88,7 @@ dialog fieldset { margin: 6px 0; }
 <script>
 'use strict'
 const A = ANGABEN, $ = i => document.getElementById(i), PORT = 27960, token = new URLSearchParams(location.search).get('t')
-let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), coverZahl = 0, meldung = '', wartet = false, offen = ''
+let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), ohne = new Set(), coverZahl = 0, meldung = '', wartet = false, offen = ''
 
 // Text landet nur über textContent im Dokument: Spielnamen kommen aus dem Netz
 function h(art, eig = {}, ...kinder) {
@@ -105,6 +106,17 @@ const spiel = i => A.spiele[i], daten = i => e.daten[spiel(i).id] || '', da = i 
 const sauber = s => s.replace(/[^A-Za-z0-9 _.\-]/g, '').trim().slice(0, 20)
 
 // ---- dieselben Regeln wie Einstellungen.hindernis und botAeren in Spielstart.swift; vor dem Start prüft der Swift-Teil noch einmal
+const ctf = () => e.spielart === 7
+/// Wie Einstellungen.umstellen: eigene Maps, übliche Spielzeit
+function spielartWahl(w) {
+  const neu = { spielart: w, ...(w === 3 && { raketen: false, original: false, arsenal: false }), ...(w >= 6 && { raketen: false }) }, an = w === 7
+  if (an !== ctf()) {
+    const k = karteJetzt(), da2 = A.maps.filter(m => m.ctf === an && da(m.heimat) && !ohne.has(m.id))
+    if (k && k.ctf !== an) neu.map = (da2.find(m => m.heimat === k.heimat) ?? da2.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1'
+    if (e.zeitlimit === (an ? 10 : 15)) neu.zeitlimit = an ? 15 : 10
+  }
+  setze(neu)
+}
 function hindernis() {
   if (!daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2) return 'Please choose Quake III Arena and at least one more game.'
   const heimat = A.maps.find(m => m.id === e.map)?.heimat
@@ -112,7 +124,8 @@ function hindernis() {
   if (s >= 0) return `Please choose your ${spiel(s).titel} ${spiel(s).istDatei ? 'file' : 'folder'} first.`
   if (!/[A-Za-z0-9_.\-äöüÄÖÜß]/.test(e.name)) return 'Please enter a name (letters and digits).'
   if (e.modus === 'gast') return !e.adresse ? 'Pick a game from the list or enter an address.' : adresseGut(e.adresse) ? '' : 'Please enter the address like 192.168.1.20 or 192.168.1.20:27960.'
-  if (e.modus === 'gastgeber') return e.bots.length >= A.maxBots ? 'No seat is left for your friends. Remove a bot.' : ''
+  if (e.modus === 'gastgeber' && e.bots.length >= A.maxBots) return 'No seat is left for your friends. Remove a bot.'
+  if (e.modus === 'gastgeber') return ''
   if ([0, 3].includes(e.spielart) && e.bots.length && e.bots.every(b => b.aera === e.aera)) return `Everyone plays ${spiel(e.aera).titel}. Give at least one bot another era.`
   return ''
 }
@@ -139,7 +152,7 @@ function setze(neu) { Object.assign(e, neu); meldung = ''; const t = JSON.string
 async function pruefe() {
   geprueft = false; fuss(); await sichern
   const z = paare(await ruf('pruefe')); fehler = {}; hdStand = {}
-  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
+  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i === 'ohne') ohne = new Set(t.split(' ')); else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
   geprueft = !z.some(x => x[0] === 'fehler'); fuss(); if ($('fenster').open) zeichneFenster()
 }
 async function waehle(i) {
@@ -216,8 +229,8 @@ function zeichne() {
         kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}`, title: s.gefuehl }, h('i', { style: `background-image:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel))),
         h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + s.titel, onclick: () => coverMenue(i) }, '✎'))
       : kachel('aera' + i, e.aera === i, () => oeffne('spiele'), { class: 'fehlt', 'aria-label': 'Add ' + s.titel }, h('i', { style: `background-image:url(raum${i}.png)` }), h('em', {}, '+ Add game'), h('span', {}, h('b', {}, s.kachel)))))),
-    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.', 'Invisible borders drift across the map. Cross one and your era changes. The most frags win.', 'Every time you die you come back in another era. The most frags win.', 'One hit with the Slipstream sends a player into exile. The most frags win.'][e.spielart])),
-      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos'], [4, 'Multiverse'], [5, 'Reborn'], [6, 'Exile']], e.spielart, w => setze({ spielart: w, ...(w === 3 && { raketen: false, original: false, arsenal: false }), ...(w === 6 && { raketen: false }) }), true)), felder()]))
+    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.', 'Invisible borders drift across the map. Cross one and your era changes. The most frags win.', 'Every time you die you come back in another era. The most frags win.', 'One hit with the Slipstream sends a player into exile. The most frags win.', 'Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era.'][e.spielart])),
+      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos'], [4, 'Multiverse'], [5, 'Reborn'], [6, 'Exile'], [7, 'CTF']], e.spielart, spielartWahl, true)), felder()]))
   $('mitte').inert = document.querySelector('header').inert = belegt()
   if (e.modus === 'gast') partienListe()
   fuss(); if ($('fenster').open) zeichneFenster(); else if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true })
@@ -227,7 +240,7 @@ const duell = () => e.bots.length === 1 && e.modus === 'allein'
 function felder() {
   const m = karteJetzt(), n = e.bots.length, frei = A.maxBots - n, gleich = new Set(e.bots.map(b => b.skill)).size === 1, ueb = e.spielart === 0
   const feld = (id, titel, wert, ...detail) => kachel('feld-' + id, false, () => oeffne(id), { class: 'feld' }, h('small', {}, titel), h('b', {}, wert), h('small', {}, ...detail))
-  const ende = ueb ? `${duell() ? 15 : e.runden} rounds` : e.fraggrenze ? `${e.fraggrenze} frags` : 'no frag limit'
+  const ende = ueb ? `${duell() ? 15 : e.runden} rounds` : ctf() ? (e.eroberungen ? e.eroberungen + ' captures' : 'no capture limit') : e.fraggrenze ? `${e.fraggrenze} frags` : 'no frag limit'
   return h('div', { id: 'felder' },
     feld('arena', 'Arena', m?.titel ?? '', !m ? '' : da(m.heimat) ? (e.modus === 'gastgeber' ? '' : spiel(m.heimat).kurz + ', ') + art(m) : 'Needs ' + spiel(m.heimat).titel),
     feld('bots', 'Bots', n === 0 ? 'None' : n === 1 ? '1 bot' : n + ' bots', botAeren().map(a => h('i', { class: 'punkt', style: `background:${spiel(a).farbe};height:8px;display:inline-block` })),
@@ -276,7 +289,7 @@ function zeichneFenster() {
 }
 /// Je Spiel eine Zeile mit seinen vier Arenen. Ein Klick wählt und schließt.
 function arenen() {
-  return h('div', { id: 'arenen' }, A.spiele.map((s, i) => da(i) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
+  return h('div', { id: 'arenen' }, A.spiele.map((s, i) => da(i) && A.maps.some(m => m.heimat === i && m.ctf === ctf()) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i && m.ctf === ctf() && !ohne.has(m.id)).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
 }
 function bots() {
   const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) })
@@ -291,13 +304,14 @@ function bots() {
 function regeln() {
   const ueb = e.spielart === 0, waffen = e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0
   return [
-    zeile('Weapons', ['Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era, secondary fire in Unreal and Elite Force II. Not balanced.', 'Every weapon with its original damage. You start as in your game and find the rest. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart === 6 ? [] : [[3, 'Rocket Arena']])], waffen, w => setze({ raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
+    zeile('Weapons', ['Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era. Right mouse button: secondary fire in Unreal, Elite Force II, Blood and Half-Life. Not balanced.', 'Every weapon with its original damage and head shots. You find most of them on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena']])], waffen, w => setze({ raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
     waffen % 2 === 0 && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', h('input', { type: 'checkbox', id: 'bleiben', 'aria-label': 'Weapon stay', checked: e.waffenBleiben, onchange: x => setze({ waffenBleiben: x.target.checked }) })),
     zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
     e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
-    !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
+    ctf() ? zeile('Capture limit', 'The first team to get there wins.', liste('tore', 'Capture limit', [...[3, 5, 8, 10].map(n => [n, n + ' captures']), [0, 'No limit']], e.eroberungen, w => setze({ eroberungen: w })))
+      : !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
       : zeile('Rounds', duell() ? 'Always 15 in a duel.' : 'The highest score at the end wins.', h('input', { id: 'runden', type: 'number', min: 1, max: 15, value: duell() ? 15 : e.runden, disabled: duell(), onchange: x => setze({ runden: Math.min(15, Math.max(1, Math.round(+x.target.value) || 5)) }) })),
-    zeile(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins.' : 'Then the most frags win.', liste('zeit', 'Time', [...[5, 10, 15, 20].map(n => [n, n + ' minutes']), [0, 'No limit']], e.zeitlimit, w => setze({ zeitlimit: w }))),
+    zeile(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins.' : ctf() ? 'Then the most captures win.' : 'Then the most frags win.', liste('zeit', 'Time', [...[5, 10, 15, 20].map(n => [n, n + ' minutes']), [0, 'No limit']], e.zeitlimit, w => setze({ zeitlimit: w }))),
     ueb && zeile('Allies', 'Players in the same era cannot hurt each other.', h('input', { type: 'checkbox', id: 'bund', checked: e.verbuendet, onchange: x => setze({ verbuendet: x.target.checked }) }))].filter(Boolean)
 }
 function freunde() { return [h('p', {}, 'Press Play, then send your friends this address.'),
@@ -349,6 +363,7 @@ function allgemein() {
     t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', wahl('Weapon hand', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], e.hand, w => setze({ hand: w }), true)),
     t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => setze({ wackeln: w }), true)),
     t('Switch weapon on pickup', e.waffenwechsel ? 'A weapon you pick up is drawn at once.' : 'You keep your weapon until you change it. An empty one still changes by itself.', wahl('Switch weapon on pickup', 'wechsel', [[true, 'On'], [false, 'Off']], e.waffenwechsel, w => setze({ waffenwechsel: w }), true)),
+    t('Hit sound', e.trefferton ? 'A short beep tells you that you hit someone.' : 'No beep when you hit someone, as in most of the originals.', wahl('Hit sound', 'trefferton', [[true, 'On'], [false, 'Off']], e.trefferton, w => setze({ trefferton: w }), true)),
     !tragbar() && h('div', { class: 'kopfzeile', style: 'margin-top:16px;align-items:start' }, h('div', {}, h('b', { style: 'display:block' }, 'Portable copy'), h('div', { class: 'grau' }, 'One folder with everything inside, for example for a USB stick. It takes about 4 GB and runs on any PC with Windows 10 or 11. It contains parts of your games, so keep it to yourself.')),
       h('button', { id: 'koffer', disabled: $('los').disabled, title: $('los').disabled ? 'First set everything up so that you can press Play' : '', onclick: koffer }, 'Make portable …'))].filter(Boolean)
 }

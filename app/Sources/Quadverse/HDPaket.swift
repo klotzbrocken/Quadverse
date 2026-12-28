@@ -116,7 +116,7 @@ final class HDPaket {
         default: guard !loch, d.starts(with: [0xff, 0xd8]) else { return nil }; (w, h) = Wolf.groesse(d)
         }
         guard w > 0, h > 0, w <= 4096, h <= 4096 else { return nil }
-        if b.umgefaerbt > 0 { guard e == "png", let z = Self.rot(d, pal, ab: b.umgefaerbt) else { return nil }; genutzt.insert(p); return (z, "tga") }
+        if b.umgefaerbt != 0 { guard e == "png", let z = Self.rot(d, pal, ab: b.umgefaerbt) else { return nil }; genutzt.insert(p); return (z, "tga") }
         if e == "tga", d[17] & 0x20 != 0 { guard let z = Self.gekippt(d) else { return nil }; genutzt.insert(p); return (z, e) }
         genutzt.insert(p); return (d, e)
     }

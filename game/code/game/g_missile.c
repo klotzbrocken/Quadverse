@@ -48,9 +48,11 @@ void G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	VectorMA( velocity, -2*dot, trace->plane.normal, ent->s.pos.trDelta );
 
 	if ( ent->s.eFlags & EF_BOUNCE_HALF ) {
-		VectorScale( ent->s.pos.trDelta, 0.65, ent->s.pos.trDelta );
+		const qboolean	disc = ent->s.weapon == WP_GRAPPLING_HOOK;	// springt kaum und bleibt früh liegen
+
+		VectorScale( ent->s.pos.trDelta, disc ? 0.35f : 0.65f, ent->s.pos.trDelta );
 		// check for stop
-		if ( trace->plane.normal[2] > 0.2 && VectorLength( ent->s.pos.trDelta ) < 40 ) {
+		if ( trace->plane.normal[2] > 0.2 && VectorLength( ent->s.pos.trDelta ) < ( disc ? 120 : 40 ) ) {
 			G_SetOrigin( ent, trace->endpos );
 			ent->s.time = level.time / 4;
 			return;
@@ -371,14 +373,9 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 #endif
 
 	if (!strcmp(ent->classname, "hook")) {
-		gentity_t *nent;
 		vec3_t v;
 
-		nent = G_Spawn();
 		if ( other->takedamage && other->client ) {
-
-			G_AddEvent( nent, EV_MISSILE_HIT, DirToByte( trace->plane.normal ) );
-			nent->s.otherEntityNum = other->s.number;
 
 			ent->enemy = other;
 
@@ -389,28 +386,24 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 			SnapVectorTowards( v, ent->s.pos.trBase );	// save net bandwidth
 		} else {
 			VectorCopy(trace->endpos, v);
-			G_AddEvent( nent, EV_MISSILE_MISS, DirToByte( trace->plane.normal ) );
 			ent->enemy = NULL;
 		}
 
 		SnapVectorTowards( v, ent->s.pos.trBase );	// save net bandwidth
 
-		nent->freeAfterEvent = qtrue;
-		// change over to a normal entity right at the point of impact
-		nent->s.eType = ET_GENERAL;
+		G_AddEvent( ent, EV_TOOL, TOOL_GRAB );
 		ent->s.eType = ET_GRAPPLE;
 
 		G_SetOrigin( ent, v );
-		G_SetOrigin( nent, v );
 
 		ent->think = Weapon_HookThink;
 		ent->nextthink = level.time + FRAMETIME;
 
+		VectorCopy( ent->parent->client->ps.grapplePoint, ent->parent->client->toolSaved );
 		ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_PULL;
 		VectorCopy( ent->r.currentOrigin, ent->parent->client->ps.grapplePoint);
 
 		trap_LinkEntity( ent );
-		trap_LinkEntity( nent );
 
 		return;
 	}
@@ -496,7 +489,7 @@ void G_RunMissile( gentity_t *ent ) {
 
 	if ( tr.fraction != 1 ) {
 		// never explode or bounce on sky
-		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
+		if ( ( tr.surfaceFlags & SURF_NOIMPACT ) && ( ent->s.pos.trType != TR_GRAVITY || ent->s.weapon != WP_GRAPPLING_HOOK || ( tr.surfaceFlags & SURF_SKY ) ) ) {	// a translocator disc bounces off player clips, which are marked noimpact too
 			// If grapple, reset owner
 			if (ent->parent && ent->parent->client && ent->parent->client->hook == ent) {
 				ent->parent->client->hook = NULL;
@@ -701,11 +694,12 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 
 	hook = G_Spawn();
 	hook->classname = "hook";
-	hook->nextthink = level.time + 10000;
+	hook->nextthink = level.time + 2500;	// 2000 Einheiten weit
 	hook->think = Weapon_HookFree;
 	hook->s.eType = ET_MISSILE;
 	hook->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	hook->s.weapon = WP_GRAPPLING_HOOK;
+	hook->s.generic1 = self->client->ps.generic1;
 	hook->r.ownerNum = self->s.number;
 	hook->methodOfDeath = MOD_GRAPPLE;
 	hook->clipmask = MASK_SHOT;

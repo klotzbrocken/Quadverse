@@ -71,7 +71,8 @@ struct Ef2Karte {
             }
             return z
         }
-        let dinge = eintraege(), vb = d.i32(l[17].0 + 4)
+        // Was nur zu den anderen Teamspielen gehört, bleibt weg: Bomben, Kontrollpunkte, die Kammern der Spezialisten
+        let dinge = eintraege().filter { e in let c = (e["classname"] ?? "").lowercased(); return !(c.hasPrefix("item_mp_") && c != "item_mp_weapon-spawn-base") && c != "item_ctf_flagbase-one" && c != "item_ctf_oneflag" && !(e["spawnpoint_type"] ?? "").hasPrefix("specialty") }, vb = d.i32(l[17].0 + 4)
         func sieht(_ p: V3) -> Set<Int> { var z = Set<Int>(); for c in Set(blaetter(p, p).map { blatt[$0].cluster }) where c >= 0 { let o = l[17].0 + 8 + vb * c; for x in 0..<d.i32(l[17].0) where d[o + x >> 3] >> UInt8(x & 7) & 1 != 0 { z.insert(x) } }; return z }
         let kamera = dinge.first { $0["classname"] == "script_skyorigin" }; auge = kamera.flatMap(Self.ort) ?? V3(); let himmel = kamera == nil ? [] : sieht(auge); drehung = id == "dm_quarterdeck" ? 45 : 0   // steht im Skript der Map
 
@@ -93,12 +94,16 @@ struct Ef2Karte {
         }
         var teile: [Int: V3] = [:]; for e in dinge { if let m = e["model"], m.hasPrefix("*"), let n = Int(m.dropFirst()), n > 0 { teile[n] = Self.ort(e) ?? V3() } }   // Bauteile liegen um ihren eigenen Ursprung, hier rücken sie an ihren Platz
         var weg = [V3](repeating: V3(), count: zahl(5, 132)); for (n, v) in teile { let o = l[15].0 + 40 * n; for i in 0..<d.i32(o + 28) { weg[d.i32(o + 24) + i] = v } }
+        // Leitern: Dort klettert man in einem Auslöser, Quake 3 kennt Leitern an der Oberfläche (8). Das bekommt alles, was in den Auslöser ragt: der unsichtbare Körper, die Sprossen und die Holme
+        let leitern = dinge.filter { $0["classname"] == "trigger_ladder" }.compactMap { e -> (V3, V3)? in guard let m = Int((e["model"] ?? "").dropFirst()), let o = Self.ort(e) else { return nil }; let q = l[15].0 + 40 * m; return (vek(q) + o - 12, vek(q + 12) + o + 12) }
+        func ragtHinein(_ a: V3, _ b: V3) -> Bool { leitern.contains { u, v in (0..<3).allSatisfy { a[$0] < v[$0] && b[$0] > u[$0] } } }
         let leer = Set((0..<zahl(5, 132)).filter { d.i32(l[5].0 + 132 * $0 + 24) == 0 && d.i32(l[5].0 + 132 * $0 + 8) != 2 || alt[d.i32(l[5].0 + 132 * $0)].name == "textures/notexture" || alt[d.i32(l[5].0 + 132 * $0)].f & 0x84 == 0x80 })
         let imHimmel = Set(blatt.filter { himmel.contains($0.cluster) }.flatMap(\.fl))
         for i in 0..<zahl(5, 132) {
-            let o = l[5].0 + 132 * i, sh = alt[d.i32(o)], art = d.i32(o + 8), lm = d.i32(o + 28), oben = sh.f & 4 != 0; var p = (0..<d.i32(o + 16)).map { ecke(d.i32(o + 12) + $0) }; for j in p.indices { p[j].p += weg[i] }
+            let o = l[5].0 + 132 * i, sh = alt[d.i32(o)], art = d.i32(o + 8) == 5 ? 3 : d.i32(o + 8), lm = d.i32(o + 28), oben = sh.f & 4 != 0; var p = (0..<d.i32(o + 16)).map { ecke(d.i32(o + 12) + $0) }; for j in p.indices { p[j].p += weg[i] }
+            // Art 5 ist Gelände: ein Dreiecksnetz, das Quake 3 nur unter der Nummer 3 kennt
             let t = (0..<d.i32(o + 24)).map { d.i32(l[7].0 + 4 * (d.i32(o + 20) + $0)) }, pw = d.i32(o + 96), ph = d.i32(o + 100), n = oben ? "textures/ef/himmel_" + id : Self.name(sh.name, ecken: lm < 0)
-            if !oben, sh.f & 0x80 != 0 || sh.name == "textures/notexture" { _ = schreibe("nichts", 0x80, 0, 3, [], [], -3); continue }   // die Nummern der übrigen Flächen bleiben
+            if !oben, sh.f & 0x80 != 0 || sh.name == "textures/notexture" || d.i32(l[0].0 + 76 * d.i32(o) + 68) & 64 != 0 { _ = schreibe("nichts", 0x80, 0, 3, [], [], -3); continue }   // Nebel (64) hat kein Bild. Die Nummern der übrigen Flächen bleiben
             if !oben { stoffe[n] = (sh.name, lm < 0) }
             if imHimmel.contains(i), !oben { let (e, q) = art == 2 ? Self.gewoelbt(p, pw, ph) : (p, t); himmelsteile.append(.init(stoff: sh.name, licht: lm < 0 ? .ecken : .karte, karte: lm, ecken: e, tri: q)) }
             if lm >= 0, !oben, 49152 * (lm + 1) <= l[2].1 {
@@ -106,13 +111,20 @@ struct Ef2Karte {
                     let a = vek(o + 48) + weg[i], u = vek(o + 60), v = vek(o + 72); for y in stride(from: 1, to: max(2, d.i32(o + 44)), by: 4) { for x in stride(from: 1, to: max(2, d.i32(o + 40)), by: 4) { let q = a + u * Float(x) + v * Float(y) + vek(o + 84) * 8; feld[fach(q), default: []].append((q, leuchtet(lm, (Float(d.i32(o + 32) + x) + 0.5) / 128, (Float(d.i32(o + 36) + y) + 0.5) / 128))) } }
                 } else { for e in p { let q = e.p + e.n * 8; feld[fach(q), default: []].append((q, leuchtet(lm, e.lm.0, e.lm.1))) } }
             }
-            _ = schreibe(n, sh.f, sh.c, art, p, t, lm < 0 ? -3 : lm, (0..<4).map { d.i32(o + 32 + 4 * $0) }, vek(o + 84), pw, ph)
+            let klettern = art == 2 && !p.isEmpty && ragtHinein(p.reduce(p[0].p) { simd_min($0, $1.p) }, p.reduce(p[0].p) { simd_max($0, $1.p) })
+            _ = schreibe(n, sh.f | (klettern ? 8 : 0), sh.c, art, p, t, lm < 0 ? -3 : lm, (0..<4).map { d.i32(o + 32 + 4 * $0) }, vek(o + 84), pw, ph)
         }
 
         // Körper unverändert, nur kleiner. Die der Bauteile rücken an ihren Platz
         var ebenen = Bytes(), zp = zahl(1, 16), seiten = Bytes(), brushes = Bytes(); for i in 0..<zp { let (n, a) = ebene(i); for j in 0..<3 { ebenen.f(n[j]) }; ebenen.f(a * k) }
         var wohin = [V3?](repeating: nil, count: zahl(13, 12)); for (n, v) in teile { let o = l[15].0 + 40 * n; for i in 0..<d.i32(o + 36) { wohin[d.i32(o + 32) + i] = v } }; let bauteile = Set(wohin.indices.filter { wohin[$0] != nil })
-        for i in 0..<zahl(12, 8) { let o = l[12].0 + 8 * i; seiten.le32(d.i32(o + 4)); let s = alt[d.i32(o)]; seiten.le32(shader("b", s.f, s.c)) }
+        // Körper der Leitern, siehe oben
+        var kletter = Set<Int>()
+        for b in wohin.indices where alt[d.i32(l[13].0 + 12 * b + 8)].c & Q3Bau.spielerClip != 0 {
+            let s = d.i32(l[13].0 + 12 * b + 4), n = d.i32(l[13].0 + 12 * b); guard n >= 6 else { continue }; let k = (0..<6).map { ebene(d.i32(l[12].0 + 8 * (s + $0) + 4)).1 }   // die ersten sechs Seiten sind der Kasten
+            if ragtHinein(V3(-k[0], -k[2], -k[4]), V3(k[1], k[3], k[5])) { kletter.formUnion(s..<(s + n)) }
+        }
+        for i in 0..<zahl(12, 8) { let o = l[12].0 + 8 * i; seiten.le32(d.i32(o + 4)); let s = alt[d.i32(o)]; seiten.le32(shader("b", s.f | (kletter.contains(i) ? 8 : 0), s.c)) }
         for b in wohin.indices {
             let o = l[13].0 + 12 * b, sh = alt[d.i32(o + 8)], erste = d.i32(o + 4), viele = d.i32(o); for x in [erste, viele, shader("b", sh.f, sh.c)] { brushes.le32(x) }
             if let v = wohin[b], v != V3() { for s in erste..<(erste + viele) { let (n, a) = ebene(d.i32(l[12].0 + 8 * s + 4)); for j in 0..<3 { ebenen.f(n[j]) }; ebenen.f((a + simd_dot(n, v)) * k); var q = Bytes(); q.le32(zp); seiten.replaceSubrange((8 * s)..<(8 * s + 4), with: q); zp += 1 } }
@@ -120,7 +132,7 @@ struct Ef2Karte {
         for i in blatt.indices { blatt[i].br.removeAll { bauteile.contains($0) || alt[d.i32(l[13].0 + 12 * $0 + 8)].c == 0 }; if himmel.contains(blatt[i].cluster) { blatt[i].fl = [] }; blatt[i].fl.removeAll { leer.contains($0) } }
 
         // Einrichtung: Pulte und Sessel der Brücke, Sockel der Waffen, die Tricorder auf den Sprungfeldern. Was im Himmelsraum steht, sieht nur dessen Kamera
-        for e in dinge where !(e["classname"] ?? "").hasPrefix("weapons_") && (!(e["classname"] ?? "").hasPrefix("item_") || e["classname"]!.hasPrefix("item_mp")) {
+        for e in dinge where !(e["classname"] ?? "").hasPrefix("weapons_") && (!(e["classname"] ?? "").hasPrefix("item_") || e["classname"]!.hasPrefix("item_mp") || e["classname"]!.hasPrefix("item_ctf_flagbase")) {
             guard let o = Self.ort(e) else { continue }; let oben = !himmel.isEmpty && blaetter(o, o).contains { himmel.contains(blatt[$0].cluster) }
             for (s, p, st, tri) in try bauteil(e) {
                 var nor = [V3](repeating: V3(), count: p.count); for t in stride(from: 0, to: tri.count, by: 3) { let (a, b, c) = (tri[t], tri[t + 1], tri[t + 2]), x = simd_cross(p[c] - p[a], p[b] - p[a]); nor[a] += x; nor[b] += x; nor[c] += x }
@@ -145,6 +157,7 @@ struct Ef2Karte {
             let c = (e["classname"] ?? "").lowercased(), o = Self.ort(e) ?? V3(), m = Int((e["model"] ?? "").dropFirst()) ?? 0
             switch c {
             case "info_player_deathmatch": aus += Q3Bau.eintrag([("classname", c), ("origin", punkt(o + V3(0, 0, 40))), ("angle", e["angle"] ?? "0")])
+            case "item_ctf_redflag", "item_ctf_blueflag": aus += Q3Bau.eintrag([("classname", "team_CTF_\(c.hasSuffix("redflag") ? "red" : "blue")flag"), ("origin", punkt(o + V3(0, 0, 30)))])
             case "trigger_hurt": aus += Q3Bau.eintrag([("classname", c), ("model", "*\(m)"), ("dmg", e["damage"] ?? "1000")])
             case "func_door":   // zwei Flügel nebeneinander gehen zusammen auf
                 let paar = (tore.firstIndex { Self.ort($0) == o } ?? 0), zu = tore.firstIndex { simd_distance(Self.ort($0) ?? V3(), o) < 250 } ?? paar
@@ -174,7 +187,7 @@ struct Ef2Karte {
             b.fl.forEach { bf.le32($0) }; b.br.forEach { bb.le32($0) }; nf += b.fl.count; nb += b.br.count
         }
         func roh(_ t: Int) -> Bytes { Bytes(d[l[t].0..<(l[t].0 + l[t].1)]) }
-        let lumps = [Bytes(aus.utf8) + [0], schatten, ebenen, knoten, bl, bf, bb, modelle, brushes, seiten, ecken, zeiger, Bytes(), flaechen, roh(2), gitter, roh(17)]
+        let lumps = [Bytes(Q3Bau.mannschaften(aus).utf8) + [0], schatten, ebenen, knoten, bl, bf, bb, modelle, brushes, seiten, ecken, zeiger, Bytes(), flaechen, roh(2), gitter, roh(17)]
         var z = Bytes("IBSP".utf8); z.le32(46); var o = 144; for x in lumps { z.le32(o); z.le32(x.count); o += (x.count + 3) & ~3 }
         for x in lumps { z += x; while z.count % 4 != 0 { z.append(0) } }
         return z

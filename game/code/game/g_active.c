@@ -455,13 +455,13 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 #endif
 		} else {
 			// count down health when over max
-			if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] ) {
+			if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] && BG_EraFades( client->ps.generic1 ) ) {
 				ent->health--;
 			}
 		}
 
 		// count down armor when over max
-		if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] ) {
+		if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] && !BG_EraItems( client->ps.generic1 ) ) {
 			client->ps.stats[STAT_ARMOR]--;
 		}
 	}
@@ -863,14 +863,13 @@ void ClientThink_real( gentity_t *ent ) {
 		client->ps.speed *= 1.3;
 	}
 
-	// Let go of the hook if we aren't firing
-	if ( client->ps.weapon == WP_GRAPPLING_HOOK &&
-		client->hook && !( ucmd->buttons & BUTTON_ATTACK ) ) {
-		Weapon_HookFree(client->hook);
-	}
+	Era_Tool( ent, ucmd );
 
 	// set up for pmove
 	oldEventSequence = client->ps.eventSequence;
+	if ( client->ps.velocity[2] < -350 ) {
+		client->fallTime = level.time;
+	}
 
 	memset (&pm, 0, sizeof(pm));
 

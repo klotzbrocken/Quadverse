@@ -2,10 +2,10 @@
 import SwiftUI
 
 extension Spiel {
-    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1), Color(red: 1, green: 0.84, blue: 0.24), Color(red: 0.32, green: 0.84, blue: 0.82), Color(red: 0.98, green: 0.52, blue: 0.74), Color(red: 0.68, green: 0.76, blue: 0.88), Color(red: 0.80, green: 0.80, blue: 0.52), Color(red: 1, green: 0.62, blue: 0.30)][rawValue] }
-    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "Unreal", "Duke 3D", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force"][rawValue] }
-    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges", "Long leaps, heavy guns", "Quick feet, spells and staffs", "Sprints, real guns, hard hits", "Floaty jumps, phasers and beams"][rawValue] }
-    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso) or DATA1.CAB", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3"][rawValue] }
+    var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1), Color(red: 1, green: 0.84, blue: 0.24), Color(red: 0.32, green: 0.84, blue: 0.82), Color(red: 0.98, green: 0.52, blue: 0.74), Color(red: 0.68, green: 0.76, blue: 0.88), Color(red: 0.80, green: 0.80, blue: 0.52), Color(red: 1, green: 0.62, blue: 0.30), Color(red: 0.90, green: 0.24, blue: 0.34), Color(red: 0.98, green: 0.72, blue: 0.14)][rawValue] }
+    var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "Unreal", "Duke 3D", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force", "Blood", "Half-Life"][rawValue] }
+    var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges", "Long leaps, heavy guns", "Quick feet, spells and staffs", "Sprints, real guns, hard hits", "Floaty jumps, phasers and beams", "Fast and grim, fire and dynamite", "Long jumps, lab guns and hornets"][rawValue] }
+    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso) or DATA1.CAB", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder"][rawValue] }
 }
 
 @MainActor @Observable final class Lage {
@@ -13,6 +13,7 @@ extension Spiel {
     var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if e.daten != oldValue.daten { pruefe() }; if e.modus != oldValue.modus || e.internet != oldValue.internet { netz() } } } }
     var fehler: [Spiel: String] = [:]
     var geprueft = false
+    var ohne: Set<String> = []   // CTF-Maps, deren Dateien fehlen
     var titel: [Spiel: NSImage] = [:]
     var eigenes: Set<Spiel> = []   // Kacheln mit eigenem Bild
     private func ladeTitel() { eigenes = []; titel = Spiel.allCases.reduce(into: [:]) { if let b = NSImage(contentsOf: start.cover($1)) { $0[$1] = b; eigenes.insert($1) } else { $0[$1] = NSImage(contentsOf: start.titelbild($1)) } } }
@@ -53,6 +54,7 @@ extension Spiel {
         Task {
             let f = await Task.detached { d.spiele.reduce(into: [Spiel: String]()) { $0[$1] = Spieldaten.pruefe($1, d[$1]) } }.value
             if d == e.daten { fehler = f; geprueft = true }
+            let o = await Task.detached { Importer.fehlende(d) }.value; if d == e.daten { ohne = o }
             let h = await Task.detached { Spiel.allCases.reduce(into: [Spiel: String]()) { z, s in guard let k = s.hd, let p = d.hd[k] else { return }; do { z[s] = "\(try HDPaket(s, p).zahl) pictures found" } catch { z[s] = "!" + error.localizedDescription } } }.value
             if d == e.daten { hdStand = h }
         }
@@ -97,7 +99,7 @@ extension Spiel {
 /// jetzigen Wahl da und öffnen sich beim Klick. Was man einmal einstellt, liegt in den Einstellungen.
 struct StarterView: View {
     enum Teil: String { case arena, bots, regeln, freunde, allgemein, spiele, hd, info, ueber; static let einstellungen = [allgemein, spiele, hd, info, ueber] }
-    static let breite = 940, hoehe = 592   // dazu kommen 28 Punkte Titelleiste
+    static let breite = 940, hoehe = 710   // dazu kommen 28 Punkte Titelleiste
     @State private var l: Lage
     @State private var offen: Teil?; @State private var zeigtAuf: Spiel?
     @MainActor init(lage: Lage? = nil, offen: Teil? = nil) { _l = State(initialValue: lage ?? Lage()); _offen = State(initialValue: offen) }
@@ -106,13 +108,16 @@ struct StarterView: View {
         VStack(spacing: 0) {
             kopf
             VStack(alignment: .leading, spacing: 24) {
-                block("Your era", l.e.aera.gefuehl) { HStack(spacing: 7) { ForEach(Spiel.allCases.filter { l.start.koffer == nil || !fehlt($0) }) { karte($0) } } }
+                block("Your era", l.e.aera.gefuehl) { VStack(alignment: .leading, spacing: 7) {   // ab acht Spielen zwei Reihen
+                    let s = Spiel.allCases.filter { l.start.koffer == nil || !fehlt($0) }, n = s.count < 8 ? s.count : (s.count + 1) / 2
+                    HStack(spacing: 7) { ForEach(s.prefix(n)) { karte($0) } }; if s.count > n { HStack(spacing: 7) { ForEach(s.dropFirst(n)) { karte($0) } } }
+                } }
                     .overlay(alignment: .topTrailing) {
                         Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character").offset(y: -4)
                     }
                 if l.e.modus == .gast { beitritt } else {
-                    block("Game mode", ["The last era standing wins the round.", "Everyone keeps their era. The most frags win.", "Press Q and E to change your era while you play. The most frags win.", "Players suddenly swap era and gear. The most frags win.", "Invisible borders drift across the map. Cross one and your era changes. The most frags win.", "Every time you die you come back in another era. The most frags win.", "One hit with the Slipstream sends a player into exile. The most frags win."][l.e.spielart.rawValue]) {
-                        Picker("Game mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream); Text("Absolute Chaos").tag(Einstellungen.Spielart.chaos); Text("Multiverse").tag(Einstellungen.Spielart.multiverse); Text("Reborn").tag(Einstellungen.Spielart.reborn); Text("Exile").tag(Einstellungen.Spielart.exil) }
+                    block("Game mode", ["The last era standing wins the round.", "Everyone keeps their era. The most frags win.", "Press Q and E to change your era while you play. The most frags win.", "Players suddenly swap era and gear. The most frags win.", "Invisible borders drift across the map. Cross one and your era changes. The most frags win.", "Every time you die you come back in another era. The most frags win.", "One hit with the Slipstream sends a player into exile. The most frags win.", "Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era."][l.e.spielart.rawValue]) {
+                        Picker("Game mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream); Text("Absolute Chaos").tag(Einstellungen.Spielart.chaos); Text("Multiverse").tag(Einstellungen.Spielart.multiverse); Text("Reborn").tag(Einstellungen.Spielart.reborn); Text("Exile").tag(Einstellungen.Spielart.exil); Text("CTF").tag(Einstellungen.Spielart.flaggen) }
                             .pickerStyle(.segmented).labelsHidden().controlSize(.large)
                     }
                     kacheln
@@ -182,13 +187,13 @@ struct StarterView: View {
         return Button { if da { l.e.aera = s } else { offen = .spiele } } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Group {
-                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().frame(width: 74, height: 76).clipped().accessibilityHidden(true) }
-                    else { RaumBild(spiel: s, breite: 74, hoehe: 76).opacity(da ? 1 : 0.3) }
+                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().frame(width: 120, height: 76).clipped().accessibilityHidden(true) }
+                    else { RaumBild(spiel: s, breite: 120, hoehe: 76).opacity(da ? 1 : 0.3) }
                 }
                     .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
                     .overlay { if !da { Label("Add", systemImage: "plus").font(.callout) } }
                 Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).frame(height: 17).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 6).padding(.vertical, 9)
-            }.frame(width: 74)   // elf passen gerade in die Breite des Fensters
+            }.frame(width: 120)   // sieben passen gerade in die Breite des Fensters
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help(s.gefuehl).accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
             .overlay(alignment: .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
                 if da { Menu { coverWahl(s) } label: { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(.black.opacity(0.7), in: .circle) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().padding(4).opacity(zeigtAuf == s ? 1 : 0).help("Change the cover").accessibilityLabel("Change the cover of \(s.titel)") }
@@ -207,7 +212,7 @@ struct StarterView: View {
 
     private var kacheln: some View {
         let m = Einstellungen.maps.first { $0.id == l.e.map }, n = l.e.bots.count, staerken = Set(l.e.bots.map(\.skill)), frei = Einstellungen.maxBots - n
-        let zeit = l.e.zeitlimit == 0 ? "no time limit" : "\(l.e.zeitlimit) min\(l.e.spielart == .uebernahme ? " each" : "utes")", ende = l.e.spielart == .uebernahme ? "\(duell ? 15 : l.e.runden) rounds" : l.e.fraggrenze == 0 ? "no frag limit" : "\(l.e.fraggrenze) frags"
+        let zeit = l.e.zeitlimit == 0 ? "no time limit" : "\(l.e.zeitlimit) min\(l.e.spielart == .uebernahme ? " each" : "utes")", ende = l.e.spielart == .uebernahme ? "\(duell ? 15 : l.e.runden) rounds" : l.e.spielart == .flaggen ? l.e.eroberungen == 0 ? "no capture limit" : "\(l.e.eroberungen) captures" : l.e.fraggrenze == 0 ? "no frag limit" : "\(l.e.fraggrenze) frags"
         return HStack(spacing: 10) {
             feld(.arena, "Arena", m?.titel ?? "", m.map { fehlt($0.heimat) ? "Needs \($0.heimat.titel)" : "\($0.heimat.kurz), \($0.info.split(separator: ", ", maxSplits: 1).last ?? "")" } ?? "")
             feld(.bots, "Bots", n == 0 ? "None" : n == 1 ? "1 bot" : "\(n) bots", l.e.modus == .gastgeber ? (frei == 1 ? "1 seat for friends" : "\(frei) seats for friends") : n == 0 ? "You are on your own" : staerken.count == 1 ? Einstellungen.staerken[staerken.first! - 1] : "Mixed skill")
@@ -235,11 +240,11 @@ struct StarterView: View {
 
     /// Je Spiel eine Zeile mit seinen vier Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
     private var arenen: some View {
-        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
-            ForEach(Spiel.allCases.filter { l.e.daten.spiele.contains($0) }) { s in
+        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
+            ForEach(Spiel.allCases.filter { s in l.e.daten.spiele.contains(s) && Einstellungen.maps.contains { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) } }) { s in
                 GridRow {
                     Text(s.kurz).font(.callout).foregroundStyle(s.farbe).frame(width: 66, alignment: .leading)
-                    ForEach(Einstellungen.maps.filter { $0.heimat == s }) { arena($0) }
+                    ForEach(Einstellungen.maps.filter { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) && !l.ohne.contains($0.id) }) { arena($0) }
                 }
             }
         }.padding(16)
@@ -253,7 +258,7 @@ struct StarterView: View {
                     Text(m.info.split(separator: ", ", maxSplits: 1).last.map(String.init) ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(l.e.aera.farbe) }
-            }.padding(.horizontal, 10).frame(width: 206, height: 42).contentShape(.rect)
+            }.padding(.horizontal, 10).frame(width: 206, height: 40).contentShape(.rect)
         }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).help(m.info).accessibilityAddTraits(an ? .isSelected : [])
     }
 
@@ -336,8 +341,8 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         VStack(alignment: .leading, spacing: 14) {
-            regel("Weapons", ["Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era, secondary fire in Unreal and Elite Force II. Not balanced.", "Every weapon with its original damage. You start as in your game and find the rest. Not balanced.", "Rockets only, no pickups."][l.e.waffen.rawValue]) {
-                Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen) } }
+            regel("Weapons", ["Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era. Right mouse button: secondary fire in Unreal, Elite Force II, Blood and Half-Life. Not balanced.", "Every weapon with its original damage and head shots. You find most of them on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups."][l.e.waffen.rawValue]) {
+                Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil, l.e.spielart != .flaggen { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen) } }
             }
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
                 regel("Weapon stay", l.e.waffenBleiben ? "Weapons stay on the map. You can take each one once per life, ammo lies elsewhere." : "A weapon you take is gone for a few seconds.") { Toggle("Weapon stay", isOn: $l.e.waffenBleiben).toggleStyle(.switch) }
@@ -354,12 +359,16 @@ struct StarterView: View {
                 regel("Rounds", duell ? "Always 15 in a duel." : "The highest score at the end wins.") {
                     if duell { Text("15") } else { HStack { Text("\(l.e.runden)").monospacedDigit(); Stepper("Rounds", value: $l.e.runden, in: 1...15) } }
                 }
+            } else if l.e.spielart == .flaggen {
+                regel("Capture limit", "The first team to get there wins.") {
+                    Picker("Capture limit", selection: $l.e.eroberungen) { ForEach([3, 5, 8, 10], id: \.self) { Text("\($0) captures").tag($0) }; Text("No limit").tag(0) }
+                }
             } else {
                 regel("Frag limit", "Whoever gets there first wins.") {
                     Picker("Frag limit", selection: $l.e.fraggrenze) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) frags").tag($0) }; Text("No limit").tag(0) }
                 }
             }
-            regel(l.e.spielart == .uebernahme ? "Time per round" : "Time limit", l.e.spielart == .uebernahme ? "Then the largest era wins." : "Then the most frags win.") {
+            regel(l.e.spielart == .uebernahme ? "Time per round" : "Time limit", l.e.spielart == .uebernahme ? "Then the largest era wins." : l.e.spielart == .flaggen ? "Then the most captures win." : "Then the most frags win.") {
                 Picker("Time", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }
             }
             if l.e.spielart == .uebernahme { regel("Allies", "Players in the same era cannot hurt each other.") { Toggle("Allies", isOn: $l.e.verbuendet).toggleStyle(.switch) } }
@@ -418,6 +427,9 @@ struct StarterView: View {
             }
             wahl("Switch weapon on pickup", l.e.waffenwechsel ? "A weapon you pick up is drawn at once." : "You keep your weapon until you change it. An empty one still changes by itself.") {
                 Picker("Switch weapon on pickup", selection: $l.e.waffenwechsel) { Text("On").tag(true); Text("Off").tag(false) }
+            }
+            wahl("Hit sound", l.e.trefferton ? "A short beep tells you that you hit someone." : "No beep when you hit someone, as in most of the originals.") {
+                Picker("Hit sound", selection: $l.e.trefferton) { Text("On").tag(true); Text("Off").tag(false) }
             }
             if l.start.koffer == nil {
                 HStack(alignment: .top, spacing: 16) {

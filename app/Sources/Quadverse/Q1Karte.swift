@@ -3,15 +3,15 @@ import Foundation
 import simd
 #endif
 
-/// Rechnet eine Map aus Quake 1 oder Hexen II (BSP 29) um. Sie enthält keine Brushes: Jedes feste Blatt des Raumbaums ist ein konvexer Körper und wird einer.
+/// Rechnet eine Map aus Quake 1, Hexen II (BSP 29) oder Half-Life (BSP 30) um. Sie enthält keine Brushes: Jedes feste Blatt des Raumbaums ist ein konvexer Körper und wird einer.
 struct Q1Karte {
     let d: Bytes
     private var t: [(Int, Int)] = []
-    let hexen: Bool; private let mehr: Int, groessen: [Int: Int]   // In Hexen II hat jedes Teil vier Raumbäume mehr, `mehr` Bytes
+    let hexen: Bool, halb: Bool; private let mehr: Int, groessen: [Int: Int]   // In Hexen II hat jedes Teil vier Raumbäume mehr, `mehr` Bytes
 
-    init(_ d: Bytes, hexen: Bool = false) throws {
-        self.d = d; self.hexen = hexen; mehr = hexen ? 16 : 0; groessen = [1: 20, 3: 12, 5: 24, 6: 40, 7: 20, 10: 28, 11: 2, 12: 4, 13: 4, 14: 64 + (hexen ? 16 : 0)]
-        guard d.count > 124, d.i32(0) == 29 else { throw ImportFehler(text: "This is not a Quake 1 map.") }
+    init(_ d: Bytes, hexen: Bool = false, halb: Bool = false) throws {
+        self.d = d; self.hexen = hexen; self.halb = halb; mehr = hexen ? 16 : 0; groessen = [1: 20, 3: 12, 5: 24, 6: 40, 7: 20, 10: 28, 11: 2, 12: 4, 13: 4, 14: 64 + (hexen ? 16 : 0)]
+        guard d.count > 124, d.i32(0) == (halb ? 30 : 29) else { throw ImportFehler(text: "This is not a \(halb ? "Half-Life" : "Quake 1") map.") }
         t = (0..<15).map { (d.i32(4 + 8*$0), d.i32(8 + 8*$0)) }
         guard t.allSatisfy({ $0.0 >= 0 && $0.1 >= 0 && $0.0 + $0.1 <= d.count }) else { throw ImportFehler(text: "The Quake 1 map is damaged.") }
     }
@@ -29,18 +29,19 @@ struct Q1Karte {
         let tO = t[2].0, texturen: [(String, Int, Int)] = (0..<max(0, d.i32(tO))).map { i in let p = d.i32(tO + 4 + 4*i); return p < 0 ? ("", 64, 64) : (d.name(tO + p, 16).lowercased(), max(1, d.i32(tO + p + 16)), max(1, d.i32(tO + p + 20))) }
 
         // Flächen, Modell für Modell hintereinander
+        let bauteile = halb ? Self.bauteile(self) : [:], himmelsname = "textures/hl/himmel_" + (eintraege().first?["skyname"] ?? "desert").lowercased()
         var neu = [Int](repeating: -1, count: n(7)), bereich: [Range<Int>] = []
         for m in 0..<n(14) {
-            let p = try o(14, m), erste = d.i32(p + 56 + mehr), anz = d.i32(p + 60 + mehr), start = z.flaechen.count
+            let p = try o(14, m), weg = bauteile[m]?.weg ?? V3(), erste = d.i32(p + 56 + mehr), anz = d.i32(p + 60 + mehr), start = z.flaechen.count
             for i in erste..<(erste + max(0, anz)) {
                 let f = try o(7, i), vz: Float = d.i16(f + 2) != 0 ? -1 : 1, ti = try o(6, d.i16(f + 10)), e = try ebene(d.u16(f))
                 let nr = d.i32(ti + 32); guard texturen.indices.contains(nr) else { continue }
-                let (name, tw, th) = texturen[nr]; if name.isEmpty || name == "trigger" || name == "clip" || (hexen && name == "rtex114") { continue }  // rtex114: das Bild der Auslöser in Hexen II
+                let (name, tw, th) = texturen[nr]; if bauteile[m]?.art == .unsichtbar || bauteile[m]?.art == .leiter || (halb && ["aaatrigger", "origin", "null", "hint", "skip"].contains(name)) || name.isEmpty || name == "trigger" || name == "clip" || (hexen && name == "rtex114") { continue }  // rtex114: das Bild der Auslöser in Hexen II
                 let punkte = try (0..<d.i16(f + 8)).map { k -> V3 in let s = d.i32(try o(13, d.i32(f + 4) + k)); return v(try o(3, d.u16(try o(12, abs(s)) + (s < 0 ? 2 : 0)))) }
                 guard punkte.count >= 3 else { continue }
                 let st = punkte.map { q in SIMD2<Float>(simd_dot(v(ti), q) + d.f32(ti + 12), simd_dot(v(ti + 16), q) + d.f32(ti + 28)) }
-                let himmel = name.hasPrefix("sky"); var g = Q3Bau.Flaeche(shader: Self.sauber(name, hexen ? "h2" : "q1"), flags: himmel ? Q3Bau.himmel : 0, normale: V3(e.n) * vz, punkte: punkte, st: st.map { $0 / SIMD2<Float>(Float(tw), Float(th)) })
-                if !himmel, !name.hasPrefix("*") { g.licht = licht(f, st) }
+                let himmel = name.hasPrefix("sky"), nass = name.hasPrefix(halb ? "!" : "*") || bauteile[m]?.art == .wasser; var g = Q3Bau.Flaeche(shader: halb && himmel ? himmelsname : Self.sauber(name, halb ? "hl" : hexen ? "h2" : "q1"), flags: himmel ? Q3Bau.himmel : 0, normale: V3(e.n) * vz, punkte: weg == V3() ? punkte : punkte.map { $0 + weg }, st: st.map { $0 / SIMD2<Float>(Float(tw), Float(th)) })
+                if !himmel, !nass { g.licht = licht(f, st) }
                 neu[i] = z.flaechen.count; z.flaechen.append(g)
             }
             bereich.append(start..<z.flaechen.count)
@@ -57,11 +58,13 @@ struct Q1Karte {
             z.blaetter.append(bl)
         }
         var ebenen: [Int] = []; for i in 0..<n(1) { ebenen.append(z.ebene(try ebene(i))) }
+        var teil = 0
         func gehe(_ k: Int, _ weg: [Ebene], welt: Bool, _ z: inout Q3Bau, _ tiefe: Int = 0) throws -> Int {
             guard tiefe < 400 else { throw ImportFehler(text: "The Quake 1 map is damaged.") }
             if k < 0 {
-                let i = -1 - k, inhalt = d.i32(try o(10, i)), art = [-2: Q3Bau.fest, -3: Q3Bau.wasser, -4: Q3Bau.schleim, -5: Q3Bau.lava, -6: Q3Bau.fest][inhalt]
-                guard let art else { return -1 - i }
+                let i = -1 - k, inhalt = d.i32(try o(10, i)), art = halb && (-15 ... -9).contains(inhalt) ? Q3Bau.wasser : [-2: Q3Bau.fest, -3: Q3Bau.wasser, -4: Q3Bau.schleim, -5: Q3Bau.lava, -6: Q3Bau.fest][inhalt]
+                guard var art else { return -1 - i }
+                if let b = bauteile[teil]?.art { switch b { case .unsichtbar, .durchlaessig: return -1; case .leiter: _ = z.brush(weg, Q3Bau.spielerClip, flags: 8); return -1; case .wasser: art = Q3Bau.wasser; case .fest: break } }
                 let br = z.brush(weg, art, flags: inhalt == -6 ? Q3Bau.himmel : 0)
                 if art != Q3Bau.fest { if welt, let br { z.blaetter[i].brushes.append(br) }; return -1 - i }
                 if !welt { return -1 }
@@ -75,24 +78,28 @@ struct Q1Karte {
             return nr
         }
         for m in 0..<n(14) {
-            let p = try o(14, m), start = z.brushes.count; var k = kiste
+            let p = try o(14, m), start = z.brushes.count, weg = bauteile[m]?.weg ?? V3(); var k = kiste; teil = m; z.drehpunkt = -D3(weg)
             if m > 0 { k = []; for j in 0..<3 { var e = D3(); e[j] = 1; k += [Ebene(n: -e, d: -Double(d.f32(p + 4*j)) + 1), Ebene(n: e, d: Double(d.f32(p + 12 + 4*j)) + 1)] } }   // in der Datei fehlt den Teilen ringsum eine Einheit
             _ = try gehe(d.i32(p + 36), k, welt: m == 0, &z)
-            z.teile.append(.init(min: v(p), max: v(p + 12), flaechen: bereich[m], brushes: start..<z.brushes.count))
+            z.teile.append(.init(min: v(p) + weg, max: v(p + 12) + weg, flaechen: bereich[m], brushes: start..<z.brushes.count))
         }
-        z.sicht = try sichtdaten(sichtbar)
+        z.drehpunkt = D3(); z.sicht = try sichtdaten(sichtbar)
         let fl = z.flaechen[bereich[0]].filter { $0.licht != nil && $0.normale.z > 0.5 }
         z.gitterLicht = { q in self.fest(q) ? nil : Self.bodenlicht(fl, q) }
-        z.objekte = objekte()
+        z.objekte = halb ? Self.halbeObjekte(self, bauteile) : objekte()
         return z.datei()
     }
 
     private func licht(_ f: Int, _ st: [SIMD2<Float>]) -> Q3Bau.Licht? {
-        let ofs = d.i32(f + 16); let s = st.map { $0 / 16 }, k = s.reduce(s[0]) { simd_min($0, $1) }.rounded(.down), g = s.reduce(s[0]) { simd_max($0, $1) }.rounded(.up)
+        let ofs = d.i32(f + 16), breit = halb ? 3 : 1; let s = st.map { $0 / 16 }, k = s.reduce(s[0]) { simd_min($0, $1) }.rounded(.down), g = s.reduce(s[0]) { simd_max($0, $1) }.rounded(.up)
         let w = Int(g.x - k.x) + 1, h = Int(g.y - k.y) + 1; guard w > 0, h > 0, w <= 128, h <= 128 else { return nil }
-        let luv = s.map { $0 - k }; guard ofs >= 0, ofs + w * h <= t[8].1 else { return .init(w: w, h: h, rgb: Array(repeating: hell(0), count: w * h), luv: luv) }
+        let luv = s.map { $0 - k }; guard ofs >= 0, ofs + w * h * breit <= t[8].1 else { return .init(w: w, h: h, rgb: Array(repeating: hell(0), count: w * h), luv: luv) }
         // Mehrere Lichtarten liegen hintereinander; Flackerlichter zählen hier voll mit.
-        let arten = (0..<4).prefix { d[f + 12 + $0] != 255 && ofs + ($0 + 1) * w * h <= t[8].1 }.count
+        let arten = (0..<4).prefix { d[f + 12 + $0] != 255 && ofs + ($0 + 1) * w * h * breit <= t[8].1 }.count
+        if halb {   // Farbe je Punkt. Lichter ab Art 32 schaltet die Map, hier zählen nur die übrigen.
+            return .init(w: w, h: h, rgb: (0..<w*h).map { i in var c = V3(); for a in 0..<arten where a == 0 || d[f + 12 + a] < 32 { let q = t[8].0 + ofs + 3 * (a * w * h + i); c += V3(Float(d[q]), Float(d[q + 1]), Float(d[q + 2])) }
+                return V3(hell(Int(min(255, c.x))).x, hell(Int(min(255, c.y))).x, hell(Int(min(255, c.z))).x) }, luv: luv)
+        }
         return .init(w: w, h: h, rgb: (0..<w*h).map { i in hell(min(255, (0..<arten).reduce(0) { $0 + Int(d[t[8].0 + ofs + $1 * w * h + i]) })) }, luv: luv)
     }
     /// Quake 1 nimmt das Licht für Figuren vom Boden darunter.
@@ -107,7 +114,7 @@ struct Q1Karte {
         }
         return simd_max(c, V3(repeating: 90)) * 0.6
     }
-    private func fest(_ q: V3) -> Bool {
+    func fest(_ q: V3) -> Bool {
         var k = d.i32(t[14].0 + 36), s = 0
         while k >= 0, k < n(5), s < 1000 { let p = t[5].0 + 24*k, e = t[1].0 + 20 * d.i32(p); k = d.i16(simd_dot(v(e), q) >= d.f32(e + 12) ? p + 4 : p + 6); s += 1 }
         return k < 0 && [-2, -6].contains(d.i32(t[10].0 + 28 * (-1 - k)))
@@ -125,6 +132,8 @@ struct Q1Karte {
         return z
     }
 
+    /// Grenzen eines Bauteils ohne den Rand, der in Dateien aus Quake 1 fehlt
+    func grenzen(_ m: Int) -> (V3, V3)? { guard m > 0, m < n(14) else { return nil }; let p = t[14].0 + groessen[14]! * m; return (v(p), v(p + 12)) }
     func eintraege() -> [[String: String]] { Q3Bau.objekte(d.name(t[0].0, t[0].1)) }
     var blaetter: (Int, Int) { t[10] }   // Anfang und Länge
     private func objekte() -> String {
@@ -155,6 +164,8 @@ struct Q1Karte {
             switch k {
             case "worldspawn": mit("worldspawn", ["message"])
             case "info_player_deathmatch": mit(k, ["origin", "angle"])
+            case "info_player_team1", "info_player_team2": mit("team_CTF_\(k.hasSuffix("1") ? "red" : "blue")player", ["origin", "angle"])
+            case "item_flag_team1", "item_flag_team2": mit("team_CTF_\(k.hasSuffix("1") ? "red" : "blue")flag", []); ort(0, 16)
             case "info_intermission": mit("info_player_intermission", ["origin"]); if let m = e["mangle"] { z.append(("angles", m)) }
             case "info_teleport_destination": mit("misc_teleporter_dest", ["targetname", "angle"]); ort(0, hexen ? 24 : 27)   // in Hexen II stehen Figuren auf ihrem Ursprung
             case "trigger_teleport": mit(k, ["model", "target"])
@@ -189,7 +200,8 @@ struct Q1Karte {
                     let i = zahl[k, default: 0]; zahl[k] = i + 1; if k == "art_tomeofpower", i > 0 { continue }   // einmal vierfacher Schaden je Map reicht
                     if let a = auch[k] { let m = a[i % a.count]; if m != n { n = m; menge = nil } }
                 }
-                mit(n, []); if let menge { z.append(("count", "\(menge)")) }; z.append(("wait", "\(pause)"))
+                mit(n, []); if let teil = ["item_armor1": 2, "item_armor_amulet": 2, "item_armor_breastplate": 4][k] { z.append(("tier", "\(teil)")) }   // armorTier_t
+                if let menge { z.append(("count", "\(menge)")) }; z.append(("wait", "\(pause)"))
                 let kiste = k == "item_spikes" || k == "item_shells" || k == "item_rockets" || k == "item_cells" || k == "item_weapon"; ort(kiste ? 16 : 0, hexen ? 0 : 16); if hexen, (Int(e["spawnflags"] ?? "") ?? 0) & 1 != 0 { z.append(("spawnflags", "1")) }   // 1: schwebt
             }
             aus += Q3Bau.eintrag(z)

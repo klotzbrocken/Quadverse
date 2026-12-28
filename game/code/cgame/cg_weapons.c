@@ -1022,7 +1022,7 @@ void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	VectorMA( muzzlePoint, 14, forward, muzzlePoint );
 
 	// project forward by the lightning range
-	VectorMA( muzzlePoint, BG_Era( cent->currentState.generic1 ) == ERA_ET && cent->currentState.weapon == WP_LIGHTNING ? FLAME_RANGE : LIGHTNING_RANGE, forward, endPoint );
+	VectorMA( muzzlePoint, FLAMES( BG_Era( cent->currentState.generic1 ) ) && cent->currentState.weapon == WP_LIGHTNING ? FLAME_RANGE : LIGHTNING_RANGE, forward, endPoint );
 
 	// see if it hit a wall
 	CG_Trace( &trace, muzzlePoint, vec3_origin, vec3_origin, endPoint, 

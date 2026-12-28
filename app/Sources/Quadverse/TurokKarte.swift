@@ -53,10 +53,10 @@ struct TurokKarte {
             let h = max(l.x, l.y, l.z); return l / h * min(1.9, powf(h, 0.7) * 1.5) * 128
         }
 
-        var lo = V3(repeating: 1e9), hi = V3(repeating: -1e9)
+        var lo = V3(repeating: 1e9), hi = V3(repeating: -1e9), becken: [(V3, V3)] = []
         for d in dinge where simd_reduce_max(simd_abs(d.ort)) < 20000 {
             func ort(_ p: V3) -> V3 { Self.q3(d.dreh.act(V3(p.x * d.mass.x, p.z * d.mass.z, p.y * d.mass.y)) + d.ort) }
-            var fest: [[V3]] = []
+            var fest: [[V3]] = [], nass: [[V3]] = []
             for n in try t.netze(s, d.modell) {
                 guard n.bild >= 0, let b = try? t.textur(s, n.bild) else { continue }
                 let bild = try t.bild(s, n.bild), art: Unreal.Mischung = b.leuchtet ? .licht : bild.px.contains(-1) ? .maske : .dicht
@@ -65,7 +65,7 @@ struct TurokKarte {
                 var ec = n.ecken.map { e -> (p: V3, st: SIMD2<Float>, n: V3) in let r = d.dreh.act(V3(e.n.x, e.n.z, e.n.y)); return (ort(e.p), SIMD2(e.st.0, e.st.1), V3(r.x, r.z, r.y)) }, tri: [[Int]] = stride(from: 0, to: n.tri.count, by: 3).map { [n.tri[$0], n.tri[$0 + 1], n.tri[$0 + 2]] }
                 for i in tri.indices { let e = tri[i].map { ec[$0] }; if simd_dot(simd_cross(e[1].p - e[0].p, e[2].p - e[0].p), e[0].n + e[1].n + e[2].n) > 0 { tri[i].swapAt(1, 2) } }   // Quake 3 dreht andersherum
                 for f in tri {
-                    let e = f.map { ec[$0] }; if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
+                    let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
                     let e1 = e[1].p - e[0].p, e2 = e[2].p - e[0].p, a1 = e[1].st - e[0].st, a2 = e[2].st - e[0].st, det = a1.x * a2.y - a2.x * a1.y
                     if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(simd_length((e1 * a2.y - e2 * a1.y) / det), simd_length((e2 * a1.x - e1 * a2.x) / det), 1) * g }
                 }
@@ -86,6 +86,11 @@ struct TurokKarte {
                 for f in alle { if fl.punkte.count > 990 { ab() }
                     for k in f { if platz[k] == nil { platz[k] = fl.punkte.count; let e = ec[k]; fl.punkte.append(e.p); fl.st.append(e.st); fl.farben.append(n.art & 2 != 0 ? V3(repeating: 128) : licht(e.p, simd_length(e.n) > 0 ? simd_normalize(e.n) : nil)); lo = simd_min(lo, e.p); hi = simd_max(hi, e.p) }; fl.dreiecke!.append(platz[k]!) }
                 }; ab()
+            }
+            for p in UT4Karte.vielecke(nass) {   // Wasser trägt nicht: bis zum Boden des Laufnetzes darunter füllen. Bots gehen außen herum, sie halten Schwimmen sonst für die Abkürzung. shortcut: rechteckig, bei schrägen Ufern nach Vieleck
+                let a = p.reduce(p[0]) { simd_min($0, $1) }, b = p.reduce(p[0]) { simd_max($0, $1) }
+                let grund = felder.filter { !$0.steil && $0.mitte.x > a.x && $0.mitte.x < b.x && $0.mitte.y > a.y && $0.mitte.y < b.y && $0.mitte.z < a.z - 16 }.map(\.mitte.z).min() ?? a.z - 64
+                _ = z.brush(UT4Karte.kiste(V3(a.x, a.y, grund - 8), b), Q3Bau.wasser | Q3Bau.meiden); becken.append((V3(a.x, a.y, grund - 8), b))
             }
             guard let p0 = fest.first?.first else { continue }
             let v = UT4Karte.vielecke(fest), a = fest.joined().reduce(p0) { simd_min($0, $1) }, b = fest.joined().reduce(p0) { simd_max($0, $1) }
@@ -124,11 +129,16 @@ struct TurokKarte {
             // Die Bahn muss an Überhängen vorbei. Geht keine, versetzt das Feld den Spieler nach oben.
             let unter = [Float(62), 44, 90, 120, 30].compactMap { boden(u.0 + u.1 * $0) }, ueber = [Float(44), 70, 100, 30, 130].compactMap { boden(o.0 + o.1 * $0) }; guard let fuss = unter.first else { continue }
             let wege = unter.flatMap { f in [Float(84), 60, 120, 160].flatMap { h in ueber.map { (f, $0 + V3(0, 0, h)) } } }
-            if let w = wege.first(where: { z.bahnFrei($0.0 + V3(0, 0, 27), $0.1 + V3(0, 0, 15)) }) { spruenge.append((w.0, w.1, nil)) } else {
+            let nass = becken.contains { simd_reduce_min(fuss - $0.0) >= 0 && simd_reduce_min($0.1 - fuss) >= 0 }   // Sprungfelder unter Wasser finden Bots nicht
+            if !nass, let w = wege.first(where: { z.bahnFrei($0.0 + V3(0, 0, 27), $0.1 + V3(0, 0, 15)) }) { spruenge.append((w.0, w.1, nil)) } else {
                 guard let oben = ueber.flatMap({ q in [Float(28), 36, 44].map { q + V3(0, 0, $0) } }).first(where: { z.bahnFrei($0, $0) }) else { continue }
                 spruenge.append((fuss, oben, Int(atan2(o.1.y, o.1.x) * 180 / .pi)))
             }
         }
+        func insWasser(_ f: Int) -> Bool { felder[f].steil && felder[f].p.contains { p in becken.contains { p.z < $0.1.z && p.x > $0.0.x - 60 && p.x < $0.1.x + 60 && p.y > $0.0.y - 60 && p.y < $0.1.y + 60 } } }   // auch hier ein Zaun, sonst rutschen Bots dauernd hinein. Erst jetzt und etwas über der Kante, sonst steht er den Zielen der Teleporter im Weg
+        for f in felder where !f.steil { for i in 0..<3 where felder.indices.contains(f.nachbar[i]) && insWasser(f.nachbar[i]) {
+            var a = f.p[i], b = f.p[(i + 1) % 3], quer = V3(b.y - a.y, a.x - b.x, 0); let h = V3(0, 0, 120); if simd_length(quer) < 1 { continue }
+            quer = simd_normalize(quer) * (simd_dot(quer, (a + b) / 2 - f.mitte) < 0 ? -12 : 12); a += quer; b += quer; do { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
         for s in spruenge {
             let r: Float = 28, h = s.fuss.z + 1.5; stoffe["textures/tk/ring01_a"] = .init(voll: "Rok Match Levels.lsm|845", grund: "textures/tk/ring01", art: .licht, ecken: true); masse["textures/tk/ring01_a"] = SIMD3(2 * r, 2 * r, 1)
             var f = Q3Bau.Flaeche(shader: "textures/tk/ring01_a", normale: V3(0, 0, 1), punkte: [V3(-r, -r, 0), V3(-r, r, 0), V3(r, r, 0), V3(r, -r, 0)].map { V3(s.fuss.x, s.fuss.y, h) + $0 }, st: [SIMD2(0, 0), SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0)]); f.dreiecke = [0, 1, 2, 0, 2, 3]; f.farben = Array(repeating: V3(repeating: 128), count: 4); z.flaechen.append(f)
@@ -149,18 +159,24 @@ struct TurokKarte {
         }
         // Plätze: ebene, große Felder. Immer das, was am weitesten von allen vergebenen entfernt liegt
         let eben = felder.filter { !$0.steil && $0.flaeche > 900 && $0.p.allSatisfy { $0.z > -80 } }.map(\.mitte), platz = eben.filter { m in spruenge.allSatisfy { simd_distance($0.fuss, m) > 70 } }
-        guard var letzter = platz.first else { throw ImportFehler(text: "Turok 2: the walk mesh is empty.") }
+        var flaggenplatz = ""; guard var letzter = platz.first else { throw ImportFehler(text: "Turok 2: the walk mesh is empty.") }
         let mitte = platz.reduce(V3(), +) / Float(platz.count); letzter = platz.max { simd_distance($0, mitte) < simd_distance($1, mitte) }!
         var vergeben: [V3] = [letzter]; func naechster(_ alle: [V3]) -> V3 { let n = alle.max { a, b in vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, a)) } < vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, b)) } }!; vergeben.append(n); return n }
-        let start = [letzter] + (1..<10).map { _ in naechster(platz) }
+        // Capture the Flag: Die Flaggenplätze stehen in der Datei (Nummer 31 und 32), alles andere wird gerecht auf beide Hälften verteilt
+        let flaggen = Turok.tabelle(teile[3]).filter { $0.count >= 34 && $0.u16(32) == 1604 && 31...32 ~= $0.u16(28) }.sorted { $0.u16(28) < $1.u16(28) }.map { Self.q3(V3($0.f32(4), $0.f32(8), $0.f32(12))) }.map { boden($0) ?? $0 }
+        let haelften = flaggen.count != 2 ? [platz] : [0, 1].map { i in platz.filter { simd_distance($0, flaggen[i]) < simd_distance($0, flaggen[1 - i]) && simd_distance($0, flaggen[i]) > 80 } }
+        guard haelften.allSatisfy({ !$0.isEmpty }) else { throw ImportFehler(text: "Turok 2: one side of \(datei) has no room.") }
+        if flaggen.count == 2 { vergeben = flaggen; for (p, f) in zip(flaggen, ["red", "blue"]) { flaggenplatz += Q3Bau.eintrag([("classname", "team_CTF_\(f)flag"), ("origin", punkt(p + V3(0, 0, 18)))]) } }
+        let start = flaggen.count == 2 ? (0..<12).map { naechster(haelften[$0 % 2]) } : [letzter] + (1..<10).map { _ in naechster(platz) }
         // Blick dorthin, wo das Laufnetz am weitesten geradeaus führt, sonst schaut man vor eine Säule
         func weit(_ p: V3, _ w: Int) -> Int {
             let r = V3(cosf(Float(w) * .pi / 180), sinf(Float(w) * .pi / 180), 0)
             return (1..<40).first { n in let q = p + r * Float(n) * 30; return !felder.contains { f in !f.steil && abs(f.mitte.z - p.z) < 40 && (0..<3).allSatisfy { i in let a = f.p[i], e = f.p[(i + 1) % 3], c = f.mitte; let s = (e.x - a.x) * (q.y - a.y) - (e.y - a.y) * (q.x - a.x), t = (e.x - a.x) * (c.y - a.y) - (e.y - a.y) * (c.x - a.x); return s * t >= 0 } } } ?? 40
         }
-        for p in start { let w = stride(from: 0, to: 360, by: 30).max { weit(p, $0) < weit(p, $1) }!; aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", punkt(p + V3(0, 0, 28))), ("angle", "\(w)")]) }
+        var seite = 0; for p in start { let w = stride(from: 0, to: 360, by: 30).max { weit(p, $0) < weit(p, $1) }!; aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", punkt(p + V3(0, 0, 28))), ("angle", "\(w)")]) }
         aus += Q3Bau.eintrag([("classname", "info_player_intermission"), ("origin", punkt(start[0] + V3(0, 0, 90))), ("angles", "15 \(Int(atan2(mitte.y - start[0].y, mitte.x - start[0].x) * 180 / .pi)) 0")])
-        for (n, pause) in Self.waren { let p = naechster(platz), f = z.frei(D3(p + V3(0, 0, 18))) { _ in true }; aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(V3(f))), ("wait", "\(pause)")]) }
+        aus += flaggenplatz
+        for (n, pause) in haelften.count == 1 ? Self.waren : Self.waren.filter({ $0.0 != "weapon_bfg" && $0.0 != "item_quad" }).flatMap({ [$0, $0] }).enumerated().filter({ $0.offset < 44 }).map(\.element) { let p = naechster(haelften[seite % haelften.count]); seite += 1; let f = z.frei(D3(p + V3(0, 0, 18))) { _ in true }; aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(V3(f))), ("wait", "\(pause)")]) }
         z.objekte = aus; for (n, m) in masse where m.z > 0 { stoffe[n]?.mass = SIMD2(m.x, m.y) / m.z }
         return (z.datei(), stoffe)
     }

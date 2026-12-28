@@ -292,6 +292,12 @@ int Pickup_Health (gentity_t *ent, gentity_t *other) {
 	int			max;
 	int			quantity;
 
+	if ( BG_EraItems( other->client->ps.generic1 ) ) {
+		other->client->ps.stats[STAT_HEALTH] = other->health;
+		other->health = other->client->ps.stats[STAT_HEALTH] = BG_EraHeal( &other->client->ps, ent->s.modelindex, ent->count );
+		return ent->item->quantity == 100 ? RESPAWN_MEGAHEALTH : RESPAWN_HEALTH;
+	}
+
 	// small and mega healths will go over the max
 #ifdef MISSIONPACK
 	if( bg_itemlist[other->client->ps.stats[STAT_PERSISTANT_POWERUP]].giTag == PW_GUARD ) {
@@ -344,6 +350,15 @@ int Pickup_Armor( gentity_t *ent, gentity_t *other ) {
 		other->client->ps.stats[STAT_ARMOR] = upperBound;
 	}
 #else
+	if ( BG_EraItems( other->client->ps.generic1 ) ) {
+		int	kind, points = BG_EraPickArmor( &other->client->ps, ent->s.modelindex, ent->s.generic1, &kind );
+
+		if ( points >= 0 ) {
+			other->client->ps.stats[STAT_ARMOR] = points;
+			other->client->ps.stats[STAT_ARMOR_KIND] = kind;
+		}
+		return RESPAWN_ARMOR;
+	}
 	other->client->ps.stats[STAT_ARMOR] += ent->count ? ent->count : ent->item->quantity;
 	if ( other->client->ps.stats[STAT_ARMOR] > other->client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
 		other->client->ps.stats[STAT_ARMOR] = other->client->ps.stats[STAT_MAX_HEALTH] * 2;
@@ -675,6 +690,7 @@ free fall from their spawn points
 void FinishSpawningItem( gentity_t *ent ) {
 	trace_t		tr;
 	vec3_t		dest;
+	int			i;
 
 	VectorSet( ent->r.mins, -ITEM_RADIUS, -ITEM_RADIUS, -ITEM_RADIUS );
 	VectorSet( ent->r.maxs, ITEM_RADIUS, ITEM_RADIUS, ITEM_RADIUS );
@@ -695,6 +711,11 @@ void FinishSpawningItem( gentity_t *ent ) {
 		// drop to floor
 		VectorSet( dest, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] - 4096 );
 		trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
+		// items of other games may stand a little inside a pedestal
+		for ( i = 0; tr.startsolid && i < 5; i++ ) {
+			ent->s.origin[2] += 8;
+			trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
+		}
 		if ( tr.startsolid ) {
 			G_Printf ("FinishSpawningItem: %s startsolid at %s\n", ent->classname, vtos(ent->s.origin));
 			G_FreeEntity( ent );
@@ -912,6 +933,7 @@ be on an entity that hasn't spawned yet.
 void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 	G_SpawnFloat( "random", "0", &ent->random );
 	G_SpawnFloat( "wait", "0", &ent->wait );
+	G_SpawnInt( "tier", "0", &ent->s.generic1 );	// armorTier_t, set by the importer
 
 	RegisterItem( item );
 	if ( G_ItemDisabled(item) )

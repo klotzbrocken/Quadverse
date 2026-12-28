@@ -16,6 +16,8 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
 		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
+		{ 320, 320, 6, 10, 800, 270, 18, 26, 450 },
+		{ 320, 320, 4, 10, 800, 270, 18, 26, 450 },
 	},
 	{	// Echte Ära
 		{ 583, 467, 0, 0, 1225, 334, 24, 17, 0 },
@@ -29,13 +31,20 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 		{ 384, 384, 6, 10, 800, 270, 18, 26, 0 },	// Paladin: 400 mal 0,96
 		{ 256, 256, 6, 10, 800, 270, 18, 30, 0 },	// g_speed mal 0,8, dazu der Sprint, siehe PM_Sprint. Augen im Original 40, unsere Köpfe stoßen früher an
 		{ 195, 195, 6, 10, 520, 211, 22, 30, 0 },	// Elite Force II mal 0,65 wie die Maps: 300, Sprung 325, Stufe 33. Augen im Original 34
+		{ 366, 366, 0, 0, 800, 350, 20, 24, 0 },	// Blood: Schub 0x4000 je Tic gegen 0x2a00 Bremse, Sprung 0xbaaaa, Schwerkraft 58254, durch 16 wie die Maps. Geschätzt: Stufe und Augen
+		{ 270, 270, 4, 10, 800, 268, 18, 30, 459 },	// Half-Life: sv_maxspeed im Mehrspieler, Sprung 45 hoch, beim Absprung höchstens das 1,7-Fache. Augen im Original 40, unsere Köpfe stoßen früher an
 	},
 };
 
-const char *const eraName[ERA_COUNT] = { "DOOM", "QUAKE", "QUAKE II", "QUAKE III", "UNREAL", "DUKE NUKEM", "UT2004", "TUROK 2", "HEXEN II", "ENEMY TERRITORY", "ELITE FORCE II" };
+const char *const eraName[ERA_COUNT] = { "DOOM", "QUAKE", "QUAKE II", "QUAKE III", "UNREAL", "DUKE NUKEM", "UT2004", "TUROK 2", "HEXEN II", "ENEMY TERRITORY", "ELITE FORCE II", "BLOOD", "HALF-LIFE" };
 
 int BG_Era( int era ) {
 	return era < 0 || era >= ERA_COUNT ? ERA_Q3 : era;
+}
+
+// Capture the Flag: Wer warf im Original eine Scheibe und sprang ihr nach? Elite Force II bekommt sie als Transporter, alle anderen haben den Haken
+qboolean BG_EraPorter( int era ) {
+	return UNREAL( BG_Era( era ) ) || BG_Era( era ) == ERA_EF;
 }
 
 const eraPhysics_t *BG_EraPhysics( int era, int real ) {
@@ -70,16 +79,19 @@ int BG_EraFireTime( int weapon, int era, int ssg ) {
 		case WP_ERA_SHOTGUN:	return 150;
 		}
 	}
+	if ( era == ERA_HL && weapon == WP_BFG ) {	// die Tau Cannon trifft sofort
+		return 700;
+	}
 	switch ( weapon ) {
 	case WP_GAUNTLET:			return era == ERA_Q2 ? 500 : 400;
 	case WP_SHOTGUN:			return era == ERA_DOOM && ssg ? 1600 : 1000;
 	case WP_ROCKET_LAUNCHER:
 	case WP_GRENADE_LAUNCHER:	return 800;
-	case WP_RAILGUN:			return era == ERA_UT || era == ERA_EF ? 660 : 1500;
+	case WP_RAILGUN:			return SNIPER( era ) ? 660 : 1500;
 	case WP_BFG:				return era == ERA_Q3 || era == ERA_DUKE ? 200 : 1200;	// Dukes Devastator feuert Salven
 	case WP_ERA_SHOTGUN:		return era == ERA_UT ? 400 : 700;
-	case WP_ERA_SIDEARM:		return era == ERA_DOOM ? 350 : era == ERA_UT ? 380 : era == ERA_DUKE ? 230 : era == ERA_U4 ? 160 : era == ERA_TUROK ? 600 : 60;
-	case WP_ERA_EXTRA:			return era == ERA_DOOM ? 110 : UNREAL( era ) || era == ERA_EF ? 700 : 900;
+	case WP_ERA_SIDEARM:		return era == ERA_DOOM ? 350 : era == ERA_UT ? 380 : era == ERA_DUKE ? 230 : era == ERA_U4 ? 160 : era == ERA_TUROK || era == ERA_BLOOD ? 600 : era == ERA_HL ? 400 : 60;
+	case WP_ERA_EXTRA:			return era == ERA_DOOM ? 110 : UNREAL( era ) || era == ERA_EF || era == ERA_HL ? 700 : 900;
 	case WP_LIGHTNING:			return 50;
 	default:					return 100;
 	}
@@ -96,7 +108,7 @@ int BG_EraPause( int weapon, int era, int ammo ) {
 
 // Nur mit allen Waffen (g_arsenal). NULL: Die Waffe hat keines. Der Schaden je Sekunde steht in g_weapon.c und bleibt bei dem des ersten Feuers.
 const eraAlt_t *BG_EraAlt( int weapon, int era ) {
-	static const eraAlt_t	alt[4][WP_NUM_WEAPONS] = {
+	static const eraAlt_t	alt[6][WP_NUM_WEAPONS] = {
 		{	// Unreal Tournament
 			[WP_GAUNTLET] = { 250 }, [WP_ERA_SIDEARM] = { 250, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 900, 1 }, [WP_ERA_EXTRA] = { 800, 1 },
@@ -111,27 +123,38 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 		}, {
 			[WP_GAUNTLET] = { 950 }, [WP_ERA_SIDEARM] = { 330, 5 }, [WP_MACHINEGUN] = { 750, 6 }, [WP_SHOTGUN] = { 750, 7 }, [WP_PLASMAGUN] = { 550, 5 }, [WP_ROCKET_LAUNCHER] = { 1500, 20 },
 			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }
+		}, {	// Half-Life: Glock schnell, Granate der MP5, beide Läufe, Zielfernrohr der Armbrust. shortcut: Die Granaten der MP5 kosten Patronen, einen eigenen Vorrat haben sie nicht
+			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_RAILGUN] = { 0 }
+		}, {	// Blood: beide Läufe. Balanced verdoppelt mit dem Schaden auch den Abstand
+			[WP_SHOTGUN] = { 2000, 2 }
 		}
 	};
+	static const eraAlt_t	barrels = { 916, 2 };	// im Original: ein Schuss und das Nachladen
 	era = BG_Era( era );
 	if ( era == ERA_EF ) {
 		return bg_arsenal && ( alt[2][weapon].time || weapon == WP_RAILGUN ) ? &alt[bg_arsenal == ORIGINAL ? 3 : 2][weapon] : NULL;
+	}
+	if ( era == ERA_HL || era == ERA_BLOOD ) {
+		if ( !bg_arsenal || !( alt[era == ERA_HL ? 4 : 5][weapon].time || ( era == ERA_HL && weapon == WP_RAILGUN ) ) ) {
+			return NULL;
+		}
+		return era == ERA_HL ? &alt[4][weapon] : bg_arsenal == ORIGINAL ? &barrels : &alt[5][weapon];
 	}
 	return ( UNREAL( era ) || ( era == ERA_ET && weapon == WP_RAILGUN ) ) && bg_arsenal && ( BG_EraWeapons( era ) & 1 << weapon ) ? &alt[era == ERA_U4][weapon] : NULL;
 }
 
 // Waffe wegstecken und ziehen. Quake 1 wechselt sofort, Doom schiebt sie mit 6 Punkten je Tic aus dem Bild.
 void BG_EraSwitchTime( int era, int real, int *drop, int *raise ) {
-	static const short	time[ERA_COUNT][2] = { { 457, 457 }, { 0, 0 }, { 400, 500 }, { 200, 250 }, { 200, 250 }, { 350, 350 }, { 330, 330 }, { 470, 530 }, { 250, 250 }, { 250, 250 }, { 250, 250 } };
+	static const short	time[ERA_COUNT][2] = { { 457, 457 }, { 0, 0 }, { 400, 500 }, { 200, 250 }, { 200, 250 }, { 350, 350 }, { 330, 330 }, { 470, 530 }, { 250, 250 }, { 250, 250 }, { 250, 250 }, { 225, 225 }, { 250, 500 } };
 	era = real ? BG_Era( era ) : ERA_Q3;
 	*drop = time[era][0];
 	*raise = time[era][1];
 }
 
 float BG_EraMissileSpeed( int weapon, int era, int real ) {
-	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850, 900, 850, 850, 900, 900, 850 }, { 700, 1000, 650, 900, 720, 1046, 972, 900, 1000, 2500, 715 } };
-	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670, 600, 670, 650, 540, 700, 900 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480, 1046, 720, 600, 800, 1000, 500 };
-	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000, 1160, 1248, 1800, 1500, 1000, 1500, 877 } };
+	static const float rocket[2][ERA_COUNT] = { { 850, 950, 850, 900, 850, 900, 850, 850, 900, 900, 850, 850, 900 }, { 700, 1000, 650, 900, 720, 1046, 972, 900, 1000, 2500, 715, 1000, 1200 } };
+	static const float grenade[ERA_COUNT] = { 700, 600, 600, 700, 670, 600, 670, 650, 540, 700, 900, 650, 700 }, bfg[ERA_COUNT] = { 875, 875, 500, 2000, 480, 1046, 720, 600, 800, 1000, 500, 900, 2000 };
+	static const float energy[2][ERA_COUNT] = { { 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500 }, { 875, 1000, 1000, 2000, 1160, 1248, 1800, 1500, 1000, 1500, 877, 1800, 600 } };
 	era = BG_Era( era );
 	real = real || bg_arsenal == ORIGINAL;
 	switch ( weapon ) {
@@ -149,8 +172,8 @@ float BG_EraMissileSpeed( int weapon, int era, int real ) {
 
 // Halbe Streubreite, gleiche Einheit wie DEFAULT_SHOTGUN_SPREAD
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u ) {
-	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 }, { 1000, 1000 }, { 900, 700 }, { 1000, 1000 }, { 1300, 330 }, { 819, 819 }, { 700, 700 }, { 520, 520 } };
-	static const float single[ERA_COUNT][2] = { { 811, 0 }, { 328, 328 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 } };
+	static const float spread[ERA_COUNT][2] = { { 1622, 1019 }, { 1147, 655 }, { 1400, 500 }, { 700, 700 }, { 1000, 1000 }, { 900, 700 }, { 1000, 1000 }, { 1300, 330 }, { 819, 819 }, { 700, 700 }, { 520, 520 }, { 750, 250 }, { 700, 350 } };
+	static const float single[ERA_COUNT][2] = { { 811, 0 }, { 328, 328 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 }, { 500, 500 } };
 	const float	*s;
 
 	era = real || bg_arsenal == ORIGINAL ? BG_Era( era ) : ERA_Q3;
@@ -187,6 +210,8 @@ int BG_EraWeapons( int era ) {
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ),
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 	};
 	return all[BG_Era( era )] & ( bg_arsenal ? -1 : FAIR | B( RAILGUN ) );	// die sechste Waffe liegt nur auf manchen Karten, siehe Era_FitRail
 }
@@ -229,13 +254,20 @@ int BG_EraPool( int weapon, int era, int *cost ) {
 		}
 		return weapon == WP_GAUNTLET || weapon == WP_LIGHTNING || weapon == WP_ERA_SHOTGUN ? weapon : weapon == WP_ROCKET_LAUNCHER || weapon == WP_RAILGUN || weapon == WP_GRENADE_LAUNCHER ? WP_GRENADE_LAUNCHER : WP_MACHINEGUN;
 	}
-	if ( bg_arsenal == ORIGINAL && ( era == ERA_U4 || era == ERA_DUKE ? weapon == WP_ERA_SIDEARM : era == ERA_UT && weapon == WP_ERA_SHOTGUN ) ) {
-		return weapon;		// eigene Munition: Assault Rifle, Dukes Pistole, Ripper
+	if ( era == ERA_HL ) {	// Uran (WP_LIGHTNING) für Gluon Gun und Tau Cannon, 9 mm (WP_MACHINEGUN) für Glock und MP5
+		if ( weapon == WP_BFG ) {
+			*cost = bg_arsenal == ORIGINAL ? 2 : 10;
+			return WP_LIGHTNING;
+		}
+		return weapon == WP_ERA_SIDEARM || ( weapon == WP_ERA_EXTRA && bg_arsenal != ORIGINAL ) ? WP_MACHINEGUN : weapon;
+	}
+	if ( bg_arsenal == ORIGINAL && ( era == ERA_U4 || BUILD( era ) ? weapon == WP_ERA_SIDEARM : era == ERA_UT && weapon == WP_ERA_SHOTGUN ) ) {
+		return weapon;		// eigene Munition: Assault Rifle, Dukes Pistole, Leuchtpistole, Ripper
 	}
 	if ( bg_arsenal == ORIGINAL && era == ERA_U4 && weapon == WP_PLASMAGUN ) {
 		*cost = 2;
 	}
-	if ( MESH( era ) || era == ERA_DUKE ) {
+	if ( MESH( era ) || BUILD( era ) ) {
 		return weapon == WP_ERA_SHOTGUN ? WP_SHOTGUN : weapon == WP_ERA_SIDEARM ? WP_MACHINEGUN : weapon == WP_ERA_EXTRA ? WP_LIGHTNING : weapon;
 	}
 	switch ( weapon ) {
@@ -357,12 +389,220 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_SHOTGUN] = { 9, 9, 1, 9, 0, 0, 800, 9, 650, 200, 50, 400 }, [WP_PLASMAGUN] = { 40, 40, 1, 0, 0, 0, 400, 15, 550, 150, 50, 400 }, [WP_ROCKET_LAUNCHER] = { 120, 120, 1, 0, 120, 179, 1500, 3, 1000, 200, 50, 400 },
 			[WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 80, 195, 1500, 5, 1050, 100, 50, 400 }, [WP_RAILGUN] = { 125, 125, 1, 0, 0, 0, 2500, 0, 0, 150, 50, 400 }, [WP_BFG] = { 200, 200, 1, 0, 200, 487, 2000, 0, 0, 200, 50, 400 },
 			[WP_ERA_SHOTGUN] = { 15, 15, 1, 0, 0, 0, 150, 40, 700, 150, 50, 400 }, [WP_ERA_SIDEARM] = { 5, 6, 1, 0, 0, 0, 50, 90, 1000, 200, 50, 400 }, [WP_ERA_EXTRA] = { 30, 30, 1, 0, 0, 0, 500, 14, 550, 150, 50, 400 } },
+		// Blood: Der Takt steht in den Bildfolgen der Waffen (QAV), Schrot, Kugeln und Heugabel in den Tabellen des Spiels. Die Heugabel sticht mit vier Zinken zu je 17, die Schrotflinte lädt nach zwei Läufen.
+		// Geschätzt: Napalm, TNT, Spraydose, Tesla, Life Leech, Leuchtkugel und die Packungen. shortcut: Die Voodoo-Puppe würfelt ihre vier Stiche, statt sie der Reihe nach zu setzen, und zielt nicht selbst.
+		[ERA_BLOOD] = {
+			[WP_GAUNTLET] = { 17, 68, 17, 0, 0, 0, 417, .start = -1 }, [WP_ERA_SIDEARM] = { 35, 35, 1, 0, 0, 0, 533, 0, 0, 12, 12, 100 }, [WP_MACHINEGUN] = { 12, 12, 1, 0, 0, 0, 67, 0, 0, 50, 100, 500 },
+			[WP_SHOTGUN] = { 4, 4, 1, 16, 0, 0, 333, 2, 583, 8, 15, 100 }, [WP_PLASMAGUN] = { 15, 24, 1, 0, 0, 0, 100, 0, 0, 64, 32, 250 }, [WP_ROCKET_LAUNCHER] = { 50, 99, 1, 0, 70, 150, 525, 0, 0, 4, 6, 100 },
+			[WP_GRENADE_LAUNCHER] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 }, [WP_LIGHTNING] = { 4, 4, 1, 0, 0, 0, 50, 0, 0, 80, 80, 480 }, [WP_BFG] = { 40, 40, 1, 0, 30, 60, 542, 0, 0, 35, 10, 100 },
+			[WP_RAILGUN] = { 9, 34, 1, 0, 0, 0, 708, 0, 0, 100, 25, 100 } },
+		// Half-Life: Werte des Mehrspielers aus dem SDK. Die Pause ist das Nachladen, es kommt von selbst, wenn das Magazin leer ist.
+		// shortcut: keine halb leeren Magazine, die Schrotflinte lädt alle Patronen auf einmal, die Tau Cannon lädt nicht auf. Die Armbrust schießt wie durch ihr Zielfernrohr. Geschätzt: Tempo der Rakete
+		[ERA_HL] = {
+			[WP_GAUNTLET] = { 25, 25, 1, 0, 0, 0, 500, .start = -1 }, [WP_ERA_SIDEARM] = { 12, 12, 1, 0, 0, 0, 300, 17, 1500, 17, 17, 250, 85 }, [WP_MACHINEGUN] = { 12, 12, 1, 0, 0, 0, 100, 50, 1500, 25, 50, 250 },
+			[WP_SHOTGUN] = { 20, 20, 1, 4, 0, 0, 750, 8, 3000, 12, 12, 125 }, [WP_PLASMAGUN] = { 10, 10, 1, 0, 0, 0, 250, 0, 0, 8, 8, 8 }, [WP_ROCKET_LAUNCHER] = { 120, 120, 1, 0, 120, 300, 1500, 1, 2000, 2, 2, 5 },
+			[WP_GRENADE_LAUNCHER] = { 100, 100, 1, 0, 100, 250, 1000, 0, 0, 5, 5, 10 }, [WP_LIGHTNING] = { 20, 20, 1, 0, 0, 0, 100, 0, 0, 20, 20, 100 }, [WP_BFG] = { 20, 20, 1, 0, 0, 0, 200, 0, 0, 20, 20, 100 },
+			[WP_RAILGUN] = { 120, 120, 1, 0, 0, 0, 750, 5, 4500, 5, 5, 50 }, [WP_ERA_EXTRA] = { 40, 40, 1, 0, 0, 0, 750, 6, 2000, 6, 6, 36 } },
 	};
 	return bg_arsenal == ORIGINAL && weapon > WP_NONE && weapon < WP_NUM_WEAPONS ? &orig[BG_Era( era )][weapon] : NULL;
 }
 
+/*
+Rüstung bei der Regel „Original“: Punkte und Schutz in Prozent je Teil, TIER_SHARD bis TIER_BELT. Quellen: Quelltexte und Skripte der Spiele, bei Duke, Hexen II und Elite Force II die eigenen Dateien.
+Turok 2 zeigte keine Rüstung, in Enemy Territory gab es keine: Dort gelten wie in Quake 3 die alten Regeln. Teile, die ein Spiel nicht kannte, zählen wie ihr nächstes Gegenstück.
+*/
+static const struct { short points, save; } armors[ERA_COUNT][TIER_COUNT] = {
+	[ERA_DOOM]	= { { 0 }, { 1, 33 }, { 100, 33 }, { 100, 33 }, { 200, 50 }, { 200, 50 } },
+	[ERA_Q1]	= { { 0 }, { 5, 30 }, { 100, 30 }, { 150, 60 }, { 200, 80 }, { 200, 80 } },
+	[ERA_Q2]	= { { 0 }, { 2, 30 }, { 25, 30 }, { 50, 60 }, { 100, 80 }, { 100, 80 } },
+	[ERA_UT]	= { { 0 }, { 5, 50 }, { 50, 50 }, { 50, 50 }, { 100, 75 }, { 150, 100 } },
+	[ERA_U4]	= { { 0 }, { 5, 50 }, { 50, 50 }, { 50, 50 }, { 100, 75 }, { 100, 75 } },
+	[ERA_DUKE]	= { { 0 }, { 5, 0 }, { 100, 0 }, { 100, 0 }, { 100, 0 }, { 100, 0 } },	// gewürfelt, 20 bis 49
+	[ERA_HEXEN]	= { { 0 }, { 20, 10 }, { 20, 5 }, { 20, 15 }, { 20, 25 }, { 20, 25 } },	// Armschienen, Amulett, Helm, Brustpanzer. Schutz des Paladins
+	[ERA_EF]	= { { 0 }, { 10, 20 }, { 50, 20 }, { 50, 20 }, { 100, 20 }, { 100, 20 } },
+	[ERA_BLOOD]	= { { 0 }, { 5, 25 }, { 50, 25 }, { 50, 25 }, { 100, 25 }, { 200, 25 } },	// 25 Prozent und mehr, je voller, desto besser. shortcut: eine Rüstung statt drei gegen Kugeln, Feuer und Geister
+	[ERA_HL]	= { { 0 }, { 15, 80 }, { 15, 80 }, { 30, 80 }, { 75, 80 }, { 75, 80 } },	// Batterie und Ladestation. Ein Punkt hält zwei Punkte Schaden auf
+};
+
+qboolean BG_EraItems( int era ) {
+	return bg_arsenal == ORIGINAL && armors[BG_Era( era )][TIER_COMBAT].points;
+}
+
+static int Tier( int item, int tier ) {
+	int	q = bg_itemlist[item].quantity;
+
+	return tier > TIER_NONE && tier < TIER_COUNT ? tier : q >= 100 ? TIER_BODY : q >= 50 ? TIER_COMBAT : TIER_SHARD;
+}
+
+// Teile am Körper. Wer mit Rüstung aus einer Ära ohne Teile kommt, trägt das mittlere
+static int Worn( const playerState_t *ps ) {
+	int			kind = ps->stats[STAT_ARMOR] <= 0 ? 0 : ps->stats[STAT_ARMOR_KIND] ? ps->stats[STAT_ARMOR_KIND] : 1 << TIER_COMBAT;
+	const int	small = 1 << TIER_SHARD | 1 << TIER_LIGHT;
+
+	return UNREAL( BG_Era( ps->generic1 ) ) && kind & small ? ( kind & ~small ) | 1 << TIER_COMBAT : kind;
+}
+
+static int Best( int kind ) {
+	int	t = TIER_BELT;
+
+	while ( t > TIER_NONE && !( kind & 1 << t ) ) {
+		t--;
+	}
+	return t;
+}
+
+// Punkte aller Teile, die unter diesem getragen werden. Getroffen wird zuerst das oberste
+static int Below( int era, int kind, int tier ) {
+	int	t, sum = 0;
+
+	for ( t = TIER_SHARD ; t < tier ; t++ ) {
+		sum += kind & 1 << t ? armors[era][t].points : 0;
+	}
+	return sum;
+}
+
+int BG_EraPickArmor( const playerState_t *ps, int item, int tier, int *kind ) {
+	int	era = BG_Era( ps->generic1 ), have = MAX( 0, ps->stats[STAT_ARMOR] ), worn = Worn( ps ), best = Best( worn ), i, n, now, part;
+
+	tier = Tier( item, tier );
+	now = armors[era][tier].points;
+	*kind = worn ? worn : 1 << ( tier == TIER_SHARD && era != ERA_HEXEN ? UNREAL( era ) ? TIER_COMBAT : TIER_LIGHT : tier );	// Splitter allein sind die leichteste Rüstung
+	if ( era == ERA_HEXEN ) {	// vier Teile zu je 20, sie nutzen sich gleichmäßig ab
+		for ( i = n = 0 ; i < TIER_COUNT ; i++ ) {
+			n += ( worn >> i ) & 1;
+		}
+		part = worn & 1 << tier ? have / n : 0;
+		*kind |= 1 << tier;
+		return part >= now ? -1 : have + now - part;
+	}
+	if ( tier == TIER_SHARD && era != ERA_HL ) {
+		n = era == ERA_Q2 ? 250 : era == ERA_DOOM || era == ERA_Q1 ? 200 : UNREAL( era ) ? 150 : 100;	// Quake 2 kannte keine Grenze
+		return have >= n ? -1 : MIN( n, have + now );
+	}
+	if ( UNREAL( era ) ) {	// Teile zählen zusammen, höchstens 150. Der Schildgürtel ersetzt alle anderen
+		if ( tier == TIER_LIGHT ) {
+			tier = TIER_COMBAT;
+		}
+		if ( era == ERA_UT && tier == TIER_BELT ) {
+			*kind = 1 << tier;
+			return worn == *kind && have >= now ? -1 : now;
+		}
+		part = ( worn & 1 << tier ) && !( era == ERA_U4 && tier >= TIER_BODY ) ? Com_Clamp( 0, now, have - Below( era, worn, tier ) ) : 0;
+		*kind |= 1 << tier;
+		n = MIN( 150, have + now - part );
+		return n <= have ? -1 : n;
+	}
+	*kind = 1 << tier;
+	if ( era == ERA_HL || ( era == ERA_BLOOD && tier <= TIER_COMBAT ) ) {	// zählt zusammen
+		return have >= 100 ? -1 : MIN( 100, have + now );
+	}
+	if ( era == ERA_Q1 ) {	// zählt, was mehr abfängt
+		return armors[era][best].save * have >= armors[era][tier].save * now ? -1 : now;
+	}
+	if ( era == ERA_Q2 && worn ) {	// Der Rest der schwächeren Rüstung wird auf die stärkere umgerechnet, höchstens das Doppelte
+		if ( armors[era][tier].save > armors[era][best].save ) {
+			return MIN( 2 * now, now + have * armors[era][best].save / armors[era][tier].save );
+		}
+		*kind = worn;
+		n = MIN( MAX( have, 2 * armors[era][best].points ), have + now * armors[era][tier].save / armors[era][best].save );
+		return n <= have ? -1 : n;
+	}
+	return have >= now ? -1 : now;	// Doom, Duke, Elite Force II
+}
+
+int BG_EraAbsorb( playerState_t *ps, int damage, qboolean energy, int roll ) {
+	int	era = BG_Era( ps->generic1 ), have = ps->stats[STAT_ARMOR], worn = Worn( ps ), t, part, take, rest = damage, save = 0;
+
+	if ( !worn || damage <= 0 ) {
+		return 0;
+	}
+	if ( era == ERA_HEXEN ) {
+		for ( t = TIER_SHARD ; t < TIER_COUNT ; t++ ) {
+			save += worn & 1 << t ? armors[era][t].save : 0;
+		}
+		save = damage * MIN( save, 100 ) / 100;
+		have -= save;	// reicht sie nicht, ist sie weg, schützt aber noch einmal ganz
+	} else if ( era == ERA_EF ) {	// Der Schild verliert den ganzen Schaden und fängt ein Fünftel ab. Zum Schluss hilft er nicht mehr
+		save = have > damage ? damage * armors[era][TIER_BODY].save / 100 : 0;
+		have -= damage;
+	} else if ( era == ERA_HL ) {
+		save = MIN( damage * armors[era][TIER_BODY].save / 100, have * 2 );
+		have -= ( save + 1 ) / 2;
+	} else if ( UNREAL( era ) ) {
+		if ( era == ERA_U4 && have > 100 ) {	// alles über 100 hält den ganzen Schaden auf
+			save = MIN( have - 100, rest );
+			have -= save;
+			rest -= save;
+		}
+		for ( t = TIER_BELT ; t > TIER_NONE && rest > 0 ; t-- ) {
+			if ( worn & 1 << t ) {
+				part = have - Below( era, worn, t );
+				take = Com_Clamp( 0, MAX( 0, part ), rest * armors[era][t].save / 100 );
+				have -= take;
+				rest -= take;
+				save += take;
+				if ( take >= part ) {
+					worn &= ~( 1 << t );
+				}
+				if ( era == ERA_U4 && take > 0 ) {
+					break;
+				}
+			}
+		}
+	} else {
+		t = armors[era][Best( worn )].save;
+		if ( era == ERA_DUKE ) {
+			t = 20 + ( roll & 0x7fff ) % 30;
+		} else if ( era == ERA_BLOOD ) {
+			t = 25 + have * 5 / 16;		// von einem Viertel bis sieben Achtel bei 200
+		} else if ( era == ERA_Q2 && energy ) {	// Strahlenwaffen: 0, 30 und 60 Prozent
+			t = Best( worn ) <= TIER_LIGHT ? 0 : t == 60 ? 30 : 60;
+		}
+		save = era == ERA_DOOM ? damage / ( t == 50 ? 2 : 3 ) : ( damage * t + ( QUAKE1( era ) || era == ERA_Q2 ? 99 : 0 ) ) / 100;
+		save = MIN( save, have );
+		have -= save;
+	}
+	ps->stats[STAT_ARMOR] = MAX( 0, have );
+	ps->stats[STAT_ARMOR_KIND] = have > 0 ? worn : 0;
+	return save;
+}
+
+// Heilung: kleine, normale, große, größte. Dazu die Grenze der größten in Prozent und ob auch die kleine über 100 geht. Hexen II und Quake 2 kannten keine Grenze
+static const struct { short give[4], limit, small; } heals[ERA_COUNT] = {
+	[ERA_DOOM] = { { 1, 10, 25, 100 }, 200, 1 }, [ERA_Q1] = { { 5, 15, 25, 100 }, 250, 0 }, [ERA_Q2] = { { 2, 10, 25, 100 }, 250, 1 }, [ERA_UT] = { { 5, 20, 20, 100 }, 199, 1 }, [ERA_U4] = { { 5, 25, 25, 100 }, 199, 1 },
+	[ERA_DUKE] = { { 10, 30, 100, 50 }, 200, 0 }, [ERA_HEXEN] = { { 5, 10, 25, 100 }, 250, 0 }, [ERA_EF] = { { 5, 25, 50, 100 }, 200, 0 },
+	[ERA_BLOOD] = { { 5, 20, 50, 100 }, 200, 0 }, [ERA_HL] = { { 5, 15, 50, 100 }, 100, 0 },	// Half-Life: Verbandskasten, Ladestation, nie über 100
+};
+
+static int HealKind( int item ) {
+	int	q = bg_itemlist[item].quantity;
+
+	return q >= 100 ? 3 : q >= 50 ? 2 : q >= 25 ? 1 : 0;
+}
+
+int BG_EraAmount( int era, int item ) {
+	if ( !BG_EraItems( era ) ) {
+		return bg_itemlist[item].quantity;
+	}
+	return bg_itemlist[item].giType == IT_ARMOR ? armors[BG_Era( era )][Tier( item, 0 )].points : heals[BG_Era( era )].give[HealKind( item )];
+}
+
+int BG_EraHeal( const playerState_t *ps, int item, int count ) {
+	int	era = BG_Era( ps->generic1 ), kind = HealKind( item ), health = ps->stats[STAT_HEALTH], limit = ps->stats[STAT_MAX_HEALTH];
+
+	if ( kind == 3 || ( kind == 0 && heals[era].small ) ) {
+		limit = limit * heals[era].limit / 100;
+	}
+	return MAX( health, MIN( limit, health + ( count ? count : heals[era].give[kind] ) ) );
+}
+
+qboolean BG_EraFades( int era ) {
+	era = BG_Era( era );
+	return !BG_EraItems( era ) || QUAKE1( era ) || era == ERA_Q2 || era == ERA_HEXEN || era == ERA_EF;
+}
+
 // Regel „Original“: Tempo mal Schaden, die schwächste Ära zuerst. tests/werte.c rechnet die Reihenfolge nach.
-const byte bg_eraWeakest[ERA_COUNT] = { ERA_EF, ERA_ET, ERA_TUROK, ERA_Q2, ERA_U4, ERA_Q3, ERA_DUKE, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_DOOM };
+const byte bg_eraWeakest[ERA_COUNT] = { ERA_EF, ERA_HL, ERA_ET, ERA_TUROK, ERA_Q2, ERA_U4, ERA_BLOOD, ERA_Q3, ERA_DUKE, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_DOOM };
 
 int BG_EraStart( int era ) {
 	int	w, start = 0;
@@ -389,6 +629,7 @@ int BG_EraItemGun( int type, int tag, int era, int owned ) {
 		[ERA_HEXEN] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_EXTRA, [WP_LIGHTNING] = WP_ERA_SIDEARM, [WP_PLASMAGUN] = WP_ERA_SIDEARM },
 		[ERA_ET] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_LIGHTNING] = WP_ERA_EXTRA },
 		[ERA_EF] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA, [WP_PLASMAGUN] = WP_ERA_SIDEARM, [WP_LIGHTNING] = WP_ERA_SHOTGUN },
+		[ERA_BLOOD] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM }, [ERA_HL] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_EXTRA },
 	};
 	int	w;
 

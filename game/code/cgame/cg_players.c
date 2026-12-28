@@ -1865,6 +1865,9 @@ static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 	}
 
 	ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+	if ( CG_EraCarry( cent ) ) {	// a flag of another era
+		powerups &= ~( ( 1 << PW_REDFLAG ) | ( 1 << PW_BLUEFLAG ) );
+	}
 	// redflag
 	if ( powerups & ( 1 << PW_REDFLAG ) ) {
 		if (ci->newAnims) {

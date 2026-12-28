@@ -118,6 +118,8 @@ qboolean InFieldOfVision(vec3_t viewangles, float fov, vec3_t angles);
 int BotFindEnemy(bot_state_t *bs, int curenemy);
 //returns a roam goal
 void BotRoamGoal(bot_state_t *bs, vec3_t goal);
+int BotGuardPost(bot_state_t *bs, bot_goal_t *goal);
+int BotLostFlag(bot_state_t *bs, bot_goal_t *goal);
 //returns entity visibility in the range [0, 1]
 float BotEntityVisible(int viewer, vec3_t eye, vec3_t viewangles, float fov, int ent);
 //the bot will aim at the current enemy

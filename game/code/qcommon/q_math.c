@@ -451,9 +451,10 @@ void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal )
 	float inv_denom;
 
 	inv_denom =  DotProduct( normal, normal );
-#ifndef Q3_VM
-	assert( Q_fabs(inv_denom) != 0.0f ); // zero vectors get here
-#endif
+	if ( inv_denom == 0 ) {	// keine Ebene, etwa ein Strahl ohne Länge: Hier brach ein assert das ganze Spiel ab
+		VectorCopy( p, dst );
+		return;
+	}
 	inv_denom = 1.0f / inv_denom;
 
 	d = DotProduct( normal, p ) * inv_denom;

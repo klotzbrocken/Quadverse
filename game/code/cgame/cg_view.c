@@ -351,7 +351,7 @@ static void CG_OffsetFirstPersonView( void ) {
 	}
 
 	// add angles based on damage kick
-	if ( cg.damageTime && CG_ViewEra() != ERA_DOOM && CG_ViewEra() != ERA_DUKE ) {	// Doom und Duke kippen den Blick nicht
+	if ( cg.damageTime && CG_ViewEra() != ERA_DOOM && !BUILD( CG_ViewEra() ) ) {	// Doom und Duke kippen den Blick nicht
 		ratio = cg.time - cg.damageTime;
 		if ( ratio < DAMAGE_DEFLECT_TIME ) {
 			ratio /= DAMAGE_DEFLECT_TIME;
@@ -697,9 +697,7 @@ static int CG_CalcViewValues( void ) {
 	// position eye relative to origin
 	AnglesToAxis( cg.refdefViewAngles, cg.refdef.viewaxis );
 
-	if ( cg.hyperspace ) {
-		cg.refdef.rdflags |= RDF_NOWORLDMODEL | RDF_HYPERSPACE;
-	}
+	// Quake 3 malt hier weiß, bis der Server den Teleport bestätigt. Mit mehreren Ären sieht das nach einem Fehler aus, darum bleibt die Welt stehen.
 
 	// field of view
 	return CG_CalcFov();
@@ -830,13 +828,11 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	}
 
 	// build the render lists
-	if ( !cg.hyperspace ) {
-		CG_AddPacketEntities();			// adter calcViewValues, so predicted player state is correct
-		CG_AddMarks();
-		CG_AddParticles ();
-		CG_AddLocalEntities();
-		CG_EraAddEffects();
-	}
+	CG_AddPacketEntities();			// adter calcViewValues, so predicted player state is correct
+	CG_AddMarks();
+	CG_AddParticles ();
+	CG_AddLocalEntities();
+	CG_EraAddEffects();
 	CG_AddViewWeapon( &cg.predictedPlayerState );
 
 	// add buffered sounds

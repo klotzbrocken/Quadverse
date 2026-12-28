@@ -2,7 +2,7 @@ import Foundation
 
 /// Die Orte, die der Nutzer auswählt. Quake III ist Pflicht, darauf baut das Spiel auf. Dazu gehört mindestens ein weiteres, sonst gäbe es nur eine Ära.
 struct Spieldaten: Codable, Equatable {
-    var doom = "", q1 = "", q2 = "", q3 = "", ut = "", duke = "", ut4 = "", turok = "", hexen = "", et = "", ef = "", hd: [String: String] = [:]   // hd: eigene Bilder in höherer Auflösung, siehe HDPaket
+    var doom = "", q1 = "", q2 = "", q3 = "", ut = "", duke = "", ut4 = "", turok = "", hexen = "", et = "", ef = "", blood = "", hl = "", hd: [String: String] = [:]   // hd: eigene Bilder in höherer Auflösung, siehe HDPaket
     /// Die Spiele, die auf diesem Mac eingerichtet sind.
     var spiele: [Spiel] { Spiel.allCases.filter { !$0.freiwillig || !self[$0].isEmpty } }
 
@@ -32,6 +32,9 @@ struct Spieldaten: Codable, Equatable {
                 let w = try Wolf(Wolf.pak(u)); return ["maps/battery.bsp", "maps/goldrush.bsp", "maps/oasis.bsp", "animations/human/base/body.mdx"].allSatisfy(w.hat) ? nil : "This is not the full version. Please choose the etmain folder with the original pak0.pk3."
             case .ef:
                 let w = try Wolf.eliteForce(u); return try ["maps/dm_kirk.bsp", "maps/dm_quarterdeck.bsp", "models/char/dm_munro.tik", "models/char/dm_klingon_merc-boss.tik", "models/weapons/viewmodel-photon.tik", "sound/weapons/photon/photon_fire01.wav"].allSatisfy(w.hat) && Wolf.dds(w.lies("sysimg/hud/hud_ammo_bkg.dds")).w == 256 ? nil : "This version is not supported. Please choose the image of one of the two retail CDs."
+            case .blood:
+                let g = try Duke(blood: u); return ["BB3.MAP", "BB5.MAP", "BB7.MAP", "BB8.MAP", "TOMFIRE.QAV", "CULTPAN1.SFX", "TILES015.ART"].allSatisfy(g.hat) ? nil : "This is not the full version. Please choose the folder with BLOOD.RFF and SOUNDS.RFF."
+            case .hl: return try fehlt(HalbesLeben(u).paks, ["models/player/gordon/gordon.mdl", "models/v_9mmar.mdl", "halflife.wad", "liquids.wad", "xeno.wad", "maps/crossfire.bsp", "maps/stalkyard.bsp", "maps/datacore.bsp", "maps/undertow.bsp"], "Please choose the valve folder of the game.")
             case .q1: return try fehlt(Paks(u), ["progs/player.mdl", "gfx/palette.lmp", "maps/e4m1.bsp"], "Please choose the id1 folder of the full version.")
             case .q2: return try fehlt(Paks(u), ["models/weapons/v_shotg2/tris.md2", "pics/colormap.pcx", "players/male/tris.md2"], "Please choose the baseq2 folder including its players subfolder.")
             case .q3:
@@ -46,23 +49,25 @@ struct Spieldaten: Codable, Equatable {
     }
     private static func fehlt(_ p: Paks, _ namen: [String], _ hilfe: String) -> String? { namen.first { !p.hat($0) }.map { "\($0) is missing. \(hilfe)" } }
     subscript(_ s: Spiel) -> String {
-        get { switch s { case .doom: doom; case .q1: q1; case .q2: q2; case .q3: q3; case .ut: ut; case .duke: duke; case .ut4: ut4; case .turok: turok; case .hexen: hexen; case .et: et; case .ef: ef } }
-        set { switch s { case .doom: doom = newValue; case .q1: q1 = newValue; case .q2: q2 = newValue; case .q3: q3 = newValue; case .ut: ut = newValue; case .duke: duke = newValue; case .ut4: ut4 = newValue; case .turok: turok = newValue; case .hexen: hexen = newValue; case .et: et = newValue; case .ef: ef = newValue } }
+        get { switch s { case .doom: doom; case .q1: q1; case .q2: q2; case .q3: q3; case .ut: ut; case .duke: duke; case .ut4: ut4; case .turok: turok; case .hexen: hexen; case .et: et; case .ef: ef; case .blood: blood; case .hl: hl } }
+        set { switch s { case .doom: doom = newValue; case .q1: q1 = newValue; case .q2: q2 = newValue; case .q3: q3 = newValue; case .ut: ut = newValue; case .duke: duke = newValue; case .ut4: ut4 = newValue; case .turok: turok = newValue; case .hexen: hexen = newValue; case .et: et = newValue; case .ef: ef = newValue; case .blood: blood = newValue; case .hl: hl = newValue } }
     }
 }
-enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4, turok, hexen, et, ef; var id: Int { rawValue }; var freiwillig: Bool { self != .q3 } }
+enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4, turok, hexen, et, ef, blood, hl; var id: Int { rawValue }; var freiwillig: Bool { self != .q3 } }
 extension Spiel {
     var istDatei: Bool { [.doom, .duke, .turok, .ef].contains(self) }
-    var kachel: String { [.q3: "Quake 3", .ut: "UT 99", .duke: "Duke 3D", .ut4: "UT 2004", .et: "Wolf: ET", .ef: "Trek: EF2"][self] ?? titel }
+    var kachel: String { [.q3: "Quake 3", .ut: "UT 99", .duke: "Duke 3D", .ut4: "UT 2004", .et: "Wolf: ET", .ef: "Trek: EF2", .hl: "Half-Life"][self] ?? titel }
 }
 
 final class Importer {
-    static let version = 25; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 34; static var nur: Set<String>?   // nur diese Maps, für Tests
+    var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
+    var ohne: Set<String> = []   // CTF-Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
     var pal: [String: Bytes] = [:]
-    var unreal: Unreal?, unreal4: Unreal?, duke: Duke?, turok2: Turok?, hexen2: Paks?, wolf: Wolf?, trek: Wolf?
+    var unreal: Unreal?, unreal4: Unreal?, duke: Duke?, blut: Duke?, halb: HalbesLeben?, turok2: Turok?, hexen2: Paks?, wolf: Wolf?, trek: Wolf?
     private(set) var u4Stoffe: [String: UT4Karte.Stoff] = [:]   // Texturen der UT2004-Map, die gerade dran ist
     private var etStoffe: [String: (grund: String, ecken: Bool, dicht: Bool, himmel: Bool)] = [:]   // dasselbe für Enemy Territory und Elite Force II
 
@@ -88,10 +93,10 @@ final class Importer {
         let (t, s, r) = b.tga(pal[e]!, mal: mal, faktor: faktor, rand: rand); try schreib(pfad + ".tga", t); return (s, r)
     }
     /// Beide Unreal-Spiele haben feinere Bilder und rechnen Farben frei statt über eine Palette.
-    private static func fein(_ e: String) -> Bool { e == "ut" || e == "u4" || e == "tk" }
+    private static func fein(_ e: String) -> Bool { ["ut", "u4", "tk", "hl"].contains(e) }
     /// Sprite oder HUD-Bild. `welt` braucht einen Shader mit Alphatest, 2D-Bilder nimmt die Engine direkt.
-    func bild(_ e: String, _ name: String, _ b: Bild, welt: Bool, spiegel: String? = nil, mass: (Float, Float) = (1, 1)) throws {
-        let datei = "gen/\(e)/pic/\(name)", (s, r) = try schreibBild(e, datei, b, mal: Self.fein(e) ? 1 : 4, rand: true)
+    func bild(_ e: String, _ name: String, _ b: Bild, welt: Bool, spiegel: String? = nil, mass: (Float, Float) = (1, 1), mal: Int? = nil) throws {
+        let datei = "gen/\(e)/pic/\(name)", (s, r) = try schreibBild(e, datei, b, mal: mal ?? (Self.fein(e) ? 1 : 4), rand: true)
         let sh = welt ? "gen/\(e)/spr/\(name)" : datei
         if !b.deck.isEmpty { if welt { shader += "\(sh)\n{\n cull disable\n nopicmip\n {\n  clampmap \(datei).tga\n  blendFunc blend\n  rgbGen vertex\n  alphaGen vertex\n }\n}\n" } }
         else if Self.fein(e) { shader += "\(sh)\n{\n cull disable\n nopicmip\n {\n  clampmap \(datei).tga\n  blendFunc add\n  rgbGen vertex\n }\n}\n" }   // Schwarz ist in Unreal durchsichtig
@@ -129,8 +134,8 @@ final class Importer {
         for (s, e) in [(Spiel.doom, "d"), (.duke, "duke"), (.hexen, "h2")] where !daten[s].isEmpty { if let p = daten.hd[s.hd!] { melde(0.01, "Reading the HD pack for \(s.titel)"); do { hd[e] = try HDPaket(s, p) } catch { throw ImportFehler(text: "HD pack for \(s.titel): \(error.localizedDescription)") } } }
         try schreib("gen/null.wav", wav(Array(repeating: 0, count: 200), rate: 22050, pegel: nil))
         if !daten.doom.isEmpty { melde(0.02, "Doom II: player, weapons, sounds"); wad = try Wad(Bytes(try Data(contentsOf: URL(filePath: daten.doom)))); pal["d"] = try wad.lies("PLAYPAL").teil(0, 768); try schreib("gen/d.pal", pal["d"]!); try doom(wad) }
-        if !daten.q1.isEmpty { melde(0.3, "Quake 1: models and sounds"); q1 = try Paks(URL(filePath: daten.q1)); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/q1.pal", pal["q1"]!); try quake1(q1) }
-        if !daten.q2.isEmpty { melde(0.5, "Quake 2: models and sounds"); q2 = try Paks(URL(filePath: daten.q2)); let farben = try q2.lies("pics/colormap.pcx"); pal["q2"] = try farben.teil(farben.count - 768, 768); try quake2(q2) }
+        if !daten.q1.isEmpty { melde(0.3, "Quake 1: models and sounds"); q1 = try Paks(URL(filePath: daten.q1)); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/q1.pal", pal["q1"]!); try quake1(q1); q1.ergaenze(Paks.neben(daten.q1, "maps/ctf2.bsp")) }
+        if !daten.q2.isEmpty { melde(0.5, "Quake 2: models and sounds"); q2 = try Paks(URL(filePath: daten.q2)); let farben = try q2.lies("pics/colormap.pcx"); pal["q2"] = try farben.teil(farben.count - 768, 768); try quake2(q2); q2.ergaenze(Paks.neben(daten.q2, "maps/q2ctf2.bsp")) }
         if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
         if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; g.hd = hd["duke"]; pal["duke"] = g.palette; try schreib("gen/duke.pal", g.palette); try duke3d(g) }
         if !daten.ut4.isEmpty { melde(0.58, "Unreal Tournament 2004: models and sounds"); let p = Unreal(URL(filePath: daten.ut4), ut4: true); unreal4 = p; pal["u4"] = Unreal.palette; try ut2004(p) }
@@ -138,7 +143,13 @@ final class Importer {
         if !daten.hexen.isEmpty { melde(0.61, "Hexen II: models and sounds"); let p = try Paks(URL(filePath: daten.hexen)); hexen2 = p; pal["h2"] = try p.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/h2.pal", pal["h2"]!); try hexen(p) }
         if !daten.et.isEmpty { melde(0.62, "Enemy Territory: models and sounds"); let p = try Wolf(Wolf.pak(URL(filePath: daten.et))); wolf = p; pal["et"] = Unreal.palette; try enemyTerritory(p) }
         if !daten.ef.isEmpty { melde(0.63, "Elite Force II: models and sounds"); let p = try Wolf.eliteForce(URL(filePath: daten.ef)); trek = p; pal["ef"] = Unreal.palette; try eliteForce(p) }
-        let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && Self.nur?.contains($0.id) ?? true }
+        if !daten.blood.isEmpty { melde(0.63, "Blood: pictures and sounds"); let g = try Duke(blood: URL(filePath: daten.blood)); blut = g; pal["bl"] = g.palette; try schreib("gen/bl.pal", g.palette); try blood(g) }
+        if !daten.hl.isEmpty { melde(0.635, "Half-Life: models and sounds"); let h = try HalbesLeben(URL(filePath: daten.hl)); halb = h; pal["hl"] = Unreal.palette; try halfLife(h) }
+        melde(0.64, "Capture the Flag: flags and teams"); try ctfTeile(wad, q1, q2)
+        // Eine CTF-Map darf fehlen, sie steht dann nicht zur Wahl
+        func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; default: true } }
+        ohne = Set(Einstellungen.maps.filter { $0.ctf && !da($0) }.map(\.id))
+        let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && !ohne.contains($0.id) && Self.nur?.contains($0.id) ?? true }
         for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2); try umgebung(k, q1, q2) }
         titelbilder(wad, q1, q2); try ladebilder(wad, q1, q2); try ersatzlaute(q1, q2); melde(0.85, "Playing the music"); try musik(wad, q1, q2)
         melde(0.86, "Computing bot paths"); try botwege(maps.filter { $0.heimat != .q3 })
@@ -146,7 +157,7 @@ final class Importer {
         var punkt = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 32, 8])
         for y in 0..<16 { for x in 0..<16 { let d = hypot(Float(x) - 7.5, Float(y) - 7.5); punkt += [255, 255, 255, UInt8(255 * min(1, max(0, (7.5 - d) / 3)))] } }
         try schreib("gen/dot.tga", punkt); shader += "gen/dot\n{\n cull disable\n nopicmip\n {\n  clampmap gen/dot.tga\n  blendFunc blend\n  rgbGen vertex\n  alphaGen vertex\n }\n}\n"
-        try schreib("scripts/gen.shader", Bytes(shader.utf8)); try schreib("gen/pics.txt", Bytes(bilder.utf8))
+        try mannschaften(); try schreib("scripts/gen.shader", Bytes(shader.utf8)); try schreib("gen/pics.txt", Bytes(bilder.utf8))
         try JSONEncoder().encode(Stand(version: Self.version, daten: daten, hd: Dictionary(uniqueKeysWithValues: hd.values.map { ($0.spiel.hd!, $0.treffer) }))).write(to: ziel.appending(path: "import.json"))
         melde(1, "Done")
     }
@@ -163,8 +174,8 @@ final class Importer {
             let art = String(n.prefix(4))
             if weltSprites.contains(art), n.count == 6 || n.count == 8 {
                 let b = try doomHD(w, n); try bild("d", String(n.prefix(6)), b, welt: true, spiegel: n.count == 8 ? art + n.suffix(2) : nil)
-                // Zweite und dritte Figur: der rote und der dunkle Spieler, umgefärbt wie im Netzspiel des Originals (R_InitTranslationTables)
-                if art == "PLAY" { for (f, weg) in [("PLY2", 0x50), ("PLY3", 0x10)] { try bild("d", f + n.dropFirst(4).prefix(2), b.farben(hd: weg) { 0x70...0x7f ~= $0 ? $0 - Int16(weg) : $0 }, welt: true, spiegel: n.count == 8 ? f + n.suffix(2) : nil) } }
+                // Zweite und dritte Figur und das blaue Team: der rote, der dunkle und ein blauer Spieler, umgefärbt wie im Netzspiel des Originals (R_InitTranslationTables)
+                if art == "PLAY" { for (f, weg) in [("PLY2", 0x50), ("PLY3", 0x10), ("PLYB", -0x50)] { try bild("d", f + n.dropFirst(4).prefix(2), b.farben(hd: weg) { 0x70...0x7f ~= $0 ? $0 - Int16(weg) : $0 }, welt: true, spiegel: n.count == 8 ? f + n.suffix(2) : nil) } }
             } else if waffen.contains(art) || ["STBAR", "WIFRGS"].contains(n) || ["STTNUM", "STYSNU", "STTPRC", "STTMIN"].contains(String(n.prefix(6))) || n.hasPrefix("STF") && n.count > 4 {
                 try bild("d", n, doomHD(w, n), welt: false)
             }
@@ -182,19 +193,23 @@ final class Importer {
         try rundblick(doomBild(w.lies("RSKY1")), "d", "dsky", breite: 1024, horizont: 100, brennweite: 160)
     }
     /// Der Himmel von Doom und Duke ist ein Panorama, `breite` Spalten für 360 Grad. Hier wird daraus ein Würfel.
-    private func rundblick(_ s: Bild, _ e: String, _ name: String, breite: Double, horizont: Double, brennweite: Double) throws {
+    func rundblick(_ s: Bild, _ e: String, _ name: String, breite: Double, horizont: Double, brennweite: Double) throws {
         let n = 512, p = pal[e]!; let oben = (0..<s.w).map { Int(s.px[$0]) }
         let mittel: [Int] = (0..<3).map { k in var summe = 0; for i in oben { summe += Int(p[i * 3 + k]) }; return summe / s.w }
         // Die Palettenfarbe, die dem Mittel der obersten Zeile am nächsten kommt, füllt den Zenit.
         func abstand(_ f: Int) -> Int { var a = 0; for k in 0..<3 { a += abs(Int(p[f * 3 + k]) - mittel[k]) }; return a }
         let zenit = (0..<256).min { abstand($0) < abstand($1) }!
+        func hell(_ f: Int16) -> Int { let i = Int(f) * 3; return Int(p[i]) + Int(p[i + 1]) + Int(p[i + 2]) }
+        let unten = s.px[((s.h - 1) * s.w)...].sorted { hell($0) < hell($1) }, tiefe = unten[unten.count / 4]
         for (suf, grund) in [("rt", 0.0), ("bk", 90.0), ("lf", 180.0), ("ft", 270.0), ("up", -1.0), ("dn", -1.0)] {
             var z = Bild(n, n)
             for y in 0..<n { for x in 0..<n {
-                if grund < 0 { z.px[y*n + x] = Int16(suf == "up" ? zenit : Int(s.px[(s.h - 1) * s.w])); continue }
+                if grund < 0 { z.px[y*n + x] = Int16(suf == "up" ? zenit : Int(tiefe)); continue }
                 let a = 2 * (Double(x) + 0.5) / Double(n) - 1, t = 1 - 2 * (Double(y) + 0.5) / Double(n), gier = grund - atan(a) * 180 / .pi
                 let b = Int(breite), u = ((Int((gier / 360 * breite).rounded(.down)) % b) + b) % b, v = Int(horizont - brennweite * t / (1 + a*a).squareRoot())
-                z.px[y*n + x] = v < 0 ? Int16(zenit) : s.px[min(s.h - 1, v) * s.w + u % s.w]
+                if v < s.h { z.px[y*n + x] = v < 0 ? Int16(zenit) : s.px[v * s.w + u % s.w]; continue }
+                // Unter dem Bild spiegelt es sich und verschwindet im Dunst. Die letzte Zeile nach unten zu ziehen gab lange Streifen
+                let k = v - s.h, dunst = Float(k) / Float(s.h) * 1.6; z.px[y*n + x] = dunst > (Float((x * 7 + y * 13) % 16) + 0.5) / 16 ? tiefe : s.px[max(0, s.h - 1 - k) * s.w + u % s.w]
             } }
             try schreib("gen/env/\(name)_\(suf).tga", z.tga(p, mal: 1).0)
         }
@@ -342,23 +357,29 @@ final class Importer {
     }
     /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen.
     private static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]
-    static let kuerzel = ["d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef"]
+    static let kuerzel = ["d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef", "bl", "hl"]
 
     // MARK: Duke Nukem 3D
 
+    private func blutBild(_ n: String) throws -> Bild { guard let g = blut, let i = Int(n) else { throw ImportFehler(text: "Blood: picture \(n) is missing.") }; return try g.bild(i) }
     private func dukeBild(_ n: String) throws -> Bild { guard let g = duke, let i = Int(n) else { throw ImportFehler(text: "Duke Nukem 3D: picture \(n) is missing.") }; return try g.bild(i) }
     /// Bildnummern aus dem Original (NAMES.H), Buchstaben zählen wie bei Doom die Bilder einer Folge.
     private func duke3d(_ g: Duke) throws {
         func buchstabe(_ i: Int) -> String { String(UnicodeScalar(65 + i)!) }
         func steht(_ n: Int) throws -> Bild { var b = try g.bild(n); b.oben += b.h - b.h / 2; return b }   // Figuren und Waren stehen auf ihrer Unterkante
+        /// Jede Figur dazu in Rot (r…) und Blau (b…) für Capture the Flag
+        func figur(_ n: String, _ b: Bild, spiegel: String? = nil, mass: (Float, Float)) throws {
+            try bild("duke", n, b, welt: true, spiegel: spiegel, mass: mass)
+            for t in Self.teams { try bild("duke", t.kurz + n, gefaerbt("duke", b) { c in c * 0.4 + t.ton * (0.3 * c.x + 0.59 * c.y + 0.11 * c.z) * 1.3 }, welt: true, spiegel: spiegel.map { t.kurz + $0 }, mass: mass) }
+        }
         // Im Original ist Duke 46 Einheiten groß. Hier so groß wie sein Treffkasten, wie alle anderen auch.
-        for (i, n) in [1405, 1425, 1430, 1435, 1440, 1450, 1455, 1465].enumerated() { for k in 0..<5 { try bild("duke", "PLAY\(buchstabe(i))\(k + 1)", steht(n + k), welt: true, spiegel: (1...3).contains(k) ? "PLAY\(buchstabe(i))\(9 - k)" : nil, mass: (0.8, 0.69)) } }
-        for (i, n) in [1511, 1512, 1513, 1514, 1515, 1518].enumerated() { var b = try steht(n); b.oben = b.h; try bild("duke", "DEAD\(buchstabe(i))0", b, welt: true, mass: (0.8, 0.69)) }   // ohne den Versatz der Datei: Der hebt die Leiche im Original über den eingesunkenen Körper, hier hinge sie in der Luft
+        for (i, n) in [1405, 1425, 1430, 1435, 1440, 1450, 1455, 1465].enumerated() { for k in 0..<5 { try figur("PLAY\(buchstabe(i))\(k + 1)", steht(n + k), spiegel: (1...3).contains(k) ? "PLAY\(buchstabe(i))\(9 - k)" : nil, mass: (0.8, 0.69)) } }
+        for (i, n) in [1511, 1512, 1513, 1514, 1515, 1518].enumerated() { var b = try steht(n); b.oben = b.h; try figur("DEAD\(buchstabe(i))0", b, mass: (0.8, 0.69)) }   // ohne den Versatz der Datei: Der hebt die Leiche im Original über den eingesunkenen Körper, hier hinge sie in der Luft
         // Zweite und dritte Figur: ein Pig Cop und ein Assault Trooper, so groß wie Duke. Bilder wie oben: Stehen, vier Schritte, Tritt, Sprung, Fall
         for (name, folge, tod) in [("PIG", [2030, 2000, 2005, 2010, 2015, 2030, 2000, 2010], [2055, 2056, 2057, 2058, 2059, 2060]), ("LIZ", [1700, 1680, 1685, 1690, 1695, 1700, 1720, 1720], [1730, 1731, 1732, 1733, 1734, 1734])] {
             let hoch = 0.69 * Float(try g.bild(1405).h) / Float(try g.bild(folge[0]).h)
-            for (i, n) in folge.enumerated() { for k in 0..<5 { try bild("duke", "\(name)S\(buchstabe(i))\(k + 1)", steht(n + k), welt: true, spiegel: (1...3).contains(k) ? "\(name)S\(buchstabe(i))\(9 - k)" : nil, mass: (hoch * 1.16, hoch)) } }
-            for (i, n) in tod.enumerated() { try bild("duke", "\(name)D\(buchstabe(i))0", steht(n), welt: true, mass: (hoch * 1.16, hoch)) }
+            for (i, n) in folge.enumerated() { for k in 0..<5 { try figur("\(name)S\(buchstabe(i))\(k + 1)", steht(n + k), spiegel: (1...3).contains(k) ? "\(name)S\(buchstabe(i))\(9 - k)" : nil, mass: (hoch * 1.16, hoch)) } }
+            for (i, n) in tod.enumerated() { try figur("\(name)D\(buchstabe(i))0", steht(n), mass: (hoch * 1.16, hoch)) }
         }
         for (n, k) in [("bullet", 952), ("blood", 2296)] { try marke("duke", n, g.bild(k)) }
         for (n, k) in [("SHLA", 2533), ("SHLB", 2535)] { try bild("duke", n + "A0", g.bild(k), welt: true, mass: (0.25, 0.25)) }
@@ -389,15 +410,15 @@ final class Importer {
         let map = k.id, heim = Self.kuerzel[k.heimat.rawValue]
         guard let tab = Self.tabelle(map) else { throw ImportFehler(text: "The texture table \(map).txt is missing from the app.") }
         var zeilen = try String(contentsOf: tab, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
-        if k.heimat == .ut4 || k.heimat == .turok {   // eine Zeile je Textur, daraus wird eine je Zeichenart. Was durchscheint, bleibt in jeder Welt, wie es ist.
+        if k.heimat == .ut4 || k.heimat == .turok {   // eine Zeile je Textur, daraus wird eine je Zeichenart. Was durchscheint, bleibt in jeder Welt, wie es ist, nur Wasser und Glut nicht.
             let tabelle = Dictionary(zeilen.map { ($0[0], $0) }) { a, _ in a }
-            zeilen = [tabelle["textures/\(heim)/himmel"]].compactMap { $0 } + u4Stoffe.sorted { $0.key < $1.key }.map { n, s in
-                var z = tabelle[s.grund] ?? [s.grund, "keep"]; if s.art != .dicht { z = [n, "keep"] }; z += Array(repeating: "-", count: max(0, 6 + Self.kuerzel.count - z.count)); z[0] = n; z[2] = s.ecken ? "vx" : "lm"; z[3] = "*"; z[4] = "*"; z[5] = "*"
+            zeilen = [(tabelle["textures/\(heim)/himmel"] ?? tabelle["textures/\(heim)/himmel_\(map)"])].compactMap { $0 } + u4Stoffe.sorted { $0.key < $1.key }.map { n, s in
+                var z = tabelle[s.grund] ?? [s.grund, "keep"]; if s.art != .dicht, s.grund.range(of: "anubis-water|magmastu", options: .regularExpression) == nil { z = [n, "keep"] }; z += Array(repeating: "-", count: max(0, 6 + Self.kuerzel.count - z.count)); z[0] = n; z[2] = s.ecken ? "vx" : "lm"; z[3] = "*"; z[4] = "*"; z[5] = "*"
                 if s.ecken { z[3] = "\(s.mass.x)"; z[4] = "\(s.mass.y)" }; return z }
         }
         if k.heimat == .et || k.heimat == .ef {   // ebenso, die Einrichtung (Panzer, Kisten, Lampen) bleibt in jeder Welt, wie sie ist
             let tabelle = Dictionary(zeilen.map { ($0[0], $0) }) { a, _ in a }
-            zeilen = etStoffe.sorted { $0.key < $1.key }.compactMap { n, s in guard s.dicht || s.himmel, var z = tabelle[s.grund] else { return nil }; z[0] = n; z[2] = s.ecken ? "vx" : "lm"; return z }
+            zeilen = etStoffe.sorted { $0.key < $1.key }.compactMap { n, s in guard var z = tabelle[s.grund], s.dicht || s.himmel || z[1] == "water" else { return nil }; z[0] = n; z[2] = s.ecken ? "vx" : "lm"; return z }
         }
         // Quake 1 hat keine Texturdatei, die Texturen stecken in den Maps.
         func suche(_ p: Paks, _ spiel: Spiel) -> [String: Bild] {
@@ -417,6 +438,8 @@ final class Importer {
             case .doom: let t = n.dropFirst("textures/doom/".count).uppercased(); return try doomWandHD(w, t.hasPrefix("F_") ? "~" + t.dropFirst(2) : t)
             case .ut: return try utWand(eigenUt[n] ?? n, maske: true)
             case .duke: return try dukeBild(String(n.dropFirst("textures/duke/t".count)))
+            case .blood: return try blutBild(String(n.dropFirst("textures/bl/t".count)))
+            case .hl: guard let h = halb, let b = h.wand(n) else { throw ImportFehler(text: "Half-Life: texture \(n) is missing.") }; return b
             case .turok: guard let s = u4Stoffe[n] else { throw ImportFehler(text: "Turok 2: texture \(n) is missing.") }; return try tkWand(s.voll)
             case .ut4: guard let s = u4Stoffe[n] else { throw ImportFehler(text: "Unreal Tournament 2004: texture \(n) is missing.") }; return try u4Bild(s.voll, bis: 1024, maske: s.art == .maske, weich: s.art == .glas)
             case .q1, .hexen: guard let b = eigene[n] else { throw ImportFehler(text: "\(k.heimat.titel): texture \(n) is missing.") }; return b
@@ -428,14 +451,20 @@ final class Importer {
         var karte = ""; let nummer = Einstellungen.maps.firstIndex { $0.id == map } ?? 0   // jede Map hat ihren eigenen Stil, auch wenn zwei dieselbe Textur tragen
         for z in zeilen {
             guard z.count >= 9 else { throw ImportFehler(text: "Texture table: line \(z.first ?? "") is incomplete.") }
-            let art = z[1], lm = z[2] == "lm", lampe = art == "light" || art == "lamp"; var namen: [String] = []
+            let art = String(z[1].split(separator: "^")[0]), farbton = Self.teamton[String(z[1].suffix(2))] ?? "", lm = z[2] == "lm", lampe = art == "light" || art == "lamp"; var namen: [String] = []
             // Map aus Doom oder Quake: Maße und Helligkeit liefert die Textur selbst, sie bekommt hier auch ihren eigenen Shader.
             let selbst = z[3] == "*" || k.heimat == .ut4 || k.heimat == .turok, eigen = selbst && art != "sky" ? try grund(z[0]) : nil
-            if selbst, erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigen.map { try eigenShader(heim, z[0], art, $0, u4Stoffe[z[0]], u4Stoffe[z[0]]?.voll ?? eigenUt[z[0]]) } ?? himmel(heim == "q2" ? "unit1_" : heim == "ut" || heim == "u4" ? map  : heim == "tk" ? "tksky" : heim, k.heimat == .q1 || k.heimat == .hexen ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
+            let gitter = z[0].range(of: Self.gitter, options: .regularExpression) != nil, eigenText = { try eigen.map { try self.eigenShader(heim, z[0], art, $0, self.u4Stoffe[z[0]], self.u4Stoffe[z[0]]?.voll ?? eigenUt[z[0]]) } }
+            if selbst, erledigt["shader " + z[0]] == nil { erledigt["shader " + z[0]] = "1"; let inhalt: String = try eigenText() ?? himmel(heim == "q2" ? (map == "q2ctf5" ? "q2" : "unit1_") : heim == "ut" || heim == "u4" ? map  : heim == "tk" ? "tksky" : heim == "hl" ? "hl" + z[0].dropFirst("textures/hl/himmel_".count) : heim, k.heimat == .q1 || k.heimat == .hexen ? grund(z[0]) : nil); shader += "\(z[0])\n{\n\(inhalt)}\n" }
             let breite: Float = Float(z[3]) ?? eigen?.weltW ?? 0, hoehe: Float = Float(z[4]) ?? eigen?.weltH ?? 0, ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal[heim]!) ?? 0
             let l = z.count > 6 + Self.kuerzel.count ? z[6 + Self.kuerzel.count].split(separator: ":").compactMap { Float($0) } : [], lage = l.count == 4 ? l : [1, 0, 1, 0]
             for ((e, da), quelle) in zip(zip(Self.kuerzel, Spiel.allCases.map(daten.spiele.contains)), z[6...]) {
                 let motiv = quelle.hasSuffix("!"), quelle = motiv ? String(quelle.dropLast()) : quelle
+                if gitter, da, e != heim, let eigen, let text = try eigenText() {   // Form und Helligkeit bleiben, damit jeder gleich viel hindurch sieht. Nur das Metall ist das der Ära.
+                    let alt = Self.eigenBild(heim, z[0]), neu = "gen/\(e)/tex/\(alt.split(separator: "/").last!)", sh = "gen/\(e)/w/\(nummer)/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"
+                    if erledigt[neu] == nil { erledigt[neu] = neu; try schreib(neu, eigen.getoent(pal[heim]!, Self.gitterTon[e]!).tga(Unreal.palette, mal: Self.fein(heim) ? 1 : 4).0) }
+                    shader += "\(sh)\n{\n\(text.replacingOccurrences(of: alt, with: neu))}\n"; namen.append(sh); continue
+                }
                 if quelle == "-" || !da { namen.append("-"); continue }
                 if e == "q3", art == "sky" { namen.append("textures/" + quelle); continue }
                 let teile = quelle.hasPrefix("+") ? quelle.split(separator: "+").map(String.init) : [], stoff = teile.count == 3 ? teile[1] : quelle   // selbst gebaut, siehe Bauform
@@ -445,18 +474,23 @@ final class Importer {
                 if art == "sky", e == "et" { shader += try stoffE(wolf!, quelle, .karte).text + "}\n"; continue }
                 if art == "sky" { shader += try himmel(e == "ut" ? "space1ut" : e == "u4" || e == "ef" ? quelle : e == "tk" ? "tksky" : e, e == "h2" ? h2[quelle] : q1[quelle]) + "}\n"; continue }
                 if art == "flame" { shader += " cull disable\n surfaceparm nolightmap\n {\n  animMap 9 " + (0..<8).map { "gen/d/tex/fire\($0).tga" }.joined(separator: " ") + "\n  alphaFunc GE128\n  depthWrite\n }\n}\n"; continue }
+                if art == "portal" {
+                    let ton = z[1].hasSuffix("^r") ? V3(1, 0.16, 0.1) : z[1].hasSuffix("^b") ? V3(0.2, 0.35, 1) : V3(0.1, 0.9, 0.7), grob = ["d", "q1", "q2", "duke", "h2", "bl"].contains(e), d = "gen/\(e)/tex/portal_\(Int(ton.x * 10)).tga"
+                    if erledigt[d] == nil { erledigt[d] = d; try schreib(d, Self.wirbel(["q3", "et", "ef"].contains(e) ? nil : lade(quelle), pal[e], ton, grob ? 64 : 256).tga(Unreal.palette, mal: grob ? 4 : 1).0) }
+                    shader += Self.portal(d, wirbel: true) + "}\n"; continue
+                }
                 if e == "q3" || e == "et" || e == "ef" {   // Name:Einheiten je Wiederholung:Helligkeit[:Farbe]
                     let t = quelle.split(separator: ":"), je = t.count > 1 ? Float(t[1]) ?? 0 : 0, hell = t.count > 2 ? Float(t[2]) ?? 0 : 0, pfad = "textures/\(t[0])"
                     var hoch = je, bild = pfad + ".tga"
                     if e != "q3" { guard let w = e == "et" ? wolf : trek, let d = w.bild(pfad), let b = try kopieE(w, pfad) else { throw ImportFehler(text: "\(e): texture \(pfad) is missing.") }; bild = b; let m = Wolf.groesse(try w.lies(d)); hoch = je * Float(m.1) / Float(max(1, m.0)) }
                     let skala = je > 0 ? Self.raster(breite, hoehe, je, hoch, lage, motiv).text : ""
-                    if e != "q3", art == "water" || art == "lava" {   // Fels in Glut- oder Giftfarbe, Wasser doppelt so hell: Dort ist es fast schwarz
+                    if e != "q3", art == "water" || art == "lava" {   // Fels in Glut- oder Giftfarbe, Wasser doppelt so hell: In Wolfenstein ist es fast schwarz, in Elite Force ohne Farbe fast weiß
                         let c = t.count > 3 ? String(t[3]) : "1 1 1", stufe = " {\n  map \(bild)\n\(skala)"
                         shader += " surfaceparm \(art)\n surfaceparm nolightmap\n\(stufe)  tcMod turb 0 0.05 0 0.1\n  rgbGen const ( \(c) )\n }\n\(stufe)  tcMod scroll 0.02 0.03\n  blendFunc add\n  rgbGen const ( \(c) )\n }\n}\n"; continue
                     }
                     if art == "water" || art == "lava" { shader += " surfaceparm \(art)\n surfaceparm nolightmap\n {\n  map textures/\(t[0]).tga\n\(skala)  tcMod turb 0 0.05 0 0.1\n }\n}\n"; continue }
                     // Die Engine liest das Bild selbst, die Helligkeit gleicht darum eine zweite Stufe an: Ergebnis = 2 x Bild x Wert.
-                    let stufe = Self.heller(angleich(ziel, hell))
+                    let stufe = Self.heller(angleich(ziel, hell)) + farbton
                     shader += " {\n  map \(bild)\n\(skala)  rgbGen \(lm || lampe ? "identity" : "exactVertex")\n }\n\(stufe)\(lm && !lampe ? Self.lichtkarte : "")}\n"; continue
                 }
                 func lade(_ q: String) throws -> Bild {
@@ -467,6 +501,8 @@ final class Importer {
                     if e == "h2" { guard let b = h2[q] else { throw ImportFehler(text: "Hexen II: texture \(q) is missing.") }; return b }
                     if e == "ut" { return try utWand(q) }
                     if e == "duke" { return try dukeBild(q) }
+                    if e == "bl" { return try blutBild(q) }
+                    if e == "hl" { guard let b = halb?.wand(q) else { throw ImportFehler(text: "Half-Life: texture \(q) is missing.") }; return b }
                     if e == "tk" { return try tkWand(q) }
                     if e == "u4" {   // die Maps von UT2004 zeigen große Texturen meist auf halber Größe
                         var b = try u4Bild(q, bis: 1024); while max(b.weltW, b.weltH) > 512 * UT4Karte.mass { b.weltW /= 2; b.weltH /= 2 }; return b
@@ -491,7 +527,7 @@ final class Importer {
                 if art == "cloth" { shader += " cull disable\n deformVertexes wave 100 sin 0 3 0 .7\n" }
                 shader += " {\n  map \(try datei(b, rein))\n\(masse)  rgbGen \(lm || lampe ? "identity" : "exactVertex")\n }\n"
                 if !masse.isEmpty { shader += try struktur(e, stoff, stoff == quelle ? b : lade(stoff), r.x * b.weltW, r.y * b.weltH) }
-                if gleich { shader += Self.heller(f) }
+                if gleich { shader += Self.heller(f) }; shader += farbton
                 if lm && !lampe { shader += Self.lichtkarte }
                 shader += "}\n"
             }
@@ -504,10 +540,15 @@ final class Importer {
         let w = (n.contains("|") ? n : turok2?.stoffe[n] ?? n).split(separator: "|"); guard let t = turok2, w.count > 1, let i = Int(w[1]) else { throw ImportFehler(text: "Turok 2: texture \(n) is missing.") }
         let s = try t.satz(String(w[0])); let f = w.count > 2 ? Int(w[2], radix: 16) ?? 0xffffff : 0xffffff; var b = try t.bild(s, i, farbe: V3(max(25, Float(f >> 16)), max(25, Float(f >> 8 & 255)), max(25, Float(f & 255))) / 255); b.weltW *= 2; b.weltH *= 2; return b   // im Original misst ein Bildpunkt etwa zwei Einheiten
     }
+    private static func eigenBild(_ e: String, _ n: String) -> String { "gen/\(e)/tex/\(n.split(separator: "/").suffix(2).joined(separator: "_"))_nativ.tga" }
+    /// Gitter, Zäune und Leitern der Maps und die Farbe des Metalls in jeder Ära
+    private static let gitter = "doom/mid(bars|grate)|duke/t(595|913|1059)$|ut/decayeds_(dmesh|t-grate)|tk/ladder|u4/.*_(grt|grating)"
+    private static let gitterTon: [String: V3] = ["d": V3(42, 36, 30), "q1": V3(42, 28, 17), "q2": V3(35, 39, 27), "q3": V3(44, 29, 22), "ut": V3(31, 36, 44), "duke": V3(40, 40, 40), "u4": V3(39, 38, 29), "tk": V3(29, 37, 22), "h2": V3(48, 36, 16), "et": V3(38, 31, 25), "ef": V3(43, 44, 48), "bl": V3(40, 34, 30), "hl": V3(40, 38, 33)]
     /// Textur in ihrer eigenen Welt. Quake 2 zeichnet Texturen doppelt so hell wie Quake 3, das steckt schon im Licht der Map.
     private func eigenShader(_ e: String, _ n: String, _ art: String, _ b: Bild, _ s: UT4Karte.Stoff? = nil, _ voll: String? = nil) throws -> String {
-        let d = "gen/\(e)/tex/\(n.split(separator: "/").suffix(2).joined(separator: "_"))_nativ.tga"; try schreibBild(e, String(d.dropLast(4)), b, mal: Self.fein(e) ? 1 : 4, faktor: e == "q2" && (art == "water" || art == "lamp") ? 1.6 : 1)
+        let d = Self.eigenBild(e, n); try schreibBild(e, String(d.dropLast(4)), b, mal: Self.fein(e) ? 1 : 4, faktor: e == "q2" && (art == "water" || art == "lamp") ? 1.6 : 1)
         if art == "water" || art == "lava" { return " surfaceparm \(art)\n surfaceparm nolightmap\n {\n  map \(d)\n  tcMod turb 0 0.1 0 0.15\n }\n" }
+        if art == "portal" { return Self.portal(d, wirbel: false) }
         if let s, art != "lamp" {   // UT2004: Bauteile tragen ihr Licht in den Ecken
             let licht = s.ecken ? "exactVertex" : "identity", ende = s.ecken ? "" : " {\n  map $lightmap\n  rgbGen identity\n  blendFunc filter\n\(s.art == .maske ? "  depthFunc equal\n" : "") }\n"
             switch s.art {
@@ -542,6 +583,29 @@ final class Importer {
         func rest(_ v: Float) -> Float { v - v.rounded(.down) }
         return ("  tcMod transform \(1 / x) 0 0 \(1 / y) \(rest(-lage[1] / x)) \(rest(-lage[3] / y))\n", 1 / x, 1 / y)
     }
+    /// Wurmloch eines Teleporters aus UT99, es dreht sich immer zum Betrachter. In den anderen Ären kreisen zwei Wirbel gegeneinander.
+    private static func portal(_ bild: String, wirbel: Bool) -> String {
+        func stufe(_ mehr: String) -> String { " {\n  clampmap \(bild)\n  blendFunc add\n\(mehr) }\n" }
+        return " cull disable\n surfaceparm nolightmap\n surfaceparm trans\n deformVertexes autosprite\n" + (wirbel ? stufe("  tcMod rotate 80\n") + stufe("  tcMod stretch sin 0.85 0.08 0 0.4\n  tcMod rotate -50\n  rgbGen wave sin 0.6 0.2 0 0.7\n") : stufe("  rgbGen wave sin 0.9 0.1 0 0.7\n") + stufe("  tcMod rotate 40\n"))
+    }
+    /// Spirale in der Farbe des Teams, gezeichnet aus der Helligkeit einer Textur der Ära. Ohne Textur bleiben die glatten Arme.
+    private static func wirbel(_ b: Bild?, _ pal: Bytes?, _ ton: V3, _ n: Int) -> Bild {
+        var z = Bild(n, n)
+        for y in 0..<n { for x in 0..<n {
+            let qx = (Float(x) + 0.5) / Float(n) * 2 - 1, qy = (Float(y) + 0.5) / Float(n) * 2 - 1, r = (qx * qx + qy * qy).squareRoot(), w = atan2(qy, qx) / (2 * Float.pi); var korn: Float = 0.8
+            if let b, let pal {
+                let u = w * 2 + r * 1.5, v = r * 1.5, i = Int((v - v.rounded(.down)) * Float(b.h - 1)) * b.w + Int((u - u.rounded(.down)) * Float(b.w - 1)), p = Int(max(0, b.px[i])) * 3
+                korn = min(1, 0.35 + (Float(pal[p]) + Float(pal[p + 1]) + Float(pal[p + 2])) / 300)
+            }
+            let dreh: Float = 3 * w + 2.4 * r.squareRoot(), arm: Float = 0.5 + 0.5 * sin(2 * Float.pi * dreh), rand: Float = max(0, min(1, (1 - r) * 4)), innen: Float = max(0, 1 - r * 2.6)
+            let licht: Float = (0.2 + 0.8 * arm) * korn * rand, f: V3 = ton * licht + V3(repeating: innen * innen)
+            func kanal(_ c: Float) -> Int { Int(min(1, c) * 255) }
+            z.px[y * n + x] = r < 1 ? Unreal.farbe(kanal(f.x), kanal(f.y), kanal(f.z)) : 0
+        } }
+        return z
+    }
+    /// Capture the Flag: Rote und blaue Wände der Map bleiben in jeder Welt rot und blau, in der Tabelle steht dafür ^r oder ^b hinter der Art
+    private static let teamton = ["^r": "0.8 0.27 0.22", "^b": "0.24 0.38 0.85"].mapValues { " {\n  map $whiteimage\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n  rgbGen const ( \($0) )\n }\n" }
     private static func heller(_ faktor: Float) -> String {
         let f = min(2, faktor) / 2; return abs(f - 0.5) > 0.025 ? " {\n  map $whiteimage\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n  rgbGen const ( \(f) \(f) \(f) )\n }\n" : ""
     }
@@ -557,10 +621,11 @@ final class Importer {
         case .q2: var q = try Q2Karte(p2.lies("maps/\(k.id).bsp")) { let b = try self.miptexWal(p2.lies($0 + ".wal")); return (b.w, b.h) }; b = try q.alsQ3()
         case .q3: return
         case .ut4:
-            guard let u = unreal4 else { return }; let (karte, seiten, stoffe) = try UT4Karte(u.paket(k.datei), u).alsQ3(); b = karte; u4Stoffe = stoffe
+            guard let u = unreal4 else { return }; let (karte, seiten, stoffe) = try UT4Karte(u.paket(k.datei), u, k.id).alsQ3(); b = karte; u4Stoffe = stoffe
             for (s, h) in zip(["rt", "lf", "bk", "ft", "up", "dn"], seiten ?? []) { try schreib("gen/env/\(k.id)_\(s).tga", h.tga(Unreal.palette, mal: 1).0) }
         case .turok: guard let t = turok2 else { return }; var m = try TurokKarte(t, k.datei); m.himmel = Self.tabelle(k.id).flatMap { try? String(contentsOf: $0, encoding: .utf8).contains("textures/tk/himmel") } ?? false; (b, u4Stoffe) = try m.alsQ3()
-        case .duke: guard let g = duke else { return }; b = try DukeKarte(g, k.id.uppercased()).alsQ3()
+        case .duke, .blood: guard let g = k.heimat == .duke ? duke : blut else { return }; b = try DukeKarte(g, k.id.uppercased()).alsQ3()
+        case .hl: guard let h = halb else { return }; b = try h.karte(k.id).alsQ3()
         case .et:
             guard let p = wolf else { return }; var m = try EtKarte(p, k.id, k.titel); b = try m.alsQ3(); etStoffe = [:]
             for (n, (voll, ecken)) in m.stoffe.sorted(by: { $0.key < $1.key }) {
@@ -573,7 +638,7 @@ final class Importer {
             }
             try rundbildEf(p, m, "gen/env/\(k.id)"); etStoffe[himmel] = (himmel, false, true, true); shader += "\(himmel)\n{\n surfaceparm sky\n surfaceparm noimpact\n surfaceparm nolightmap\n skyParms gen/env/\(k.id) - -\n}\n"
         case .ut:
-            guard let u = unreal else { return }; let (karte, seiten) = try UTKarte(u.paket(k.datei), u).alsQ3(); b = karte
+            guard let u = unreal else { return }; let (karte, seiten) = try UTKarte(u.paket(k.datei), u, k.id).alsQ3(); b = karte
             for (s, h) in zip(["rt", "lf", "bk", "ft", "up", "dn"], seiten ?? []) { try schreib("gen/env/\(k.id)_\(s).tga", h.tga(Unreal.palette, mal: 1).0) }
         }
         try schreib("maps/\(k.id).bsp", b)
@@ -610,7 +675,7 @@ final class Importer {
         if e == "space1ut" {   // Unreals Sterne stehen still, der Himmel seiner eigenen Maps kommt fertig aus der Umrechnung
             try schreib("gen/ut/tex/stars.tga", utBild("ShaneSky.STARS", bis: 512).tga(Unreal.palette, mal: 1).0); return kopf + " skyParms - 256 -\n {\n  map gen/ut/tex/stars.tga\n  tcMod scale 4 4\n }\n"
         }
-        if e != "q1", e != "h2" { return kopf + " skyParms gen/env/\(["d": "dsky", "q2": "space1", "unit1_": "unit1", "duke": "dukesky"][e] ?? e) - -\n" }
+        if e != "q1", e != "h2" { return kopf + " skyParms gen/env/\(["d": "dsky", "q2": "space1", "unit1_": "unit1", "duke": "dukesky", "bl": "blsky", "hl": "hldesert"][e] ?? e) - -\n" }
         guard let b = q1 else { throw ImportFehler(text: "\(e == "q1" ? "Quake 1: sky4" : "Hexen II: the sky") is missing.") }
         for (n, x0) in [("sky_h", b.w / 2), ("sky_v", 0)] {
             var z = Bild(b.w / 2, b.h); for y in 0..<b.h { for x in 0..<b.w / 2 { let p = b.px[y * b.w + x0 + x]; z.px[y * z.w + x] = n == "sky_v" && p == 0 ? -1 : p } }
@@ -625,4 +690,4 @@ final class Importer {
     static func tabelle(_ map: String) -> URL? { Bundle.main.url(forResource: map, withExtension: "txt") ?? Bundle.module.url(forResource: map, withExtension: "txt") }
     #endif
 }
-extension Spiel { var titel: String { ["Doom II", "Quake 1", "Quake 2", "Quake III Arena", "Unreal Tournament", "Duke Nukem 3D", "Unreal Tournament 2004", "Turok 2", "Hexen II", "Enemy Territory", "Elite Force II"][rawValue] } }
+extension Spiel { var titel: String { ["Doom II", "Quake 1", "Quake 2", "Quake III Arena", "Unreal Tournament", "Duke Nukem 3D", "Unreal Tournament 2004", "Turok 2", "Hexen II", "Enemy Territory", "Elite Force II", "Blood", "Half-Life"][rawValue] } }

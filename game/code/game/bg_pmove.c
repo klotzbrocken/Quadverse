@@ -168,13 +168,18 @@ static qboolean PM_Real( int era ) {
 	return pm->eraReal && BG_Era( pm->ps->generic1 ) == era;
 }
 
+// Quake 1, Hexen II und Half-Life: dieselbe Engine
+static qboolean PM_Quake1( void ) {
+	return PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) || PM_Real( ERA_HL );
+}
+
 static qboolean PM_Unreal( void ) {
 	return PM_Real( ERA_UT ) || PM_Real( ERA_U4 );
 }
 
-// Doom and Duke slide towards the wanted speed, this is how quickly. 0 = friction and push like Quake
+// Doom, Duke and Blood slide towards the wanted speed, this is how quickly. 0 = friction and push like Quake
 static float PM_Slide( void ) {
-	return BG_Era( pm->ps->generic1 ) == ERA_DOOM ? 3.445f : PM_Real( ERA_DUKE ) ? 6.8f : 0;
+	return BG_Era( pm->ps->generic1 ) == ERA_DOOM ? 3.445f : PM_Real( ERA_DUKE ) ? 6.8f : PM_Real( ERA_BLOOD ) ? 5.4f : 0;
 }
 
 // Quake 1 brakes twice as hard at the edge of a drop, so you do not slide off
@@ -182,7 +187,7 @@ static float PM_EdgeFriction( float speed ) {
 	vec3_t	start, stop;
 	trace_t	trace;
 
-	if ( !PM_Real( ERA_Q1 ) && !PM_Real( ERA_HEXEN ) ) {
+	if ( !PM_Quake1() ) {
 		return 1;
 	}
 	start[0] = stop[0] = pm->ps->origin[0] + pm->ps->velocity[0] / speed * 16;
@@ -300,7 +305,7 @@ static void PM_Friction( void ) {
 
 	// apply water friction even if just wading
 	if ( pm->waterlevel ) {
-		drop += speed*( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 4.0f / 3 : pm_waterfriction )*pm->waterlevel*pml.frametime;
+		drop += speed*( PM_Quake1() ? 4.0f / 3 : pm_waterfriction )*pm->waterlevel*pml.frametime;
 	}
 
 	// apply flying friction
@@ -389,7 +394,7 @@ static void PM_Sprint( void ) {
 	float	*used = &pm->ps->grapplePoint[1];
 
 	pm_sprint = 1;
-	if ( !PM_Real( ERA_ET ) || pm->ps->pm_type != PM_NORMAL ) {
+	if ( !PM_Real( ERA_ET ) || pm->ps->pm_type != PM_NORMAL || ( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) ) {	// am Haken steht dort sein Ort
 		return;
 	}
 	*used = Com_Clamp( 0, 4000, *used );	// aus einer anderen Ära steht hier eine Uhrzeit
@@ -666,11 +671,11 @@ static void PM_WaterMove( void ) {
 	VectorCopy (wishvel, wishdir);
 	wishspeed = VectorNormalize(wishdir);
 
-	if ( wishspeed > pm->ps->speed * ( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 0.7f : pm_swimScale ) ) {
-		wishspeed = pm->ps->speed * ( PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) ? 0.7f : pm_swimScale );
+	if ( wishspeed > pm->ps->speed * ( PM_Quake1() ? 0.7f : pm_swimScale ) ) {
+		wishspeed = pm->ps->speed * ( PM_Quake1() ? 0.7f : pm_swimScale );
 	}
 
-	PM_Accelerate (wishdir, wishspeed, PM_Real( ERA_Q1 ) || PM_Real( ERA_HEXEN ) || PM_Real( ERA_Q2 ) ? 10 : pm_wateraccelerate);
+	PM_Accelerate (wishdir, wishspeed, PM_Quake1() || PM_Real( ERA_Q2 ) ? 10 : pm_wateraccelerate);
 
 	// make sure we can go up slopes easily under water
 	if ( pml.groundPlane && DotProduct( pm->ps->velocity, pml.groundTrace.plane.normal ) < 0 ) {
@@ -786,7 +791,7 @@ static void PM_AirMove( void ) {
 	wishspeed *= scale;
 
 	// not on ground, so little effect on velocity
-	if ( QUAKE1( BG_Era( pm->ps->generic1 ) ) ) {
+	if ( QUAKE1( BG_Era( pm->ps->generic1 ) ) || BG_Era( pm->ps->generic1 ) == ERA_HL ) {
 		// Quake 1: Zieltempo in der Luft h�chstens 30, Schub aber wie am Boden. Daher das Bunnyhopping.
 		float add = ( wishspeed > 30 ? 30 : wishspeed ) - DotProduct( pm->ps->velocity, wishdir );
 		float acc = pm_era->accelerate * wishspeed * pml.frametime;
@@ -801,7 +806,7 @@ static void PM_AirMove( void ) {
 		pm->ps->velocity[2] = up;
 	} else if ( PM_Real( ERA_TUROK ) ) {
 		// Wer die Taste hält, steigt 0,2 s lang mit vollem Tempo: ein Tipp springt 18 hoch, gehalten sind es 58
-		if ( ( pm->ps->pm_flags & PMF_JUMP_HELD ) && pm->ps->velocity[2] > 0 && pm->ps->commandTime <= pm->ps->grapplePoint[2] ) {
+		if ( ( pm->ps->pm_flags & PMF_JUMP_HELD ) && pm->ps->velocity[2] > 0 && !( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) && pm->ps->commandTime <= pm->ps->grapplePoint[2] ) {
 			pm->ps->velocity[2] = pm_era->jump;
 		}
 		BG_TurokMove( pm->ps->velocity, pml.forward, pml.right, fmove, smove, 1, qtrue, pml.frametime );
@@ -826,8 +831,8 @@ static void PM_AirMove( void ) {
 			pm->ps->velocity[0] *= before / after;
 			pm->ps->velocity[1] *= before / after;
 		}
-	} else if ( BG_Era( pm->ps->generic1 ) != ERA_DOOM || !pm->eraReal ) {
-		// Doom does not steer in the air at all. Balanced lends it Quake 3's control, or every gap would be a trap.
+	} else if ( !PM_Real( ERA_DOOM ) && !PM_Real( ERA_BLOOD ) ) {
+		// Doom and Blood do not steer in the air at all. Balanced lends them Quake 3's control, or every gap would be a trap.
 		PM_Accelerate (wishdir, wishspeed, pm_airaccelerate);
 	}
 
@@ -861,6 +866,7 @@ PM_GrappleMove
 static void PM_GrappleMove( void ) {
 	vec3_t vel, v;
 	float vlen;
+	const float	pull = pm->ps->powerups[PW_REDFLAG] || pm->ps->powerups[PW_BLUEFLAG] ? 400 : 800;	// mit der Flagge nur halb so schnell
 
 	VectorScale(pml.forward, -16, v);
 	VectorAdd(pm->ps->grapplePoint, v, v);
@@ -869,13 +875,58 @@ static void PM_GrappleMove( void ) {
 	VectorNormalize( vel );
 
 	if (vlen <= 100)
-		VectorScale(vel, 10 * vlen, vel);
+		VectorScale(vel, MIN( pull, 10 * vlen ), vel);
 	else
-		VectorScale(vel, 800, vel);
+		VectorScale(vel, pull, vel);
 
 	VectorCopy(vel, pm->ps->velocity);
 
 	pml.groundPlane = qfalse;
+}
+
+/*
+===================
+PM_LadderMove
+
+Quadverse: ladders work the same in every era. Forward climbs, looking down turns it around, jump climbs too.
+Returns qfalse if there is no ladder right in front of the player.
+===================
+*/
+static qboolean PM_LadderMove( void ) {
+	vec3_t	flat, spot;
+	trace_t	trace;
+	float	up;
+
+	if ( pm->ps->pm_type != PM_NORMAL ) {
+		return qfalse;
+	}
+	flat[0] = pml.forward[0];
+	flat[1] = pml.forward[1];
+	flat[2] = 0;
+	VectorNormalize( flat );
+	VectorMA( pm->ps->origin, 1, flat, spot );
+	pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, spot, pm->ps->clientNum, pm->tracemask );
+	if ( trace.fraction == 1 || !( trace.surfaceFlags & SURF_LADDER ) ) {
+		return qfalse;
+	}
+
+	up = Com_Clamp( -1, 1, ( pml.forward[2] + 0.5f ) * 2.5f ) * pm->cmd.forwardmove + pm->cmd.upmove;
+	up = Com_Clamp( -1, 1, up / 127 );
+	if ( pml.walking && up <= 0 ) {
+		return qfalse;		// at the foot of the ladder one walks away as usual
+	}
+
+	// slow against the ladder and sideways, that also carries the player over the upper edge
+	VectorScale( flat, MAX( 0, pm->cmd.forwardmove ) / 127.0f * 100, pm->ps->velocity );
+	VectorMA( pm->ps->velocity, pm->cmd.rightmove / 127.0f * 100, pml.right, pm->ps->velocity );
+	pm->ps->velocity[2] = up * 200;
+	pml.groundPlane = pml.walking = qfalse;
+	pm->ps->groundEntityNum = ENTITYNUM_NONE;
+	VectorCopy( pm->ps->velocity, spot );
+	PM_StepSlideMove( qfalse );
+	pm->ps->velocity[0] = spot[0];		// the ladder stops the push, the edge above needs it
+	pm->ps->velocity[1] = spot[1];
+	return qtrue;
 }
 
 /*
@@ -1247,6 +1298,14 @@ static qboolean PM_EraLand( float speed ) {
 		loud = speed > 243;
 		hurt = speed > 755 ? 250 : speed > 633 ? 20 : speed > 503 ? 5 : 0;
 		break;
+	case ERA_BLOOD:			// guessed: from twice the height of a jump on
+		loud = speed > 360;
+		hurt = ( speed - 500 ) / 8;
+		break;
+	case ERA_HL:			// multiplayer, mp_falldamage 0: always ten points
+		loud = speed > 350;
+		hurt = speed > 580 ? 10 : 0;
+		break;
 	case ERA_TUROK:			// none of its damage calls is a fall
 		loud = speed > 320;
 		break;
@@ -1269,6 +1328,10 @@ static void PM_CrashLand( void ) {
 	float		vel, acc;
 	float		t;
 	float		a, b, c, den;
+
+	if ( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) {	// gezogen, nicht gefallen
+		return;
+	}
 
 	// decide which landing animation to use
 	if ( pm->ps->pm_flags & PMF_BACKWARDS_JUMP ) {
@@ -1328,8 +1391,10 @@ static void PM_CrashLand( void ) {
 	// SURF_NODAMAGE is used for bounce pads where you don't ever
 	// want to take damage or play a crunch sound
 	if ( !(pml.groundTrace.surfaceFlags & SURF_NODAMAGE) )  {
-		if ( delta > 60 ) {
-			PM_AddEvent( EV_FALL_FAR );
+		if ( delta > 60 ) {	// Quake 3 zieht immer 10 ab. Vom Turm auf Facing Worlds zählt darum die Regel von Unreal, sie beginnt bei denselben 10
+			int	hurt = 0.1875f * ( sqrt( delta * 10000 ) - 820 );
+
+			BG_AddPredictableEventToPlayerstate( EV_FALL_FAR, hurt > 10 ? MIN( hurt, 250 ) : 0, pm->ps );
 		} else if ( delta > 40 ) {
 			// this is a pain grunt, so don't play it if dead
 			if ( pm->ps->stats[STAT_HEALTH] > 0 ) {
@@ -1914,6 +1979,11 @@ static void PM_Weapon( void ) {
 		pm->ps->ammo[WP_LIGHTNING] = MIN( 200, pm->ps->ammo[WP_LIGHTNING] + pm->ps->commandTime * 3 / 50 - ( pm->ps->commandTime - pml.msec ) * 3 / 50 );
 	}
 
+	// Half-Life: In der Hivehand wachsen Hornissen nach, jede halbe Sekunde eine
+	if ( bg_arsenal == ORIGINAL && BG_Era( pm->ps->generic1 ) == ERA_HL && ( pm->ps->stats[STAT_WEAPONS] & 1 << WP_PLASMAGUN ) && pm->ps->ammo[WP_PLASMAGUN] < 8 ) {
+		pm->ps->ammo[WP_PLASMAGUN] += pm->ps->commandTime / 500 - ( pm->ps->commandTime - pml.msec ) / 500;
+	}
+
 	// check for item using
 	if ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) {
 		if ( ! ( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
@@ -2381,6 +2451,8 @@ void PmoveSingle (pmove_t *pmove) {
 		PM_AirMove();
 	} else if (pm->ps->pm_flags & PMF_TIME_WATERJUMP) {
 		PM_WaterJumpMove();
+	} else if ( PM_LadderMove() ) {
+		// climbing, it has moved the player already
 	} else if ( pm->waterlevel > 1 ) {
 		// swimming
 		PM_WaterMove();

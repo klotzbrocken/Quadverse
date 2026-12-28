@@ -696,7 +696,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 CheckArmor
 ================
 */
-int CheckArmor (gentity_t *ent, int damage, int dflags)
+int CheckArmor (gentity_t *ent, int damage, int dflags, int mod)
 {
 	gclient_t	*client;
 	int			save;
@@ -712,6 +712,10 @@ int CheckArmor (gentity_t *ent, int damage, int dflags)
 
 	if (dflags & DAMAGE_NO_ARMOR)
 		return 0;
+
+	if ( BG_EraItems( client->ps.generic1 ) ) {
+		return BG_EraAbsorb( &client->ps, damage, mod == MOD_PLASMA || mod == MOD_PLASMA_SPLASH || mod == MOD_BFG || mod == MOD_BFG_SPLASH, rand() );
+	}
 
 	// armor
 	count = client->ps.stats[STAT_ARMOR];
@@ -1020,7 +1024,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// always give half damage if hurting self
 	// calculated after knockback, so rocket jumping works
-	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_DUKE || BG_Era( client->ps.generic1 ) == ERA_ET ) ) ) {
+	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BUILD( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_ET || BG_Era( client->ps.generic1 ) == ERA_HL ) ) ) {
 		damage *= 0.5;
 	}
 
@@ -1030,7 +1034,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	take = damage;
 
 	// save some from armor
-	asave = CheckArmor (targ, take, dflags);
+	asave = CheckArmor (targ, take, dflags, mod);
 	take -= asave;
 
 	if ( g_debugDamage.integer ) {

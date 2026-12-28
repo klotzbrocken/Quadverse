@@ -491,6 +491,54 @@ void BotRefuseOrder(bot_state_t *bs) {
 
 /*
 ==================
+BotStandoffHunter
+
+Both flags have been gone for a while and the bot is one of those who look for the own one
+==================
+*/
+static qboolean BotStandoffHunter(bot_state_t *bs) {
+	gentity_t *ent;
+	int i, n;
+
+	if (!bs->standoff_time || bs->standoff_time > FloatTime() - 15) return qfalse;
+	for (i = 0, n = 0; i < bs->client; i++) {
+		ent = &g_entities[i];
+		if (ent->inuse && ent->client && ent->client->sess.sessionTeam == BotTeam(bs) &&
+				!ent->client->ps.powerups[PW_REDFLAG] && !ent->client->ps.powerups[PW_BLUEFLAG]) n++;
+	}
+	return !(n & 1);
+}
+
+/*
+==================
+BotLostFlag
+
+Where the own flag is, on the ground or on a player. Only the hunters of a standoff know it
+==================
+*/
+int BotLostFlag(bot_state_t *bs, bot_goal_t *goal) {
+	int i, pw = BotTeam(bs) == TEAM_RED ? PW_REDFLAG : PW_BLUEFLAG;
+	gentity_t *ent;
+
+	if (!BotStandoffHunter(bs)) return qfalse;
+	for (i = 0; i < level.num_entities; i++) {
+		ent = &g_entities[i];
+		if (!ent->inuse) continue;
+		if (ent->client ? !ent->client->ps.powerups[pw] : !(ent->flags & FL_DROPPED_ITEM) || !ent->item || ent->item->giType != IT_TEAM || ent->item->giTag != pw) continue;
+		goal->areanum = BotPointAreaNum(ent->r.currentOrigin);
+		if (!goal->areanum || !trap_AAS_AreaReachability(goal->areanum)) return qfalse;
+		VectorCopy(ent->r.currentOrigin, goal->origin);
+		VectorSet(goal->mins, -8, -8, -8);
+		VectorSet(goal->maxs, 8, 8, 8);
+		goal->entitynum = i;
+		goal->number = goal->flags = goal->iteminfo = 0;
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+==================
 BotCTFSeekGoals
 ==================
 */
@@ -500,6 +548,9 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 	vec3_t dir;
 	aas_entityinfo_t entinfo;
 
+	//Quadverse: ask the game. The bots only heard of it through events, and one that got lost left a whole team waiting for good
+	bs->redflagstatus = Team_FlagAway(TEAM_RED);
+	bs->blueflagstatus = Team_FlagAway(TEAM_BLUE);
 	//when carrying a flag in ctf the bot should rush to the base
 	if (BotCTFCarryingFlag(bs)) {
 		//if not already rushing to the base
@@ -548,6 +599,34 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 	//
 	if (BotTeam(bs) == TEAM_RED) flagstatus = bs->redflagstatus * 2 + bs->blueflagstatus;
 	else flagstatus = bs->blueflagstatus * 2 + bs->redflagstatus;
+	if (flagstatus != 3) bs->standoff_time = 0;
+	else if (!bs->standoff_time) bs->standoff_time = FloatTime();
+	//Quadverse: both carriers wait for each other, every second team mate goes hunting
+	else if (bs->ltgtype != LTG_RETURNFLAG && BotStandoffHunter(bs)) {
+		BotRefuseOrder(bs);
+		bs->decisionmaker = bs->client;
+		bs->ordered = qfalse;
+		bs->teammessage_time = 0;
+		bs->ltgtype = LTG_RETURNFLAG;
+		bs->teamgoal_time = FloatTime() + CTF_RETURNFLAG_TIME;
+		bs->altroutegoal.areanum = 0;
+		BotSetTeamStatus(bs);
+		return;
+	}
+	//Quadverse: whoever stands in front of the enemy flag takes it, whatever brought them there
+	if (!(flagstatus & 1) && bs->ltgtype != LTG_GETFLAG && !bs->ordered) {
+		VectorSubtract(bs->origin, BotTeam(bs) == TEAM_RED ? ctf_blueflag.origin : ctf_redflag.origin, dir);
+		if (VectorLengthSquared(dir) < Square(700)) {
+			BotRefuseOrder(bs);
+			bs->decisionmaker = bs->client;
+			bs->ltgtype = LTG_GETFLAG;
+			bs->teammessage_time = 0;
+			bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
+			bs->altroutegoal.areanum = 0;
+			BotSetTeamStatus(bs);
+			return;
+		}
+	}
 	//if our team has the enemy flag and our flag is at the base
 	if (flagstatus == 1) {
 		//
@@ -5108,9 +5187,11 @@ bot_goal_t *BotAlternateRoute(bot_state_t *bs, bot_goal_t *goal) {
 			return goal;
 		// travel time towards alternative route goal
 		t = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, bs->altroutegoal.areanum, bs->tfl);
-		if (t && t < 20) {
+		//Quadverse: near is enough, and nobody walks up and down in front of a place without a way
+		if (t < 60 || bs->altroute_time < FloatTime()) {
 			//BotAI_Print(PRT_MESSAGE, "reached alternate route goal\n");
 			bs->reachedaltroutegoal_time = FloatTime();
+			return goal;
 		}
 		memcpy(goal, &bs->altroutegoal, sizeof(bot_goal_t));
 		return &bs->altroutegoal;
@@ -5141,6 +5222,12 @@ int BotGetAlternateRouteGoal(bot_state_t *bs, int base) {
 	rnd = (float) random() * numaltroutegoals;
 	if (rnd >= numaltroutegoals)
 		rnd = numaltroutegoals-1;
+	//Quadverse: a detour of more than half the way is none
+	if (altroutegoals[rnd].extratraveltime * 3 > altroutegoals[rnd].starttraveltime + altroutegoals[rnd].goaltraveltime) {
+		bs->altroutegoal.areanum = 0;
+		return qfalse;
+	}
+	bs->altroute_time = FloatTime() + 20;
 	goal = &bs->altroutegoal;
 	goal->areanum = altroutegoals[rnd].areanum;
 	VectorCopy(altroutegoals[rnd].origin, goal->origin);
@@ -5157,6 +5244,140 @@ int BotGetAlternateRouteGoal(bot_state_t *bs, int base) {
 
 /*
 ==================
+BotCheckStarts
+
+Maps of other games have starts where the paths of the bots do not reach, or without a way to both flags. Takes them out,
+and the starts of a team that has to walk more than 20 seconds to its own flag: behind the pool of the Graveyard half of red was missing
+==================
+*/
+static void BotCheckStarts(void) {
+	static char *names[] = { "info_player_deathmatch", "team_CTF_redplayer", "team_CTF_blueplayer", "team_CTF_redspawn", "team_CTF_bluespawn" };
+	gentity_t *spot, *bad[64];
+	vec3_t org;
+	int i, n, all, area, red, blue;
+
+	for (i = 0; i < ARRAY_LEN(names); i++) {
+		for (spot = NULL, n = all = 0; (spot = G_Find(spot, FOFS(classname), names[i])) != NULL; all++) {
+			VectorCopy(spot->s.origin, org);
+			area = BotPointAreaNum(org);
+			if (!area) { org[2] -= 12; area = BotPointAreaNum(org); }
+			if (area && trap_AAS_AreaReachability(area)) {
+				if (gametype != GT_CTF || !ctf_redflag.areanum || !ctf_blueflag.areanum) continue;
+				red = trap_AAS_AreaTravelTimeToGoalArea(area, org, ctf_redflag.areanum, TFL_DEFAULT);
+				blue = trap_AAS_AreaTravelTimeToGoalArea(area, org, ctf_blueflag.areanum, TFL_DEFAULT);
+				if (red && blue && (!i || ((i & 1) ? red : blue) < 2000)) continue;	// hundredths of a second
+			}
+			if (n < ARRAY_LEN(bad)) bad[n++] = spot;
+		}
+		if (n * 2 > all) continue;	// then the paths are to blame
+		if (n) G_Printf("%i of %i %s without a (short) way for bots\n", n, all, names[i]);
+		while (n) G_FreeEntity(bad[--n]);
+	}
+}
+
+/*
+==================
+BotSetupPosts
+
+Guard posts around a flag: places of items and starts with a view of it, high ones first
+==================
+*/
+#define MAX_POSTS	4
+static bot_goal_t	posts[2][MAX_POSTS];
+static int			numposts[2];
+
+static void BotSetupPosts(int team, bot_goal_t *flag) {
+	gentity_t *ent;
+	bsp_trace_t trace;
+	vec3_t dir, eye, flageye;
+	float score, best, dist;
+	int i, k, area, there, back;
+	bot_goal_t goal;
+
+	VectorCopy(flag->origin, flageye);
+	flageye[2] += 24;
+	for (numposts[team] = 0; numposts[team] < MAX_POSTS; numposts[team]++) {
+		best = -99999;
+		for (i = MAX_CLIENTS; i < level.num_entities; i++) {
+			ent = &g_entities[i];
+			if (!ent->inuse || !ent->classname || (!ent->item && Q_stricmpn(ent->classname, "info_player_death", 17) && Q_stricmpn(ent->classname, "team_CTF_", 9)) ||
+					(ent->item && ent->item->giType == IT_TEAM) || (ent->flags & FL_DROPPED_ITEM)) continue;
+			VectorSubtract(ent->s.origin, flag->origin, dir);
+			dist = VectorLength(dir);
+			if (dist < 200 || dist > 900 || dir[2] < -150) continue;	// from the floor below nobody stops anyone
+			for (k = 0; k < numposts[team] && Distance(posts[team][k].origin, ent->s.origin) > 150; k++) ;
+			if (k < numposts[team]) continue;
+			score = dir[2] * 2 - fabs(dist - 500);
+			if (score <= best) continue;
+			VectorCopy(ent->s.origin, eye);
+			eye[2] += 24;
+			BotAI_Trace(&trace, eye, NULL, NULL, flageye, ent->s.number, MASK_SOLID);
+			if (trace.fraction < 1) continue;
+			area = BotPointAreaNum(ent->s.origin);
+			if (!area || !trap_AAS_AreaReachability(area)) continue;
+			there = trap_AAS_AreaTravelTimeToGoalArea(flag->areanum, flag->origin, area, TFL_DEFAULT);
+			back = trap_AAS_AreaTravelTimeToGoalArea(area, ent->s.origin, flag->areanum, TFL_DEFAULT);
+			if (!there || !back || there > 1200 || back > 800) continue;	// hundredths of a second
+			best = score;
+			memset(&goal, 0, sizeof(goal));
+			VectorCopy(ent->s.origin, goal.origin);
+			VectorSet(goal.mins, -8, -8, -8);
+			VectorSet(goal.maxs, 8, 8, 8);
+			goal.areanum = area;
+		}
+		if (best == -99999) break;
+		posts[team][numposts[team]] = goal;
+	}
+	G_Printf("%i guard posts for %s\n", numposts[team], team ? "blue" : "red");
+}
+
+/*
+==================
+BotGuardPost
+
+1: on the way to a post, -1: hold it, 0: none
+==================
+*/
+int BotGuardPost(bot_state_t *bs, bot_goal_t *goal) {
+	int team = BotTeam(bs) == TEAM_BLUE;
+	vec3_t dir;
+
+	if (numposts[team] < 2 || bs->teamgoal.number != (team ? ctf_blueflag.number : ctf_redflag.number)) return 0;
+	if (!bs->post || bs->post > numposts[team] || (bs->post_time && bs->post_time < FloatTime())) {
+		bs->post = bs->post > numposts[team] ? 1 : ( bs->post + rand() % ( numposts[team] - 1 ) ) % numposts[team] + 1;	// never the same one twice
+		bs->post_time = FloatTime() + 40;	// the way there
+	}
+	memcpy(goal, &posts[team][bs->post - 1], sizeof(bot_goal_t));
+	VectorSubtract(goal->origin, bs->origin, dir);
+	if (dir[0] * dir[0] + dir[1] * dir[1] > Square(40) || fabs(dir[2]) > 60) return 1;
+	if (bs->post_time > FloatTime() + 14) bs->post_time = FloatTime() + 8 + 6 * random();
+	return -1;
+}
+
+/*
+==================
+BotCheckStuck
+
+A gap in the paths must not cost a team one of its players: stepping aside did not help, so start again
+==================
+*/
+void Cmd_Kill_f(gentity_t *ent);
+static void BotCheckStuck(bot_state_t *bs) {
+	if (BotIsDead(bs) || BotIntermission(bs) || BotIsObserver(bs) || bs->cur_ps.pm_type != PM_NORMAL || Distance(bs->origin, bs->idle_origin) > 64 ||
+			bs->ltgtype == LTG_CAMP || bs->ltgtype == LTG_CAMPORDER || !bs->idle_time) {
+		VectorCopy(bs->origin, bs->idle_origin);
+		bs->idle_time = FloatTime();
+		return;
+	}
+	if (bs->idle_time < FloatTime() - 25) {
+		G_LogPrintf("Stuck: %i %i %i %i goal %i post %i area %i\n", bs->client, (int)bs->origin[0], (int)bs->origin[1], (int)bs->origin[2], bs->ltgtype, bs->ltgtype == LTG_DEFENDKEYAREA ? bs->post : 0, bs->areanum);
+		bs->idle_time = 0;
+		Cmd_Kill_f(&g_entities[bs->client]);
+	}
+}
+
+/*
+==================
 BotSetupAlternateRouteGoals
 ==================
 */
@@ -5164,26 +5385,27 @@ void BotSetupAlternativeRouteGoals(void) {
 
 	if (altroutegoals_setup)
 		return;
-#ifdef MISSIONPACK
-	if (gametype == GT_CTF) {
-		if (trap_BotGetLevelItemGoal(-1, "Neutral Flag", &ctf_neutralflag) < 0)
-			BotAI_Print(PRT_WARNING, "No alt routes without Neutral Flag\n");
-		if (ctf_neutralflag.areanum) {
+	BotCheckStarts();
+	if (gametype == GT_CTF) {	// Quadverse: von Flagge zu Flagge, eine neutrale in der Mitte haben die Maps nicht
+		if (ctf_redflag.areanum && ctf_blueflag.areanum) {
+			BotSetupPosts(0, &ctf_redflag);
+			BotSetupPosts(1, &ctf_blueflag);
 			//
 			red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-										ctf_neutralflag.origin, ctf_neutralflag.areanum,
+										ctf_blueflag.origin, ctf_blueflag.areanum,
 										ctf_redflag.origin, ctf_redflag.areanum, TFL_DEFAULT,
 										red_altroutegoals, MAX_ALTROUTEGOALS,
 										ALTROUTEGOAL_CLUSTERPORTALS|
 										ALTROUTEGOAL_VIEWPORTALS);
 			blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-										ctf_neutralflag.origin, ctf_neutralflag.areanum,
+										ctf_redflag.origin, ctf_redflag.areanum,
 										ctf_blueflag.origin, ctf_blueflag.areanum, TFL_DEFAULT,
 										blue_altroutegoals, MAX_ALTROUTEGOALS,
 										ALTROUTEGOAL_CLUSTERPORTALS|
 										ALTROUTEGOAL_VIEWPORTALS);
 		}
 	}
+#ifdef MISSIONPACK
 	else if (gametype == GT_1FCTF) {
 		if (trap_BotGetLevelItemGoal(-1, "Neutral Obelisk", &neutralobelisk) < 0)
 			BotAI_Print(PRT_WARNING, "One Flag CTF without Neutral Obelisk\n");
@@ -5235,6 +5457,114 @@ void BotSetupAlternativeRouteGoals(void) {
 	}
 #endif
 	altroutegoals_setup = qtrue;
+}
+
+/*
+==================
+BotTool
+
+Capture the Flag: Where would the grappling hook or the translocator take the bot? It uses them if that saves more than TOOL_GAIN
+on the way to its goal. The aim is exact and not visible in its view. shortcut: looks at 21 directions only and never swings,
+search along the route if bots should cross gaps with it
+==================
+*/
+#define TOOL_GAIN		130		// hundredths of a second
+#define TOOL_WAIT		900		// ms between two searches
+
+// Time from there to the goal, 0 if there is no safe floor or no path
+static int BotTimeFrom(bot_state_t *bs, vec3_t from, bot_goal_t *goal) {
+	gentity_t *ent = &g_entities[bs->client];
+	trace_t tr;
+	vec3_t down;
+	int area;
+
+	VectorCopy(from, down);
+	down[2] -= 280;
+	trap_Trace(&tr, from, ent->r.mins, ent->r.maxs, down, bs->client, MASK_PLAYERSOLID);
+	if (tr.startsolid || tr.fraction == 1 || tr.plane.normal[2] < 0.7) return 0;
+	if (trap_PointContents(tr.endpos, bs->client) & (CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP)) return 0;
+	area = BotPointAreaNum(tr.endpos);
+	if (!area || !trap_AAS_AreaReachability(area)) return 0;
+	return trap_AAS_AreaTravelTimeToGoalArea(area, tr.endpos, goal->areanum, bs->tfl);
+}
+
+static void BotTool(bot_state_t *bs) {
+	gentity_t *ent = &g_entities[bs->client], *out = ent->client->hook;
+	gclient_t *c = ent->client;
+	qboolean porter = BG_EraPorter(c->ps.generic1);
+	bot_goal_t goal;
+	vec3_t start, dir, angles, end, vel, best = { 0, 0, 0 };
+	trace_t tr;
+	int i, k, now, t, gain, most = TOOL_GAIN;
+
+	if (gametype != GT_CTF) return;
+	if (ent->health <= 0 || c->ps.pm_type != PM_NORMAL) { c->botTool = 0; return; }
+	if (bs->ltgtype == LTG_GETFLAG && !BotCTFCarryingFlag(bs)) goal = BotTeam(bs) == TEAM_RED ? ctf_blueflag : ctf_redflag;
+	else if (BotCTFCarryingFlag(bs)) goal = BotTeam(bs) == TEAM_RED ? ctf_redflag : ctf_blueflag;
+	else if (!trap_BotGetTopGoal(bs->gs, &goal)) goal.areanum = 0;
+	now = goal.areanum ? trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, goal.areanum, bs->tfl) : 0;
+	if (out) {
+		if (porter) {
+			c->botTool = 0;
+			if (out->s.pos.trType != TR_STATIONARY && level.time - c->toolTime < 2500) return;
+			t = goal.areanum && Era_DiscSpot(ent, out->r.currentOrigin, end) ? BotTimeFrom(bs, end, &goal) : 0;
+			c->botTool = t && (!now || now - t > TOOL_GAIN / 2) && !BotCTFCarryingFlag(bs) ? 2 : 3;
+		} else if ((c->ps.pm_flags & PMF_GRAPPLE_PULL) && (Distance(c->ps.origin, out->r.currentOrigin) < 70
+				|| (level.time - c->toolTime > 800 && VectorLength(c->ps.velocity) < 60))) {
+			c->botTool = 0;
+		} else if (level.time - c->toolTime > 4000) c->botTool = 0;
+		return;
+	}
+	c->botTool = 0;
+	if (level.time < c->botToolNext || bs->enemy >= 0 || !now || now < 2 * TOOL_GAIN || c->ps.groundEntityNum == ENTITYNUM_NONE) return;
+	if (porter && BotCTFCarryingFlag(bs)) return;	// jumping would drop it
+	c->botToolNext = level.time + TOOL_WAIT + random() * 300;
+	VectorCopy(c->ps.origin, start);
+	start[2] += c->ps.viewheight;
+	if (!trap_BotMovementViewTarget(bs->ms, &goal, bs->tfl, 300, end)) VectorCopy(goal.origin, end);
+	for (i = 0; i < 21; i++) {
+		// along the path, towards the goal and left and right of it, each at three heights
+		VectorSubtract(i % 7 < 3 ? end : goal.origin, start, dir);
+		vectoangles(dir, angles);
+		k = i % 7;
+		angles[YAW] += k < 3 ? (k - 1) * 20 : (k - 5) * 25 + 25;
+		angles[PITCH] = porter ? -5 - i / 7 * 20 : -8 - i / 7 * 17;
+		angles[ROLL] = 0;
+		AngleVectors(angles, dir, NULL, NULL);
+		if (porter) {	// fly the disc in steps of a tenth of a second
+			vec3_t at, next;
+
+			Era_DiscFlight(dir, vel);
+			VectorCopy(start, at);
+			for (k = 0; k < 20; k++) {
+				VectorMA(at, 0.1f, vel, next);
+				next[2] -= 4;	// 800 * 0.1 * 0.1 / 2
+				vel[2] -= 80;
+				trap_Trace(&tr, at, NULL, NULL, next, bs->client, MASK_SOLID | CONTENTS_PLAYERCLIP);
+				VectorCopy(tr.endpos, at);
+				if (tr.fraction < 1) break;
+			}
+			if (tr.fraction == 1 || (tr.surfaceFlags & SURF_SKY)) continue;
+			VectorMA(at, 20, tr.plane.normal, at);
+			at[2] += 25;
+			t = BotTimeFrom(bs, at, &goal);
+			gain = now - t - (k + 1) * 10 - 30;
+		} else {
+			vec3_t at;
+
+			VectorMA(start, 1500, dir, at);
+			trap_Trace(&tr, start, NULL, NULL, at, bs->client, MASK_SHOT);
+			if (tr.fraction == 1 || (tr.surfaceFlags & SURF_NOIMPACT) || tr.entityNum != ENTITYNUM_WORLD) continue;
+			VectorMA(tr.endpos, -40, dir, at);
+			gain = tr.fraction * 1500 / (BotCTFCarryingFlag(bs) ? 4 : 8) + tr.fraction * 1500 / 8 + 40;	// fly there and be pulled
+			trap_Trace(&tr, start, ent->r.mins, ent->r.maxs, at, bs->client, MASK_PLAYERSOLID);
+			if (tr.fraction < 0.9f) continue;
+			t = BotTimeFrom(bs, tr.endpos, &goal);
+			gain = now - t - gain;
+		}
+		if (t && gain > most) { most = gain; VectorCopy(dir, best); c->botTool = 1; }
+	}
+	if (c->botTool) VectorCopy(best, c->toolDir);
 }
 
 /*
@@ -5310,6 +5640,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 	for (i = 0; i < MAX_NODESWITCHES; i++) {
 		if (bs->ainode(bs)) break;
 	}
+	if (bs->inuse) BotCheckStuck(bs);
 	//if the bot removed itself :)
 	if (!bs->inuse) return;
 	//if the bot executed too many AI nodes
@@ -5323,6 +5654,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 	//
 	bs->lastframe_health = bs->inventory[INVENTORY_HEALTH];
 	bs->lasthitcount = bs->cur_ps.persistant[PERS_HITS];
+	BotTool(bs);
 }
 
 /*

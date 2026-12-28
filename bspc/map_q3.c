@@ -276,6 +276,11 @@ void Q3_BSPBrushToMapBrush(q3_dbrush_t *bspbrush, entity_t *mapent)
 	b->contents = q3_dshaders[bspbrush->shaderNum].contentFlags;
 	b->contents &= ~(CONTENTS_LADDER|CONTENTS_FOG|CONTENTS_STRUCTURAL);
 //	b->contents = Q3_BrushContents(b);
+	// Quadverse: the bit above means "translucent" in Quake 3, a ladder is known by its surface
+	for (k = 0; k < b->numsides; k++)
+	{
+		if (b->original_sides[k].surf & SURF_LADDER) b->contents |= CONTENTS_LADDER;
+	} //end for
 	//
 
 	if (BrushExists(b))

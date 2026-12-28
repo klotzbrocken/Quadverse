@@ -41,6 +41,7 @@ extension Q2Karte {
 extension DukeKarte {
     /// Bild 5 ist die unsichtbare Klangquelle: Die Marke nennt den Klang aus USER.CON, die Nummer die Reichweite. Dauerhaft klingt, was dort das Merkmal 2 trägt.
     func laute(_ g: Duke) -> [Laut] {
+        if g.blut { return dinge.compactMap { d in d.bild == 5 && d.nummer > 0 ? (try? g.lies("#\(d.marke)")).map { Laut(name: String(decoding: $0, as: UTF8.self), ort: V3(Float(d.p.x), Float(d.p.y), Float(d.z) + 24), laut: 0.6, weite: Float(d.nummer)) } : nil } }
         guard let u = try? g.lies("USER.CON"), let k = try? g.lies("DEFS.CON") else { return [] }
         var nummern: [String: Int] = [:], klang: [Int: String] = [:]
         for z in String(decoding: k, as: UTF8.self).split(whereSeparator: \.isNewline) { let w = z.split(whereSeparator: \.isWhitespace); if w.count > 2, w[0] == "define", let n = Int(w[2]) { nummern[String(w[1])] = n } }
@@ -92,6 +93,8 @@ extension Importer {
         case .q2: l = try Q2Karte(p2.lies("maps/\(k.id).bsp")) { _ in (64, 64) }.laute()
         case .duke: guard let g = duke else { return }; l = try DukeKarte(g, k.id.uppercased()).laute(g)
         case .et: guard let w = wolf else { return }; l = try w.laute(k)
+        case .blood: guard let g = blut else { return }; l = try DukeKarte(g, k.id.uppercased()).laute(g)
+        case .hl: guard let h = halb else { return }; l = try h.karte(k.id).halbeLaute()
         case .ut: guard let u = unreal else { return }; l = u.laute(try u.paket(k.datei), UTKarte.welt, UTKarte.mass)
         case .ut4: guard let u = unreal4 else { return }; l = u.laute(try u.paket(k.datei), UT4Karte.welt, UT4Karte.mass)
         }
@@ -99,7 +102,7 @@ extension Importer {
         for x in l where x.weite > 40 && x.laut > 0 {
             let name = "a_" + (x.name.lowercased().split(whereSeparator: { "./".contains($0) }).last.map(String.init) ?? "") + (x.hoehe == 1 ? "" : "_\(Int(x.hoehe * 64))"), pfad = "gen/\(e)/snd/\(name)"
             if erledigt[pfad] == nil {
-                guard var w = try? k.heimat == .q1 || k.heimat == .hexen ? leseWav((k.heimat == .q1 ? p1 : hexen2!).lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .et ? leseWav(wolf!.lies(x.name + ".wav")) : k.heimat == .duke ? duke!.klang(x.name) : (k.heimat == .ut ? unreal : unreal4)!.klang(x.name) else { continue }
+                guard var w = try? k.heimat == .q1 || k.heimat == .hexen ? leseWav((k.heimat == .q1 ? p1 : hexen2!).lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .et ? leseWav(wolf!.lies(x.name + ".wav")) : k.heimat == .duke ? duke!.klang(x.name) : k.heimat == .blood ? blut!.blutKlang(x.name) : k.heimat == .hl ? halb!.klang(x.name) : (k.heimat == .ut ? unreal : unreal4)!.klang(x.name) else { continue }
                 w.1 = Int(Float(w.1) * x.hoehe); try laut(pfad, w); erledigt[pfad] = pfad
             }
             z += "\(name) \(x.art) \(Int(x.ort.x)) \(Int(x.ort.y)) \(Int(x.ort.z)) \((x.laut * 100).rounded() / 100) \(Int(x.weite))\n"
@@ -118,12 +121,14 @@ extension Importer {
             ("tk", ["576", "573", "520", "522", "62", "792"], { try self.turok2!.klang(Int($0) ?? -1) }),
             ("h2", ["ambience/newhum1", "ambience/pounding", "ambience/water1", "ambience/wind2", "misc/fburn_md", "ambience/drip1"], { try leseWav(self.hexen2!.lies("sound/\($0).wav")) }),
             ("et", ["hum", "machine_01", "water_01", "wind_city", "fire_01", "dripping_01"], { try leseWav(self.wolf!.lies("sound/world/\($0).wav")) }),
-            ("ef", ["environment/roomtones/rmtn_lite02", "environment/machine/generator1", "environment/water/amb1", "environment/roomtones/rmtn_industrial3", "environment/fire/fire_med01", "environment/water/amb_drip1"], { try leseWav(self.trek!.lies("sound/\($0).wav")) })]
+            ("ef", ["environment/roomtones/rmtn_lite02", "environment/machine/generator1", "environment/water/amb1", "environment/roomtones/rmtn_industrial3", "environment/fire/fire_med01", "environment/water/amb_drip1"], { try leseWav(self.trek!.lies("sound/\($0).wav")) }),
+            ("bl", ["HUM", "TURBGEN2", "SEWAGE", "1WIND", "TORCH", "DRIP1"], { try self.blut!.klang($0) }),
+            ("hl", ["ambience/techamb2", "ambience/industrial1", "ambience/waterfall1", "ambience/wind1", "ambience/burning1", "ambience/drips"], { try self.halb!.klang($0) })]
         for (e, n, lies) in namen where pal[e] != nil { for (a, s) in zip(Laut.arten, n) { try laut("gen/\(e)/snd/amb_\(a)", (try? lies(s)) ?? ([Float](repeating: 0, count: 200), 22050)) } }
     }
 
-    /// Vier Stücke je Ära: die ihrer eigenen Maps. Auf fremden Maps spielt das mit derselben Nummer, so hört jeder überall die Musik seiner Welt.
-    /// Doom, Duke und UT99 haben nur Noten, die werden hier gespielt. Quake 1 und 2 hatten Musik auf der CD, sie zählt, wenn sie als OGG neben den Daten liegt.
+    /// Ein Stück je eigener Map. Auf fremden Maps spielt das mit derselben Nummer, von vorn gezählt, wenn die Ära weniger Maps hat, so hört jeder überall die Musik seiner Welt.
+    /// Doom, Duke, Blood und UT99 haben nur Noten, die werden hier gespielt. Quake 1 und 2 hatten Musik auf der CD, sie zählt, wenn sie als OGG neben den Daten liegt.
     func musik(_ w: Wad, _ p1: Paks, _ p2: Paks) throws {
         var lied = [[String]](repeating: [], count: Spiel.allCases.count), rechnen: [(String, () throws -> Lied)] = []
         let fm = FileManager.default
@@ -133,9 +138,10 @@ extension Importer {
             return [o, o.deletingLastPathComponent().appending(path: "rerelease/\(o.lastPathComponent)"), o.deletingLastPathComponent()].flatMap { p in ["track\(z).ogg", "\(z).ogg"].map { p.appending(path: "music/\($0)") } }.first { fm.fileExists(atPath: $0.path) }
         }
         for s in Spiel.allCases where daten.spiele.contains(s) { for (i, k) in Einstellungen.maps.filter({ $0.heimat == s }).enumerated() {
+            if ohne.contains(k.id) { lied[s.rawValue].append("- -"); continue }
             let e = Self.kuerzel[s.rawValue], n = "gen/\(e)/music/\(i)"; var noten: (() throws -> Lied)?
             switch s {
-            case .q3: lied[s.rawValue].append(["q3dm6": "music/fla22k_02.wav music/fla22k_02.wav", "q3dm13": "music/fla22k_04_intro.wav music/fla22k_04_loop.wav"][k.id] ?? "music/sonic5.wav music/sonic5.wav")
+            case .q3: lied[s.rawValue].append(["q3dm6": "music/fla22k_02.wav music/fla22k_02.wav", "q3dm13": "music/fla22k_04_intro.wav music/fla22k_04_loop.wav", "q3ctf1": "music/fla22k_02.wav music/fla22k_02.wav", "q3ctf4": "music/fla22k_05.wav music/fla22k_05.wav"][k.id] ?? "music/sonic5.wav music/sonic5.wav")
             case .q1: let b = try p1.lies("maps/\(k.id).bsp"); try datei(s, i, spur(daten.q1, Q1Karte(b).eintraege().first.flatMap { Int($0["sounds"] ?? "") } ?? 4))   // DM2 nennt kein Stück
             case .q2: let b = try p2.lies("maps/\(k.id).bsp"); try datei(s, i, spur(daten.q2, Q2Karte(b) { _ in (64, 64) }.eintraege().first.flatMap { Int($0["sounds"] ?? "") } ?? 2))
             case .turok: try datei(s, i, spur(URL(filePath: daten.turok).deletingLastPathComponent().path, 2 + i))   // auch hier lag die Musik als Tonspur auf der CD
@@ -145,9 +151,13 @@ extension Importer {
             case .ut4: try datei(s, i, unreal4?.musik(unreal4?.lied(unreal4!.paket(k.datei)) ?? ""))
             case .doom: let nr = Int(k.id.dropFirst(3)) ?? 1, alle = w.teile.map(\.0).filter { $0.hasPrefix("D_") }; if alle.count >= nr, let g = try? w.lies("GENMIDI"), let m = try? w.lies(alle[nr - 1]) { noten = { try spieleFM(leseMus(m), doomBank(g)) } }
             case .duke: if let g = duke, let t = try? g.lies("D3DTIMBR.TMB"), let m = try? g.lies(Self.dukeLied(g.lies("USER.CON"), k.id)) { noten = { try spieleFM(leseMidi(m), dukeBank(t)) } }
+            case .blood: if let g = blut, let t = try? g.lies("GMTIMBRE.TMB"), let m = try? g.lies(k.datei + ".MID") { noten = { try spieleFM(leseMidi(m), dukeBank(t)) } }
+            case .hl:   // die CD hatte Musik, aber keine Deathmatch-Map nennt ein Stück. Bei Steam liegt sie als MP3 daneben
+                let u = URL(filePath: daten.hl).appending(path: "media"), alle = ((try? fm.contentsOfDirectory(atPath: u.path)) ?? []).filter { $0.lowercased().hasSuffix(".mp3") }.sorted()
+                guard alle.count > i, let b = try? Data(contentsOf: u.appending(path: alle[i])) else { lied[s.rawValue].append("- -"); continue }; try schreibMP3(n, Bytes(b)); lied[s.rawValue].append("\(n).wav \(n).wav")
             case .ut: if let u = unreal, let o = try u.musik(u.lied(u.paket(k.datei)) ?? ""), let d = try? Bytes(Data(contentsOf: o)), let a = d.firstRange(of: Bytes("IMPM".utf8))?.lowerBound { noten = { try spieleIT(Array(d[a...])) } }
             }
-            if let noten { rechnen.append((n, noten)); lied[s.rawValue].append(n) } else if [.doom, .duke, .ut].contains(s) { lied[s.rawValue].append("- -") }
+            if let noten { rechnen.append((n, noten)); lied[s.rawValue].append(n) } else if [.doom, .duke, .blood, .ut].contains(s) { lied[s.rawValue].append("- -") }
         } }
         // Ein beschädigtes Stück kostet nur die Musik, nicht den Import
         var fertig = [[Bytes]](repeating: [], count: rechnen.count)
@@ -158,8 +168,10 @@ extension Importer {
         #endif
         var namen: [String: String] = [:]
         for (i, f) in fertig.enumerated() { let n = rechnen[i].0; for (j, b) in f.enumerated() { try schreib("\(n)\(j == 0 ? "" : "l").wav", b) }; namen[n] = f.isEmpty ? "- -" : "\(n).wav \(n)\(f.count > 1 ? "l" : "").wav" }
+        // shortcut: Ein Stück, das fehlt oder ein anderes Format hat (CTF-Coret: XM), ersetzt ein anderes derselben Ära. Eigener Spieler dafür, wenn mehr Maps es brauchen
+        let stuecke = lied.map { $0.map { namen[$0] ?? $0 } }, klingt = stuecke.map { $0.filter { $0 != "- -" } }
         for s in Spiel.allCases { for (i, k) in Einstellungen.maps.filter({ $0.heimat == s }).enumerated() {
-            try schreib("gen/\(k.id).mus", Bytes(lied.map { l in (l.indices.contains(i) ? namen[l[i]] ?? l[i] : "- -") + "\n" }.joined().utf8) + Bytes("\"\(k.titel)\"\n".utf8))
+            try schreib("gen/\(k.id).mus", Bytes(stuecke.indices.map { e in let l = stuecke[e], v = klingt[e]; return (v.isEmpty ? "- -" : l[i % l.count] != "- -" ? l[i % l.count] : v[i % v.count]) + "\n" }.joined().utf8) + Bytes("\"\(k.titel)\"\n".utf8))
         } }
     }
     /// USER.CON nennt je Episode die Stücke der Reihe nach, über mehrere Zeilen: „music 1 stalker.mid dethtoll.mid …“
@@ -173,7 +185,7 @@ extension Importer {
     func titelbilder(_ w: Wad, _ p1: Paks, _ p2: Paks) {
         /// `aus`: Ausschnitt x, y, Breite in Bildpunkten der Quelle, die Höhe folgt aus der Kachel. Was darüber hinausragt, wird schwarz.
         func setze(_ s: Spiel, _ aus: (Int, Int, Int), hell: Int = 1, _ farben: Bytes? = nil, _ b: () throws -> Bild) {
-            guard let p = pal[["d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef"][s.rawValue]], let b = try? b() else { return }; let farbe = farben ?? p   // ohne Palette fehlt das Spiel, dann nicht erst lesen
+            guard let p = pal[Self.kuerzel[s.rawValue]], let b = try? b() else { return }; let farbe = farben ?? p   // ohne Palette fehlt das Spiel, dann nicht erst lesen
             let W = 328, H = 304; var z = Bytes("BM".utf8); z.le32(54 + W * H * 3); z.le32(0); z.le32(54); z.le32(40); z.le32(W); z.le32(H); z.le16(1); z.le16(24); for _ in 0..<6 { z.le32(0) }
             for y in (0..<H).reversed() { for x in 0..<W {   // Mittel über alle Bildpunkte darunter, beim Vergrößern bleibt es einer
                 let x0 = aus.0 + x * aus.2 / W, x1 = max(x0 + 1, aus.0 + (x + 1) * aus.2 / W), y0 = aus.1 + y * aus.2 / W, y1 = max(y0 + 1, aus.1 + (y + 1) * aus.2 / W); var f = [0, 0, 0]
@@ -193,6 +205,8 @@ extension Importer {
         if let b = try? Wolf(Wolf.pak(URL(filePath: daten.q3))).lies("textures/sfx/logo512.jpg") { try? schreib("titel/\(Spiel.q3.rawValue)", b) }   // JPEG, das liest der Starter selbst
         setze(.ut, (297, 25, 420)) { try utMenue() }
         setze(.duke, (62, 0, 216), try? duke?.titelfarben()) { try duke!.bild(2493) }
+        setze(.blood, (52, 0, 216)) { try blut!.bild(2046) }
+        setze(.hl, (104, 0, 216)) { try halb!.schirm("loading") }
         setze(.ut4, (0, 0, 600)) { try unreal4!.bild("2K4Menus.loadingscreen1", bis: 1024) }
         setze(.turok, (0, 0, 260)) { turok2!.ressource("T2SOE_TRY2")! }
         setze(.hexen, (30, -12, 250)) { try lmp(hexen2!, "menu/conback") }
@@ -224,8 +238,9 @@ extension Importer {
         try setze("q1", "load") { try lmp("conback") }; try setze("q1", "loading") { try lmp("loading") }
         try setze("q2", "load") { try pcx(p2.lies("pics/conback.pcx")) }; try setze("q2", "loading") { try pcx(p2.lies("pics/loading.pcx"), durchsichtig: 255) }
         try setze("duke", "load") { try duke!.bild(3281) }
-        for c in Array(48...57) + Array(65...90) { try setze("duke", "F\(c)") { try duke!.bild(c < 65 ? 2930 + c - 48 : 2940 + c - 65) } }   // die große rote Schrift
+        for c in Array(48...57) + Array(65...90) { try setze("duke", "titel\(c)") { try duke!.bild(c < 65 ? 2930 + c - 48 : 2940 + c - 65) } }   // die große rote Schrift
         try setze("ut", "load") { try utMenue() }
+        try setze("bl", "load") { try blut!.bild(2049) }; try setze("hl", "load") { try halb!.schirm("loading") }
         try setze("h2", "load") { try lmp("castle", hexen2) }; try setze("h2", "loading") { try lmp("menu/loading", hexen2) }
         try setze("tk", "load") { turok2!.ressource("T2SOE_TRY2")! }
         for i in 0..<4 { try setze("u4", "load\(i)") { let b = try unreal4!.bild("2K4Menus.loadingscreen\(i + 1)", bis: 1024); var z = Bild(b.w, b.h * 3 / 4); z.px = Array(b.px[..<(z.w * z.h)]); return z } }

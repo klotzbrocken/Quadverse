@@ -177,11 +177,16 @@ typedef enum {
 	ERA_HEXEN,		// Hexen II
 	ERA_ET,			// Wolfenstein: Enemy Territory
 	ERA_EF,			// Star Trek: Elite Force II
+	ERA_BLOOD,
+	ERA_HL,			// Half-Life
 	ERA_COUNT
 } era_t;
 
 #define UNREAL( era )	( ( era ) == ERA_UT || ( era ) == ERA_U4 )
-#define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
+#define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_HL )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
+#define BUILD( era )	( ( era ) == ERA_DUKE || ( era ) == ERA_BLOOD )	// Build-Engine: Figuren und Waffen sind Bilder
+#define SNIPER( era )	( ( era ) == ERA_UT || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_BLOOD || ( era ) == ERA_HL )	// die sechste Waffe schießt eine Kugel statt einer Schiene: schwächer, dafür öfter
+#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
 #define QUAKE1( era )	( ( era ) == ERA_Q1 || ( era ) == ERA_HEXEN )	// Hexen II läuft mit der Engine von Quake 1
 
 typedef enum {
@@ -203,6 +208,7 @@ typedef struct {
 #define	ZONE_TIME	180000		// Multiverse: nach so vielen ms liegt jeder Ort in einer anderen Ära
 int BG_ZoneBand( float at, int msec, int zones );
 int BG_Era( int era );
+qboolean BG_EraPorter( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );
 // Zweitfeuer: Abstand der Schüsse (0: wird nur gehalten, wie Schild und Zielfernrohr), Kosten, wie viele Schüsse sich laden lassen und wie lange einer dauert
@@ -233,6 +239,14 @@ const eraOrig_t *BG_EraOrig( int weapon, int era );		// NULL, wenn die Regel nic
 int BG_EraStart( int era );								// Waffen, mit denen man startet
 int BG_EraItemGun( int type, int tag, int era, int owned );
 int BG_EraPause( int weapon, int era, int ammo );
+// Rüstung und Heilung bei der Regel „Original“. entityState_t.generic1 eines Gegenstands nennt das Teil, 0: aus seiner Menge
+typedef enum { TIER_NONE, TIER_SHARD, TIER_LIGHT, TIER_COMBAT, TIER_BODY, TIER_BELT, TIER_COUNT } armorTier_t;
+qboolean BG_EraItems( int era );						// qfalse: Es gelten die Regeln von Quake 3
+int BG_EraPickArmor( const playerState_t *ps, int item, int tier, int *kind );	// Rüstung danach, -1: bleibt liegen
+int BG_EraAbsorb( playerState_t *ps, int damage, qboolean energy, int roll );	// was die Rüstung abfängt, roll: Zufallszahl
+int BG_EraHeal( const playerState_t *ps, int item, int count );				// Leben danach
+int BG_EraAmount( int era, int item );					// was der Gegenstand in dieser Ära gibt
+qboolean BG_EraFades( int era );						// Leben über 100 schwindet
 extern const char *const eraName[ERA_COUNT];
 extern const byte bg_eraWeakest[ERA_COUNT];
 int BG_EraWeapons( int era );
@@ -304,7 +318,9 @@ typedef enum {
 	STAT_DEAD_YAW,					// look this direction when dead (FIXME: get rid of?)
 	STAT_CLIENTS_READY,				// bit mask of clients wishing to exit the intermission (FIXME: configstring?)
 	STAT_LOAD,						// rockets, grenades or gel loaded with secondary fire
-	STAT_MAX_HEALTH					// health / armor limit, changeable by handicap
+	STAT_MAX_HEALTH,				// health / armor limit, changeable by handicap
+	STAT_TOOL,						// Capture the Flag: Haken oder Scheibe ist unterwegs
+	STAT_ARMOR_KIND				// rule "Original": armour pieces worn, 1 << armorTier_t
 } statIndex_t;
 
 
@@ -556,10 +572,13 @@ typedef enum {
 	EV_TAUNT_GUARDBASE,
 	EV_TAUNT_PATROL,
 
-	EV_ERA_LOAD				// one more shot loaded with secondary fire
+	EV_ERA_LOAD,			// one more shot loaded with secondary fire
+	EV_TOOL					// Haken und Translocator, eventParm: TOOL_...
 
 } entity_event_t;
 
+
+enum { TOOL_SHOOT, TOOL_GRAB, TOOL_LETGO, TOOL_THROW, TOOL_RECALL, TOOL_FAIL };
 
 typedef enum {
 	GTS_RED_CAPTURE,

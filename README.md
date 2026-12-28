@@ -1,8 +1,8 @@
 # Quadverse
 
-**One arena, eleven games. Whoever frags you drags you into their era.**
+**One arena, thirteen games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena, Unreal Tournament (1999), Duke Nukem 3D, Unreal Tournament 2004, Turok 2: Seeds of Evil, Hexen II, Wolfenstein: Enemy Territory or Star Trek: Elite Force II. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
+Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena, Unreal Tournament (1999), Duke Nukem 3D, Unreal Tournament 2004, Turok 2: Seeds of Evil, Hexen II, Wolfenstein: Enemy Territory, Star Trek: Elite Force II, Blood or Half-Life. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
@@ -68,8 +68,28 @@ Quadverse is an early version. Play alone **against bots** or with friends **ove
 | Garrison (part of Siwa Oasis) | Enemy Territory | medium, 2 to 6 players |
 | Shock Training (`DM_Kirk`) | Elite Force II | in space, low gravity, 3 to 8 players |
 | Quarter Deck (`DM_QuarterDeck`) | Elite Force II | bridge of the Enterprise, 2 to 6 players |
+| Bodies (`BB3`) | Blood | medium, 3 to 6 players |
+| Click! (`BB5`) | Blood | medium, 3 to 6 players |
+| Midgard (`BB7`) | Blood | large, 4 to 8 players |
+| Fun With Heads (`BB8`) | Blood | small, 2 to 5 players |
+| Crossfire | Half-Life | large, 4 to 8 players |
+| Stalkyard | Half-Life | medium, 3 to 8 players |
+| Datacore | Half-Life | large, 4 to 8 players |
+| Undertow | Half-Life | flooded, 3 to 8 players |
 
 Enemy Territory never had deathmatch maps. Quadverse cuts four arenas out of its large maps and closes them off.
+
+Capture the Flag has its own maps, two from each game that had this mode:
+
+| Map | From | Style |
+|---|---|---|
+| McKinley Station (`CTF2`), Gloom Castles (`CTF4`) | Quake (Threewave CTF) | large with an open middle; two castles |
+| Stronghold Opposition (`Q2CTF2`), Capture Showdown (`Q2CTF5`) | Quake II (Threewave CTF) | two strongholds; in space |
+| Dueling Keeps (`Q3CTF1`), Space CTF (`Q3CTF4`) | Quake III Arena | gothic keeps; in space |
+| Coret Facility (`CTF-Coret`), Facing Worlds (`CTF-Face`) | Unreal Tournament | indoors; two towers in space |
+| Grendelkeep (`CTF-Grendelkeep`), Geothermal (`CTF-Geothermal`) | Unreal Tournament 2004 | castle halls; lava plant |
+| The Graveyard, The Hive CTF | Turok 2 | open field; winding caves |
+| CTF Station (`DM_CTF_Station`), Romulan CTF (`DM_T2_New`) | Elite Force II | small and quick; romulan base |
 
 ## Install
 
@@ -93,12 +113,16 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Hexen II | the `data1` folder with `pak0.pak` and `pak1.pak` |
    | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` (the game is a free download) |
    | Star Trek: Elite Force II | the image of one of the two CDs (`.iso`), with the other one in the same folder, or `pak0.pk3` in the `base` folder of the installed game |
+   | Blood | the game folder with `BLOOD.RFF` and `SOUNDS.RFF`, full version |
+   | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
 
    Quake and Quake II had their music on the CD. Quadverse plays it when files named `track02.ogg` and so on are in a `music` folder next to the game data. The current Steam versions have them; choose the `id1` or `baseq2` folder that has a `rerelease` folder beside it. Without them, these two eras have no music. Turok 2 works the same way, with the `music` folder next to the CD image. Its remaster from 2017 has different files and is not supported. For Unreal Tournament and UT2004, the `Music` folder of the game is enough.
 
+   The Capture the Flag maps of Quake and Quake II came in a separate `ctf` folder. Quadverse finds it next to `id1` or `baseq2`, also in `rerelease`. Without it, these four maps are not offered.
+
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes two to four minutes and about 4 GB of disk space with all eleven games.
+3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes two to four minutes and about 4 GB of disk space with all thirteen games.
 
 New versions: open **Settings**, **About** and press **Check now**, or let Quadverse look once a day. It asks GitHub and installs nothing without your OK.
 
@@ -135,7 +159,7 @@ The host decides the arena, the rules and the bots. Leave at least one seat free
 
 ## Rules
 
-Pick one of seven modes in the launcher:
+Pick one of eight modes in the launcher:
 
 - **Takeover** (default): whoever frags you pulls you into their era. The rules are below.
 - **Stay in Era:** plain deathmatch. Everyone keeps the era they picked, and there are no allies. The first player to reach the frag limit wins, or whoever leads when the time is up. In a tie, the next frag decides.
@@ -144,6 +168,7 @@ Pick one of seven modes in the launcher:
 - **Multiverse:** the same deathmatch on a map that several eras share. You see the whole map in the era you stand in, so nothing shows you where the next one begins. Cross the invisible border and you change to that era at once and keep position, health, armour, weapons and ammo. The borders drift slowly: after about three minutes every place has moved on to another era, until all games you have set up had their turn. By default two eras share the map, three in the six largest arenas. Under **Rules**, **Eras at a time** you can choose 2, 3 or 4. The order is shuffled for every match, and your era in the launcher does not matter here.
 - **Reborn:** the same deathmatch, but every death puts you into another era, whether you were fragged or fell. The new era is picked at random from the games you have set up and is never the one you just played. Everyone else keeps theirs until they die, so in a duel one of you can be in Quake III while the other is still in Duke Nukem 3D.
 - **Exile:** the same deathmatch, but everyone also carries the Slipstream. `Q` or `E` draws it and puts it away again. It hits at once, like a railgun, but does no damage, and it needs five seconds to reload. Every era has its own model of it. Whoever it hits lands in another era with nothing but the starting weapon there. With the original weapons that is one of the three weakest eras, otherwise any of the games you have set up. You keep your position, health and armour. After ten seconds, or as soon as you get a frag, you are back home with your own weapons, and nobody can exile you again for five seconds. What you picked up in exile stays there. An exiled player has an orange ring at their feet and is worth two points instead of one. Dying also ends the exile.
+- **CTF:** Capture the Flag, red against blue, four against four with bots. Take the enemy flag and carry it to your own, which has to be at home. A dropped flag returns when its own team touches it, or after 30 seconds. The first team with five captures wins, or whoever leads after 15 minutes. The teams are colours, not eras: everyone keeps their era, and every era shows its own flag, its own red and blue players and its own sounds. You can play it in all eleven eras, the arenas come from the seven games that had this mode. `F` is your way across the map (`bind <key> +button13` in the console if you want another key). Both Unreal Tournaments and Elite Force II have a translocator: tap to throw the disc, tap again to jump to it, hold to call it back. All other eras have a grappling hook: hold to be pulled, let go to drop. Jumping to your disc drops the flag, and the hook pulls a flag carrier at half speed. Bots use both.
 
 ### Takeover
 
@@ -179,16 +204,18 @@ By default there are five weapon slots. Each era has its own look and sound for 
 | Hexen II | Gauntlets | Purifier | Bone Shards | Magic Missile | Meteor Staff |
 | Enemy Territory | Knife | Thompson or MP40 | Garand or K43 | FG42 | Panzerfaust |
 | Elite Force II | Bat'leth | Enhanced Compression Rifle | Assault Rifle | Compression Rifle | Quantum Burst |
+| Blood | Pitchfork | Tommy Gun | Sawed-off Shotgun | Tesla Cannon | Napalm Launcher |
+| Half-Life | Crowbar | MP5 | SPAS-12 | Hivehand | RPG |
 
 There are two exceptions: Doom's super shotgun hits harder but fires more slowly, and Quake II's blaster shoots across a distance for less damage than the melee weapons.
 
-Where a map has a railgun or a sniper rifle, for example on Deck 16, you find a sixth weapon on key `6`: the railgun in Quake II and III, the Sniper Rifle in Unreal Tournament, the Lightning Gun in Unreal Tournament 2004, the Cerebral Bore in Turok 2, the Set Staff in Hexen II and the scoped rifle in Enemy Territory and Elite Force II. All of them deal about the same damage per second. Doom II, Quake and Duke Nukem 3D have nothing like it: there you find your rocket launcher instead. If you change to one of them with the sixth weapon in hand, you get it back in the next era that knows it.
+Where a map has a railgun or a sniper rifle, for example on Deck 16, you find a sixth weapon on key `6`: the railgun in Quake II and III, the Sniper Rifle in Unreal Tournament, the Lightning Gun in Unreal Tournament 2004, the Cerebral Bore in Turok 2, the Set Staff in Hexen II the scoped rifle in Enemy Territory and Elite Force II, the Voodoo Doll in Blood and the Crossbow in Half-Life. All of them deal about the same damage per second. Doom II, Quake and Duke Nukem 3D have nothing like it: there you find your rocket launcher instead. If you change to one of them with the sixth weapon in hand, you get it back in the next era that knows it.
 
 Grenade launchers and other weapons on the maps are replaced by one of the five.
 
 ### Full arsenal
 
-Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
+Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
 
 Both Unreal Tournaments also get their **secondary fire** on the right mouse button (`+button12` if you want another key). It never deals more damage per second than the primary fire:
 
@@ -221,11 +248,27 @@ So does Elite Force II:
 | I-Mod | stronger, slower beam |
 | Sniper Rifle | scope |
 
+In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fires both barrels and the Crossbow has its scope. In Blood, the Sawed-off fires both barrels.
+
 ### Original
 
-Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II. Every era but Quake III starts with 100 health. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
+Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life. Every era but Quake III starts with 100 health. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+Armour and health follow your era as well. You get what your own game gave for the item you see, so the same spot is worth something different to everyone:
+
+- **Doom II:** green armour is 100 points and stops a third of the damage, blue is 200 and stops half. Nothing counts down.
+- **Quake:** green stops 30 %, yellow 60 % and red 80 %. You only pick up armour that protects you better than what is left of yours.
+- **Quake II:** jacket, combat and body armour stop 30, 60 and 80 %, and less against energy weapons. What is left of a weaker armour is added to the better one.
+- **Unreal Tournament:** thigh pads, body armour and shield belt stop 50, 75 and 100 % and add up to 150 points. The belt replaces the others. UT2004 stops everything above 100 points and then 75 %.
+- **Duke Nukem 3D:** the vest stops between 20 and 49 %, at random.
+- **Hexen II:** bracers, amulet, helmet and breastplate protect together, up to 55 %, as for the Paladin.
+- **Elite Force II:** the shield loses the full damage, but only stops a fifth of it.
+- **Blood:** armour stops at least a quarter of the damage, and more the fuller it is.
+- **Half-Life:** batteries add up to 100 points of suit power, which stop 80 % of the damage. Medkits never take you above 100 health.
+
+Quake III keeps its own rules, and Turok 2 and Enemy Territory use them too, because their originals showed no armour in deathmatch. How long an item takes to come back depends on the map, not on the player.
+
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 ### Rocket Arena
 
@@ -237,8 +280,10 @@ Off by default. Switch it on under **Rules** and a weapon you pick up stays on t
 
 ### Speed
 
-- **Balanced** (default): all eras run at a similar speed. They still differ in sliding, air control and handling.
-- **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Weapons are put away and drawn as fast as in each original, from instantly in Quake to about a second in Doom, and with the full arsenal the Sniper Rifle of Unreal Tournament hurts more when it hits the head. Enemy Territory sprints for four seconds while you hold the walk key, pauses between jumps and hurts you when you fall far. Elite Force II accelerates quickly but gains no speed from jumping. Bots do not dodge or sprint, and no era can crouch. The speed of Turok 2 comes from the data on its CD. There is no climbing: a glowing pad at the foot of each climbing wall takes you up.
+- **Balanced** (default): all eras run at a similar speed. They still differ in sliding, air control and handling. A small fall costs 5 to 10 health. The higher the fall, the more it hurts, up to a deadly drop from the towers of Facing Worlds.
+- **Original:** every era moves as in its own game, with its running speed, jump height, gravity, step height and eye level. Unreal Tournament dodges when you tap a direction twice. Unreal Tournament 2004 adds a double jump and a dodge off walls. Weapons are put away and drawn as fast as in each original, from instantly in Quake to about a second in Doom, and with the full arsenal the Sniper Rifle of Unreal Tournament hurts more when it hits the head. Enemy Territory sprints for four seconds while you hold the walk key, pauses between jumps and hurts you when you fall far. Elite Force II accelerates quickly but gains no speed from jumping. Bots do not dodge or sprint, and no era can crouch. The speed of Turok 2 comes from the data on its CD.
+
+Ladders work in every era and at either speed: walk against one to climb, look down to climb back down. Bots use them too. The climbing walls of Turok 2 have a glowing pad at the foot that takes you up instead.
 
 ### Characters
 
@@ -257,6 +302,8 @@ Every era has three characters. Pick yours at the top right of **Your era**; bot
 | Hexen II | Paladin, Assassin, Necromancer |
 | Enemy Territory | Allied soldier, Axis soldier, Allied covert op |
 | Elite Force II | Munro, Telsia, Klingon |
+| Blood | Caleb, Cultist, Zombie |
+| Half-Life | Gordon, Barney, Grunt |
 
 ### View options
 
@@ -266,6 +313,7 @@ You find these under **Settings**.
 - **Crosshair:** the one of your era, or the Quake III crosshair everywhere. Doom had none and gets a thin red plus.
 - **Bobbing while running:** as in each original, or off. This also covers the view kick when firing in Quake, Quake II and Unreal.
 - **Switch weapon on pickup:** off by default, so you keep your weapon until you change it. An empty weapon still changes by itself.
+- **Hit sound:** the beep when you hit someone, off by default. Only Quake III had it.
 
 ### HD packs
 
@@ -323,4 +371,4 @@ See [THIRD_PARTY.md](THIRD_PARTY.md) for the libraries inside the engine.
 
 Quadverse is free software under the [GNU General Public License](LICENSE), version 2 or later.
 
-Doom, Quake, Quake II and Quake III Arena are trademarks of id Software LLC. Unreal and Unreal Tournament are trademarks of Epic Games, Inc. Duke Nukem is a trademark of Gearbox. Turok is a trademark of Classic Media, LLC. Hexen, Wolfenstein and Star Trek are trademarks of their respective owners. Quadverse is a fan project. It is not affiliated with, endorsed by or supported by id Software, Bethesda, ZeniMax, Epic Games, Gearbox or the owners of Turok.
+Doom, Quake, Quake II and Quake III Arena are trademarks of id Software LLC. Unreal and Unreal Tournament are trademarks of Epic Games, Inc. Duke Nukem is a trademark of Gearbox. Turok is a trademark of Classic Media, LLC. Half-Life is a trademark of Valve Corporation. Blood, Hexen, Wolfenstein and Star Trek are trademarks of their respective owners. Quadverse is a fan project. It is not affiliated with, endorsed by or supported by id Software, Bethesda, ZeniMax, Epic Games, Gearbox, Valve or the owners of Turok.

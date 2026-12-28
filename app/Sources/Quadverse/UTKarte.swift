@@ -13,7 +13,8 @@ struct UTKarte {
     struct Teil { var vektoren: [V3] = [], punkte: [V3] = [], knoten: [Knoten] = [], flaechen: [Flaeche] = [], verts: [Int] = [], schatten: [Schatten] = [], bits = Bytes(), lampen: [Int] = [], zonen: [Int] = [], aussen = false }
     let p: UPaket, u: Unreal
 
-    init(_ p: UPaket, _ u: Unreal) { self.p = p; self.u = u }
+    let name: String   // jede Map braucht ihren eigenen Shader für den Himmel
+    init(_ p: UPaket, _ u: Unreal, _ name: String) { self.p = p; self.u = u; self.name = name }
 
     func teil(_ e: UPaket.Export) throws -> Teil {
         var o = p.werte(e).1 + 25 + 16, t = Teil()
@@ -60,7 +61,10 @@ struct UTKarte {
         let dinge = p.exporte.filter { !["Model", "Polys", "Texture", "Palette", "Brush"].contains(p.klasse($0)) }.map { (art: p.klasse($0).lowercased(), w: p.werte($0).0) }
         func art(_ zone: Int) -> String { t.zonen.indices.contains(zone) && t.zonen[zone] > 0 && t.zonen[zone] <= p.exporte.count ? p.klasse(p.exporte[t.zonen[zone] - 1]).lowercased() : "" }
         func ort(_ w: [String: [Int: UPaket.Wert]]) -> V3 { Self.welt * (w.vektor("Location") ?? V3()) }
-        let himmelZone = t.zonen.indices.first { art($0) == "skyzoneinfo" }
+        // Facing Worlds hat zwei Himmel. Unreal zeigt mit vollen Details den, der dafür markiert ist. Kein Himmelsraum gehört in die Map.
+        let himmelZonen = Set(t.zonen.indices.filter { art($0) == "skyzoneinfo" }), himmelDinge = dinge.filter { $0.art == "skyzoneinfo" }
+        let himmelAuge = (himmelDinge.first { $0.w["bHighDetail"] != nil } ?? himmelDinge.first).map { ort($0.w) }
+        func zone(_ q: V3) -> Int { var k = 0, z = 0; while k >= 0 { let n = t.knoten[k]; if simd_dot(n.n, q) >= n.d { z = n.zonen.1; k = n.vorn } else { z = n.zonen.0; k = n.hinten } }; return z }
         var lampen: [Int: Lampe] = [:]
         for (i, x) in p.exporte.enumerated() where t.lampen.contains(i + 1) {
             let w = p.werte(x).0, h = Float(w.zahl("LightHue") ?? 0) / 255 * 6, s = Float(w.zahl("LightSaturation") ?? 255) / 255, l = Float(w.zahl("LightBrightness") ?? 64) / 255
@@ -73,13 +77,13 @@ struct UTKarte {
         /// Eine Fläche je sichtbarem Knoten. Liefert je Knoten die Nummer oder -1.
         func flaechen(_ t: Teil, _ schluessel: Int) throws -> [Int] {
             try t.knoten.map { k in
-                guard k.zahl >= 3, t.flaechen.indices.contains(k.flaeche), k.ecken >= 0, k.ecken + k.zahl <= t.verts.count, schluessel != 0 || himmelZone == nil || k.zonen.1 != himmelZone else { return -1 }
-                let s = t.flaechen[k.flaeche]; if s.flags & 1 != 0 { return -1 }
+                guard k.zahl >= 3, t.flaechen.indices.contains(k.flaeche), k.ecken >= 0, k.ecken + k.zahl <= t.verts.count, schluessel != 0 || !himmelZonen.contains(k.zonen.1) else { return -1 }
+                let s = t.flaechen[k.flaeche]; if s.flags & 0x81 == 1 { return -1 }   // unsichtbarer Himmel ist auf Facing Worlds der Boden des Abgrunds, ohne ihn wäre es dort schwarz
                 var pt = try t.verts[k.ecken..<(k.ecken + k.zahl)].map { i -> V3 in guard t.punkte.indices.contains(i) else { throw p.kaputt }; return t.punkte[i] }
                 var kreuz = V3(); for i in 1..<(pt.count - 1) { kreuz += simd_cross(pt[i] - pt[0], pt[i + 1] - pt[0]) }
                 if simd_length(kreuz) < 0.01 { return -1 }; if simd_dot(kreuz, k.n) > 0 { pt.reverse() }   // Vorderseite läuft im Uhrzeigersinn
                 let himmel = s.flags & 0x80 != 0, uu = t.vektoren[s.u], vv = t.vektoren[s.v], o = t.punkte[s.ort], roh = pt.map { SIMD2(simd_dot($0 - o, uu), simd_dot($0 - o, vv)) }
-                let (name, m) = himmel ? ("textures/ut/himmel", SIMD2<Float>(256, 256)) : stoff(s.bild)
+                let (name, m) = himmel ? ("textures/ut/himmel_" + self.name, SIMD2<Float>(256, 256)) : stoff(s.bild)
                 var f = Q3Bau.Flaeche(shader: name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: roh.map { ($0 + s.versatz) / m })
                 if !himmel, s.flags & 0x400000 == 0, t.schatten.indices.contains(s.licht) {
                     let l = t.schatten[s.licht], key = Int64(schluessel) << 24 | Int64(s.licht)
@@ -104,7 +108,7 @@ struct UTKarte {
             guard tiefe < 2000, k < t.knoten.count else { throw p.kaputt }
             if k < 0 {
                 if !leer {
-                    let b = zone == himmelZone && welt ? nil : z.brush(weg, Q3Bau.fest, flags: himmel ? Q3Bau.himmel : 0); if !welt { return -1 }
+                    let b = himmelZonen.contains(zone) && welt ? nil : z.brush(weg, Q3Bau.fest, flags: himmel ? Q3Bau.himmel : 0); if !welt { return -1 }
                     z.blaetter.append(.init(min: rand.0, max: rand.1, brushes: b.map { [$0] } ?? [])); return -z.blaetter.count
                 }
                 if !welt { return -1 }
@@ -118,12 +122,19 @@ struct UTKarte {
             if welt { z.knoten[hier].kinder = (vorn, hinten) }
             return hier
         }
-        _ = try gehe(t, 0, -1, kiste(rand.0 - 64, rand.1 + 64), t.aussen, 0, false, true, 0)
+        // Facing Worlds ist über 50000 Einheiten groß, so weite Wände rechnet bspc falsch. Dort endet die Welt 2000 Einheiten hinter den letzten Wegpunkten.
+        let wege = dinge.filter { ["pathnode", "playerstart", "inventoryspot", "flagbase"].contains($0.art) }.map { ort($0.w) }, weit = simd_reduce_max(rand.1 - rand.0) > 30000 && !wege.isEmpty
+        let grenze = weit ? (wege.reduce(wege[0]) { simd_min($0, $1) } - 2000, wege.reduce(wege[0]) { simd_max($0, $1) } + 2000) : (rand.0 - 64, rand.1 + 64)
+        var huelle: [Int] = []
+        if weit { for k in 0..<3 { for oben in [false, true] { var a = grenze.0, b = grenze.1; if oben { a[k] = b[k] - 64 } else { b[k] = a[k] + 64 }; if let b = z.brush(kiste(a, b), Q3Bau.fest, flags: Q3Bau.himmel) { huelle.append(b) } } } }
+        _ = try gehe(t, 0, -1, kiste(grenze.0, grenze.1), t.aussen, 0, false, true, 0)
+        for b in frei.values { z.blaetter[b].brushes += huelle }   // sonst kennt sie nur bspc und ein Toter fiele ewig
         // Absturz zwischen den Türmen. Der Quader mit „donotenter“ hält die Wegsuche der Bots davon ab, dort hinunterzuspringen.
         let leere = Set(t.zonen.indices.filter { art($0) == "vacuumzone" }), pt = t.knoten.filter { leere.contains($0.zonen.1) && $0.zahl > 0 }.flatMap { k in t.verts[k.ecken..<(k.ecken + k.zahl)].map { t.punkte[$0] } }
-        let tief = pt.first.map { e in (pt.reduce(e) { simd_min($0, $1) }, pt.reduce(e) { simd_max($0, $1) }) }
+        // Unreal tötet am Rand der Welt, hier ab 600 Einheiten unter dem tiefsten Wegpunkt.
+        let tief = pt.first.map { e in (pt.reduce(e) { simd_min($0, $1) }, pt.reduce(e) { simd_max($0, $1) }) } ?? (weit ? (grenze.0, V3(grenze.1.x, grenze.1.y, grenze.0.z + 1400)) : nil)
         if let (a, b) = tief { _ = z.brush(kiste(a, b), 0x200000, "textures/common/donotenter") }
-        z.teile.append(.init(min: lo, max: hi, flaechen: 0..<z.flaechen.count, brushes: 0..<z.brushes.count))
+        z.teile.append(.init(min: simd_max(lo, grenze.0), max: simd_min(hi, grenze.1), flaechen: 0..<z.flaechen.count, brushes: 0..<z.brushes.count))
         // Jede Fläche steht in allen Blättern, an die sie grenzt.
         func verteile(_ f: Int, _ pt: [V3], _ n: V3, _ k: Int, _ von: Int) {
             guard k >= 0 else { if let b = frei[von] { z.blaetter[b].flaechen.append(f) }; return }
@@ -132,6 +143,21 @@ struct UTKarte {
             if auf ? simd_dot(n, q.n) <= 0 : a < -0.1 { verteile(f, pt, n, q.hinten, 2*k + 1) }
         }
         for f in nr where f >= 0 { verteile(f, z.flaechen[f].punkte, z.flaechen[f].normale, 0, -1) }
+        // Minimal schiefe Wände (Rückwände der Türme auf Facing Worlds) landen dabei nur auf der festen Seite und blieben unsichtbar. Für sie zählt, was knapp vor ihnen liegt.
+        func blatt(_ q: V3) -> Int? { var k = 0, von = -1; while k >= 0 { let n = t.knoten[k], vorn = simd_dot(n.n, q) >= n.d; von = 2*k + (vorn ? 0 : 1); k = vorn ? n.vorn : n.hinten }; return frei[von] }
+        let gezeigt = Set(z.blaetter.flatMap(\.flaechen))
+        for f in nr where f >= 0 && !gezeigt.contains(f) {
+            let q = z.flaechen[f], m = q.punkte.reduce(V3(), +) / Float(q.punkte.count)
+            for b in Set(([m] + q.punkte.map { $0 + (m - $0) * 0.1 }).compactMap { blatt($0 + q.normale) }) { z.blaetter[b].flaechen.append(f) }
+        }
+        // Leuchtbilder, die frei in der Luft stehen: die Wurmlöcher der Teleporter. Der Shader dreht sie zum Betrachter.
+        for a in dinge where a.w.zahl("Style") == 3 && a.w.zahl("DrawType") == 1 {
+            guard let i = a.w.objekt("Texture"), p.voll(i).lowercased().contains("worm") else { continue }
+            let (name, m) = stoff(i), r = m.x * (a.w.komma("DrawScale") ?? 1) * Self.mass / 2, q = ort(a.w), n = V3(-1, 0, 0)
+            let ecken = [V3(0, r, r), V3(0, -r, r), V3(0, -r, -r), V3(0, r, -r)].map { q + $0 }
+            z.flaechen.append(.init(shader: name, normale: n, punkte: ecken, st: [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1)])); verteile(z.flaechen.count - 1, ecken, n, 0, -1)
+        }
+        z.teile[0].flaechen = 0..<z.flaechen.count
 
         func fest(_ q: V3) -> Bool { var k = 0, leer = t.aussen; while k >= 0 { let n = t.knoten[k], teilt = n.zahl > 0 && n.flags & 0x21 == 0; if simd_dot(n.n, q) >= n.d { leer = leer || teilt; k = n.vorn } else { leer = leer && !teilt; k = n.hinten } }; return !leer }
         let boden = z.flaechen.filter { $0.licht != nil && $0.normale.z > 0.5 }
@@ -152,10 +178,13 @@ struct UTKarte {
             let w = a.w, q = ort(w)
             switch a.art {
             case "playerstart": schreib([("classname", "info_player_deathmatch"), ("origin", punkt(q)), ("angle", winkel(w))])
-            case "camera": schreib([("classname", "info_player_intermission"), ("origin", punkt(q)), ("angles", "\(-(w.dreh("Rotation")?.x ?? 0) * 360 / 65536) \(winkel(w)) 0")])
+            case "flagbase": schreib([("classname", "team_CTF_\(w.zahl("Team") ?? 0 == 0 ? "red" : "blue")flag"), ("origin", punkt(q + V3(0, 0, 16)))])
+            case "camera" where simd_reduce_min(q - grenze.0) > 64 && simd_reduce_min(grenze.1 - q) > 64: schreib([("classname", "info_player_intermission"), ("origin", punkt(q)), ("angles", "\(-(w.dreh("Rotation")?.x ?? 0) * 360 / 65536) \(winkel(w)) 0")])
             case "teleporter":
-                if let n = w.name("Tag"), n != "Teleporter" { schreib([("classname", "misc_teleporter_dest"), ("targetname", n), ("origin", punkt(q)), ("angle", winkel(w))]) }
-                if let n = w.name("URL"), !n.isEmpty { let r = (w.komma("CollisionRadius") ?? 18) * Self.mass * 0.7, h = (w.komma("CollisionHeight") ?? 40) * Self.mass; ausloeser("trigger_teleport", q - V3(r, r, h), q + V3(r, r, h), [("target", n)]) }
+                let r = (w.komma("CollisionRadius") ?? 18) * Self.mass * 0.7, h = (w.komma("CollisionHeight") ?? 40) * Self.mass, nach = w.name("URL") ?? "", g = -Float(w.dreh("Rotation")?.y ?? 0) / 32768 * .pi
+                // Führt der Teleporter auch zurück, kommt man davor an: Quake 3 schickt jeden, der im Auslöser steht, sofort wieder los, Unreal erst beim nächsten Betreten.
+                if let n = w.name("Tag"), n != "Teleporter" { schreib([("classname", "misc_teleporter_dest"), ("targetname", n), ("origin", punkt(nach.isEmpty ? q : q + V3(cos(g), sin(g), 0) * (r + 15) * 1.5)), ("angle", winkel(w))]) }
+                if !nach.isEmpty { ausloeser("trigger_teleport", q - V3(r, r, h), q + V3(r, r, h), [("target", nach)]) }
             case "kicker" where w.name("KickedClasses") != "Bot":   // die übrigen sind Sprunghilfen für Bots
                 let r = (w.komma("CollisionRadius") ?? 40) * Self.mass * 0.8, h = (w.komma("CollisionHeight") ?? 40) * Self.mass, v = Self.welt * (w.vektor("KickVelocity") ?? V3())
                 let nah = dinge.filter { $0.art == "liftexit" }.min { simd_distance(ort($0.w), q) < simd_distance(ort($1.w), q) }?.w.name("LiftTag"), spitze = v.z * v.z / 2 / (-kraft * Self.mass)
@@ -179,17 +208,17 @@ struct UTKarte {
                 schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / zeit))")])
             default:
                 guard let (n, menge, pause) = Self.ware[a.art] else { continue }
-                o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; schreib(o)
+                o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art == "ut_shieldbelt" { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
             }
         }
         if let (a, b) = tief { ausloeser("trigger_hurt", a, b, [("dmg", "10000"), ("spawnflags", "8")]) }
         z.objekte = aus
-        return (z.datei(), try himmelZone.map { try himmel(t, $0, ort(dinge.first { $0.art == "skyzoneinfo" }!.w)) })
+        return (z.datei(), try himmelAuge.map { try himmel(t, zone($0), $0) })
     }
     /// Name in Quake 3, Menge, Sekunden bis zur Wiederkehr
     private static let ware: [String: (String, Int?, Int)] = ["ut_eightball": ("weapon_rocketlauncher", nil, 30), "ut_flakcannon": ("weapon_shotgun", nil, 30), "ut_biorifle": ("weapon_grenadelauncher", nil, 30), "sniperrifle": ("weapon_railgun", nil, 30), "shockrifle": ("weapon_lightning", nil, 30), "pulsegun": ("weapon_plasmagun", nil, 30), "minigun2": ("weapon_machinegun", nil, 30), "ripper": ("weapon_shotgun", nil, 30), "warheadlauncher": ("weapon_bfg", nil, 60),
         "rocketpack": ("ammo_rockets", nil, 30), "flakammo": ("ammo_shells", nil, 30), "bioammo": ("ammo_grenades", nil, 30), "bulletbox": ("ammo_slugs", nil, 30), "shockcore": ("ammo_lightning", nil, 30), "pammo": ("ammo_cells", nil, 30), "miniammo": ("ammo_bullets", nil, 30), "bladehopper": ("ammo_shells", nil, 30),
-        "medbox": ("item_health", 20, 20), "healthvial": ("item_health_small", 5, 30), "healthpack": ("item_health_mega", nil, 60), "armor2": ("item_armor_body", nil, 30), "thighpads": ("item_armor_combat", nil, 30), "ut_shieldbelt": ("item_armor_body", 150, 60), "udamage": ("item_quad", nil, 120), "ut_jumpboots": ("item_haste", nil, 60), "ut_invisibility": ("item_invis", nil, 120)]
+        "medbox": ("item_health", 20, 20), "healthvial": ("item_health_small", 5, 30), "healthpack": ("item_health_mega", nil, 100), "armor2": ("item_armor_body", nil, 30), "thighpads": ("item_armor_combat", nil, 30), "ut_shieldbelt": ("item_armor_body", 150, 60), "udamage": ("item_quad", nil, 120), "ut_jumpboots": ("item_haste", nil, 60), "ut_invisibility": ("item_invis", nil, 120)]
 
     // MARK: Licht
 

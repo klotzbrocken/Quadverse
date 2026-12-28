@@ -1058,7 +1058,8 @@ void Touch_PlatCenterTrigger(gentity_t *ent, gentity_t *other, trace_t *trace ) 
 		return;
 	}
 
-	if ( ent->parent->moverState == MOVER_POS1 ) {
+	// whoever drops down the shaft gets a second to leave it, or the lift would carry them right back up (bots with a flag never got out)
+	if ( ent->parent->moverState == MOVER_POS1 && level.time > other->client->fallTime + 1000 ) {
 		Use_BinaryMover( ent->parent, ent, other );
 	}
 }

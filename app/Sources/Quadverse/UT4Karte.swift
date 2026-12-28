@@ -16,7 +16,8 @@ struct UT4Karte {
     static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))   // Unreal rechnet mit linker Hand, y kippt
     let p: UPaket, u: Unreal
 
-    init(_ p: UPaket, _ u: Unreal) { self.p = p; self.u = u }
+    let name: String   // jede Map braucht ihren eigenen Shader für den Himmel
+    init(_ p: UPaket, _ u: Unreal, _ name: String) { self.p = p; self.u = u; self.name = name }
 
     func teil(_ p: UPaket, _ e: UPaket.Export) throws -> Teil {
         var o = p.werte(e).1 + 41, t = Teil(); let ende = e.ort + e.laenge
@@ -80,7 +81,7 @@ struct UT4Karte {
     func alsQ3() throws -> (karte: Bytes, himmel: [Bild]?, stoffe: [String: Stoff]) {
         guard let e = p.exporte.filter({ p.klasse($0) == "Model" }).max(by: { $0.laenge < $1.laenge }) else { throw p.kaputt }
         let t = versetzt(try teil(p, e), Self.welt, V3()); guard !t.knoten.isEmpty else { throw p.kaputt }
-        let dinge = p.exporte.filter { !["Model", "Polys", "Texture", "Palette", "Brush", "StaticMesh", "StaticMeshInstance", "Light", "ReachSpec", "PathNode", "InventorySpot"].contains(p.klasse($0)) }.map { (art: p.klasse($0).lowercased(), w: p.werte($0).0) }
+        let dinge = p.exporte.filter { !["Model", "Polys", "Texture", "Palette", "Brush", "StaticMesh", "StaticMeshInstance", "Light", "ReachSpec", "PathNode", "InventorySpot"].contains(p.klasse($0)) }.map { (art: p.klasse($0).lowercased(), w: p.werte($0).0) }.filter { $0.w.vektor("Location") != nil || $0.art.hasSuffix("info") || $0.art.hasSuffix("volume") }   // Grendelkeep trägt eine gelöschte Kopie ohne Orte mit sich
         func ort(_ w: Werte) -> V3 { Self.welt * (w.vektor("Location") ?? V3()) }
         let himmelZone = t.zonen.indices.first { t.zonen[$0] > 0 && t.zonen[$0] <= p.exporte.count && p.klasse(p.exporte[t.zonen[$0] - 1]) == "SkyZoneInfo" }
         func wo(_ q: V3) -> (fest: Bool, zone: Int) {
@@ -115,7 +116,7 @@ struct UT4Karte {
             if let h = himmelZone, k.zonen.1 == h {
                 if let m { for i in 1..<(pt.count - 1) { hinten.append(.init(a: pt[0], b: pt[i], c: pt[i + 1], st: [ec[0].st, ec[i].st, ec[i + 1].st], farbe: [], bild: m.bild, durch: m.name.hasSuffix("_a"))) } }; continue
             }
-            var f = Q3Bau.Flaeche(shader: m?.name ?? "textures/u4/himmel", flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: ec.map(\.st))
+            var f = Q3Bau.Flaeche(shader: m?.name ?? "textures/u4/himmel_" + name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: ec.map(\.st))
             if !himmel, t.seiten.indices.contains(s.seite) { f.licht = lichtkarte(t.seiten[s.seite], ec.map(\.licht)) }
             if let l = f.licht, k.n.z > 0.5 { for i in pt.indices { let c = l.rgb[min(l.rgb.count - 1, Int(l.luv[i].y) * l.w + Int(l.luv[i].x))]; merke(pt[i], c); merke((pt[i] + pt[0]) / 2, c) } }
             z.flaechen.append(f); for q in pt { lo = simd_min(lo, q); hi = simd_max(hi, q) }
@@ -202,6 +203,7 @@ struct UT4Karte {
             let w = a.w, q = ort(w), r = (w.komma("CollisionRadius") ?? 40) * Self.mass * 0.8, h = (w.komma("CollisionHeight") ?? 40) * Self.mass
             switch a.art {
             case "playerstart": schreib([("classname", "info_player_deathmatch"), ("origin", punkt(q)), ("angle", winkel(w))])
+            case "xredflagbase", "xblueflagbase": schreib([("classname", "team_CTF_\(a.art == "xredflagbase" ? "red" : "blue")flag"), ("origin", punkt(q + V3(0, 0, 16)))])
             case "camera": schreib([("classname", "info_player_intermission"), ("origin", punkt(q)), ("angles", "\(-(w.dreh("Rotation")?.x ?? 0) * 360 / 65536) \(winkel(w)) 0")])
             case "teleporter":
                 if let n = w.name("Tag"), n != "Teleporter" { schreib([("classname", "misc_teleporter_dest"), ("targetname", n), ("origin", punkt(q)), ("angle", winkel(w))]) }

@@ -182,6 +182,12 @@ typedef struct bot_state_s
 	float enemydeath_time;							//time the enemy died
 	float enemyposition_time;						//time the position and velocity of the enemy were stored
 	float defendaway_time;							//time away while defending
+	float altroute_time;							//give up the way round after this
+	int post;										//Quadverse: guard post at the own flag, number + 1
+	float post_time;								//time the bot leaves the post
+	vec3_t idle_origin;								//last place the bot moved away from
+	float idle_time;								//time the bot was last seen moving
+	float standoff_time;							//time since when both flags are gone
 	float defendaway_range;							//max travel time away from defend area
 	float rushbaseaway_time;						//time away from rushing to the base
 	float attackaway_time;							//time away from attacking the enemy base

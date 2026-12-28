@@ -552,9 +552,7 @@ static void FillCloudBox( void )
 		{
 			MIN_T = -HALF_SKY_SUBDIVISIONS;
 
-			// still don't want to draw the bottom, even if fullClouds
-			if ( i == 5 )
-				continue;
+			// Quadverse: clouds beneath you too, falling into the void of Facing Worlds showed a black hole
 		}
 		else
 		{
@@ -731,6 +729,7 @@ void R_InitSkyTexCoords( float heightCloud )
 							( t - HALF_SKY_SUBDIVISIONS ) / ( float ) HALF_SKY_SUBDIVISIONS, 
 							i,
 							skyVec );
+				skyVec[2] = fabs( skyVec[2] );	// Quadverse: the lower half mirrors the upper one instead of smearing it
 
 				// compute parametric value 'p' that intersects with cloud layer
 				p = ( 1.0f / ( 2 * DotProduct( skyVec, skyVec ) ) ) *

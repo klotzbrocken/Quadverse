@@ -257,6 +257,7 @@ typedef struct {
 struct gclient_s {
 	// ps MUST be the first element, because the server expects it
 	playerState_t	ps;				// communicated by server to clients
+	int			fallTime;			// last time this player was falling fast
 
 	// the rest of the structure is private to game
 	clientPersistant_t	pers;
@@ -293,6 +294,9 @@ struct gclient_s {
 	int			lasthurt_client;	// last client that damaged this client
 	int			lasthurt_mod;		// type of damage the client did
 	int			slipTime, slipPools, found, rail;	// rail: holds a railgun its era does not know. slipstream: last change, ammo pools already handed out (bits)
+	qboolean	toolHeld, toolSpent;	// Haken und Scheibe: Taste liegt unten, dieser Druck hat schon etwas bewirkt
+	int			toolTime, toolNext, botToolNext, botTool;	// seit wann, wann wieder; botTool: 1 Bot hält die Taste, 2 springt, 3 holt zurück
+	vec3_t		toolDir, toolSaved;	// Zielrichtung eines Bots; was in grapplePoint stand, bevor der Haken es brauchte
 	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
 	struct { int era, weapon, weapons, rail, found, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
 	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
@@ -513,6 +517,9 @@ void Era_Loadout( gclient_t *client );
 void Era_Slip( gentity_t *ent, int step );
 void Era_Arm( gclient_t *client );
 void Era_Exile( gentity_t *ent, gentity_t *by );
+void Era_Tool( gentity_t *ent, const usercmd_t *cmd );
+void Era_DiscFlight( const vec3_t dir, vec3_t velocity );
+qboolean Era_DiscSpot( gentity_t *ent, const vec3_t disc, vec3_t at );
 void Era_Give( gentity_t *item, gentity_t *other );
 int Era_BotGun( const playerState_t *ps );
 void Era_Bfg( gentity_t *ball, qboolean exploded );

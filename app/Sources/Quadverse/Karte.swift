@@ -36,12 +36,14 @@ struct Q2Karte {
         schattenLump.text(name, 64); schattenLump.le32(flaeche); schattenLump.le32(inhalt); schatten[k] = schatten.count; return schatten.count - 1
     }
     private static func oberflaeche(_ f: Int) -> Int { (f & 2) | (f & 4 != 0 ? 0x4 | 0x10 : 0) }   // glatt; Himmel schluckt Geschosse
-    private static func inhalt(_ c: Int) -> Int { (c & 0x0803_0039) | (c & 2 != 0 ? 1 : 0) }         // fest, Lava, Schleim, Wasser, Clips, Detail; Glas ist fest
+    private static func inhalt(_ c: Int) -> Int { (c & 0x0003_0039) | (c & 2 != 0 ? 1 : 0) }         // fest, Lava, Schleim, Wasser, Clips; Glas ist fest. Ohne DETAIL, sonst hält bspc es für Luft
 
     mutating func alsQ3() throws -> Bytes {
         var o = [Bytes](repeating: [], count: 17)
+        let himmelsname = (0..<anzahl(5, 76)).lazy.map { [d, teile] in d.name(teile[5].0 + 76*$0 + 40, 32).lowercased() }.first { $0.contains("sky") } ?? "e1u1/sky1"
         let tex = (0..<anzahl(5, 76)).map { i -> Tex in let p = teile[5].0 + 76*i
-            return Tex(s: SIMD4(vek(p), d.f32(p + 12)), t: SIMD4(vek(p + 16), d.f32(p + 28)), flags: d.i32(p + 32), name: "textures/" + d.name(p + 40, 32).lowercased()) }
+            return Tex(s: SIMD4(vek(p), d.f32(p + 12)), t: SIMD4(vek(p + 16), d.f32(p + 28)), flags: d.i32(p + 32), name: "textures/" + d.name(p + 40, 32).lowercased()) }.map { t in   // manche Himmel tragen den Namen einer Wand
+            t.flags & 4 != 0 && !t.name.contains("sky") ? Tex(s: t.s, t: t.t, flags: t.flags, name: "textures/" + himmelsname) : t }
         let masse = try tex.map { t in t.flags & 4 != 0 ? (64, 64) : try groesse(t.name) }
         func gueltig(_ i: Int, _ n: Int) throws -> Int { guard i >= 0, i < n else { throw ImportFehler(text: "The Quake 2 map is damaged.") }; return i }
 
@@ -109,9 +111,11 @@ struct Q2Karte {
 
         // Brushes. Quake 3 erwartet zuerst die sechs achsparallelen Seiten; Quake 2 schreibt sie schon so.
         for i in 0..<anzahl(14, 12) { let p = teile[14].0 + 12*i; o[8].le32(d.i32(p)); o[8].le32(d.i32(p + 4)); o[8].le32(shader("textures/common/caulk", 0, Self.inhalt(d.i32(p + 8)))) }
+        var kletter = Set<Int>()   // Quake 2 nennt Leitern im Inhalt des Brushes, Quake 3 an der Oberfläche (8)
+        for i in 0..<anzahl(14, 12) { let p = teile[14].0 + 12*i, s = d.i32(p), n = d.i32(p + 4); if d.i32(p + 8) & 0x2000_0000 != 0, n > 0 { kletter.formUnion(s..<(s + n)) } }
         for i in 0..<anzahl(15, 4) {
-            let p = teile[15].0 + 4*i, t = d.i16(p + 2)
-            o[9].le32(d.u16(p)); o[9].le32(t < 0 ? shader("textures/common/caulk", 0, 1) : shader(tex[try gueltig(t, tex.count)].name, Self.oberflaeche(tex[t].flags), 1))
+            let p = teile[15].0 + 4*i, t = d.i16(p + 2), leiter = kletter.contains(i) ? 8 : 0
+            o[9].le32(d.u16(p)); o[9].le32(t < 0 ? shader("textures/common/caulk", leiter, 1) : shader(tex[try gueltig(t, tex.count)].name, Self.oberflaeche(tex[t].flags) | leiter, 1))
         }
 
         // Modelle: Quake 2 nennt ihre Brushes nicht, sie stehen in den Blättern unter dem jeweiligen Baum.
@@ -189,7 +193,8 @@ struct Q2Karte {
 
     /// Objekte: gleiche Orte, nur Namen, die Quake 3 anders kennt. Railgun, Granatwerfer und Munition ordnet die Spiellogik selbst zu.
     private func objekte() -> Bytes {
-        let namen = ["weapon_supershotgun": "weapon_shotgun", "weapon_chaingun": "weapon_plasmagun", "weapon_hyperblaster": "weapon_plasmagun", "item_armor_jacket": "item_armor_combat", "item_pack": "ammo_shells"]
+        let namen = ["weapon_supershotgun": "weapon_shotgun", "weapon_chaingun": "weapon_plasmagun", "weapon_hyperblaster": "weapon_plasmagun", "item_armor_jacket": "item_armor_combat", "item_pack": "ammo_shells",
+                     "item_flag_team1": "team_CTF_redflag", "item_flag_team2": "team_CTF_blueflag", "info_player_team1": "team_CTF_redplayer", "info_player_team2": "team_CTF_blueplayer"]
         // Menge und Sekunden bis zur Wiederkehr wie in Quake 2; Quake 3 gibt mehr Gesundheit und bringt Waffen schon nach 5 Sekunden zurück.
         let mengen = ["item_health_small": 2, "item_health": 10, "item_health_large": 25, "item_armor_shard": 2, "item_armor_jacket": 25, "ammo_cells": 50]
         let pausen = [("weapon_", 30), ("ammo_", 30), ("item_pack", 30), ("item_armor", 20), ("item_health_mega", 0), ("item_health", 30)]
@@ -207,13 +212,14 @@ struct Q2Karte {
                 aus += "\"\(a)\" \"\(wert)\"\n"
             }
             if zug { aus += "\"spawnflags\" \"8\"\n" }
+            if k == "item_armor_jacket" { aus += "\"tier\" \"2\"\n" }   // armorTier_t
             if let m = mengen[k] { aus += "\"count\" \"\(m)\"\n" }
             if let (_, p) = pausen.first(where: { k.hasPrefix($0.0) }), p > 0 { aus += "\"wait\" \"\(p)\"\n" }
             aus += "}\n"
             // Was ein Zug an einem Wegpunkt auslöst, hängt in Quake 3 am Namen des nächsten.
             if let t = e.first(where: { $0.0 == "pathtarget" })?.1, let n = e.first(where: { $0.0 == "target" })?.1 { aus += Q3Bau.eintrag([("classname", "target_relay"), ("targetname", n), ("target", t)]) }
         }
-        return Bytes(aus.utf8)
+        return Bytes(Q3Bau.mannschaften(aus).utf8)
     }
     func eintraege() -> [[String: String]] { Q3Bau.objekte(d.name(teile[0].0, teile[0].1)) }
     static func klangname(_ n: String) -> String { n.replacingOccurrences(of: ".wav", with: "").replacingOccurrences(of: "/", with: "_") + ".wav" }

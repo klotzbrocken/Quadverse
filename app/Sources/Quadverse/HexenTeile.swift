@@ -41,7 +41,7 @@ extension Importer {
         // Fundstücke. Die vierte Waffe bestand aus zwei Hälften, hier liegt die größere
         for (n, d) in [("mini", "w_l41_c1"), ("flak", "w_l3_c3"), ("pulse", "w_l2_c3"), ("eight", "w_l3_c2"), ("bio", "w_l3_c4"), ("sun", "w_l42_c2"), ("sniper", "w_l41_c4"), ("war", "w_l41_c3"), ("ripper", "w_l2_c4"), ("enforcer", "w_l2_c2"), ("shock", "w_l3_c1")] { try modellH("g_" + n, d) }
         for (n, d) in [("vial", "i_hboost"), ("medbox", "a_hboost"), ("keg", "a_shbost"), ("shard", "i_bracer"), ("thigh", "i_helmet"), ("armor", "i_bplate"), ("udamage", "a_tome"), ("a_mini", "i_btmana"), ("a_flak", "i_gmana"), ("a_pulse", "i_bmana"), ("a_rocket", "i_gmana"), ("a_bio", "i_gmana"), ("a_sniper", "i_btmana"), ("a_shock", "i_btmana"), ("a_war", "i_btmana"),
-                       ("rocket", "tempmetr"), ("gel", "assgren"), ("warhead", "vindsht1"), ("chunk", "boneshrd"), ("arrow", "arrow"), ("fire", "purfir1"), ("ice", "iceshot1"), ("blade", "axblade"), ("bore", "scrbstp1")] { try modellH(n, d) }
+                       ("rocket", "tempmetr"), ("gel", "assgren"), ("warhead", "vindsht1"), ("chunk", "boneshrd"), ("arrow", "arrow"), ("fire", "purfir1"), ("ice", "iceshot1"), ("blade", "axblade"), ("bore", "scrbstp1"), ("chain", "stchain")] { try modellH(n, d) }
         try modellH("medbox_l", "a_hboost", gross: 1.4); try modellH("ball", "ball", gross: 0.6, leuchtet: true); try modellH("star", "star", gross: 0.3, leuchtet: true)
 
         // Anzeige und Schrift

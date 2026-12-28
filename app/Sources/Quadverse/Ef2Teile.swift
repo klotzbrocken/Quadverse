@@ -49,6 +49,8 @@ extension Importer {
             let steht = r.lage(ruhe, 0), mitte = steht[kopf].t; var allein = Modell(flaechen: []); try teil(&allein, k, t, [steht.map { Pose(q: $0.q, t: $0.t - mitte) }], gross: mass); try dazu("head" + zahl, allein)
         }
 
+        for (kurz, wer) in [("r", "red"), ("b", "blue")] { let t = try w.tiki("models/item/ctf_\(wer)flag.tik"), r = try w.rumpf(t); var m = Modell(flaechen: []); try teil(&m, r, t, [r.lage()], gross: mass); try flagge("ef", kurz, m, nil) }
+
         // Waffen. Ich-Ansicht aus dem Auge gesehen, 20 Bilder je Sekunde: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken
         let waffen: [(n: String, datei: String, schuss: [String], ruhe: String, zieh: String, weg: String)] = [
             ("hammer", "batleth", ["fire-l-jab"], "idle01", "raise", "down"), ("mini", "burstrifle", ["fire-g5-1", "fire-g5-2", "fire-g5-3"], "idle1", "raise", "down"), ("flak", "fieldassaultrifle", ["fire1"], "idle1", "raise", "down"),

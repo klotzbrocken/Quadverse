@@ -27,7 +27,7 @@ static struct {
 } round_;
 
 static qboolean Playing( int i ) {
-	return level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].sess.sessionTeam == TEAM_FREE;
+	return level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].sess.sessionTeam != TEAM_SPECTATOR;
 }
 
 static int CountEras( int count[ERA_COUNT] ) {
@@ -133,6 +133,9 @@ qboolean Era_WeaponsLocked( void ) {
 }
 
 qboolean Era_Friends( gentity_t *a, gentity_t *b ) {
+	if ( g_gametype.integer >= GT_TEAM ) {	// Capture the Flag: Teams sind Farben, keine Ären
+		return a != b && OnSameTeam( a, b );
+	}
 	return g_eraFriendly.integer && !g_eraMode.integer && a != b && a->client && b->client
 		&& BG_Era( a->client->ps.generic1 ) == BG_Era( b->client->ps.generic1 );
 }
@@ -220,7 +223,9 @@ static void ResetItems( void ) {
 		if ( !ent->inuse ) {
 			continue;
 		}
-		if ( ent->s.eType == ET_MISSILE || ( ent->s.eType == ET_ITEM && ( ent->flags & FL_DROPPED_ITEM ) ) ) {
+		if ( ent->s.eType == ET_MISSILE && ent->s.weapon == WP_GRAPPLING_HOOK ) {
+			Weapon_HookFree( ent );		// löst auch den Zeiger beim Spieler
+		} else if ( ent->s.eType == ET_MISSILE || ( ent->s.eType == ET_ITEM && ( ent->flags & FL_DROPPED_ITEM ) ) ) {
 			G_FreeEntity( ent );
 		} else if ( ent->s.eType == ET_ITEM && ent->think == RespawnItem ) {
 			ent->nextthink = level.time;
@@ -236,6 +241,7 @@ static void StartRound( void ) {
 	round_.round++;
 	round_.winner = -1;
 	round_.contested = qfalse;
+	Team_ResetFlags();	// vor ResetItems: eine liegende Flagge muss zurück an ihren Platz
 	ResetItems();
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		gclient_t *c = &level.clients[i];
@@ -247,6 +253,7 @@ static void StartRound( void ) {
 		}
 		c->pers.bonusEra = c->pers.era;
 		c->eraHurtTime = 0;
+		c->pers.teamState.state = TEAM_BEGIN;	// Capture the Flag: jeder beginnt in seiner Basis
 		trap_UnlinkEntity( &g_entities[i] );
 	}
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
@@ -293,7 +300,7 @@ static void Publish( int players ) {
 	int		i;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		digits[i] = Playing( i ) ? '0' + BG_Era( level.clients[i].pers.era ) : '-';
+		digits[i] = Playing( i ) ? 'a' + BG_Era( level.clients[i].pers.era ) : '-';
 	}
 	digits[i] = 0;
 	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i", round_.phase, round_.endTime, round_.round,
@@ -352,6 +359,7 @@ static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 	SWAP( weapon );
 	SWAP( stats[STAT_WEAPONS] );
 	SWAP( stats[STAT_ARMOR] );
+	SWAP( stats[STAT_ARMOR_KIND] );
 	SWAP( stats[STAT_HOLDABLE_ITEM] );
 	for ( i = 0 ; i < MAX_WEAPONS ; i++ ) {
 		SWAP( ammo[i] );
@@ -413,10 +421,15 @@ static int ChaosRound( void ) {
 	}
 }
 
-// Ende eines Deathmatchs (g_eraMode 1 bis 6): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten
+// Ende eines Deathmatchs (g_eraMode 1 bis 6): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten. Capture the Flag: dasselbe mit den Flaggen der Teams
 static qboolean MatchDecided( void ) {
 	int	i, score, best = -9999, leaders = 0;
 
+	if ( g_gametype.integer == GT_CTF ) {
+		best = MAX( level.teamScores[TEAM_RED], level.teamScores[TEAM_BLUE] );
+		return ( g_capturelimit.integer > 0 && best >= g_capturelimit.integer )
+			|| ( round_.endTime && level.time >= round_.endTime && level.teamScores[TEAM_RED] != level.teamScores[TEAM_BLUE] );
+	}
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		if ( !Playing( i ) ) {
 			continue;
@@ -496,6 +509,16 @@ void Era_RunFrame( void ) {
 		}
 		break;
 	}
+#ifdef SPUR	// tests/ctf.py: wo steht wer, einmal je Sekunde. make OUT=<Ordner> ZIEL="-arch arm64 -DSPUR"
+	if ( level.time / 1000 != level.previousTime / 1000 ) {
+		for ( i = 0 ; i < level.maxclients ; i++ ) {
+			if ( Playing( i ) ) {
+				G_LogPrintf( "Pos: %i %i %i %i %i %i %i\n", level.time, i, level.clients[i].sess.sessionTeam, level.clients[i].ps.stats[STAT_HEALTH],
+					(int)level.clients[i].ps.origin[0], (int)level.clients[i].ps.origin[1], (int)level.clients[i].ps.origin[2] );
+			}
+		}
+	}
+#endif
 	Publish( players );
 }
 
@@ -811,7 +834,7 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 	if ( gun && BG_EraPool( gun, era, &cost ) != BG_EraPool( main, era, &cost ) ) {
 		AddPool( &client->ps, gun, 0 );
 	}
-	if ( tag == WP_MACHINEGUN && ( era == ERA_DUKE || era == ERA_U4 || era == ERA_ET ) ) {
+	if ( tag == WP_MACHINEGUN && ( BUILD( era ) || era == ERA_U4 || era == ERA_ET ) ) {
 		AddPool( &client->ps, WP_ERA_SIDEARM, 0 );
 	}
 }
@@ -914,6 +937,9 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
 		return;
 	}
+	if ( ps->pm_flags & PMF_GRAPPLE_PULL ) {	// am Haken über einem Abgrund ist er sicher
+		return;
+	}
 	if ( cmd->weapon == WP_MACHINEGUN && Era_BotGun( ps ) ) {
 		cmd->weapon = Era_BotGun( ps );
 	}
@@ -965,4 +991,144 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 			}
 		}
 	}
+}
+
+/*
+Capture the Flag: Haken oder Translocator, je nach Ära, auf einer eigenen Taste und ohne die Waffe zu wechseln.
+Haken: zieht, solange die Taste unten ist. Scheibe: antippen wirft sie, noch einmal antippen springt hin, halten holt sie zurück.
+Beide stehen in client->hook.
+*/
+#define TOOL_PAUSE		400		// bis zum nächsten Schuss oder Wurf
+#define DISC_RECALL		400		// so lange halten holt die Scheibe zurück
+
+static void ToolEvent( gentity_t *ent, int what ) {	// -1: gesprungen, das hört man am Teleporter
+	if ( what >= 0 ) {
+		G_AddEvent( ent, EV_TOOL, what );
+	}
+#ifdef SPUR
+	G_LogPrintf( "Tool: %i %i\n", ent->s.number, what );
+#endif
+}
+
+static void DiscThink( gentity_t *disc ) {
+	disc->nextthink = level.time + 500;
+	if ( disc->r.currentOrigin[2] < -16000 || ( trap_PointContents( disc->r.currentOrigin, -1 ) & CONTENTS_NODROP ) ) {
+		Weapon_HookFree( disc );	// ins Leere gefallen
+	}
+}
+
+// Unreal Tournament wirft mit 830 in Blickrichtung und 200 nach oben, hier 0,8 davon
+void Era_DiscFlight( const vec3_t dir, vec3_t velocity ) {
+	VectorScale( dir, 664, velocity );
+	velocity[2] += 160;
+	SnapVector( velocity );
+}
+
+// Wo steht man, wenn man zur Scheibe springt? Sie liegt am Boden, klemmt an einer Wand oder fliegt noch
+qboolean Era_DiscSpot( gentity_t *ent, const vec3_t disc, vec3_t at ) {
+	static const float	up[] = { 25, 34, 1, -34 }, side[] = { 0, 16, -16 };
+	trace_t				tr;
+	int					i, x, y;
+
+	for ( i = 0 ; i < ARRAY_LEN( up ) ; i++ ) {
+		for ( x = 0 ; x < 3 ; x++ ) {
+			for ( y = 0 ; y < 3 ; y++ ) {
+				VectorSet( at, disc[0] + side[x], disc[1] + side[y], disc[2] + up[i] );
+				trap_Trace( &tr, at, ent->r.mins, ent->r.maxs, at, ent->s.number, MASK_PLAYERSOLID );
+				if ( tr.startsolid && !( g_entities[tr.entityNum].client && !OnSameTeam( ent, &g_entities[tr.entityNum] ) ) ) {
+					continue;	// Gegner erschlägt man dabei wie im Original, die eigenen Leute nicht
+				}
+				trap_Trace( &tr, disc, NULL, NULL, at, ent->s.number, MASK_SOLID | CONTENTS_PLAYERCLIP );
+				if ( tr.fraction == 1 && !tr.startsolid ) {
+					return qtrue;
+				}
+			}
+		}
+	}
+	return qfalse;
+}
+
+static void Translocate( gentity_t *ent, gentity_t *disc ) {
+	playerState_t	*ps = &ent->client->ps;
+	vec3_t			at, keep = { 1000000, 0, 0 };
+	int				p;
+
+	if ( !Era_DiscSpot( ent, disc->r.currentOrigin, at ) ) {
+		ToolEvent( ent, TOOL_FAIL );
+		return;
+	}
+	Weapon_HookFree( disc );
+	ToolEvent( ent, -1 );
+	for ( p = PW_REDFLAG ; p <= PW_BLUEFLAG ; p++ ) {	// die Flagge kommt nicht mit
+		if ( ps->powerups[p] ) {
+			Drop_Item( ent, BG_FindItemForPowerup( p ), 0 );
+			ps->powerups[p] = 0;
+		}
+	}
+	at[2] -= 1;		// TeleportPlayer hebt um 1
+	TeleportPlayer( ent, at, keep );
+	VectorClear( ps->velocity );
+}
+
+void Era_Tool( gentity_t *ent, const usercmd_t *cmd ) {
+	gclient_t	*c = ent->client;
+	gentity_t	*out = c->hook;
+	const int	bot = c->botTool;
+	vec3_t		start, dir;
+	qboolean	down, pressed;
+
+	if ( g_gametype.integer != GT_CTF || c->ps.pm_type != PM_NORMAL ) {
+		return;
+	}
+	down = ( ( cmd->buttons & BUTTON_TOOL ) && !( cmd->buttons & BUTTON_TALK ) ) || bot == 1;
+	if ( Era_WeaponsLocked() ) {
+		down = qfalse;
+	}
+	pressed = down && !c->toolHeld;
+	if ( pressed ) {
+		c->toolTime = level.time;
+		c->toolSpent = qfalse;
+	}
+	if ( BG_EraPorter( c->ps.generic1 ) ) {
+		if ( out && ( bot == 3 || ( down && !c->toolSpent && level.time - c->toolTime > DISC_RECALL ) ) ) {
+			ToolEvent( ent, TOOL_RECALL );
+			Weapon_HookFree( out );
+			c->toolSpent = qtrue;
+		} else if ( out && ( bot == 2 || ( !down && c->toolHeld && !c->toolSpent ) ) ) {
+			c->toolNext = level.time + TOOL_PAUSE;
+			Translocate( ent, out );
+		}
+	} else if ( out && !down ) {
+		if ( c->ps.pm_flags & PMF_GRAPPLE_PULL ) {
+			ToolEvent( ent, TOOL_LETGO );
+		}
+		Weapon_HookFree( out );
+		c->toolNext = level.time + TOOL_PAUSE;
+	}
+	if ( pressed && !out && level.time >= c->toolNext ) {
+		VectorCopy( c->ps.origin, start );
+		start[2] += c->ps.viewheight;
+		if ( bot ) {
+			VectorCopy( c->toolDir, dir );
+		} else {
+			AngleVectors( c->ps.viewangles, dir, NULL, NULL );
+		}
+		c->toolSpent = qtrue;
+		c->toolNext = level.time + TOOL_PAUSE;
+		out = fire_grapple( ent, start, dir );
+		if ( BG_EraPorter( c->ps.generic1 ) ) {
+			Era_DiscFlight( dir, out->s.pos.trDelta );
+			out->classname = "disc";
+			out->s.pos.trType = TR_GRAVITY;
+			out->s.eFlags = EF_BOUNCE_HALF;
+			out->clipmask = MASK_SOLID | CONTENTS_PLAYERCLIP;
+			VectorSet( out->r.mins, -3, -3, -1 );
+			VectorSet( out->r.maxs, 3, 3, 2 );
+			out->think = DiscThink;
+			out->nextthink = level.time + 500;
+		}
+		ToolEvent( ent, BG_EraPorter( c->ps.generic1 ) ? TOOL_THROW : TOOL_SHOOT );
+	}
+	c->toolHeld = down;
+	c->ps.stats[STAT_TOOL] = c->hook != NULL;
 }

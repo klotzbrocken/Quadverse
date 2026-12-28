@@ -1048,6 +1048,16 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 	}
 
 	item = &bg_itemlist[ent->modelindex];
+	if ( BG_EraItems( ps->generic1 ) ) {
+		int	kind;
+
+		if ( item->giType == IT_ARMOR ) {
+			return BG_EraPickArmor( ps, ent->modelindex, ent->generic1, &kind ) >= 0;
+		}
+		if ( item->giType == IT_HEALTH ) {
+			return BG_EraHeal( ps, ent->modelindex, 1 ) > ps->stats[STAT_HEALTH];
+		}
+	}
 
 	switch( item->giType ) {
 	case IT_WEAPON:

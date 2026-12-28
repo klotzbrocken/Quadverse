@@ -540,6 +540,18 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			BotVoiceChatOnly(bs, -1, VOICECHAT_ONDEFENSE);
 			bs->teammessage_time = 0;
 		}
+		//Quadverse: hold one of the posts around the own flag
+		if (gametype == GT_CTF && bs->teamgoal_time > FloatTime() && (areanum = BotGuardPost(bs, goal)) != 0) {
+			if (areanum > 0) return qtrue;
+			if (random() < bs->thinktime * 0.8) {
+				BotRoamGoal(bs, target);
+				VectorSubtract(target, bs->origin, dir);
+				vectoangles(dir, bs->ideal_viewangles);
+				bs->ideal_viewangles[2] *= 0.5;
+			}
+			trap_BotResetAvoidReach(bs->ms);
+			return qfalse;
+		}
 		//set the bot goal
 		memcpy(goal, &bs->teamgoal, sizeof(bot_goal_t));
 		//stop after 2 minutes
@@ -829,6 +841,7 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			if (bs->teamgoal_time < FloatTime()) {
 				bs->ltgtype = 0;
 			}
+			if (BotLostFlag(bs, goal)) return qtrue;
 			BotAlternateRoute(bs, goal);
 			return qtrue;
 		}

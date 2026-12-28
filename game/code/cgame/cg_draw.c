@@ -674,7 +674,7 @@ static float CG_DrawAttacker( float y ) {
 		return y;
 	}
 
-	if ( !cg.attackerTime ) {
+	if ( !cg.attackerTime || CG_ViewEra() == ERA_HL ) {	// dort stehen die Todesmeldungen
 		return y;
 	}
 
@@ -985,7 +985,7 @@ static void CG_DrawUpperRight(stereoFrame_t stereoFrame)
 
 	y = 0;
 
-	if ( cgs.gametype >= GT_TEAM && cg_drawTeamOverlay.integer == 1 ) {
+	if ( cgs.gametype >= GT_TEAM && cg_drawTeamOverlay.integer == 1 && CG_ViewEra() == ERA_Q3 ) {
 		y = CG_DrawTeamOverlay( y, qtrue, qtrue );
 	} 
 	if ( cg_drawSnapshot.integer ) {

@@ -347,7 +347,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 
 		if ( traceEnt->takedamage) {
 			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
-			if ( mod == MOD_RAILGUN && ( bg_arsenal == ORIGINAL ? BG_Era( ent->client->ps.generic1 ) != ERA_EF : g_eraPhysics.integer ) && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
+			if ( mod == MOD_RAILGUN && ( bg_arsenal == ORIGINAL ? UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_ET : g_eraPhysics.integer ) && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
 				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ? 100 : Alt( 100, 150 ) ) * s_quadFactor;
 				level.headShot = qtrue;
 			} else if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
@@ -543,8 +543,8 @@ static gentity_t *weapon_grenadelauncher_fire (gentity_t *ent) {
 		SnapVector( m->s.pos.trDelta );
 		m->s.frame = ERA_SHELL;
 	}
-	if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {
-		m->nextthink = level.time + 4000;
+	if ( bg_arsenal == ORIGINAL && ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_HL ) ) {
+		m->nextthink = level.time + ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ? 3000 : 4000 );
 	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
@@ -587,6 +587,11 @@ void Weapon_Plasmagun_Fire (gentity_t *ent) {
 
 	m = fire_plasma (ent, muzzle, forward);
 	EraMissile( ent, m, WP_PLASMAGUN );
+	if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// Hornissen finden ihr Ziel
+		m->timestamp = level.time + 5000;
+		m->think = Bore_Think;
+		m->nextthink = level.time + 100;
+	}
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
@@ -736,6 +741,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	// send railgun beam effect
 	tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
+	tent->r.svFlags |= SVF_BROADCAST;	// ein Fehlschuss endet oft im Himmel, wo niemand hinsieht: Dann fehlte der ganze Strahl
 
 	// set player number for custom colors on the railtrail
 	tent->s.clientNum = ent->s.clientNum;
@@ -799,13 +805,23 @@ void Weapon_GrapplingHook_Fire (gentity_t *ent)
 
 void Weapon_HookFree (gentity_t *ent)
 {
+	playerState_t	*ps = &ent->parent->client->ps;
+
 	ent->parent->client->hook = NULL;
-	ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
+	if ( ps->pm_flags & PMF_GRAPPLE_PULL ) {	// Ausweichen, Ausdauer und Sprungpausen der Ären stehen im selben Feld
+		VectorCopy( ent->parent->client->toolSaved, ps->grapplePoint );
+	}
+	ps->pm_flags &= ~PMF_GRAPPLE_PULL;
 	G_FreeEntity( ent );
 }
 
 void Weapon_HookThink (gentity_t *ent)
 {
+	if ( ent->enemy && ( !ent->enemy->inuse || ent->enemy->health <= 0 ) ) {	// der Gefangene ist tot
+		Weapon_HookFree( ent );
+		return;
+	}
+	ent->nextthink = level.time + FRAMETIME;
 	if (ent->enemy) {
 		vec3_t v, oldorigin;
 
@@ -842,7 +858,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 
 	passent = ent->s.number;
 	for (i = 0; i < 10; i++) {
-		VectorMA( muzzle, BG_Era( ent->client->ps.generic1 ) == ERA_ET ? FLAME_RANGE : LIGHTNING_RANGE, forward, end );
+		VectorMA( muzzle, FLAMES( BG_Era( ent->client->ps.generic1 ) ) ? FLAME_RANGE : LIGHTNING_RANGE, forward, end );
 
 		trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
 
@@ -1187,6 +1203,18 @@ static void FireAlt( gentity_t *ent ) {
 		FireAltEF( ent );
 		return;
 	}
+	if ( era == ERA_HL || era == ERA_BLOOD ) {
+		if ( ent->s.weapon == WP_SHOTGUN ) {	// beide Läufe
+			s_alt = 0;		// jeder mit dem Schaden des ersten Feuers
+			weapon_supershotgun_fire( ent );
+			weapon_supershotgun_fire( ent );
+		} else if ( ent->s.weapon == WP_MACHINEGUN ) {
+			Shell( ent, forward, 800, 100, Alt( 130, 250 ), qfalse );
+		} else {
+			Bullet_Fire( ent, 700, Alt( 9, 12 ), MOD_MACHINEGUN );
+		}
+		return;
+	}
 	switch ( ent->s.weapon ) {
 	case WP_GAUNTLET:	// schwächer, aber doppelt so schnell
 		CheckGauntletAttack( ent );
@@ -1273,6 +1301,7 @@ static void Weapon_Slipstream_Fire( gentity_t *ent ) {
 	}
 	SnapVectorTowards( tr.endpos, muzzle );
 	tent = G_TempEntity( tr.endpos, EV_RAILTRAIL );
+	tent->r.svFlags |= SVF_BROADCAST;
 	tent->s.clientNum = ent->s.clientNum;
 	tent->s.weapon = SLIP_GUN;
 	tent->s.generic1 = ent->client->ps.generic1;
@@ -1372,6 +1401,10 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, 400, 5, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// Glock
+			Bullet_Fire( ent, 100, 18, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_BLOOD ) {	// Leuchtpistole
+			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_TUROK ) {	// Plasma Rifle: ein einzelner schneller Bolzen
 			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA )->s.weapon = WP_PLASMAGUN;
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN ) {	// ice mace
@@ -1389,6 +1422,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_grenadelauncher_fire( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// MG 42
 			Bullet_Fire( ent, Alt( 500, 2500 ), 7, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// .357 Magnum
+			Bullet_Fire( ent, 50, 40, MOD_MACHINEGUN );
 		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {
 			weapon_railgun_fire( ent );
 		} else {	// Turok 2: das Razor Wind prallt ab wie die Klingen des Ripper. Hexen II: die Axt
@@ -1416,7 +1451,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		Weapon_Plasmagun_Fire( ent );
 		break;
 	case WP_RAILGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT || BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {
+		if ( SNIPER( BG_Era( ent->client->ps.generic1 ) ) ) {
 			Bullet_Fire( ent, 0, 45, MOD_RAILGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_TUROK ) {
 			gentity_t *m = EraBolt( ent, WP_RAILGUN, 100, MOD_RAILGUN );
@@ -1430,6 +1465,10 @@ void FireWeapon( gentity_t *ent, int alt ) {
 	case WP_BFG:
 		if ( BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN ) {	// raven staff: five birds side by side
 			EraFan( ent, WP_BFG, 5, 0.05f, 40, MOD_BFG );
+			break;
+		}
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// Tau Cannon
+			weapon_railgun_fire( ent );
 			break;
 		}
 		BFG_Fire( ent );

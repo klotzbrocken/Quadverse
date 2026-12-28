@@ -69,6 +69,12 @@ struct Bild {
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
     }
+    /// Dasselbe Bild in einem anderen Farbton, jeder Punkt behält seine Helligkeit. Ergebnis in den Farben von Unreal.palette
+    func getoent(_ pal: Bytes, _ ton: V3) -> Bild {
+        var z = self; z.hd = nil; let l = 0.3 * ton.x + 0.59 * ton.y + 0.11 * ton.z
+        z.px = px.map { p in guard p >= 0 else { return p }; let i = Int(p) * 3, h = (0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2])) / l; return Unreal.farbe(Int(min(255, ton.x * h)), Int(min(255, ton.y * h)), Int(min(255, ton.z * h))) }
+        return z
+    }
     /// `hd`: So weit liegt der neue Verlauf unter Dooms Grün, siehe HDPaket.rot
     func farben(hd: Int = 0x50, _ f: (Int16) -> Int16) -> Bild { var z = self; z.px = px.map(f); z.umgefaerbt = hd; return z }
     /// Abdruck auf der Wand: Unreal multipliziert ihn mit der Fläche (Mittelgrau ändert nichts), hier wird daraus Farbe mit Deckkraft.
@@ -116,8 +122,8 @@ struct Wad {
     init() { d = [] }
     init(_ d: Bytes) throws {
         self.d = d
-        guard d.count > 12, ["IWAD", "PWAD", "WAD2"].contains(d.name(0, 4)) else { throw ImportFehler(text: "This is not a WAD file.") }
-        let zwei = d.name(0, 4) == "WAD2", o = d.i32(8)
+        guard d.count > 12, ["IWAD", "PWAD", "WAD2", "WAD3"].contains(d.name(0, 4)) else { throw ImportFehler(text: "This is not a WAD file.") }
+        let zwei = d.name(0, 3) == "WAD", o = d.i32(8)
         for i in 0..<max(0, d.i32(4)) {
             let e = zwei ? (d.name(o + 32*i + 16, 16).uppercased(), d.i32(o + 32*i), d.i32(o + 32*i + 4))
                          : (d.name(o + 16*i + 8, 8).uppercased(), d.i32(o + 16*i), d.i32(o + 16*i + 4))
@@ -146,6 +152,14 @@ struct Paks {
             for i in stride(from: 0, to: v.count - 63, by: 64) { inhalt[v.name(i, 56).lowercased()] = (p, v.i32(i + 56), v.i32(i + 60)) }
         }
     }
+    /// Capture the Flag lag bei Quake und Quake II in einem eigenen Paket. Der Ordner mit dieser Map liegt neben den Daten des Spiels, heißt aber nicht überall gleich.
+    static func neben(_ ordner: String, _ map: String) -> Paks? {
+        let fm = FileManager.default, u = URL(filePath: ordner).standardizedFileURL.deletingLastPathComponent(); guard !ordner.isEmpty else { return nil }
+        return ["ctf", "rerelease/ctf"].map { u.appending(path: $0) }.lazy.compactMap { try? Paks($0) }.first { $0.hat(map) }
+            ?? ((try? fm.contentsOfDirectory(at: u, includingPropertiesForKeys: nil)) ?? []).filter { fm.fileExists(atPath: $0.appending(path: "pak0.pak").path) }.sorted { $0.path < $1.path }.lazy.compactMap { try? Paks($0) }.first { $0.hat(map) }
+    }
+    /// Nimmt dazu, was hier fehlt.
+    mutating func ergaenze(_ p: Paks?) { inhalt.merge(p?.inhalt ?? [:]) { a, _ in a } }
     func hat(_ n: String) -> Bool { inhalt[n] != nil || FileManager.default.fileExists(atPath: ordner.appending(path: n).path) }
     func lies(_ n: String) throws -> Bytes {
         if let d = try? Data(contentsOf: ordner.appending(path: n)) { return Bytes(d) }
@@ -230,10 +244,10 @@ struct Modell {
         }
         var o = Bytes(); let n = anzahl; let ofsFl = 108 + 56 * n
         var koerper = Bytes()
-        for f in flaechen {
+        for (nr, f) in flaechen.enumerated() {
             guard f.st.count <= 4096, f.tri.count <= 8192 * 3, n <= 1024 else { throw ImportFehler(text: "Model \(f.shader) is too large.") }
             let nv = f.st.count, nt = f.tri.count / 3, oTri = 108, oSh = oTri + 12*nt, oSt = oSh + 68, oXyz = oSt + 8*nv, ende = oXyz + 8*nv*n
-            koerper.text("IDP3", 5); koerper.removeLast(); koerper.text("f", 64); koerper.le32(0)
+            koerper.text("IDP3", 5); koerper.removeLast(); koerper.text("f\(nr)", 64); koerper.le32(0)
             for v in [n, 1, nv, nt, oTri, oSh, oSt, oXyz, ende] { koerper.le32(v) }
             f.tri.forEach { koerper.le32($0) }; koerper.text(f.shader, 64); koerper.le32(0)
             f.st.forEach { koerper.f($0.0); koerper.f($0.1) }

@@ -12,10 +12,10 @@ struct DukeKarte {
     struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
     private var sektoren: [Sektor], waende: [Wand]; private(set) var dinge: [Ding]
     private let duke: Duke
-    static func name(_ n: Int) -> String { "textures/duke/t\(n)" }
+    private func name(_ n: Int) -> String { "textures/\(duke.blut ? "bl" : "duke")/t\(n)" }
 
     init(_ d: Duke, _ map: String) throws {
-        duke = d; let b = try d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "Duke Nukem 3D: \(map) is damaged.") }
+        duke = d; let b = try d.blut ? d.blutKarte(map) : d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "\(d.titel): \(map) is damaged.") }
         guard b.i32(0) == 7 else { throw kaputt() }
         func i8(_ o: Int) -> Int { o < b.count ? Int(Int8(bitPattern: b[o])) : 0 }; func u8(_ o: Int) -> Int { o < b.count ? Int(b[o]) : 0 }
         let ns = b.u16(20), o1 = 22, nw = b.u16(o1 + 40 * ns), o2 = o1 + 40 * ns + 2, nd = b.u16(o2 + 32 * nw), o3 = o2 + 32 * nw + 2
@@ -78,7 +78,8 @@ struct DukeKarte {
         teile([a, P(b.x, a.y), b, P(a.x, b.y)], w, 0); return aus
     }
 
-    private func hell(_ schatten: Int) -> V3 { V3(repeating: 64 * powf(max(0.08, 1 - Float(max(0, schatten)) / 34), 0.8)) }
+    /// Blood ist im Original sehr dunkel und hellt nur auf, was nah ist. Unser Licht kennt keinen Abstand, deshalb bekommen die Schatten mehr
+    private func hell(_ schatten: Int) -> V3 { V3(repeating: 64 * powf(max(0.08, 1 - Float(max(0, schatten)) / (duke.blut ? 64 : 34)), duke.blut ? 0.5 : 0.8)) }
     private func licht(_ s: Int, _ n: Int) -> Q3Bau.Licht { .init(w: 1, h: 1, rgb: [hell(s)], luv: Array(repeating: SIMD2(0, 0), count: n)) }
 
     func alsQ3() throws -> Bytes {
@@ -91,7 +92,7 @@ struct DukeKarte {
             guard q.count >= 3 else { return }; if simd_dot((1..<(q.count - 1)).reduce(D3()) { $0 + simd_cross(q[$1] - q[0], q[$1 + 1] - q[0]) }, n) > 0 { q.reverse() }
             z.flaechen.append(.init(shader: shader, flags: flags, normale: V3(n), punkte: q.map { V3($0 - z.drehpunkt) }, st: q.map { SIMD2<Float>(st($0)) }, licht: schatten.map { licht($0, q.count) }))
         }
-        let himmel = "textures/duke/himmel", urBoeden = sektoren.indices.map { ebene($0, sektoren[$0].boden) }, urDecken = sektoren.indices.map { ebene($0, sektoren[$0].decke) }, teile = sektoren.indices.map(stuecke)
+        let himmel = "textures/\(duke.blut ? "bl" : "duke")/himmel", urBoeden = sektoren.indices.map { ebene($0, sektoren[$0].boden) }, urDecken = sektoren.indices.map { ebene($0, sektoren[$0].decke) }, teile = sektoren.indices.map(stuecke)
         // Drehende Sektoren (Marke 0 dreht um das Gegenstück mit Marke 1) und stampfende Decken (Marke 25), beide mit nur einem Nachbarn. In der festen Welt hat der Drehsektor Boden und Decke seines Nachbarn.
         func nachbarn(_ s: Int) -> Set<Int> { Set(wandVon(s).map { waende[$0].hinten }) }
         let beweglich = dinge.filter { $0.bild == 1 && nachbarn($0.sektor).count == 1 && nachbarn($0.sektor).first! >= 0 }, stampfer = beweglich.filter { $0.marke == 25 }
@@ -112,22 +113,23 @@ struct DukeKarte {
         let zu = sektoren.indices.map { oben[$0].1 <= tief[$0].0 + 0.5 || teile[$0].isEmpty }   // Buchstaben, Trennflächen und entartete Sektoren: massiv
         var enge = Array(repeating: (-1e9, 1e9), count: sektoren.count)   // so weit reicht der Körper unter dem Boden und über der Decke
         /// Boden und Decke eines Sektors. Ein Stampfer ist nur die Decke, und die reicht `hoeher` hinauf.
-        func raum(_ s: Int, hoeher: Double? = nil) {
+        func raum(_ s: Int, hoeher: Double? = nil, ab: Double? = nil) {   // ab: nur der Boden als Klotz, der so tief reicht
             let k = sektoren[s]
+
             let nachbar = Set(wandVon(s).map { waende[$0].hinten }).filter { $0 >= 0 }, fremd = sektoren.indices.filter { !nachbar.contains($0) && ueberlappt(s, $0) }
             var u = nachbar.map { tief[$0].0 }.reduce(tief[s].0, min) - 16, o = nachbar.map { oben[$0].1 }.reduce(oben[s].1, max) + 16
-            for f in fremd { if oben[f].0 <= tief[s].1 { u = max(u, min(oben[f].1, tief[s].0 - 1)) }; if tief[f].1 >= oben[s].0 { o = min(o, max(tief[f].0, oben[s].1 + 1)) } }; enge[s] = (u, o); o += hoeher ?? 0
+            for f in fremd { if oben[f].0 <= tief[s].1 { u = max(u, min(oben[f].1, tief[s].0 - 1)) }; if tief[f].1 >= oben[s].0 { o = min(o, max(tief[f].0, oben[s].1 + 1)) } }; if let ab { u = ab } else { enge[s] = (u, o) }; o += hoeher ?? 0
             for p in teile[s] {
                 let m = p.reduce(SIMD2(), +) / Double(p.count); var g: [Ebene] = []
                 for i in p.indices { let kante = p[(i + 1) % p.count] - p[i]; guard simd_length(kante) > 0.05 else { continue }; let e = simd_normalize(kante); var n = SIMD2(-e.y, e.x); if simd_dot(n, m - p[i]) > 0 { n = -n }; g.append(quer(n, p[i])) }
                 if zu[s] { _ = z.brush(g + [eben(o), eben(u).gegen], Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0); continue }
                 if hoeher == nil, stampfer.contains(where: { $0.sektor == s }) { _ = z.brush(g + [decken[s], boeden[s].gegen], Q3Bau.meiden) }   // Bots gehen nicht darunter
                 if k.marke == 2 { _ = z.brush(g + [decken[s], boeden[s].gegen], Q3Bau.wasser) }   // unter Wasser
-                if hoeher == nil { _ = z.brush(g + [boeden[s], eben(u).gegen], Q3Bau.fest) }; _ = z.brush(g + [eben(o), decken[s].gegen], Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0)
-                for (f, e, n) in [(k.boden, boeden[s], boeden[s].n), (k.decke, decken[s], -decken[s].n)].dropFirst(hoeher == nil ? 0 : 1) {
+                if hoeher == nil { _ = z.brush(g + [boeden[s], eben(u).gegen], Q3Bau.fest) }; if ab == nil { _ = z.brush(g + [eben(o), decken[s].gegen], Q3Bau.fest, flags: k.decke.art & 1 != 0 ? Q3Bau.himmel : 0) }
+                for (f, e, n) in [(k.boden, boeden[s], boeden[s].n), (k.decke, decken[s], -decken[s].n)].dropFirst(hoeher == nil ? 0 : 1).prefix(ab == nil ? 2 : 1) {
                     let q = p.map { D3($0.x, $0.y, Self.hoehe(e, $0)) }; if f.art & 1 != 0 { lege(q, n, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x, $0.y) / 64 }; continue }
                     let (w, h) = duke.groesse(f.bild), a = waende[k.w0].p, r = simd_normalize(ende(k.w0) - a), steil = 1 / e.n.z
-                    lege(q, n, Self.name(f.bild), f.schatten) { v in   // Lage der Kacheln wie im Original: 4 tauscht, 8 halbiert, 16 und 32 spiegeln, 64 richtet an der ersten Wand aus
+                    lege(q, n, name(f.bild), f.schatten) { v in   // Lage der Kacheln wie im Original: 4 tauscht, 8 halbiert, 16 und 32 spiegeln, 64 richtet an der ersten Wand aus
                         var t = f.art & 64 != 0 ? { let d = SIMD2(v.x, v.y) - a; return SIMD2(simd_dot(d, r), simd_dot(d, SIMD2(r.y, -r.x)) * steil) }() : SIMD2(v.x, -v.y)
                         if f.art & 4 != 0 { t = SIMD2(t.y, t.x) }; if f.art & 8 != 0 { t *= 2 }; if f.art & 16 != 0 { t.x = -t.x }; if f.art & 32 != 0 { t.y = -t.y }
                         return SIMD2(t.x / Double(w) + Double(f.dx) / 256, t.y / Double(h) + Double(f.dy) / 256)
@@ -156,7 +158,7 @@ struct DukeKarte {
                 if da < 0 || db < 0 { let t = da / (da - db), m = a + (b - a) * t, mz = D3(m.x, m.y, h(ob, m)); p = da < 0 ? [mz, p[1], p[2]] : [p[0], mz, p[3]] }
                 if himmlisch { lege(p, innen, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x + $0.y, $0.z) / 64 }; return }
                 let (bw, bh) = duke.groesse(bild)
-                lege(p.map { $0 + innen * weg }, innen, Self.name(bild), q.schatten) { v in
+                lege(p.map { $0 + innen * weg }, innen, name(bild), q.schatten) { v in
                     var t = simd_dot(SIMD2(v.x, v.y) - a, b - a) / (lang * lang); if l.art & 8 != 0 { t = 1 - t }; var y = (anker - v.z) * Double(q.ry) / 8; if q.art & 256 != 0 { y = -y }
                     return SIMD2((t * Double(l.rx) * 8 + Double(q.dx)) / Double(bw), y / Double(bh) + Double(q.dy) / 256)
                 }
@@ -177,9 +179,9 @@ struct DukeKarte {
             let gegen = wandVon(l.hinten).first { simd_distance(waende[$0].p, b) < 0.05 && simd_distance(ende($0), a) < 0.05 }, q = l.art & 2 != 0 ? gegen.map { waende[$0] } ?? l : l
             tafel(boeden[s], boeden[l.hinten], q, q.bild, q.art & 4 != 0 ? k.decke.z : v.boden.z)
             if l.art & (16 | 32) != 0, l.maske > 0 {   // Gitter und Scheiben. Glas gilt als zerschossen.
-                let u = max(k.boden.z, v.boden.z), o = min(k.decke.z, v.decke.z); if ![503, 663].contains(l.maske) { tafel(eben(u), eben(o), l, l.maske, l.art & 4 != 0 ? u : o, weg: 0.2) }
+                let u = max(k.boden.z, v.boden.z), o = min(k.decke.z, v.decke.z); if duke.blut || ![503, 663].contains(l.maske) { tafel(eben(u), eben(o), l, l.maske, l.art & 4 != 0 ? u : o, weg: 0.2) }
             }
-            if l.art & 1 != 0, l.art & 16 != 0, ![503, 663, 560, 1280].contains(l.maske) { let r = (b - a) / lang; _ = z.brush([quer(n, a), quer(-n, a - n), quer(r, b), quer(-r, a), eben(min(oben[s].1, oben[l.hinten].1)), eben(max(tief[s].0, tief[l.hinten].0)).gegen], l.art & 64 != 0 ? Q3Bau.fest : Q3Bau.spielerClip) }
+            if l.art & 1 != 0, l.art & 16 != 0, duke.blut || ![503, 663, 560, 1280].contains(l.maske) { let r = (b - a) / lang; _ = z.brush([quer(n, a), quer(-n, a - n), quer(r, b), quer(-r, a), eben(min(oben[s].1, oben[l.hinten].1)), eben(max(tief[s].0, tief[l.hinten].0)).gegen], l.art & 64 != 0 ? Q3Bau.fest : Q3Bau.spielerClip) }
         }
         func waendeVon(_ s: Int, zu n: Int? = nil) { for w in wandVon(s) where simd_distance(waende[w].p, ende(w)) > 0.05 && (n == nil || waende[w].hinten == n) { wand(s, w) } }
         sektoren.indices.forEach { waendeVon($0) }
@@ -190,7 +192,7 @@ struct DukeKarte {
             let mitte = D3(d.p.x + (wand ? r.x * 0.3 : 0), d.p.y + (wand ? r.y * 0.3 : 0), d.z + (wand ? (d.art & 128 != 0 ? -h / 2 : 0) : 0.3)), x = D3(l.x, l.y, 0), y = wand ? hoch : D3(-r.x, -r.y, 0), u0 = wand ? 0.0 : -h / 2
             let p = [mitte - x * b / 2 + y * u0, mitte + x * b / 2 + y * u0, mitte + x * b / 2 + y * (u0 + h), mitte - x * b / 2 + y * (u0 + h)]
             for n in d.art & 64 != 0 ? [wand ? D3(r.x, r.y, 0) : hoch] : wand ? [D3(r.x, r.y, 0)] : [hoch, -hoch] {
-                lege(p, n, Self.name(d.bild), d.schatten) { v in let q = v - p[0]; var s = simd_dot(q, x) / b, t = 1 - simd_dot(q, y) / h; if d.art & 4 != 0 { s = 1 - s }; if d.art & 8 != 0 { t = 1 - t }; return SIMD2(s, t) }
+                lege(p, n, name(d.bild), d.schatten) { v in let q = v - p[0]; var s = simd_dot(q, x) / b, t = 1 - simd_dot(q, y) / h; if d.art & 4 != 0 { s = 1 - s }; if d.art & 8 != 0 { t = 1 - t }; return SIMD2(s, t) }
             }
             if !wand, d.art & 1 != 0 { _ = z.brush([quer(r, d.p + r * h / 2), quer(-r, d.p - r * h / 2), quer(l, d.p + l * b / 2), quer(-l, d.p - l * b / 2), eben(d.z), eben(d.z - 4).gegen], Q3Bau.fest) }
         }
@@ -208,6 +210,11 @@ struct DukeKarte {
         for d in stampfer { let s = d.sektor, n = nachbarn(s).first!, hub = (self.sektoren[s].decke.z - self.sektoren[s].boden.z) / 2, alt = decken[n]; guard hub > 8 else { continue }   // gebaut in halber Höhe
             sektoren[s].decke.z -= hub; decken[s].d -= hub * decken[s].n.z; decken[n] = eben(oben[s].1 + hub)
             bauteil([("classname", "func_bobbing"), ("height", "\(hub)"), ("speed", "\(4 * hub / 416)"), ("phase", "\(asin(max(-1, min(1, (d.z - self.sektoren[s].boden.z) / hub - 1))) / 2 / .pi)")]) { raum(s, hoeher: 2 * hub); waendeVon(n, zu: s) }; decken[n] = alt
+        }
+        for d in dinge where d.bild == 1 && d.marke == Duke.aufzug {   // Blood: ein Klotz mit dem Boden des Sektors, der von seiner oberen Lage herunterfährt. Der feste Boden liegt in der unteren.
+            let s = d.sektor, unten = sektoren[s].boden.z, alt = (sektoren[s], boeden[s], decken[s]); sektoren[s].boden.z = d.z; boeden[s] = eben(d.z); decken[s] = eben(1e5)
+            bauteil([("classname", "func_plat"), ("height", "\(d.z - unten - 1)"), ("speed", "200")]) { raum(s, ab: unten - 1); for n in nachbarn(s) where n >= 0 { waendeVon(n, zu: s) } }
+            (sektoren[s], boeden[s], decken[s]) = alt
         }
         z.objekte += ware(z, urBoeden)
         z.gitterLicht = { q in
@@ -259,9 +266,9 @@ struct DukeKarte {
     private func ware(_ bau: Q3Bau, _ boeden: [Ebene]) -> String {
         let art: [Int: (String, Int?)] = [21: ("ammo_bullets", 48), 22: ("weapon_machinegun", nil), 23: ("weapon_rocketlauncher", nil), 24: ("weapon_plasmagun", nil), 25: ("weapon_railgun", nil), 26: ("weapon_grenadelauncher", nil), 27: ("ammo_grenades", 1), 28: ("weapon_shotgun", nil), 29: ("weapon_bfg", nil), 32: ("weapon_railgun", nil),
             37: ("ammo_cells", 25), 40: ("ammo_bullets", 12), 41: ("ammo_bullets", 50), 42: ("ammo_bfg", 15), 44: ("ammo_rockets", 5), 45: ("ammo_slugs", 5), 46: ("ammo_slugs", 5), 47: ("weapon_grenadelauncher", nil), 49: ("ammo_shells", 10),
-            51: ("item_health", 10), 52: ("item_health", 30), 53: ("item_health_large", nil), 54: ("item_armor_combat", 100), 100: ("item_health_mega", nil)]
+            51: ("item_health", 10), 52: ("item_health", 30), 53: ("item_health_large", nil), 54: ("item_armor_combat", 100), 100: ("item_health_mega", nil)].merging(Duke.blutWaren) { a, _ in a }
         return dinge.map { d in
-            let z = Int(max(d.z, Self.hoehe(boeden[d.sektor], d.p)).rounded(.up)), ort = "\(Int(d.p.x)) \(Int(d.p.y)) "
+            let unten = Self.hoehe(boeden[d.sektor], d.p), z = Int((duke.blut && d.bild == 1405 ? unten : max(d.z, unten)).rounded(.up)), ort = "\(Int(d.p.x)) \(Int(d.p.y)) "
             if d.bild == 1405 { return d.marke == 0 ? Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", ort + "\(z + 26)"), ("angle", "\(Int(d.winkel * 180 / .pi))")]) : "" }   // Marke 1 gilt nur für das gemeinsame Spiel
             guard let (n, menge) = art[d.bild] else { return "" }
             let q = bau.frei(D3(Double(Int(d.p.x)), Double(Int(d.p.y)), Double(z + 16))) { q in let p = SIMD2(q.x, q.y); return sektoren.indices.contains { drin($0, p) && q.z > Self.hoehe(boeden[$0], p) && q.z < Self.hoehe(ebene($0, sektoren[$0].decke), p) } }

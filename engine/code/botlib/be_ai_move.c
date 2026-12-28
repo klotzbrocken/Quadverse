@@ -3100,11 +3100,21 @@ void BotMoveToGoal(bot_moveresult_t *result, int movestate, bot_goal_t *goal, in
 						//NOTE: the face number is the plat model number
 						(reach.facenum & 0x0000FFFF) != modelnum)
 					{
+						int areanum, t, up;
+
 						reachnum = AAS_NextModelReachability(0, modelnum);
+						if (reachnum) AAS_ReachabilityFromNum(reachnum, &reach);
+						//Quadverse: whoever came down the shaft and is closer to the goal here does not ride up again
+						areanum = BotFuzzyPointReachabilityArea(ms->origin);
+						t = AAS_AreaReachability(areanum) ? AAS_AreaTravelTimeToGoalArea(areanum, ms->origin, goal->areanum, travelflags) : 0;
+						up = reachnum ? AAS_AreaTravelTimeToGoalArea(reach.areanum, reach.end, goal->areanum, travelflags) : 0;
+						if (t && (!up || t < up))
+						{
+							goto notriding;
+						} //end if
 						if (reachnum)
 						{
 							//botimport.Print(PRT_MESSAGE, "client %d: accidentally ended up on func_plat\n", ms->client);
-							AAS_ReachabilityFromNum(reachnum, &reach);
 							ms->lastreachnum = reachnum;
 							ms->reachability_time = AAS_Time() + BotReachabilityTime(&reach);
 						} //end if
@@ -3121,6 +3131,7 @@ void BotMoveToGoal(bot_moveresult_t *result, int movestate, bot_goal_t *goal, in
 						} //end else
 					} //end if
 					result->flags |= MOVERESULT_ONTOPOF_ELEVATOR;
+					notriding: ;
 				} //end if
 				else if (modeltype == MODELTYPE_FUNC_BOB)
 				{
