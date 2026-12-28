@@ -46,4 +46,5 @@ clean:
 
 test: all
 	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -o $(OUT)/bewegung tests/bewegung.c $(Q)/game/bg_era.c $(Q)/game/bg_misc.c $(Q)/game/bg_pmove.c $(Q)/game/bg_slidemove.c $(SHARED) -w && $(OUT)/bewegung
+	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/rueckstoss tests/rueckstoss.c $(GOBJ) && $(OUT)/rueckstoss
 	$(CC) -arch arm64 -fsigned-char -DQAGAME -w -o $(OUT)/werte tests/werte.c $(Q)/game/bg_era.c $(Q)/game/bg_misc.c $(SHARED) && $(OUT)/werte | diff - app/Sources/Quadverse/Resources/aeren.txt && echo "ok    Info-Tab zeigt die Zahlen des Spiels"

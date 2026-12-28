@@ -225,6 +225,7 @@ int BG_EraPellets( int weapon, int era );
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
+extern int bg_eraHealth;	// g_eraHealth, set by both as well: health and armour as in each game, independent of the weapons
 /*
 Regel „Original“: Jeder startet wie in seinem Spiel und findet den Rest auf der Map, Schaden und Takt sind die des Originals.
 Werte aus Quelltext, Skripten und Programmen der Spiele, Längen im Maßstab der Maps (Duke / 16, UT mal 0,8, UT2004 mal 0,72, Turok 2 mal 0,52).
@@ -241,7 +242,7 @@ const eraOrig_t *BG_EraOrig( int weapon, int era );		// NULL, wenn die Regel nic
 int BG_EraStart( int era );								// Waffen, mit denen man startet
 int BG_EraItemGun( int type, int tag, int era, int owned );
 int BG_EraPause( int weapon, int era, int ammo );
-// Rüstung und Heilung bei der Regel „Original“. entityState_t.generic1 eines Gegenstands nennt das Teil, 0: aus seiner Menge
+// Rüstung und Heilung bei der Regel „Health and armour: Original“. entityState_t.generic1 eines Gegenstands nennt das Teil, 0: aus seiner Menge
 typedef enum { TIER_NONE, TIER_SHARD, TIER_LIGHT, TIER_COMBAT, TIER_BODY, TIER_BELT, TIER_COUNT } armorTier_t;
 qboolean BG_EraItems( int era );						// qfalse: Es gelten die Regeln von Quake 3
 int BG_EraPickArmor( const playerState_t *ps, int item, int tier, int *kind );	// Rüstung danach, -1: bleibt liegen

@@ -341,7 +341,7 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         VStack(alignment: .leading, spacing: 14) {
-            regel("Weapons", ["Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.", "Every weapon with its original damage and head shots. You find most of them on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups."][l.e.waffen.rawValue]) {
+            regel("Weapons", ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups."][l.e.waffen.rawValue]) {
                 Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil, l.e.spielart != .flaggen { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen) } }
             }
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
@@ -349,6 +349,14 @@ struct StarterView: View {
             }
             regel("Speed", l.e.echtesTempo ? "Every era moves as in the original." : "All eras are about equally fast.") {
                 Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }
+            }
+            regel("Knockback", l.e.echterRueckstoss ? "Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump." : "Every hit pushes as in Quake III.") {
+                Picker("Knockback", selection: $l.e.echterRueckstoss) { Text("Balanced").tag(false); Text("Original").tag(true) }
+            }
+            if l.e.waffen != .raketen {   // dort haben alle 100 und 100
+                regel("Health and armour", l.e.echteHeilung ? "Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100." : "Quake III rules for everyone. You start with 125 health.") {
+                    Picker("Health and armour", selection: $l.e.echteHeilung) { Text("Balanced").tag(false); Text("Original").tag(true) }
+                }
             }
             if l.e.spielart == .multiverse {
                 regel("Eras at a time", l.e.zonen == 0 ? "Two eras at a time, three in the largest arenas." : "Every place moves on to another era after about three minutes.") {

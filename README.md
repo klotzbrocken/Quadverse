@@ -273,9 +273,28 @@ In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fi
 
 ### Original
 
-Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal. Every era but Quake III starts with 100 health. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
+Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
-Armour and health follow your era as well. You get what your own game gave for the item you see, so the same spot is worth something different to everyone:
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+
+### Rocket Arena
+
+Open **Rules**, switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in every mode except Exile.
+
+### Weapon stay
+
+Off by default. Switch it on under **Rules** and a weapon you pick up stays on the map for everyone else. You can take each weapon once per life and find your ammo in the boxes. Weapons that fallen players drop still disappear. It works with the fair five and with original weapons.
+
+### Health and armour
+
+This switch works with all weapons except the Rocket Arena, where everyone has 100 health and 100 armour.
+
+- **Balanced** (default): the rules of Quake III for everyone. You start with 125 health, and whatever is above 100 counts down.
+- **Original:** health and armour follow your era. Every era but Quake III starts with 100 health. You get what your own game gave for the item you see, so the same spot is worth something different to everyone.
+
+If you played with the original weapons before this switch existed, it starts on **Original**, so nothing changes for you.
+
+The original armour:
 
 - **Doom II:** green armour is 100 points and stops a third of the damage, blue is 200 and stops half. Nothing counts down.
 - **Quake:** green stops 30 %, yellow 60 % and red 80 %. You only pick up armour that protects you better than what is left of yours.
@@ -290,15 +309,10 @@ Armour and health follow your era as well. You get what your own game gave for t
 
 Quake III keeps its own rules, and Turok 2 and Enemy Territory use them too, because their originals showed no armour in deathmatch. How long an item takes to come back depends on the map, not on the player.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+### Knockback
 
-### Rocket Arena
-
-Open **Rules**, switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in every mode except Exile.
-
-### Weapon stay
-
-Off by default. Switch it on under **Rules** and a weapon you pick up stays on the map for everyone else. You can take each weapon once per life and find your ammo in the boxes. Weapons that fallen players drop still disappear. It works with the fair five and with original weapons.
+- **Balanced** (default): every hit pushes as in Quake III, five units per second for each point of damage.
+- **Original:** every hit pushes as in the game of the shooter, whatever era the target is in. In Doom II and Duke Nukem 3D hits push only sideways, so there is no rocket jump, and a chainsaw does not push at all. Quake pushes harder than Quake III. In Quake II a railgun hits like a truck and a blaster hardly moves anyone. In the three Unreals the push depends on the weapon and not on its damage. Turok 2, Enemy Territory and Elite Force II push as in Quake III, because their values are not known. The values for Blood are estimates. Bots only rocket jump in eras whose rockets carry them high enough.
 
 ### Speed
 

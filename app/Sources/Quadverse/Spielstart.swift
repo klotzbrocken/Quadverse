@@ -12,7 +12,7 @@ struct Einstellungen: Codable, Equatable {
     #endif
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
-    var echtesTempo = false, verbuendet = true, arsenal = false, original = false, raketen = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
+    var echtesTempo = false, echterRueckstoss = false, echteHeilung = false, verbuendet = true, arsenal = false, original = false, raketen = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
     enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil, flaggen }   // Reihenfolge wie g_eraMode, danach Capture the Flag
     var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil || spielart == .flaggen, raketen { waffen = .fair }; if (spielart == .flaggen) != (oldValue == .flaggen) { umstellen() } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht
     var fraggrenze = 20, eroberungen = 5   // gelten nur ohne Übernahme
@@ -93,7 +93,7 @@ struct Einstellungen: Codable, Equatable {
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         let ctf = spielart == .flaggen
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype \(ctf ? 4 : 0)", "set capturelimit \(eroberungen)", "set g_teamAutoJoin 1", "set g_friendlyFire 0", "set fraglimit \(spielart == .uebernahme || ctf ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraKnockback \(echterRueckstoss ? 1 : 0)", "set g_eraHealth \(echteHeilung ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
         for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) \(ctf ? "\"\"" : "free") 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"
@@ -111,6 +111,8 @@ struct Aerenwert {
     static func regeln(_ e: Einstellungen) -> String {
         let w = [.fair: "Fair five: every era has equally good guns.", .arsenal: "Full arsenal: damage is evened out, but some eras own more guns.", .original: "Original weapons: the guns differ as shown here.", .raketen: "Rocket Arena: everyone has the same gun."][e.waffen]!
         return w + (e.echtesTempo ? " Original speed: the eras run as shown here." : " Balanced speed: everyone runs \(alle.first { $0.aera == .q3 }?.ausgewogen ?? 320), Doom II \(alle.first { $0.aera == .doom }?.ausgewogen ?? 380).")
+            + (e.echterRueckstoss ? " Original knockback: hits push as in the game of the shooter." : " Balanced knockback: every hit pushes as in Quake III.")
+            + (e.waffen == .raketen ? "" : e.echteHeilung ? " Original health and armour: every era follows its own rules." : " Balanced health and armour: Quake III rules for everyone.")
     }
 }
 
@@ -135,7 +137,7 @@ struct Spielstart {
     private var mod: URL { daten.appending(path: "quadverse") }
     private var persoenlich: URL { ordner.appending(path: "settings") } // fs_homepath: überlebt jeden neuen Import
 
-    /// Legt die gespeicherten Werte über die Vorgaben. So bleibt nach einem Update alles erhalten, auch wenn neue Felder dazukommen.
+    /// Legt die gespeicherten Werte über die Vorgaben. So bleibt nach einem Update alles erhalten, auch wenn neue Felder dazukommen. Früher gehörten Heilung und Rüstung zu den Original-Waffen.
     func lade() -> Einstellungen {
         var e = lies(datei) ?? Einstellungen()
         if let koffer, let k = lies(koffer.appending(path: "starter.json")) { e.daten = k.daten }   // spielbar ist, was in der Kopie steckt
@@ -144,7 +146,7 @@ struct Spielstart {
     private func lies(_ datei: URL) -> Einstellungen? {
         func ueber(_ a: Any, _ b: Any) -> Any { guard let a = a as? [String: Any], let b = b as? [String: Any] else { return b }; return a.merging(b) { ueber($0, $1) } }
         guard let grund = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Einstellungen())), let alt = try? JSONSerialization.jsonObject(with: Data(contentsOf: datei)),
-              let e = try? JSONDecoder().decode(Einstellungen.self, from: JSONSerialization.data(withJSONObject: ueber(grund, alt))) else { return nil }
+              let e = try? JSONDecoder().decode(Einstellungen.self, from: JSONSerialization.data(withJSONObject: ueber(ueber(grund, ["echteHeilung": (alt as? [String: Any])?["original"] ?? false]), alt))) else { return nil }
         return e
     }
     #if !os(WASI)   // dort speichert der Starter

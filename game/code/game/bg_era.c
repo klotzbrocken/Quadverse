@@ -200,6 +200,7 @@ Alle Waffen der Welt (g_arsenal). Die Waffen teilen sich die Munition wie im Ori
 schießen aus demselben Vorrat. ps.ammo[Vorrat] zählt, der Vorrat heißt wie seine Hauptwaffe.
 */
 int bg_arsenal, bg_weaponStay;
+int bg_eraHealth;
 
 #define B( w )	( 1 << WP_##w )
 #define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )
@@ -423,7 +424,7 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 }
 
 /*
-Rüstung bei der Regel „Original“: Punkte und Schutz in Prozent je Teil, TIER_SHARD bis TIER_BELT. Quellen: Quelltexte und Skripte der Spiele, bei Duke, Hexen II und Elite Force II die eigenen Dateien.
+Rüstung bei der Regel „Health and armour: Original“: Punkte und Schutz in Prozent je Teil, TIER_SHARD bis TIER_BELT. Quellen: Quelltexte und Skripte der Spiele, bei Duke, Hexen II und Elite Force II die eigenen Dateien.
 Turok 2 zeigte keine Rüstung, in Enemy Territory gab es keine: Dort gelten wie in Quake 3 die alten Regeln. Teile, die ein Spiel nicht kannte, zählen wie ihr nächstes Gegenstück.
 */
 static const struct { short points, save; } armors[ERA_COUNT][TIER_COUNT] = {
@@ -441,7 +442,7 @@ static const struct { short points, save; } armors[ERA_COUNT][TIER_COUNT] = {
 };
 
 qboolean BG_EraItems( int era ) {
-	return bg_arsenal == ORIGINAL && armors[BG_Era( era )][TIER_COMBAT].points;
+	return bg_eraHealth && armors[BG_Era( era )][TIER_COMBAT].points;
 }
 
 static int Tier( int item, int tier ) {

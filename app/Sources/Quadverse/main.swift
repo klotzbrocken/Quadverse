@@ -56,6 +56,15 @@ if args.count == 2, args[1] == "--test" {
         var a = Einstellungen(); a.name = "Gast"; a.daten.doom = "/alt/DOOM2.WAD"; try FileManager.default.createDirectory(at: k.ordner, withIntermediateDirectories: true); try JSONEncoder().encode(a).write(to: k.ordner.appending(path: "starter.json"))
         pruef(k.lade().name == "Gast" && k.lade().daten == v.fuerKoffer.daten && !k.importNoetig(k.lade().daten), "a portable copy keeps the settings of this computer and plays the games inside it")
     }
+    do {
+        var v = vier; pruef(["g_eraKnockback 0", "g_eraHealth 0"].allSatisfy { v.befehle.contains("set \($0)\n") }, "knockback, health and armour are balanced by default")
+        v.waffen = .original; pruef(v.befehle.contains("set g_eraHealth 0\n"), "original weapons leave health and armour alone")
+        v.waffen = .fair; v.echterRueckstoss = true; v.echteHeilung = true; pruef(["g_arsenal 0", "g_eraKnockback 1", "g_eraHealth 1"].allSatisfy { v.befehle.contains("set \($0)\n") }, "both reach the game with any weapons")
+        let o = FileManager.default.temporaryDirectory.appending(path: "qv-regeln-\(UUID().uuidString)"), d = o.appending(path: "starter.json"), s = Spielstart(ordner: o); defer { try? FileManager.default.removeItem(at: o) }
+        try FileManager.default.createDirectory(at: o, withIntermediateDirectories: true)
+        func alt(_ t: String) throws -> Bool { try Data(t.utf8).write(to: d); return s.lade().echteHeilung }
+        pruef(try alt("{\"original\":true}") && !alt("{\"original\":false}") && !alt("{}") && !alt("{\"original\":true,\"echteHeilung\":false}") && !s.lade().echterRueckstoss, "older settings with original weapons keep the original health and armour")
+    }
     pruef(e.befehle.contains("set g_weaponStay 0\n"), "weapons are taken off the map by default"); e.waffenBleiben = true; pruef(e.befehle.contains("set g_weaponStay 1\n"), "weapon stay reaches the game"); e.waffenBleiben = false
     pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); pruef(e.befehle.contains("seta cg_hitSound 0\n") && { var x = e; x.trefferton = true; return x.befehle.contains("seta cg_hitSound 1\n") }(), "hits make no extra sound unless the player wants it"); e.spielart = .uebernahme; e.waffen = .fair
     pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 2; return Einstellungen.figuren.allSatisfy { $0.count == 3 } && x.befehle.contains("setu fig 2\n") }(), "every era has three characters, and the choice reaches the game")
@@ -160,7 +169,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
             return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,
                     "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? ""]
         }
-        let regeln = [false, true].map { t in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.waffen = w; return Aerenwert.regeln(r) } }
+        let regeln = [false, true].map { t in [false, true].map { k in [false, true].map { h in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.echterRueckstoss = k; r.echteHeilung = h; r.waffen = w; return Aerenwert.regeln(r) } } } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
         let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info, "ctf": $0.ctf] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]

@@ -1229,7 +1229,7 @@ void ClientSpawn(gentity_t *ent) {
 	Era_Arm( client );
 
 	// health will count down towards max_health
-	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + ( g_rocketArena.integer || ( bg_arsenal == ORIGINAL && BG_Era( client->ps.generic1 ) != ERA_Q3 ) ? 0 : 25 );	// nur Quake 3 beginnt mit 125
+	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + ( g_rocketArena.integer || ( bg_eraHealth && BG_Era( client->ps.generic1 ) != ERA_Q3 ) ? 0 : 25 );	// im Original beginnt nur Quake 3 mit 125
 
 	G_SetOrigin( ent, spawn_origin );
 	VectorCopy( spawn_origin, client->ps.origin );

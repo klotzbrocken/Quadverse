@@ -406,6 +406,9 @@ typedef struct {
 										// kills during this delay
 	int			intermissiontime;		// time the intermission was started
 	qboolean	headShot;				// the damage dealt right now is one
+	gentity_t	*blast;					// the missile exploding right now, see Era_Push
+	int			blastWeapon;
+	qboolean	blastBody;				// it hit a player
 	char		*changemap;
 	qboolean	readyToExit;			// at least one client wants to exit
 	int			exitTime;
@@ -510,6 +513,8 @@ qboolean Era_WeaponsLocked( void );
 void Era_BotEdge( gentity_t *ent, usercmd_t *cmd );
 qboolean Era_Friends( gentity_t *a, gentity_t *b );
 int Era_OfHit( gentity_t *attacker );
+qboolean Era_Push( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, const vec3_t dir, int damage, int mod, vec3_t push );
+qboolean Era_RocketJump( int era );
 gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
 int Era_Killed( gentity_t *self, gentity_t *attacker );
 const char *Era_ReplaceItem( const char *classname );
@@ -745,6 +750,8 @@ extern	vmCvar_t	g_rocketArena;
 extern	vmCvar_t	g_weaponStay;
 extern	vmCvar_t	g_eraZones;
 extern	vmCvar_t	g_arsenal;
+extern	vmCvar_t	g_eraKnockback;
+extern	vmCvar_t	g_eraHealth;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;
 extern	vmCvar_t	g_maxclients;			// allow this many total, including spectators

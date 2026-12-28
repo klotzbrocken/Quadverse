@@ -65,6 +65,18 @@ void G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 }
 
 
+// Der Rückstoß muss wissen, was da explodiert. weapon: womit geschossen wurde, s.weapon nennt bei manchem Zweitfeuer schon die Explosion
+static qboolean Splash( gentity_t *ent, vec3_t origin, gentity_t *ignore, int weapon ) {
+	qboolean	hit;
+
+	level.blast = ent;
+	level.blastWeapon = weapon;
+	level.blastBody = ignore->client != NULL;
+	hit = G_RadiusDamage( origin, ent->parent, ent->splashDamage, ent->splashRadius, ignore, ent->splashMethodOfDeath );
+	level.blast = NULL;
+	return hit;
+}
+
 /*
 ================
 G_ExplodeMissile
@@ -75,6 +87,7 @@ Explode a missile without an impact
 void G_ExplodeMissile( gentity_t *ent ) {
 	vec3_t		dir;
 	vec3_t		origin;
+	const int	weapon = ent->s.weapon;
 
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
 	SnapVector( origin );
@@ -94,8 +107,7 @@ void G_ExplodeMissile( gentity_t *ent ) {
 
 	// splash damage
 	if ( ent->splashDamage ) {
-		if( G_RadiusDamage( ent->r.currentOrigin, ent->parent, ent->splashDamage, ent->splashRadius, ent
-			, ent->splashMethodOfDeath ) ) {
+		if( Splash( ent, ent->r.currentOrigin, ent, weapon ) ) {
 			g_entities[ent->r.ownerNum].client->accuracy_hits++;
 		}
 	}
@@ -281,6 +293,7 @@ G_MissileImpact
 void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 	gentity_t		*other;
 	qboolean		hitClient = qfalse;
+	const int		weapon = ent->s.weapon;
 #ifdef MISSIONPACK
 	vec3_t			forward, impactpoint, bouncedir;
 	int				eFlags;
@@ -435,8 +448,7 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 
 	// splash damage (doesn't apply to person directly hit)
 	if ( ent->splashDamage ) {
-		if( G_RadiusDamage( trace->endpos, ent->parent, ent->splashDamage, ent->splashRadius, 
-			other, ent->splashMethodOfDeath ) ) {
+		if( Splash( ent, trace->endpos, other, weapon ) ) {
 			if( !hitClient ) {
 				g_entities[ent->r.ownerNum].client->accuracy_hits++;
 			}

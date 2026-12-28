@@ -50,6 +50,8 @@ vmCvar_t	g_rocketArena;
 vmCvar_t	g_weaponStay;
 vmCvar_t	g_eraZones;
 vmCvar_t	g_arsenal;
+vmCvar_t	g_eraKnockback;
+vmCvar_t	g_eraHealth;
 vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
 vmCvar_t	g_timelimit;
@@ -157,6 +159,8 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_eraRounds, "g_eraRounds", "5", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_doomSSG, "g_doomSSG", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_arsenal, "g_arsenal", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// every weapon of the world from the start
+	{ &g_eraKnockback, "g_eraKnockback", "0", 0, 0, qfalse  },	// 1: every hit pushes as in the game of the shooter, see g_push.c
+	{ &g_eraHealth, "g_eraHealth", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 1: health and armour follow the rules of each era
 	{ &g_eraWorlds, "g_eraWorlds", "511", CVAR_SERVERINFO, 0, qfalse  },	// one bit per world in play
 	{ &g_eraMode, "g_eraMode", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 0 takeover, the others are plain deathmatch: 1 stay in era, 2 slipstream (a key changes the era), 3 absolute chaos (players swap era and gear), 4 multiverse (every zone of the map has its era), 5 reborn (every death leads to another era)
 	{ &g_eraZones, "g_eraZones", "0", CVAR_LATCH, 0, qfalse  },	// eras at once in multiverse, up to 4, 0 picks by the size of the map
@@ -439,6 +443,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_RegisterCvars();
 	bg_arsenal = g_rocketArena.integer ? 0 : MAX( 0, MIN( g_arsenal.integer, ORIGINAL ) );
 	bg_weaponStay = g_weaponStay.integer && bg_arsenal != 1;
+	bg_eraHealth = g_eraHealth.integer && !g_rocketArena.integer;
 
 	G_ProcessIPBans();
 
