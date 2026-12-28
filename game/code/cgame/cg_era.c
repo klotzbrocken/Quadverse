@@ -58,11 +58,16 @@ typedef struct {
 
 typedef struct { int first, last; } range_t;
 
+#define EXTRA	20		// wie „spiel“ in Importer.swift
+#define SWAY	1
+#define RELOAD	2
+
 // Aussehen einer Waffe: Name, in der Hand, am Boden, Schussklang, in der Hand der Figur, Bilder in der Hand (Schuss, Ruhe) und der Figur
 typedef struct {
 	const char	*name, *view, *ground, *sound, *hold;
 	range_t		fire, idle, attack;
 	int			loop;		// so viele Bilder kreisen beim Dauerfeuer
+	int			extra;		// was hinter dem Wegstecken folgt, je EXTRA Bilder: Ruhebewegung, Nachladen
 } look_t;
 
 static const look_t looks[ERA_COUNT][ARSENAL] = {
@@ -103,16 +108,16 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 	{ { 0 } },	// Quake 3
 	{	// Unreal Tournament, die Bilder legt der Import genau so an (Importer.ut)
 		[WP_GAUNTLET] = { "Impact Hammer", "v_hammer", NULL, "ut/snd/hammer", "w_hammer", { 0, 3 }, { 4, 4 } },
-		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "ut/snd/mini", "w_mini", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
-		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "ut/snd/flak", "w_flak", { 0, 9 }, { 10, 10 } },
+		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "ut/snd/mini", "w_mini", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8, .extra = SWAY },
+		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "ut/snd/flak", "w_flak", { 0, 9 }, { 10, 10 }, .extra = SWAY },
 		[WP_PLASMAGUN] = { "Pulse Gun", "v_pulse", "g_pulse", "ut/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
 		[WP_ROCKET_LAUNCHER] = { "Rocket Launcher", "v_eight", "g_eight", "ut/snd/eight", "w_eight", { 0, 7 }, { 8, 8 } },
 		[WP_GRENADE_LAUNCHER] = { "GES Bio Rifle", "v_bio", "g_bio", "ut/snd/bio", "w_bio", { 0, 6 }, { 7, 7 } },
 		[WP_RAILGUN] = { "Sniper Rifle", "v_sniper", "g_sniper", "ut/snd/sniper", "w_sniper", { 0, 5 }, { 6, 6 } },
-		[WP_BFG] = { "Redeemer", "v_war", "g_war", "ut/snd/war", "w_war", { 0, 7 }, { 8, 12 } },
-		[WP_ERA_SHOTGUN] = { "Ripper", "v_ripper", "g_ripper", "ut/snd/ripper", "w_ripper", { 0, 3 }, { 4, 13 } },
-		[WP_ERA_SIDEARM] = { "Enforcer", "v_enforcer", "g_enforcer", "ut/snd/enforcer", "w_enforcer", { 0, 3 }, { 4, 4 } },
-		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "ut/snd/shock", "w_shock", { 0, 6 }, { 7, 7 } },
+		[WP_BFG] = { "Redeemer", "v_war", "g_war", "ut/snd/war", "w_war", { 0, 7 }, { 8, 8 }, .extra = SWAY },
+		[WP_ERA_SHOTGUN] = { "Ripper", "v_ripper", "g_ripper", "ut/snd/ripper", "w_ripper", { 0, 3 }, { 4, 4 }, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "Enforcer", "v_enforcer", "g_enforcer", "ut/snd/enforcer", "w_enforcer", { 0, 3 }, { 4, 4 }, .extra = SWAY },
+		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "ut/snd/shock", "w_shock", { 0, 6 }, { 7, 7 }, .extra = SWAY },
 	},	{	// Duke Nukem 3D: Bilder der Waffe siehe DukeWeapon
 		[WP_GAUNTLET] = { "Mighty Foot", NULL, NULL, "duke/snd/kickhit" },
 		[WP_MACHINEGUN] = { "Chaingun Cannon", NULL, "s22", "duke/snd/chaingun" },
@@ -124,27 +129,27 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 		[WP_ERA_SIDEARM] = { "Pistol", NULL, "s21", "duke/snd/pistol" },
 	},
 	{	// Unreal Tournament 2004: gleiche Namen wie oben, Bilder 20 je Sekunde (Importer.ut2004): Schuss, Ruhe, 5 Ziehen, 5 Wegstecken
-		[WP_GAUNTLET] = { "Shield Gun", "v_hammer", NULL, "u4/snd/hammer", "w_hammer", { 0, 9 }, { 10, 10 } },
-		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "u4/snd/mini", "w_mini", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10 },
-		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "u4/snd/flak", "w_flak", { 0, 16 }, { 17, 17 } },
-		[WP_PLASMAGUN] = { "Link Gun", "v_pulse", "g_pulse", "u4/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
-		[WP_ROCKET_LAUNCHER] = { "Rocket Launcher", "v_eight", "g_eight", "u4/snd/eight", "w_eight", { 0, 12 }, { 13, 13 } },
-		[WP_GRENADE_LAUNCHER] = { "Bio-Rifle", "v_bio", "g_bio", "u4/snd/bio", "w_bio", { 0, 6 }, { 7, 7 } },
-		[WP_RAILGUN] = { "Lightning Gun", "v_sniper", "g_sniper", "u4/snd/sniper", "w_sniper", { 0, 39 }, { 40, 40 } },
-		[WP_BFG] = { "Redeemer", "v_war", "g_war", "u4/snd/war", "w_war", { 0, 10 }, { 11, 11 } },
-		[WP_ERA_SIDEARM] = { "Assault Rifle", "v_enforcer", "g_enforcer", "u4/snd/enforcer", "w_enforcer", { 0, 8 }, { 9, 9 } },
-		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "u4/snd/shock", "w_shock", { 0, 8 }, { 9, 9 } },
+		[WP_GAUNTLET] = { "Shield Gun", "v_hammer", NULL, "u4/snd/hammer", "w_hammer", { 0, 9 }, { 10, 10 }, .extra = SWAY },
+		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "u4/snd/mini", "w_mini", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10, .extra = SWAY },
+		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "u4/snd/flak", "w_flak", { 0, 16 }, { 17, 17 }, .extra = SWAY },
+		[WP_PLASMAGUN] = { "Link Gun", "v_pulse", "g_pulse", "u4/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8, .extra = SWAY },
+		[WP_ROCKET_LAUNCHER] = { "Rocket Launcher", "v_eight", "g_eight", "u4/snd/eight", "w_eight", { 0, 12 }, { 13, 13 }, .extra = SWAY },
+		[WP_GRENADE_LAUNCHER] = { "Bio-Rifle", "v_bio", "g_bio", "u4/snd/bio", "w_bio", { 0, 6 }, { 7, 7 }, .extra = SWAY },
+		[WP_RAILGUN] = { "Lightning Gun", "v_sniper", "g_sniper", "u4/snd/sniper", "w_sniper", { 0, 39 }, { 40, 40 }, .extra = SWAY },
+		[WP_BFG] = { "Redeemer", "v_war", "g_war", "u4/snd/war", "w_war", { 0, 10 }, { 11, 11 }, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "Assault Rifle", "v_enforcer", "g_enforcer", "u4/snd/enforcer", "w_enforcer", { 0, 8 }, { 9, 9 }, .extra = SWAY },
+		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "u4/snd/shock", "w_shock", { 0, 8 }, { 9, 9 }, .extra = SWAY },
 	},
 	{	// Turok 2: Namen und Bilder wie bei UT2004 (Importer.turok)
-		[WP_GAUNTLET] = { "War Blade", "v_hammer", NULL, "tk/snd/hammer", NULL, { 0, 17 }, { 18, 18 } },
-		[WP_MACHINEGUN] = { "Mag 60", "v_mini", "g_mini", "tk/snd/mini", "w_mini", { 0, 3 }, { 4, 4 }, { 0, 0 }, 4 },
-		[WP_SHOTGUN] = { "Shotgun", "v_flak", "g_flak", "tk/snd/flak", "w_flak", { 0, 16 }, { 17, 17 } },
-		[WP_PLASMAGUN] = { "Firestorm Cannon", "v_pulse", "g_pulse", "tk/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
-		[WP_ERA_SIDEARM] = { "Plasma Rifle", "v_enforcer", "g_enforcer", "tk/snd/enforcer", "w_enforcer", { 0, 11 }, { 12, 12 } },
-		[WP_ROCKET_LAUNCHER] = { "Scorpion Launcher", "v_eight", "g_eight", "tk/snd/eight", "w_eight", { 0, 13 }, { 14, 14 } },
-		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "tk/snd/bio", "w_bio", { 0, 13 }, { 14, 14 } },
-		[WP_RAILGUN] = { "Cerebral Bore", "v_sniper", "g_sniper", "tk/snd/sniper", "w_sniper", { 0, 16 }, { 17, 17 } },
-		[WP_BFG] = { "Nuke", "v_war", "g_war", "tk/snd/war", "w_war", { 0, 20 }, { 21, 21 } },
+		[WP_GAUNTLET] = { "War Blade", "v_hammer", NULL, "tk/snd/hammer", NULL, { 0, 17 }, { 18, 18 }, .extra = SWAY },
+		[WP_MACHINEGUN] = { "Mag 60", "v_mini", "g_mini", "tk/snd/mini", "w_mini", { 0, 3 }, { 4, 4 }, { 0, 0 }, 4, .extra = SWAY },
+		[WP_SHOTGUN] = { "Shotgun", "v_flak", "g_flak", "tk/snd/flak", "w_flak", { 0, 16 }, { 17, 17 }, .extra = SWAY },
+		[WP_PLASMAGUN] = { "Firestorm Cannon", "v_pulse", "g_pulse", "tk/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "Plasma Rifle", "v_enforcer", "g_enforcer", "tk/snd/enforcer", "w_enforcer", { 0, 11 }, { 12, 12 }, .extra = SWAY },
+		[WP_ROCKET_LAUNCHER] = { "Scorpion Launcher", "v_eight", "g_eight", "tk/snd/eight", "w_eight", { 0, 13 }, { 14, 14 }, .extra = SWAY },
+		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "tk/snd/bio", "w_bio", { 0, 13 }, { 14, 14 }, .extra = SWAY },
+		[WP_RAILGUN] = { "Cerebral Bore", "v_sniper", "g_sniper", "tk/snd/sniper", "w_sniper", { 0, 16 }, { 17, 17 }, .extra = SWAY },
+		[WP_BFG] = { "Nuke", "v_war", "g_war", "tk/snd/war", "w_war", { 0, 20 }, { 21, 21 }, .extra = SWAY },
 		[WP_ERA_EXTRA] = { "Razor Wind", "v_shock", "g_shock", "tk/snd/shock", "w_shock", { 0, 8 }, { 9, 9 } },
 	},
 	{	// Hexen II: Bilder wie bei UT2004 (Importer.hexen), dahinter die Bewegung in der Ruhe. Sie steht hier, wo sonst die der Figur steht: Die Figuren tragen ihre Waffe im Modell
@@ -163,31 +168,31 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 	},
 	{	// Enemy Territory: Namen und Bilder wie bei UT2004 (Importer.enemyTerritory). Die zweite Figur trägt andere Waffen, siehe WeaponName
 		[WP_GAUNTLET] = { "Knife", "v_hammer", NULL, "et/snd/hammer", "w_hammer", { 0, 4 }, { 5, 5 } },
-		[WP_MACHINEGUN] = { "Thompson", "v_mini", "g_mini", "et/snd/mini", "w_mini", { 0, 2 }, { 3, 3 } },
-		[WP_SHOTGUN] = { "Garand", "v_flak", "g_flak", "et/snd/flak", "w_flak", { 0, 9 }, { 10, 10 } },
-		[WP_PLASMAGUN] = { "FG42", "v_pulse", "g_pulse", "et/snd/pulse", "w_pulse", { 0, 4 }, { 5, 5 } },
+		[WP_MACHINEGUN] = { "Thompson", "v_mini", "g_mini", "et/snd/mini", "w_mini", { 0, 2 }, { 3, 3 }, .extra = RELOAD },
+		[WP_SHOTGUN] = { "Garand", "v_flak", "g_flak", "et/snd/flak", "w_flak", { 0, 9 }, { 10, 10 }, .extra = RELOAD },
+		[WP_PLASMAGUN] = { "FG42", "v_pulse", "g_pulse", "et/snd/pulse", "w_pulse", { 0, 4 }, { 5, 5 }, .extra = RELOAD },
 		[WP_ROCKET_LAUNCHER] = { "Panzerfaust", "v_eight", "g_eight", "et/snd/eight", "w_eight", { 0, 35 }, { 36, 36 } },
 		[WP_GRENADE_LAUNCHER] = { "Grenade", "v_bio", "g_bio", "et/snd/bio", "w_bio", { 0, 3 }, { 4, 4 } },
 		[WP_LIGHTNING] = { "Flamethrower", "v_sun", "g_sun", "et/snd/sun", "w_sun", { 0, 0 }, { 1, 1 } },
-		[WP_RAILGUN] = { "Scoped Garand", "v_sniper", "g_sniper", "et/snd/sniper", "w_sniper", { 0, 9 }, { 10, 10 } },
+		[WP_RAILGUN] = { "Scoped Garand", "v_sniper", "g_sniper", "et/snd/sniper", "w_sniper", { 0, 9 }, { 10, 10 }, .extra = RELOAD },
 		[WP_BFG] = { "Mortar", "v_war", "g_war", "et/snd/war", "w_war", { 0, 16 }, { 17, 17 } },
 		[WP_ERA_SHOTGUN] = { "Rifle Grenade", "v_ripper", "g_ripper", "et/snd/ripper", "w_ripper", { 0, 9 }, { 10, 10 } },
-		[WP_ERA_SIDEARM] = { ".45ACP 1911", "v_enforcer", "g_enforcer", "et/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 } },
-		[WP_ERA_EXTRA] = { "Mobile MG42", "v_shock", "g_shock", "et/snd/shock", "w_shock", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8 },
+		[WP_ERA_SIDEARM] = { ".45ACP 1911", "v_enforcer", "g_enforcer", "et/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 }, .extra = RELOAD },
+		[WP_ERA_EXTRA] = { "Mobile MG42", "v_shock", "g_shock", "et/snd/shock", "w_shock", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8, .extra = RELOAD },
 	},
 	{	// Elite Force II: Namen und Bilder wie bei UT2004 (Importer.eliteForce)
-		[WP_GAUNTLET] = { "Bat'leth", "v_hammer", NULL, "ef/snd/hammer", "w_hammer", { 0, 12 }, { 13, 13 } },
-		[WP_MACHINEGUN] = { "Enhanced Compression Rifle", "v_mini", "g_mini", "ef/snd/mini", "w_mini", { 0, 8 }, { 9, 9 }, { 0, 0 }, 9 },
-		[WP_SHOTGUN] = { "Assault Rifle", "v_flak", "g_flak", "ef/snd/flak", "w_flak", { 0, 15 }, { 16, 16 } },
-		[WP_PLASMAGUN] = { "Compression Rifle", "v_pulse", "g_pulse", "ef/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 } },
-		[WP_ROCKET_LAUNCHER] = { "Quantum Burst", "v_eight", "g_eight", "ef/snd/eight", "w_eight", { 0, 29 }, { 30, 30 } },
-		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "ef/snd/bio", "w_bio", { 0, 20 }, { 21, 21 } },
-		[WP_LIGHTNING] = { "Phaser", "v_sun", "g_sun", "ef/snd/sun", "w_sun", { 0, 1 }, { 2, 2 }, { 0, 0 }, 2 },
-		[WP_RAILGUN] = { "Sniper Rifle", "v_sniper", "g_sniper", "ef/snd/sniper", "w_sniper", { 0, 14 }, { 15, 15 } },
-		[WP_BFG] = { "Radiation Disruptor", "v_war", "g_war", "ef/snd/waralt", "w_war", { 0, 10 }, { 11, 11 } },
-		[WP_ERA_SHOTGUN] = { "Arc Launcher", "v_ripper", "g_ripper", "ef/snd/ripper", "w_ripper", { 0, 13 }, { 14, 14 } },
-		[WP_ERA_SIDEARM] = { "Tetryon Gatling Gun", "v_enforcer", "g_enforcer", "ef/snd/enforcer", "w_enforcer", { 0, 16 }, { 17, 17 }, { 0, 0 }, 17 },
-		[WP_ERA_EXTRA] = { "I-Mod", "v_shock", "g_shock", "ef/snd/shock", "w_shock", { 0, 10 }, { 11, 11 } },
+		[WP_GAUNTLET] = { "Bat'leth", "v_hammer", NULL, "ef/snd/hammer", "w_hammer", { 0, 12 }, { 13, 13 }, .extra = SWAY },
+		[WP_MACHINEGUN] = { "Enhanced Compression Rifle", "v_mini", "g_mini", "ef/snd/mini", "w_mini", { 0, 8 }, { 9, 9 }, { 0, 0 }, 9, .extra = SWAY | RELOAD },
+		[WP_SHOTGUN] = { "Assault Rifle", "v_flak", "g_flak", "ef/snd/flak", "w_flak", { 0, 15 }, { 16, 16 }, .extra = SWAY | RELOAD },
+		[WP_PLASMAGUN] = { "Compression Rifle", "v_pulse", "g_pulse", "ef/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, .extra = SWAY | RELOAD },
+		[WP_ROCKET_LAUNCHER] = { "Quantum Burst", "v_eight", "g_eight", "ef/snd/eight", "w_eight", { 0, 29 }, { 30, 30 }, .extra = SWAY | RELOAD },
+		[WP_GRENADE_LAUNCHER] = { "Grenade Launcher", "v_bio", "g_bio", "ef/snd/bio", "w_bio", { 0, 20 }, { 21, 21 }, .extra = SWAY | RELOAD },
+		[WP_LIGHTNING] = { "Phaser", "v_sun", "g_sun", "ef/snd/sun", "w_sun", { 0, 1 }, { 2, 2 }, { 0, 0 }, 2, .extra = SWAY },
+		[WP_RAILGUN] = { "Sniper Rifle", "v_sniper", "g_sniper", "ef/snd/sniper", "w_sniper", { 0, 14 }, { 15, 15 }, .extra = SWAY },
+		[WP_BFG] = { "Radiation Disruptor", "v_war", "g_war", "ef/snd/waralt", "w_war", { 0, 10 }, { 11, 11 }, .extra = SWAY },
+		[WP_ERA_SHOTGUN] = { "Arc Launcher", "v_ripper", "g_ripper", "ef/snd/ripper", "w_ripper", { 0, 13 }, { 14, 14 }, .extra = SWAY | RELOAD },
+		[WP_ERA_SIDEARM] = { "Tetryon Gatling Gun", "v_enforcer", "g_enforcer", "ef/snd/enforcer", "w_enforcer", { 0, 16 }, { 17, 17 }, { 0, 0 }, 17, .extra = SWAY | RELOAD },
+		[WP_ERA_EXTRA] = { "I-Mod", "v_shock", "g_shock", "ef/snd/shock", "w_shock", { 0, 10 }, { 11, 11 }, .extra = SWAY | RELOAD },
 	},
 	{	// Blood: Bilder der Waffe siehe BloodWeapon
 		[WP_GAUNTLET] = { "Pitchfork", NULL, NULL, "bl/snd/fork" },
@@ -202,29 +207,29 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 		[WP_ERA_SIDEARM] = { "Flare Pistol", NULL, "s524", "bl/snd/flare" },
 	},
 	{	// Half-Life: Namen und Bilder wie bei UT2004 (Importer.halfLife)
-		[WP_GAUNTLET] = { "Crowbar", "v_hammer", NULL, "hl/snd/hammer", "w_hammer", { 0, 7 }, { 8, 8 } },
-		[WP_MACHINEGUN] = { "MP5", "v_mini", "g_mini", "hl/snd/mini", "w_mini", { 0, 7 }, { 8, 8 } },
-		[WP_SHOTGUN] = { "Shotgun", "v_flak", "g_flak", "hl/snd/flak", "w_flak", { 0, 17 }, { 18, 18 } },
-		[WP_PLASMAGUN] = { "Hivehand", "v_pulse", "g_pulse", "hl/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 } },
-		[WP_ROCKET_LAUNCHER] = { "RPG", "v_eight", "g_eight", "hl/snd/eight", "w_eight", { 0, 15 }, { 16, 16 } },
-		[WP_GRENADE_LAUNCHER] = { "Hand Grenade", "v_bio", "g_bio", "hl/snd/bio", "w_bio", { 0, 15 }, { 16, 16 } },
-		[WP_LIGHTNING] = { "Gluon Gun", "v_sun", "g_sun", "hl/snd/sun", "w_sun", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10 },
-		[WP_RAILGUN] = { "Crossbow", "v_sniper", "g_sniper", "hl/snd/sniper", "w_sniper", { 0, 17 }, { 18, 18 } },
-		[WP_BFG] = { "Tau Cannon", "v_war", "g_war", "hl/snd/war", "w_war", { 0, 17 }, { 18, 18 } },
-		[WP_ERA_SIDEARM] = { "9mm Pistol", "v_enforcer", "g_enforcer", "hl/snd/enforcer", "w_enforcer", { 0, 9 }, { 10, 10 } },
-		[WP_ERA_EXTRA] = { ".357 Magnum", "v_shock", "g_shock", "hl/snd/shock", "w_shock", { 0, 15 }, { 16, 16 } },
+		[WP_GAUNTLET] = { "Crowbar", "v_hammer", NULL, "hl/snd/hammer", "w_hammer", { 0, 7 }, { 8, 8 }, .extra = SWAY },
+		[WP_MACHINEGUN] = { "MP5", "v_mini", "g_mini", "hl/snd/mini", "w_mini", { 0, 7 }, { 8, 8 }, .extra = SWAY | RELOAD },
+		[WP_SHOTGUN] = { "Shotgun", "v_flak", "g_flak", "hl/snd/flak", "w_flak", { 0, 17 }, { 18, 18 }, .extra = SWAY | RELOAD },
+		[WP_PLASMAGUN] = { "Hivehand", "v_pulse", "g_pulse", "hl/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, .extra = SWAY },
+		[WP_ROCKET_LAUNCHER] = { "RPG", "v_eight", "g_eight", "hl/snd/eight", "w_eight", { 0, 15 }, { 16, 16 }, .extra = SWAY | RELOAD },
+		[WP_GRENADE_LAUNCHER] = { "Hand Grenade", "v_bio", "g_bio", "hl/snd/bio", "w_bio", { 0, 15 }, { 16, 16 }, .extra = SWAY },
+		[WP_LIGHTNING] = { "Gluon Gun", "v_sun", "g_sun", "hl/snd/sun", "w_sun", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10, .extra = SWAY },
+		[WP_RAILGUN] = { "Crossbow", "v_sniper", "g_sniper", "hl/snd/sniper", "w_sniper", { 0, 17 }, { 18, 18 }, .extra = SWAY | RELOAD },
+		[WP_BFG] = { "Tau Cannon", "v_war", "g_war", "hl/snd/war", "w_war", { 0, 17 }, { 18, 18 }, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "9mm Pistol", "v_enforcer", "g_enforcer", "hl/snd/enforcer", "w_enforcer", { 0, 9 }, { 10, 10 }, .extra = SWAY | RELOAD },
+		[WP_ERA_EXTRA] = { ".357 Magnum", "v_shock", "g_shock", "hl/snd/shock", "w_shock", { 0, 15 }, { 16, 16 }, .extra = SWAY | RELOAD },
 	},
 	{	// Unreal: Namen und Bilder wie bei UT2004 (Importer.unreal98)
-		[WP_GAUNTLET] = { "Dispersion Pistol", "v_hammer", NULL, "u1/snd/hammer", "w_hammer", { 0, 5 }, { 6, 6 } },
+		[WP_GAUNTLET] = { "Dispersion Pistol", "v_hammer", NULL, "u1/snd/hammer", "w_hammer", { 0, 5 }, { 6, 6 }, .extra = SWAY },
 		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "u1/snd/mini", "w_mini", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10 },
-		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "u1/snd/flak", "w_flak", { 0, 16 }, { 17, 17 } },
+		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "u1/snd/flak", "w_flak", { 0, 16 }, { 17, 17 }, .extra = SWAY },
 		[WP_PLASMAGUN] = { "Stinger", "v_pulse", "g_pulse", "u1/snd/pulse", "w_pulse", { 0, 3 }, { 4, 4 } },
-		[WP_ROCKET_LAUNCHER] = { "Eightball Gun", "v_eight", "g_eight", "u1/snd/eight", "w_eight", { 0, 15 }, { 16, 16 } },
+		[WP_ROCKET_LAUNCHER] = { "Eightball Gun", "v_eight", "g_eight", "u1/snd/eight", "w_eight", { 0, 15 }, { 16, 16 }, .extra = SWAY },
 		[WP_GRENADE_LAUNCHER] = { "GES BioRifle", "v_bio", "g_bio", "u1/snd/bio", "w_bio", { 0, 7 }, { 8, 8 } },
 		[WP_RAILGUN] = { "Rifle", "v_sniper", "g_sniper", "u1/snd/sniper", "w_sniper", { 0, 9 }, { 10, 10 } },
-		[WP_ERA_SHOTGUN] = { "Razorjack", "v_ripper", "g_ripper", "u1/snd/ripper", "w_ripper", { 0, 9 }, { 10, 10 } },
-		[WP_ERA_SIDEARM] = { "AutoMag", "v_enforcer", "g_enforcer", "u1/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 } },
-		[WP_ERA_EXTRA] = { "ASMD", "v_shock", "g_shock", "u1/snd/shock", "w_shock", { 0, 8 }, { 9, 9 } },
+		[WP_ERA_SHOTGUN] = { "Razorjack", "v_ripper", "g_ripper", "u1/snd/ripper", "w_ripper", { 0, 9 }, { 10, 10 }, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "AutoMag", "v_enforcer", "g_enforcer", "u1/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 }, .extra = SWAY },
+		[WP_ERA_EXTRA] = { "ASMD", "v_shock", "g_shock", "u1/snd/shock", "w_shock", { 0, 8 }, { 9, 9 }, .extra = SWAY },
 	},
 };
 
@@ -442,7 +447,7 @@ static const char *allSounds =
 	"rocketfly bladefly dispfly shell tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp gaspb gaspc land landb landc jump jumpb jumpc death1 death2 death3 death4 "
 	"death1b death2b death3b death4b death1c death2c death3c death4c pain1 pain2 pain3 pain4 pain1b pain2b pain3b pain4b pain1c pain2c pain3c pain4c",
 *dukeSounds =
-	"kickhit pistol chaingun shotgun shotcock rpg freeze boom bounce ricochet get drink weapon atomic tele gib land pain1 pain2 pain3 pain4 death pigpain pigdeath quip1 quip2 quip3 quip4 quip5";
+	"kickhit clipout clipin pistol chaingun shotgun shotcock rpg freeze boom bounce ricochet get drink weapon atomic tele gib land pain1 pain2 pain3 pain4 death pigpain pigdeath quip1 quip2 quip3 quip4 quip5";
 
 // Klänge von Quake 3 und was die anderen Spiele an ihrer Stelle spielten: Doom, Quake 1, Quake 2, -, Unreal Tournament, Duke, UT2004.
 // "null": dort war es still. NULL: Quake 3 bleibt. %i: Schritte 1 bis 4
@@ -1430,14 +1435,26 @@ static void HandAt( int era, int frame, vec3_t at ) {
 	}
 }
 
+// Wohin die Figur läuft, von ihrem Blick aus: 0 nach vorn, 1 rückwärts, 2 nach links, 3 nach rechts
+static int Step( const centity_t *cent ) {
+	vec3_t	angles, forward, right;
+	float	f, r;
+
+	VectorSet( angles, 0, cent->lerpAngles[YAW], 0 );
+	AngleVectors( angles, forward, right, NULL );
+	f = DotProduct( cent->currentState.pos.trDelta, forward );
+	r = DotProduct( cent->currentState.pos.trDelta, right );
+	return fabs( r ) > fabs( f ) * 1.5f ? ( r < 0 ? 2 : 3 ) : f < 0;	// schräg gilt als vorwärts oder rückwärts
+}
+
 qboolean CG_EraPlayer( centity_t *cent ) {
 	static const range_t	q1death[6] = { { 50, 60 }, { 61, 69 }, { 70, 84 }, { 85, 93 }, { 94, 102 }, { 94, 102 } };	// die letzte fiel im Original doppelt so oft
 	static const range_t	q2death[3] = { { 178, 183 }, { 184, 189 }, { 190, 197 } };
-	static const range_t	utdeath[3] = { { 24, 36 }, { 37, 48 }, { 49, 61 } };
+	static const range_t	utdeath[3] = { { 49, 61 }, { 62, 73 }, { 74, 86 } };
 	static const vec3_t		quadTint = { 0.5f, 0.6f, 1 };
 	entityState_t	*es = &cent->currentState, look1;
 	int				era = EntEra( es->number ), num = es->number, slot = Slot( es->weapon );
-	int				legs = es->legsAnim & ~ANIM_TOGGLEBIT, sinceFire, sincePain, sinceDeath, frame = -1;
+	int				legs = es->legsAnim & ~ANIM_TOGGLEBIT, sinceFire, sincePain, sinceDeath, step, frame = -1;
 	int				fall = es->frame ? es->frame : 1 + es->clientNum + ( legs >> 1 );	// welche Art zu sterben, siehe player_die
 	qboolean		dead = ( es->eFlags & EF_DEAD ) || legs <= BOTH_DEAD3, moving, air, quad = ( es->powerups & ( 1 << PW_QUAD ) ) != 0;
 	const look_t	*look = &looks[era][es->weapon];
@@ -1583,8 +1600,12 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 				frame = frame < 0 ? r.last : frame;
 			} else if ( sincePain < 150 ) {
 				frame = 23;
+			} else if ( air && ( CG_PointContents( cent->lerpOrigin, -1 ) & MASK_WATER ) ) {
+				frame = Loop( (range_t){ 42, 47 }, 6 );
 			} else if ( air ) {
-				frame = 22;
+				frame = es->pos.trDelta[2] < -100 ? 48 : 22;
+			} else if ( moving && ( step = Step( cent ) ) ) {	// rückwärts, links, rechts
+				frame = Loop( (range_t){ 18 + 6 * step, 23 + 6 * step }, era == ERA_HEXEN ? 10 : 17 );
 			} else {
 				r = moving ? ( sinceFire < 400 ? (range_t){ 13, 18 } : (range_t){ 7, 12 } ) : sinceFire < 300 ? (range_t){ 19, 21 } : (range_t){ 0, 6 };
 				frame = Loop( r, moving ? ( era == ERA_HEXEN ? 10 : 17 ) : sinceFire < 300 ? 15 : 6 );
@@ -3203,10 +3224,26 @@ static float WeaponDrop( const playerState_t *ps ) {
 	return 0;
 }
 
+// So lange lädt die Waffe nach dem letzten Schuss nach. 0: gar nicht, das Magazin ist nicht leer
+static int ReloadTime( const playerState_t *ps ) {
+	static int	shot, time;
+	int			cost, pool;
+
+	if ( shot != cg.predictedPlayerEntity.muzzleFlashTime ) {	// nur beim Schuss selbst: Danach kann ein Fundstück den Vorrat ändern
+		shot = cg.predictedPlayerEntity.muzzleFlashTime;
+		pool = BG_EraPool( ps->weapon, ps->generic1, &cost );
+		time = ps->ammo[pool] >= cost ? BG_EraPause( ps->weapon, ps->generic1, ps->ammo[pool] ) : 0;
+	}
+	return time;
+}
+
 // Waffe aus Unreal Tournament 2004: Schuss, Ziehen und Wegstecken, fließend zwischen den Bildern
 static void U4Frame( refEntity_t *re, const look_t *look, const playerState_t *ps, int since ) {
 	int		first = look->fire.first, last = look->fire.last, rest = look->idle.first;
-	float	at = since * 0.02f, drop = WeaponDrop( ps );
+	int		extra = rest + 11, wait = BG_EraFireTime( ps->weapon, ps->generic1, qfalse );
+	float	at = since * ( BG_Era( ps->generic1 ) == ERA_UT ? 0.01f : 0.02f ), drop = WeaponDrop( ps );
+	const int	reload = ReloadTime( ps );
+
 
 	if ( drop > 0 ) {
 		first = rest + ( ps->weaponstate == WEAPON_RAISING ? 1 : 6 );
@@ -3217,6 +3254,17 @@ static void U4Frame( refEntity_t *re, const look_t *look, const playerState_t *p
 		if ( ps->generic1 == ERA_HEXEN && ps->weapon == WP_MACHINEGUN && since < 150 ) {	// ein Lauf je Schuss, der linke zuerst
 			at = MIN( since * 0.03f, 2.99f ) + ( shots & 1 ? 0 : 3 );
 		}
+	}
+	if ( drop <= 0 && ( look->extra & RELOAD ) && since >= wait && since < wait + reload ) {
+		first = extra + ( look->extra & SWAY ? EXTRA : 0 );
+		last = first + EXTRA - 1;
+		at = ( EXTRA - 1 ) * (float)( since - wait ) / reload;
+	} else if ( drop <= 0 && ( look->extra & SWAY ) && first + (int)at > last ) {
+		at = fmod( ( since - ( look->loop ? 150 : ( last + 1 - first ) / ( BG_Era( ps->generic1 ) == ERA_UT ? 0.01f : 0.02f ) ) ) * 0.006f, EXTRA );
+		re->oldframe = extra + (int)at;
+		re->backlerp = 1 - ( at - (int)at );
+		re->frame = re->oldframe == extra + EXTRA - 1 ? extra : re->oldframe + 1;
+		return;
 	}
 	re->oldframe = first + (int)at;
 	re->backlerp = 1 - ( at - (int)at );
@@ -3307,7 +3355,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	}
 	memset( &re, 0, sizeof( re ) );
 	CG_CalculateWeaponPosition( re.origin, angles );
-	up = era >= ERA_U4 ? 0 : -24 * WeaponDrop( ps );
+	up = era >= ERA_UT && era != ERA_DUKE ? 0 : -24 * WeaponDrop( ps );
 	if ( QUAKE1( era ) ) {
 		up += 2;	// wie im Original bei voller Statusleiste, sonst verschwinden die Schrotflinten dahinter
 	} else if ( cg_fov.integer > 90 ) {
@@ -3323,7 +3371,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	if ( era == ERA_ET ) {
 		re.hModel = FigureModel( era, look->view, &cg.predictedPlayerEntity.currentState );
 	}
-	if ( era >= ERA_U4 ) {	// auch Turok 2 und Hexen II
+	if ( MESH( era ) ) {	// auch Turok 2 und Hexen II
 		U4Frame( &re, look, ps, since );
 	} else {
 		Lerp( &lerp, &re, era * ARSENAL + ps->weapon, frame );
@@ -3559,6 +3607,28 @@ static void DukeWeapon( playerState_t *ps ) {
 		SlipPic( ps, ERA_DUKE, since, x + 150, y + 150 + ( since < 200 ? 6 : 0 ), 120 );
 		break;
 	case WP_ERA_SIDEARM:
+		if ( since >= 167 && since < 167 + ReloadTime( ps ) ) {	// Magazin raus, neues hinein, Schlitten zurück
+			tick = 5 + 22 * ( since - 167 ) / ReloadTime( ps );
+			if ( lastTick < 5 || lastTick > tick ) {
+				trap_S_StartLocalSound( Snd( "duke/snd/clipout" ), CHAN_AUTO );
+			} else if ( lastTick < 15 && tick >= 15 ) {
+				trap_S_StartLocalSound( Snd( "duke/snd/clipin" ), CHAN_AUTO );
+			}
+			lastTick = tick;
+			if ( tick < 10 ) {
+				PutPic( "duke/v2528", x + 182, y + 230 );
+			} else if ( tick < 20 ) {
+				PutPic( "duke/v2530", x + ( tick < 15 ? 232 - tick * 8 : 112 + tick * 2 ), y + ( tick < 15 ? 130 + tick * 16 : 430 - tick * 8 ) );
+				PutPic( "duke/v2529", x + 212, y + 220 );
+			} else if ( tick < 25 ) {
+				PutPic( "duke/v2532", x + ( tick < 23 ? 172 : 152 ), y + ( tick < 23 ? 235 : 245 ) );
+				PutPic( "duke/v2529", x + 212, y + ( tick < 23 ? 210 : 220 ) );
+			} else {
+				PutPic( "duke/v2529", x + 188, y + 235 );
+			}
+			break;
+		}
+		lastTick = 0;
 		PutPic( va( "duke/v%i", 2524 + ( tick < 5 ? pistol[tick] : 0 ) ), x + 183 - ( tick == 2 ? 3 : 0 ), y + 244 );
 		break;
 	case WP_SHOTGUN:
@@ -3615,12 +3685,12 @@ static void DukeWeapon( playerState_t *ps ) {
 
 // Waffen aus Blood (QAV-Dateien): ganze Bilder an ihrem Platz auf 320 x 200, 120 Schritte je Sekunde
 static void BloodWeapon( playerState_t *ps ) {
-	static const struct { const char *name; int idle, shots, ticks; } guns[ARSENAL] = {	// wie blutWaffen in Blood.swift
-		[WP_GAUNTLET] = { "FORK", 1, 10, 5 }, [WP_SHOTGUN] = { "SHOT", 1, 8, 5 }, [WP_MACHINEGUN] = { "TOMM", 1, 8, 8 }, [WP_ROCKET_LAUNCHER] = { "NAPA", 5, 9, 7 }, [WP_GRENADE_LAUNCHER] = { "BUND", 3, 17, 5 },
-		[WP_LIGHTNING] = { "SPRA", 3, 4, 5 }, [WP_PLASMAGUN] = { "TESL", 3, 8, 6 }, [WP_BFG] = { "LEEC", 0, 13, 5 }, [WP_RAILGUN] = { "VOOD", 1, 12, 5 }, [WP_ERA_SIDEARM] = { "FLAR", 1, 8, 8 } };
+	static const struct { const char *name; int idle, shots, ticks, up, down; } guns[ARSENAL] = {	// wie blutWaffen in Blood.swift, dahinter die Bilder beim Ziehen und Wegstecken
+		[WP_GAUNTLET] = { "FORK", 1, 10, 5, 5, 5 }, [WP_SHOTGUN] = { "SHOT", 1, 8, 5, 5, 5 }, [WP_MACHINEGUN] = { "TOMM", 1, 8, 8, 6, 6 }, [WP_ROCKET_LAUNCHER] = { "NAPA", 5, 9, 7, 6, 6 }, [WP_GRENADE_LAUNCHER] = { "BUND", 3, 17, 5, 6, 6 },
+		[WP_LIGHTNING] = { "SPRA", 3, 4, 5, 0, 5 }, [WP_PLASMAGUN] = { "TESL", 3, 8, 6, 6, 6 }, [WP_BFG] = { "LEEC", 0, 13, 5, 5, 4 }, [WP_RAILGUN] = { "VOOD", 1, 12, 5, 4, 4 }, [WP_ERA_SIDEARM] = { "FLAR", 1, 8, 8, 6, 5 } };
 	static float	sway;
 	static int		lastTime, loaded;
-	const float		step = Com_Clamp( 0, 0.1f, ( cg.time - lastTime ) * 0.001f );
+	const float		step = Com_Clamp( 0, 0.1f, ( cg.time - lastTime ) * 0.001f ), drop = WeaponDrop( ps );
 	int				since, frame;
 	float			x, y;
 	byte			rgba[4];
@@ -3635,12 +3705,18 @@ static void BloodWeapon( playerState_t *ps ) {
 		sway += step * 6 * Com_Clamp( 0, 1, cg.xyspeed / 366 );
 	}
 	x = 8 * sin( sway );
-	y = 5 * fabs( cos( sway ) ) + 100 * WeaponDrop( ps );
+	y = 5 * fabs( cos( sway ) ) + ( ps->weapon == SLIP_GUN ? 100 * drop : 0 );
 	LightAt( cg.refdef.vieworg, since < 110, rgba );
 	color[0] = rgba[0] / 255.0f; color[1] = rgba[1] / 255.0f; color[2] = rgba[2] / 255.0f; color[3] = 1;
 	trap_R_SetColor( color );
 	if ( ps->weapon == SLIP_GUN ) {
 		SlipPic( ps, ERA_BLOOD, since, x + 100, y + 84 + ( since < 200 ? 6 : 0 ), 120 );
+	} else if ( guns[ps->weapon].name && drop > 0 ) {
+		if ( ps->weaponstate == WEAPON_RAISING && guns[ps->weapon].up ) {
+			PutPic( va( "bl/v%sU%i", guns[ps->weapon].name, (int)( ( 1 - drop ) * ( guns[ps->weapon].up - 0.01f ) ) ), x, y );
+		} else {
+			PutPic( va( "bl/v%sD%i", guns[ps->weapon].name, (int)( drop * ( guns[ps->weapon].down - 0.01f ) ) ), x, y );
+		}
 	} else if ( guns[ps->weapon].name ) {
 		frame = since < 3000 ? (int)( since * 0.12f / guns[ps->weapon].ticks ) : 999;
 		if ( ps->weapon == WP_LIGHTNING && since < 150 ) {

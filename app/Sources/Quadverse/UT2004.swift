@@ -54,7 +54,7 @@ extension Importer {
 
         // Figur: Malcolm. Das Modell ist 92 Einheiten hoch, hier so groß wie sein Treffkasten.
         let fp = try u.paket("HumanMaleA"); guard let fe = fp.export("MercMaleD", "SkeletalMesh") else { throw ImportFehler(text: "Unreal Tournament 2004: Malcolm is missing.") }
-        let folgen4 = [("idle_rifle", 7), ("runf", 6), ("runf+rifle_burst", 6), ("rifle_burst", 3), ("jumpf_mid", 1), ("hitf", 1), ("deathb", 13), ("deathf", 12), ("deathl", 13)]
+        let folgen4 = [("idle_rifle", 7), ("runf", 6), ("runf+rifle_burst", 6), ("rifle_burst", 3), ("jumpf_mid", 1), ("hitf", 1), ("runb", 6), ("runl", 6), ("runr", 6), ("swimf", 6), ("jumpf_land", 1), ("deathb", 13), ("deathf", 12), ("deathl", 13)]
         let (f, hand, _) = try Skelett(fp, fe, u).netz(["runf+rifle_burst"]), mass: Float = 0.62, hoch = V3(0, 0, 4.5), haltung = try u.stellungen(f, folgen4)
         try baue("player", fp, f, haltung.map { f.punkte($0).map { $0 * mass + hoch } })
         // Zweite und dritte Figur: ein Skaarj und Lauren, auf dieselbe Größe gebracht, die Füße auf derselben Höhe
@@ -83,8 +83,8 @@ extension Importer {
             let t = vorn.split(separator: ".").map(String.init), p = try u.paket(t[0]); guard let e = p.export(t[1], "SkeletalMesh") else { throw ImportFehler(text: "Unreal Tournament 2004: \(vorn) is missing.") }
             let (m, _, ort) = try Skelett(p, e, u).netz(["fireloop@bone barrels"]), d = Pose.dreh(dreh), breit = 1 / tan(winkel * .pi / 360)
             func lage(_ a: V3) -> V3 { let v = d.act(V3(a.x, -a.y, a.z) * gross) + weg * (90 / winkel); return V3(v.x, -v.y * breit, v.z * breit) * 3 }   // Pawn.CalcDrawOffset; der engere Blickwinkel steckt in der Breite
-            // Schuss, Ruhe, Ziehen, Wegstecken: So zählt sie CG_EraViewWeapon ab.
-            let bilder = try u.stellungen(m, [schuss, ("idle", 1), (m.folgen["select"] == nil ? "pickup" : "select", 5), ("putdown", 5)])
+            // Schuss, Ruhe, Ziehen, Wegstecken, Ruhebewegung: So zählt sie CG_EraViewWeapon ab.
+            let bilder = try u.stellungen(m, [schuss, ("idle", 1), (m.folgen["select"] == nil ? "pickup" : "select", 5), ("putdown", 5), ("idle", Self.spiel)])
             var blitz: [Modell.Flaeche] = []
             if let (art, knochen, r) = Self.blitze4[n] {
                 let sh = "gen/u4/m_muz_" + art; if erledigt[sh] == nil { erledigt[sh] = sh; shader += "\(sh)\n{\n cull disable\n {\n  map \(sh).tga\n  blendFunc add\n  rgbGen identity\n }\n}\n" }

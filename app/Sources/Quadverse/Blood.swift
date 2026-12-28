@@ -120,6 +120,8 @@ extension Duke {
 }
 
 extension Importer {
+    /// Ziehen und Wegstecken: UP und DOWN hinter diesem Namen. Die Spraydose hat zum Ziehen keinen eigenen Film
+    static let blutHand = ["FORK": "FORK", "SHOT": "SHOT", "TOMM": "TOM", "NAPA": "NAP", "BUND": "BUN", "SPRA": "CAN", "TESL": "SGUN", "LEEC": "STAF", "VOOD": "VD", "FLAR": "FLAR"]
     /// Waffen in der Hand: Filme für Ruhe und Schuss, jeder wievielte Schritt gebraucht wird. Dieselbe Tabelle steht in cg_era.c (bloodGuns)
     static let blutWaffen: [(String, String, Int, [String], Int)] = [("FORK", "FORKIDLE", 1, ["PFORK"], 1), ("SHOT", "SHOTI1", 1, ["SHOTF3", "SHOTL1"], 1), ("TOMM", "TOMIDLE", 1, ["TOMFIRE"], 1), ("NAPA", "NAPIDLE", 2, ["NAPFIRE"], 1), ("BUND", "BUNIDLE", 2, ["BUNTHRO"], 1),
         ("SPRA", "CANIDLE", 2, ["CANFIRE"], 1), ("TESL", "SGUNIDL1", 2, ["SGUNFIR1"], 1), ("LEEC", "STAFIDL1", 1, ["STAFIRE1"], 1), ("VOOD", "VDIDLE1", 1, ["VDFIRE1"], 1), ("FLAR", "FLARIDLE", 1, ["FLARFIR2"], 1)]
@@ -149,7 +151,8 @@ extension Importer {
         for n in Self.blutBilder { try bild("bl", "s\(n)", steht(n), welt: true, mass: (0.55, 0.55)) }
         try bild("bl", "s2628k", steht(2628), welt: true, mass: (0.28, 0.28)); try bild("bl", "s519k", steht(519), welt: true, mass: (0.3, 0.3))   // Splitter und kleine Heilung kannte Blood nicht
         for (n, ruhe, r, schuss, s) in Self.blutWaffen {
-            for (z, filme, weite) in [("I", [ruhe], r), ("F", schuss, s)] { for (i, b) in try filme.flatMap(g.film).enumerated() where i % weite == 0 { try bild("bl", "v\(n)\(z)\(i / weite)", b, welt: false, mal: 2) } }
+            let h = Self.blutHand[n]!
+            for (z, filme, weite) in [("I", [ruhe], r), ("F", schuss, s), ("D", [h + "DOWN"], 1)] + (g.hat(h + "UP.QAV") ? [("U", [h + "UP"], 1)] : []) { for (i, b) in try filme.flatMap(g.film).enumerated() where i % weite == 0 { try bild("bl", "v\(n)\(z)\(i / weite)", b, welt: false, mal: 2) } }
         }
         func flach(_ n: String, _ k: Int) throws { var b = try g.bild(k); b.links = 0; b.oben = 0; try bild("bl", n, b, welt: false) }
         try flach("BAR", 2200); for i in 0..<10 { try flach("DIGI\(i)", 2190 + i); try flach("BLUE\(i)", 2240 + i); try flach("SMAL\(i)", 2230 + i); if i < 3 { try flach("ARMR\(i)", 2207 + i) } }

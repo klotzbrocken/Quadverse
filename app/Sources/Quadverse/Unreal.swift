@@ -246,11 +246,19 @@ final class Unreal {
         return Netz(folgen: folgen, texturen: tex, stoffe: (0..<st.1).map { p.i32(st.0 + 8*$0 + 4) }, ecken: (0..<ec.1).map { (sonder + p.u16(ec.0 + 4*$0), ((Float(p.b(ec.0 + 4*$0 + 2)) + 0.5) / 256, (Float(p.b(ec.0 + 4*$0 + 3)) + 0.5) / 256)) },
                     dreiecke: (0..<fl.1).map { (p.u16(fl.0 + 8*$0), p.u16(fl.0 + 8*$0 + 2), p.u16(fl.0 + 8*$0 + 4), p.u16(fl.0 + 8*$0 + 6)) }, punkte: punkte, bilder: bilder, hand: so.1 > 0 ? (p.u16(so.0), p.u16(so.0 + 2), p.u16(so.0 + 4)) : nil)
     }
-    /// Bildnummern der Folgen. Jede Folge bekommt `zahl` Bilder, egal wie viele das Original hat.
+    /// Bildnummern der Folgen. Jede Folge bekommt `zahl` Bilder, egal wie viele das Original hat. „-name“ läuft rückwärts.
     func stellungen(_ m: Netz, _ folgen: [(String, Int)]) throws -> [Int] {
         try folgen.flatMap { name, zahl in
-            guard let g = name == "" ? (0, 1) : m.folgen[name.lowercased()] else { throw ImportFehler(text: "Unreal Tournament: a model has no animation \(name).") }
-            return (0..<zahl).map { min(m.bilder - 1, g.0 + (zahl > 1 ? $0 * max(1, g.1) / zahl : 0)) }
+            let zurueck = name.hasPrefix("-"); guard let g = name == "" ? (0, 1) : m.folgen[name.lowercased().drop { $0 == "-" }.description] else { throw ImportFehler(text: "Unreal Tournament: a model has no animation \(name).") }
+            return (0..<zahl).map { zurueck ? zahl - 1 - $0 : $0 }.map { min(m.bilder - 1, g.0 + (zahl > 1 ? $0 * max(1, g.1) / zahl : 0)) }
+        }
+    }
+    /// Ruhebewegung einer Waffe, gleichmäßig und als Schleife. Manche Folgen haben nur zwei Stellungen, dazwischen wird gerechnet.
+    func ruhe(_ m: Netz, _ name: String) throws -> [[V3]] {
+        guard let g = m.folgen[name] else { throw ImportFehler(text: "Unreal Tournament: a model has no animation \(name).") }
+        return (0..<Importer.spiel).map { i in
+            let f = Float(i * g.zahl) / Float(Importer.spiel), k = Int(f), r = f - Float(k)
+            return zip(m.punkte(g.start + k), m.punkte(g.start + (k + 1) % g.zahl)).map { $0 + ($1 - $0) * r }
         }
     }
     /// Baut das Modell, `punkte` liefert je Bild die fertigen Orte.

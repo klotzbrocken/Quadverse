@@ -27,7 +27,8 @@ extension Importer {
         func ding(_ name: String, _ netz: String, _ mass: Float, ersatz: String? = nil) throws { try nimm(name, netz, ersatz: ersatz) { m in [m.punkte(0).map { $0 * mass }] } }
 
         // Figuren: Dante, Gina und ein Skaarj Trooper, alle so groß wie ihr Treffkasten. Bilder wie bei Unreal Tournament
-        let mensch = Self.figur.map(\.0), skaarj = ["breath", "jog", "jogfire", "firing", "inair", "guthit", "death", "death2", "death3"]
+        let mensch = Self.figur.map { ["backrun": "-runlg", "strafel": "runlg", "strafer": "runlg"][$0.0] ?? $0.0 }   // seitwärts lief man im Original wie vorwärts
+        let skaarj = ["breath", "jog", "jogfire", "firing", "inair", "guthit", "-jog", "straferight", "strafeleft", "swim", "landed", "death", "death2", "death3"]
         let figuren = try [("", "UnrealShare.Male3", "UnrealShare.Skins.Dante", mensch), ("2", "UnrealShare.Female1", "UnrealShare.Skins.Gina", mensch.map { $0 == "dead1" ? "dead4" : $0 }), ("3", "UnrealI.sktrooper", "UnrealI.Skins.sktrooper1", skaarj)].map { z, netz, anzug, folgen in
             let f = try u.netz(netz), lage = try u.stellungen(f, Array(zip(folgen, Self.figur.map(\.1)))).map(f.punkte), hoehen = lage[0].map(\.z), g = 56.5 / (hoehen.max()! - hoehen.min()!), hoch = V3(0, 0, -24 - hoehen.min()! * g)
             // Der Schild des Skaarj ist gerechnet und bleibt weg
@@ -38,20 +39,20 @@ extension Importer {
         // Keine Bilder für die Anzeige im Original, darum die Köpfe selbst. Sie fliegen auch beim Zerplatzen
         for (z, n) in [("", "Male1Head"), ("2", "FemHead1"), ("3", "SkaarjHead")] { try nimm("head" + z, "UnrealShare." + n) { m in let p = m.punkte(0), h = p.map(\.z), g = 10 / (h.max()! - h.min()!); return [p.map { $0 * g }] } }
 
-        // Name, vor dem Auge (Netz, Größe, Lage, Schuss, Ruhe, Ziehen), in der Hand, am Boden. Schuss, 1 Ruhe, 5 Ziehen, 5 Wegstecken, 20 je Sekunde: So zählt sie cg_era.c ab
+        // Name, vor dem Auge (Netz, Größe, Lage, Schuss, Ruhe, Ziehen), in der Hand, am Boden. Schuss, 1 Ruhe, 5 Ziehen, 5 Wegstecken, 20 je Sekunde, dahinter die Ruhebewegung: So zählt sie cg_era.c ab
         let waffen: [(String, String, Float, V3, [(String, Int)], String, String, String, String?)] = [
             ("hammer", "UnrealShare.DPistol", 1, V3(3.8, -2, -2), [("shoot1", 6)], "idle1", "select1", "UnrealShare.DPistol3rd", nil),
             ("mini", "UnrealI.minigunM", 1, V3(5.6, -1.5, -1.8), [("shoot1", 10)], "still", "select", "UnrealI.SMini3", "UnrealI.minipick"),
-            ("flak", "UnrealI.Flak", 1.2, V3(2.1, -1.5, -1.25), [("fire", 7), ("loading", 10)], "still", "select", "UnrealI.Flak3rd", "UnrealI.FlakPick"),
+            ("flak", "UnrealI.Flak", 1.2, V3(2.1, -1.5, -1.25), [("fire", 7), ("loading", 10)], "sway", "select", "UnrealI.Flak3rd", "UnrealI.FlakPick"),
             ("bio", "UnrealI.BRifle", 1, V3(2, -0.7, -1.15), [("fire", 8)], "still", "select", "UnrealI.BRifle3", "UnrealI.BRiflePick"),
             ("eight", "UnrealShare.EightB", 1, V3(1.9, 0, -1.89), [("fire", 6), ("loading", 10)], "idle", "select", "UnrealShare.8Ball3rd", "UnrealShare.EightPick"),
             ("sniper", "UnrealI.RifleM", 1, V3(3.2, -1.2, -1.7), [("fire", 10)], "still", "select", "UnrealI.Rifle3rd", "UnrealI.RiPick"),
             ("pulse", "UnrealShare.StingerM", 1.7, V3(4.2, -3, -4), [("fireone", 4)], "still", "select", "UnrealShare.Stinger3rd", "UnrealShare.StingerPickup"),
             ("ripper", "UnrealI.Razor", 1, V3(2, 0, -0.9), [("fire", 10)], "idle", "select", "UnrealI.Razor3rd", "UnrealI.RazPick"),
-            ("enforcer", "UnrealShare.AutoMagR", 1, V3(4.8, -1.7, -2.7), [("shoot", 6)], "still", "select", "UnrealShare.auto3rd", "UnrealShare.AutoMagPickup"),
-            ("shock", "UnrealShare.ASMDM", 1, V3(3.5, -1.8, -2), [("fire1", 9)], "still", "select", "UnrealShare.ASMD3", "UnrealShare.ASMDPick")]
+            ("enforcer", "UnrealShare.AutoMagR", 1, V3(4.8, -1.7, -2.7), [("shoot", 6)], "sway1", "select", "UnrealShare.auto3rd", "UnrealShare.AutoMagPickup"),
+            ("shock", "UnrealShare.ASMDM", 1, V3(3.5, -1.8, -2), [("fire1", 9)], "sway", "select", "UnrealShare.ASMD3", "UnrealShare.ASMDPick")]
         for (n, netz, gross, weg, schuss, ruhe, zieh, hand, boden) in waffen {
-            try nimm("v_" + n, netz) { m in try u.stellungen(m, schuss + [(ruhe, 1), (zieh, 5), (zieh.hasSuffix("1") ? "down1" : "down", 5)]).map { m.punkte($0).map { $0 * 8 * gross + weg * 8 } } }
+            try nimm("v_" + n, netz) { m in try (u.stellungen(m, schuss + [(ruhe, 1), (zieh, 5), (zieh.hasSuffix("1") ? "down1" : "down", 5)]).map(m.punkte) + (ruhe == "still" ? [] : u.ruhe(m, ruhe))).map { $0.map { $0 * 8 * gross + weg * 8 } } }
             for (z, lage, h, g, hoch) in figuren { try nimm("w\(z)_" + n, hand) { m in let p = m.punkte(0); return lage.map { let f = Unreal.hand($0, h); return p.map { f($0) * g + hoch } } } }
             if let boden { try ding("g_" + n, boden, UTKarte.mass) }
         }

@@ -42,8 +42,8 @@ extension Importer {
         try schreib("gen/tk/m_env.tga", bild("env").tga(Unreal.palette, mal: 1).0)
         try himmelT(bild("sky2"), bild("clouds-1"))
 
-        // Figuren: Turok, Adon und der Fireborn teilen sich ein Skelett. Bilder wie bei UT2004: 7 Ruhe, 6 Laufen, 6 Laufen mit Schuss, 3 Schuss, Sprung, Treffer, Tode zu 13, 12 und 13
-        let folgen: [(Int, Int, Bool)] = [(1, 7, true), (2010, 6, true), (2010, 6, true), (1, 3, false), (2010, 1, false), (4400, 1, false), (7000, 13, false), (7200, 12, false), (7505, 13, false)]; var haltung: [[Pose]] = []
+        // Figuren: Turok, Adon und der Fireborn teilen sich ein Skelett. Bilder wie bei UT2004: 7 Ruhe, 6 Laufen, 6 Laufen mit Schuss, 3 Schuss, Sprung, Treffer, je 6 rückwärts, links, rechts und schwimmen, Fallen, Tode zu 13, 12 und 13
+        let folgen: [(Int, Int, Bool)] = [(1, 7, true), (2010, 6, true), (2010, 6, true), (1, 3, false), (2010, 1, false), (4400, 1, false), (2015, 6, true), (2050, 6, true), (2060, 6, true), (2210, 6, true), (2010, 1, false), (7000, 13, false), (7200, 12, false), (7505, 13, false)]; var haltung: [[Pose]] = []
         for (nr, (id, n, kreis)) in folgen.enumerated() {
             let f = try t.folge(s, 551, id)
             for i in 0..<n {
@@ -64,7 +64,7 @@ extension Importer {
             ("eight", 974, V3(950, 1000, 1500), 14, 0.4, 17, 973, 42), ("bio", 612, V3(350, 800, 1600), 14, 1, 16, 613, 44), ("sniper", 336, V3(420, 800, 1500), 17, 1, 15, 335, 42), ("war", 863, V3(700, 1300, 2000), 21, 1, 23, 0, 0)]
         for (n, m, auge, zahl, teil, hand, boden, lang) in waffen {
             let schuss = try t.folge(s, m, 20210), ruhe = try t.folge(s, m, 20100), zieh = try t.folge(s, m, 20000), weg = try t.folge(s, m, 20010)
-            let posen = (0..<zahl).map { schuss.lage(schuss.dauer * teil * Float($0) / Float(zahl)) } + [ruhe.lage(0)] + (0..<5).map { zieh.lage(zieh.dauer * Float($0) / 4) } + (0..<5).map { weg.lage(weg.dauer * Float($0) / 4) }
+            let posen = (0..<zahl).map { schuss.lage(schuss.dauer * teil * Float($0) / Float(zahl)) } + [ruhe.lage(0)] + (0..<5).map { zieh.lage(zieh.dauer * Float($0) / 4) } + (0..<5).map { weg.lage(weg.dauer * Float($0) / 4) } + (0..<Self.spiel).map { ruhe.lage(ruhe.dauer * Float($0) / Float(Self.spiel)) }
             var v = try formT(t, s, t.netze(s, m), posen) { V3(auge.y - $0.y, $0.x - auge.x, $0.z - auge.z) / 30 }
             if !["hammer", "sniper"].contains(n) { v.flaechen.append(try blitzT(v, zahl, n == "enforcer" ? V3(0.5, 1, 0.6) : V3(1, 0.8, 0.45), bild("muzflsh"), n == "enforcer")) }
             try modell("tk", "v_" + n, v, [])

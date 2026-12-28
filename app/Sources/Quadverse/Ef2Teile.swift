@@ -35,10 +35,12 @@ extension Importer {
             let ruhe = try b("idle1"), lauf = try b("run"), zielt = try b("comp-rifle-idle"), feuert = try b("comp-rifle-fire"), springt = try b("jump-run-middle"), leidet = try b("pain-chest")
             var l = reihe(ruhe, 7, schleife: true).map { r.lage(ruhe, $0, oben: zielt, $0 * zielt.bilder.count / ruhe.bilder.count) } + reihe(lauf, 6, schleife: true).map { r.lage(lauf, $0, oben: zielt, 0) }
             l += reihe(lauf, 6, schleife: true).enumerated().map { r.lage(lauf, $1, oben: feuert, $0 % feuert.bilder.count) } + [0, 2, 4].map { r.lage(ruhe, 0, oben: feuert, $0) } + [r.lage(springt, 0, oben: zielt, 0), r.lage(leidet, leidet.bilder.count / 2)]
+            for n in ["run-back", "strafe-L", "strafe-R", "jump-crouch-air"] { let a = try b(n); l += reihe(a, 6, schleife: true).map { r.lage(a, $0, oben: zielt, 0) } }   // Schwimmen gab es nicht, dort zieht man die Beine an
+            let landet = try b("jump-run-end"); l.append(r.lage(landet, 0, oben: zielt, 0))
             for (n, k) in [("death2", 13), ("death-knockback", 12), ("death-knockforward", 13)] { let a = try b(n); l += reihe(a, k).map { r.lage(a, $0) } }
             var m = Modell(flaechen: []); try teil(&m, r, t, l, gross: mass, tiefer: 24); try dazu("player" + zahl, m)   // der Ursprung liegt hier 24 über den Füßen
             guard let rechts = r.knochen.firstIndex(where: { $0.name == "tag_rhand" }), let kopf = r.knochen.firstIndex(where: { $0.name == "bip01 head" }) else { throw ImportFehler(text: "\(titel): a figure lacks its hand or head.") }
-            hand.append(l.prefix(24).map { Pose(q: $0[rechts].q, t: $0[rechts].t * mass - V3(0, 0, 24)) })
+            hand.append(l.prefix(Self.lebend).map { Pose(q: $0[rechts].q, t: $0[rechts].t * mass - V3(0, 0, 24)) })
             // Der Kopf allein, er fliegt bei Volltreffern davon
             func amKopf(_ k: Int) -> Bool { var k = k; while k >= 0 { if k == kopf { return true }; k = r.knochen[k].eltern }; return false }
             var k = r; for (i, f) in r.flaechen.enumerated() {
@@ -51,7 +53,7 @@ extension Importer {
 
         for (kurz, wer) in [("r", "red"), ("b", "blue")] { let t = try w.tiki("models/item/ctf_\(wer)flag.tik"), r = try w.rumpf(t); var m = Modell(flaechen: []); try teil(&m, r, t, [r.lage()], gross: mass); try flagge("ef", kurz, m, nil) }
 
-        // Waffen. Ich-Ansicht aus dem Auge gesehen, 20 Bilder je Sekunde: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken
+        // Waffen. Ich-Ansicht aus dem Auge gesehen, 20 Bilder je Sekunde: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken, die Ruhebewegung und bei Waffen mit Magazin das Nachladen
         let waffen: [(n: String, datei: String, schuss: [String], ruhe: String, zieh: String, weg: String)] = [
             ("hammer", "batleth", ["fire-l-jab"], "idle01", "raise", "down"), ("mini", "burstrifle", ["fire-g5-1", "fire-g5-2", "fire-g5-3"], "idle1", "raise", "down"), ("flak", "fieldassaultrifle", ["fire1"], "idle1", "raise", "down"),
             ("pulse", "compressionrifle", ["fire1"], "idle1", "raise", "down"), ("eight", "photon", ["fire-1"], "idle", "raise", "down"), ("bio", "grenadelauncher", ["fire-a"], "idle-a", "raise", "down-a"), ("sun", "phaser", ["fire"], "idle1", "raise", "down"),
@@ -60,7 +62,7 @@ extension Importer {
             let t = try w.tiki("models/weapons/viewmodel-\(a.datei).tik"), r = try w.rumpf(t), ort = t.modell.split(separator: "/").dropLast().joined(separator: "/")
             func b(_ n: String) throws -> Wolf.Bewegung { try w.bewegung("\(ort)/\(n).ska") }
             let schuss = try a.schuss.map(b).flatMap { b in b.bilder.indices.map { r.lage(b, $0) } }.prefix(40), ruhe = try r.lage(b(a.ruhe)), zieh = try b(a.zieh), weg = try b(a.weg)
-            var m = Modell(flaechen: []); var folge = Array(schuss); folge.append(ruhe); folge += reihe(zieh, 5).map { r.lage(zieh, $0) }; folge += reihe(weg, 5).map { r.lage(weg, $0) }; try teil(&m, r, t, folge, gross: 1); try dazu("v_" + a.n, m)
+            var m = Modell(flaechen: []); var folge = Array(schuss); folge.append(ruhe); folge += reihe(zieh, 5).map { r.lage(zieh, $0) }; folge += reihe(weg, 5).map { r.lage(weg, $0) }; let spiel = try b(a.ruhe); folge += reihe(spiel, Self.spiel, schleife: true).map { r.lage(spiel, $0) }; if !["hammer", "sun", "sniper", "war"].contains(a.n) { let laden = try b("reload"); folge += reihe(laden, Self.spiel).map { r.lage(laden, $0) } }; try teil(&m, r, t, folge, gross: 1); try dazu("v_" + a.n, m)
             let d = try w.tiki("models/weapons/worldmodel-\(a.datei).tik"), q = try w.rumpf(d), l = q.lage()
             for (i, h) in hand.enumerated() { var m = Modell(flaechen: []); try teil(&m, q, d, h.map { h in l.map { Pose(q: h.q * $0.q, t: h.q.act($0.t) + h.t / mass) } }, gross: mass); try dazu("w\(i == 0 ? "" : "\(i + 1)")_\(a.n)", m) }
             if a.n != "hammer" { var m = Modell(flaechen: []); try teil(&m, q, d, [l], gross: 1.3 * mass / 0.65); try dazu("g_" + a.n, m) }

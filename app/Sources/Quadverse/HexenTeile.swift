@@ -29,7 +29,8 @@ extension Importer {
         // Figuren stehen auf ihrem Ursprung. Bilder wie bei UT2004, der dritte Tod ist der ohne Kopf
         for (n, d, ruhe, lauf, hieb, schmerz, sprung, tod, kopf) in [("player", "paladin", 235, 197, (15, 26), 166, 140, 47, 67), ("player2", "assassin", 227, 189, (15, 18), 158, 132, 39, 59), ("player3", "necro", 216, 205, (174, 181), 197, 203, 20, 40)] {
             let a = wahl(ruhe, ruhe + 12, 7) + (0..<6).map { lauf + 2 * $0 }, b = wahl(hieb.0, hieb.1, 6) + wahl(hieb.0, hieb.1, 3) + [sprung + 5, schmerz + 3]
-            try modellH(n, d, a + b + wahl(tod, tod + 19, 13) + wahl(tod, tod + 19, 12) + wahl(kopf, kopf + (d == "necro" ? 19 : 27), 13), hoch: -24)
+            let schritte = a.suffix(6), rest = Array(schritte.reversed()) + schritte + schritte + schritte + [sprung + 9]   // seitwärts und im Wasser lief man im Original wie vorwärts
+            try modellH(n, d, a + b + rest + wahl(tod, tod + 19, 13) + wahl(tod, tod + 19, 12) + wahl(kopf, kopf + (d == "necro" ? 19 : 27), 13), hoch: -24)
         }
         try modellH("head", "h_pal"); try modellH("head2", "h_ass"); try modellH("head3", "h_nec"); for (n, d) in [("gib1", "flesh1"), ("gib2", "flesh2"), ("gib3", "flesh3"), ("gib4", "flesh2")] { try modellH(n, d) }
         // In der Hand: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken (gab es nicht, das Ziehen rückwärts), dahinter die Bewegung in der Ruhe. Alles 20 Bilder je Sekunde

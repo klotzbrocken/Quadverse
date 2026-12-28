@@ -194,12 +194,14 @@ extension Importer {
         func gross(_ m: inout Modell, _ f: Float, _ weg: V3 = V3()) { for i in m.flaechen.indices { m.flaechen[i].bilder = m.flaechen[i].bilder.map { $0.map { $0 * f + weg } } } }
 
         // Figuren: Der Oberkörper zielt, die Beine laufen dazu, wie im Original. Alle drei haben dieselben 77 Bewegungen in derselben Reihenfolge.
-        let ruhe = 1, rennt = 3, sprung = 8, zielt = 49, schiesst = 50
+        let ruhe = 1, rennt = 3, sprung = 8, schwimmt = 10, zielt = 49, schiesst = 50
         var hand: [[[String: Pose]]] = [], masse: [(Float, V3)] = []
         for (nr, n) in ["gordon", "barney", "hgrunt"].enumerated() {
             let p = try Puppe(h, "player/\(n)/\(n)"), sh = try stoffe(p); guard p.folgen > 50 else { throw ImportFehler(text: "Half-Life: figure \(n) lacks movements.") }
             var beine = Set<Int>(); for (i, k) in p.knochen.enumerated() { if k.name == "Bip01" || k.name == "Bip01 Pelvis" || (k.eltern >= 0 && beine.contains(k.eltern) && k.name != "Bip01 Spine") { beine.insert(i) } }
-            func lage(_ unten: Int, _ u: Float, _ oben: Int, _ o: Float) -> [Pose] { let a = p.gelenke(unten, u * Float(p.laenge(unten) - 1)), b = p.gelenke(oben, o * Float(p.laenge(oben) - 1)); return p.raum(a.indices.map { beine.contains($0) ? a[$0] : b[$0] }) }
+            func lage(_ unten: Int, _ u: Float, _ oben: Int, _ o: Float, dreh: Float = 0) -> [Pose] { let a = p.gelenke(unten, u * Float(p.laenge(unten) - 1)), b = p.gelenke(oben, o * Float(p.laenge(oben) - 1)); let g = a.indices.map { beine.contains($0) ? a[$0] : b[$0] }, z = p.raum(g); if dreh == 0 { return z }
+                let q = simd_quatf(angle: dreh, axis: V3(0, 0, 1)), m = V3(z[0].t.x, z[0].t.y, 0); return z.indices.map { beine.contains($0) ? Pose(q: q * z[$0].q, t: q.act(z[$0].t - m) + m) : z[$0] }
+            }
             func reihe(_ s: Int, _ n: Int) -> [[Pose]] { (0..<n).map { p.raum(p.gelenke(s, Float($0) / Float(n - 1) * Float(p.laenge(s) - 1))) } }
             var lagen: [[Pose]] = []
             for i in 0..<7 { lagen.append(lage(ruhe, Float(i) / 7, zielt, Float(i) / 7)) }
@@ -207,7 +209,11 @@ extension Importer {
             for i in 0..<6 { lagen.append(lage(rennt, Float(i) / 6, schiesst, Float(i % 3) / 3)) }
             for i in 0..<3 { lagen.append(lage(ruhe, 0, schiesst, Float(i) / 3)) }
             lagen.append(lage(sprung, 0.35, zielt, 0)); lagen.append(lage(24 /* Bauchschuss */, 0.1, 24, 0.1))
-            hand.append(lagen.prefix(24).map(p.benannt)); lagen += reihe(18, 13) + reihe(20, 12) + reihe(22, 13)
+            for i in 0..<6 { lagen.append(lage(rennt, 1 - Float(i + 1) / 6, zielt, 0)) }   // rückwärts laufen dieselben Schritte rückwärts
+            for w in [Float.pi / 3, -.pi / 3] { for i in 0..<6 { lagen.append(lage(rennt, Float(i) / 6, zielt, 0, dreh: w)) } }   // seitwärts drehen sich nur die Beine
+            for i in 0..<6 { lagen.append(p.raum(p.gelenke(schwimmt, Float(i) / 6 * Float(p.laenge(schwimmt) - 1)))) }
+            lagen.append(lage(sprung, 0.7, zielt, 0))
+            hand.append(lagen.prefix(Self.lebend).map(p.benannt)); lagen += reihe(18, 13) + reihe(20, 12) + reihe(22, 13)
             var m = try p.modell(lagen, shader: { sh[$0] }); let z = m.flaechen.flatMap { $0.bilder[0].map(\.z) }, f = 56.5 / (z.max()! - z.min()!), weg = V3(0, 0, -24 - z.min()! * f)
             gross(&m, f, weg); masse.append((f, weg)); try dazu("player" + (nr == 0 ? "" : "\(nr + 1)"), m)
             // Der Kopf allein fliegt beim Zerplatzen und steht in der Anzeige: alles, was am Kopfknochen hängt
@@ -218,15 +224,16 @@ extension Importer {
             allein.zentriere(); gross(&allein, f, V3(0, 0, -5)); try dazu("head" + (nr == 0 ? "" : "\(nr + 1)"), allein)
         }
 
-        /// Waffe in Ich-Ansicht: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken, alles 20 Bilder je Sekunde. Dieselben Zahlen stehen in cg_era.c (looks)
-        func ich(_ ziel: String, _ n: String, _ schuss: Int, _ bilder: Int, ruhe: Int = 0, zieh: Int, weg: Int) throws {
+        /// Waffe in Ich-Ansicht: Schuss, ein Bild Ruhe, 5 Ziehen, 5 Wegstecken, alles 20 Bilder je Sekunde, dahinter die Ruhebewegung und das Nachladen (Folge, Bilder). Dieselben Zahlen stehen in cg_era.c (looks)
+        func ich(_ ziel: String, _ n: String, _ schuss: Int, _ bilder: Int, ruhe: Int, zieh: Int, weg: Int, laden: [(Int, Int)]) throws {
             let p = try Puppe(h, n), sh = try stoffe(p); guard [schuss, ruhe, zieh, weg].allSatisfy({ $0 < p.folgen }) else { throw ImportFehler(text: "Half-Life: \(n) lacks movements.") }
-            func fuenf(_ s: Int) -> [[Pose]] { (0..<5).map { p.raum(p.gelenke(s, Float($0) / 4 * Float(p.laenge(s) - 1))) } }
-            let lagen = (0..<bilder).map { p.raum(p.gelenke(schuss, Float($0) / 20 * p.tempo(schuss))) } + [p.raum(p.gelenke(ruhe, 0))] + fuenf(zieh) + fuenf(weg)
+            func reihe(_ s: Int, _ n: Int = 5) -> [[Pose]] { (0..<n).map { p.raum(p.gelenke(s, Float($0) / Float(n - 1) * Float(p.laenge(s) - 1))) } }
+            let lagen = (0..<bilder).map { p.raum(p.gelenke(schuss, Float($0) / 20 * p.tempo(schuss))) } + [p.raum(p.gelenke(ruhe, 0))] + reihe(zieh) + reihe(weg) + reihe(ruhe, Self.spiel + 1).dropLast() + laden.flatMap { reihe($0.0, $0.1) }
             try dazu(ziel, p.modell(lagen, shader: { sh[$0] }))
         }
+        let laden = ["enforcer": [(5, 20)], "mini": [(3, 20)], "flak": [(5, 3), (3, 4), (3, 4), (3, 4), (4, 5)], "sniper": [(7, 20)], "eight": [(2, 20)], "shock": [(3, 20)]]   // die Schrotflinte schiebt ihre Patronen einzeln nach
         for (z, n, s, f, zieh, weg) in [("hammer", "crowbar", 3, 8, 1, 2), ("enforcer", "9mmhandgun", 3, 10, 7, 8), ("mini", "9mmar", 5, 8, 4, 4), ("flak", "shotgun", 1, 18, 6, 7), ("sniper", "crossbow", 4, 18, 8, 10), ("eight", "rpg", 3, 16, 5, 4), ("sun", "egon", 7, 10, 9, 10), ("pulse", "hgun", 5, 8, 4, 3), ("war", "gauss", 5, 18, 8, 7), ("bio", "grenade", 4, 16, 7, 6), ("shock", "357", 2, 16, 5, 4)] {
-            try ich("v_" + z, "v_" + n, s, f, zieh: zieh, weg: weg)
+            try ich("v_" + z, "v_" + n, s, f, ruhe: z == "mini" ? 1 : 0, zieh: zieh, weg: weg, laden: laden[z] ?? [])
             let p = try Puppe(h, "p_" + n), sh = try stoffe(p), g = p.gelenke(0, 0)
             for i in 0..<3 { var m = try p.modell(hand[i].map { p.raum(g, fremd: $0) }, shader: { sh[$0] }); gross(&m, masse[i].0, masse[i].1); try dazu("w\(i == 0 ? "" : "\(i + 1)")_" + z, m) }
         }

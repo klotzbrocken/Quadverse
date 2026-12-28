@@ -303,9 +303,9 @@ final class Importer {
     private func ut(_ u: Unreal) throws {
         func haut(_ n: String) -> String { "gen/ut/" + UTKarte.sauber(n).dropFirst("textures/ut/".count) }
         /// Ein Modell mit den Texturen aus der Datei. `ersatz` gilt für Flächen, denen erst das Spiel eine Textur gibt.
-        func nimm(_ name: String, _ netz: String, _ folgen: [(String, Int)] = [("", 1)], mass: Float = UTKarte.mass, weg: V3 = V3(), ersatz: String? = nil, ort: ((Int) -> (V3) -> V3)? = nil) throws {
+        func nimm(_ name: String, _ netz: String, _ folgen: [(String, Int)] = [("", 1)], mass: Float = UTKarte.mass, weg: V3 = V3(), ersatz: String? = nil, ruhe: String? = nil, ort: ((Int) -> (V3) -> V3)? = nil) throws {
             let m = try u.netz(netz.contains(".") ? netz : "Botpack." + netz), s = try u.stellungen(m, folgen)
-            let punkte = ort == nil ? s.map { m.punkte($0).map { $0 * mass + weg } } : try { let p = m.punkte(try u.stellungen(m, [("", 1)])[0]); return (0..<Self.figur.reduce(0) { $0 + $1.1 }).map { let f = ort!($0); return p.map { f($0 * mass) } } }()
+            let punkte = ort == nil ? try (s.map(m.punkte) + (ruhe.map { try u.ruhe(m, $0) } ?? [])).map { $0.map { $0 * mass + weg } } : try { let p = m.punkte(try u.stellungen(m, [("", 1)])[0]); return (0..<Self.figur.reduce(0) { $0 + $1.1 }).map { let f = ort!($0); return p.map { f($0 * mass) } } }()
             var haeute: [(String, Bild)] = []
             let fertig = u.modell(m, punkte) { t in
                 let n = m.texturen.indices.contains(t) && !m.texturen[t].isEmpty ? m.texturen[t] : ersatz ?? ""
@@ -322,21 +322,21 @@ final class Importer {
             guard let h = f.hand else { throw ImportFehler(text: "Unreal Tournament: the player model is damaged.") }
             return (z, lage, h)
         }
-        // Name, in der Hand (Netz, Größe, Lage, Folgen: Bildzahlen wie in cg_era.c), Hand der Figur, am Boden
+        // Name, in der Hand (Netz, Größe, Lage, Folgen des Schusses und der Ruhe: Bildzahlen wie in cg_era.c), Hand der Figur, am Boden. Dahinter 5 Ziehen, 5 Wegstecken und, wo es eine gibt, die Ruhebewegung
         let waffen: [(String, String, Float, V3, [(String, Int)], String, Float, String?)] = [
             ("hammer", "ImpactHammer", 1, V3(3.8, -1.6, -1.8), [("fire", 4), ("still", 1)], "ImpactHandm", 1, nil),
             ("mini", "Minigun2m", 1, V3(2.1, -0.35, -1.7), [("shoot1", 8), ("idle", 1)], "MiniHand", 1, "MinigunPick"),
-            ("flak", "flakm", 1.2, V3(1.5, -1, -1.65), [("fire", 4), ("loading", 6), ("still", 1)], "FlakHand", 1, "Flak2Pick"),
+            ("flak", "flakm", 1.2, V3(1.5, -1, -1.65), [("fire", 4), ("loading", 6), ("sway", 1)], "FlakHand", 1, "Flak2Pick"),
             ("pulse", "PulseGunR", 1, V3(1.5, 0, -2), [("shootloop", 8), ("idle", 1)], "PulseGun3rd", 0.4, "PulsePickup"),
             ("eight", "Eightm", 2, V3(2.4, -1, -2.2), [("fire1", 4), ("load1", 4), ("idle", 1)], "EightHand", 1, "Eight2Pick"),
             ("bio", "BRifle2", 1, V3(1.7, -0.85, -0.95), [("fire", 7), ("still", 1)], "BRifle23", 1, "BRifle2Pick"),
             ("sniper", "Rifle2m", 2, V3(5, -1.6, -1.7), [("fire", 6), ("still", 1)], "RifleHand", 1, "RiflePick"),
-            ("war", "WarHead", 1, V3(1.8, -1, -1.89), [("fire", 8), ("idle", 5)], "WHHand", 1, "WHPick"),
-            ("ripper", "Razor2", 1.4, V3(3, -1.6, -2.4), [("fire", 4), ("idle", 10)], "Razor3rd2", 1, "RazPick2"),
+            ("war", "WarHead", 1, V3(1.8, -1, -1.89), [("fire", 8), ("idle", 1)], "WHHand", 1, "WHPick"),
+            ("ripper", "Razor2", 1.4, V3(3, -1.6, -2.4), [("fire", 4), ("idle", 1)], "Razor3rd2", 1, "RazPick2"),
             ("enforcer", "AutoMR", 1, V3(3.3, -2, -3), [("shoot", 4), ("sway", 1)], "AutoHand", 1, "MagPick"),
-            ("shock", "ASMD2M", 2, V3(4.4, -1.7, -1.6), [("fire1", 7), ("still", 1)], "ASMD2hand", 1, "ASMD2pick")]
+            ("shock", "ASMD2M", 2, V3(4.4, -1.7, -1.6), [("fire1", 7), ("still2", 1)], "ASMD2hand", 1, "ASMD2pick")]
         for (n, netz, gross, weg, folgen, hand, klein, boden) in waffen {
-            try nimm("v_" + n, netz, folgen, mass: 8 * gross, weg: weg * 8)
+            let spiel = folgen.last!.0; try nimm("v_" + n, netz, folgen + [("select", 5), ("down", 5)], mass: 8 * gross, weg: weg * 8, ruhe: spiel == "still" || ["pulse", "eight"].contains(n) ? nil : spiel)
             for (z, lage, h) in figuren { try nimm("w\(z)_" + n, hand, mass: klein, ort: { i in let g = Unreal.hand(lage[i], h); return { g($0) * mass + hoch } }) }
             if let boden { try nimm("g_" + n, boden) }
         }
@@ -362,8 +362,10 @@ final class Importer {
                        ("multi1", "Announcer.doublekill"), ("multi2", "Announcer.multikill"), ("multi3", "Announcer.ultrakill"), ("multi4", "Announcer.monsterkill"),
                        ("spree1", "Announcer.killingspree"), ("spree2", "Announcer.rampage"), ("spree3", "Announcer.dominating"), ("spree4", "Announcer.unstoppable"), ("spree5", "Announcer.godlike"), ("headshot", "Announcer.headshot"), ("shell", "UnrealShare.shell2"), ("ampout", "Botpack.AmpOut")] { try beiwerk("ut", n, u.klang(q)) }
     }
-    /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen.
-    static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]
+    /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen. Nach dem Treffer: rückwärts, links, rechts, schwimmen, fallen, dann die Tode
+    static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("backrun", 6), ("strafel", 6), ("strafer", 6), ("swimlg", 6), ("landlgfr", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]
+    static let lebend = 49   // so viele Bilder vor den Toden, länger hält die Figur keine Waffe
+    static let spiel = 20   // so viele Bilder haben die Bewegung einer Waffe in der Ruhe und das Nachladen, siehe look_t in cg_era.c
     static let kuerzel = ["d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef", "bl", "hl", "u1"]
 
     // MARK: Duke Nukem 3D
@@ -395,16 +397,16 @@ final class Importer {
         for (i, n) in [2245, 2250, 2255, 2260, 2265].enumerated() { try bild("duke", "JIBS\(buchstabe(i))0", g.bild(n), welt: true, mass: (0.6, 0.6)) }
         for n in [21, 22, 23, 24, 26, 28, 29, 37, 40, 41, 42, 44, 47, 49, 51, 52, 53, 54, 55, 100] { try bild("duke", "s\(n)", steht(n), welt: true, mass: n == 100 || n < 30 ? (0.55, 0.55) : (0.5, 0.5)) }
         try bild("duke", "s54k", steht(54), welt: true, mass: (0.25, 0.25))   // Splitter kennt Duke nicht, das ist seine Weste in klein
-        for n in [2510, 2511, 2521, 2522, 2524, 2525, 2526, 2536, 2537, 2538, 2539, 2540, 2541, 2542, 2543, 2544, 2545, 2546, 2548, 2550, 2551, 2552, 2553, 2570, 2572, 2573, 2574, 2613, 2614, 2615, 2616, 2617, 2618, 2619, 2523] { try bild("duke", "v\(n)", g.bild(n), welt: false) }
+        for n in [2510, 2511, 2521, 2522, 2524, 2525, 2526, 2528, 2529, 2530, 2531, 2532, 2536, 2537, 2538, 2539, 2540, 2541, 2542, 2543, 2544, 2545, 2546, 2548, 2550, 2551, 2552, 2553, 2570, 2572, 2573, 2574, 2613, 2614, 2615, 2616, 2617, 2618, 2619, 2523] { try bild("duke", "v\(n)", g.bild(n), welt: false) }
         for (n, k) in [("BAR", 2462), ("KILLS", 2453), ("FACE", 2452)] { var b = try g.bild(k); b.links = 0; b.oben = 0; try bild("duke", n, b, welt: false) }
         for (n, k) in [("FACE2", 2030), ("FACE3", 1700)] { let kopf = try g.bild(k); try bild("duke", n, Self.teil(kopf, (kopf.w - 26) / 2, 0, 26, 26, auf: 26), welt: false) }
         for (n, k, zahl) in [("DIGI", 2472, 10), ("SMAL", 3010, 12)] { for i in 0..<zahl { var b = try g.bild(k + i); b.links = 0; b.oben = 0; try bild("duke", "\(n)\(i)", b, welt: false) } }
         for c in 33..<127 { if let b = try? g.bild(2822 + c - 33) { try bild("duke", "f\(c)", b, welt: false) } }
         try rundblick(g.himmel(89), "duke", "dukesky", breite: 1024, horizont: 190, brennweite: 163)
-        for (n, q, schuss) in [("kickhit", "KICKHIT", true), ("pistol", "PISTOL", true), ("chaingun", "CHAINGUN", true), ("shotgun", "SHOTGUN7", true), ("shotcock", "SHOTGNCK", false), ("rpg", "RPGFIRE", true), ("freeze", "CATFIRE", true), ("boom", "BOMBEXPL", false), ("bounce", "PBOMBBNC", false),
+        for (n, q, schuss) in [("kickhit", "KICKHIT", true), ("pistol", "PISTOL", true), ("chaingun", "CHAINGUN", true), ("shotgun", "SHOTGUN7", true), ("shotcock", "SHOTGNCK", false), ("clipout", "CLIPOUT", false), ("clipin", "CLIPIN", false), ("rpg", "RPGFIRE", true), ("freeze", "CATFIRE", true), ("boom", "BOMBEXPL", false), ("bounce", "PBOMBBNC", false),
                                ("ricochet", "RICOCHET", false), ("get", "GETITM19", false), ("drink", "DRINK18", false), ("weapon", "WPNSEL21", false), ("atomic", "AHH04", false), ("tele", "TELEPORT", false), ("gib", "SQUISH", false), ("land", "LAND02", false),
                                ("pain1", "PAIN54", false), ("pain2", "PAIN68", false), ("pain3", "PAIN75", false), ("pain4", "PAIN93", false), ("death", "DMDEATH", false), ("pigpain", "PIGPN", false), ("pigdeath", "PIGDY", false), ("lizpain", "PREDPN", false), ("lizdeath", "PREDDY", false)] {   // Tonhöhen aus USER.CON, 1200 sind eine Oktave. shortcut: wo das Original würfelt, die Mitte; je Schuss andere, sobald die Engine Tonhöhen kann
-            let hoehe = ["pistol": -32, "chaingun": -204, "shotgun": 256, "shotcock": 144, "rpg": -16, "freeze": 640, "weapon": 128, "lizpain": 350, "lizdeath": 200][n] ?? 0, w = try g.klang(q)
+            let hoehe = ["pistol": -32, "chaingun": -204, "shotgun": 256, "shotcock": 144, "rpg": -16, "freeze": 640, "weapon": 128, "clipin": 512, "lizpain": 350, "lizdeath": 200][n] ?? 0, w = try g.klang(q)
             try klang("duke", n, (w.0, Int(Double(w.1) * pow(2, Double(hoehe) / 1200))), schuss: schuss)
         }
         for (n, q) in [("door", "SLIDOOR"), ("lift", "GBELEV01"), ("liftend", "GBELEV02"), ("button", "SWITCH"), ("pad", "JETPAKON"), ("splash", "WETFEET"), ("waterin", "SPLASH"), ("gasp", "GASP"), ("quip1", "COOL01"), ("quip2", "GETSOM1A"), ("quip3", "GROOVY02"), ("quip4", "WANSOM4A"), ("quip5", "HAIL01")] { try beiwerk("duke", n, g.klang(q)) }
