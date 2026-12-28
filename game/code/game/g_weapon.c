@@ -173,7 +173,7 @@ static void Bore_Think( gentity_t *m ) {
 void Weapon_Gauntlet( gentity_t *ent ) {
 	int	era = BG_Era( ent->client->ps.generic1 );
 
-	if ( era == ERA_Q2 ) {
+	if ( BLASTER( era ) ) {
 		EraBolt( ent, WP_GAUNTLET, 15, MOD_PLASMA );
 	} else if ( era != ERA_Q3 ) {
 		CheckGauntletAttack( ent );
@@ -348,7 +348,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 		if ( traceEnt->takedamage) {
 			// Kopfschuss des Scharfschützengewehrs, nur mit den Werten der Originale: sonst wäre es die stärkste Waffe von allen
 			if ( mod == MOD_RAILGUN && ( bg_arsenal == ORIGINAL ? UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_ET : g_eraPhysics.integer ) && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
-				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ? 100 : Alt( 100, 150 ) ) * s_quadFactor;
+				damage = ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_U1 ? 100 : Alt( 100, 150 ) ) * s_quadFactor;
 				level.headShot = qtrue;
 			} else if ( bg_arsenal == ORIGINAL && BG_Era( ent->client->ps.generic1 ) == ERA_ET && traceEnt->client && tr.endpos[2] > traceEnt->r.currentOrigin[2] + 24 ) {
 				damage = MAX( 50 * s_quadFactor, damage * 2 );	// jede Kugel, G_DamageHead
@@ -1217,31 +1217,42 @@ static void FireAlt( gentity_t *ent ) {
 	}
 	switch ( ent->s.weapon ) {
 	case WP_GAUNTLET:	// schwächer, aber doppelt so schnell
+		if ( era == ERA_U1 ) {	// Dispersion Pistol, bis zu fünfmal geladen
+			m = EraBolt( ent, WP_GAUNTLET, 15 * ( n + 1 ), MOD_PLASMA );
+			m->splashDamage = 15 * n * s_quadFactor;
+			m->splashRadius = 20 + 12 * n;
+			m->s.frame = n;
+			break;
+		}
 		CheckGauntletAttack( ent );
 		break;
 	case WP_ERA_SIDEARM:
 		if ( era == ERA_U4 ) {
 			Shell( ent, forward, 800, 70, Alt( 110, 158 ), qtrue )->nextthink = level.time + 1500;
 		} else {	// Enforcer quer gehalten
-			Bullet_Fire( ent, 700, Alt( 12, 25 ), MOD_MACHINEGUN );
+			Bullet_Fire( ent, 700, Alt( 12, era == ERA_U1 ? 17 : 25 ), MOD_MACHINEGUN );
 		}
 		break;
 	case WP_MACHINEGUN:
 		if ( era == ERA_U4 ) {
 			Bullet_Fire( ent, 100, Alt( 14, 15 ), MOD_MACHINEGUN );
 		} else {
-			Bullet_Fire( ent, 500, Alt( 5, 17 ), MOD_MACHINEGUN );
+			Bullet_Fire( ent, 500, Alt( 5, era == ERA_U1 ? 5 : 17 ), MOD_MACHINEGUN );
 		}
 		break;
 	case WP_SHOTGUN:
-		Shell( ent, forward, 960, Alt( 90, era == ERA_U4 ? 90 : 105 ), Alt( 120, era == ERA_U4 ? 158 : 120 ), qfalse );
+		Shell( ent, forward, 960, Alt( 90, era == ERA_U4 ? 90 : era == ERA_U1 ? 70 : 105 ), Alt( 120, era == ERA_U4 ? 158 : 120 ), qfalse );
 		break;
 	case WP_PLASMAGUN:
+		if ( era == ERA_U1 ) {	// Stinger: fünf Splitter auf einmal
+			EraFan( ent, WP_PLASMAGUN, 5, 0.06f, Alt( 20, 14 ), MOD_PLASMA );
+			break;
+		}
 		Weapon_LightningFire( ent );
 		break;
 	case WP_GRENADE_LAUNCHER:	// ein Klumpen aus allem, was geladen ist
 		m = weapon_grenadelauncher_fire( ent );
-		m->damage = m->splashDamage = Alt( 40 + 30 * n, era == ERA_U4 ? 39 + 34 * n : 112 + 74 * n ) * s_quadFactor;
+		m->damage = m->splashDamage = Alt( 40 + 30 * n, era == ERA_U4 ? 39 + 34 * n : era == ERA_U1 ? 40 + 35 * n : 112 + 74 * n ) * s_quadFactor;
 		m->s.frame = n;
 		break;
 	case WP_ROCKET_LAUNCHER:
@@ -1257,19 +1268,28 @@ static void FireAlt( gentity_t *ent ) {
 				m->damage = m->splashDamage = Alt( 100, 90 ) * s_quadFactor;
 				m->splashRadius = Alt( 120, 158 );
 			} else {
-				Shell( ent, d, 650 + 40 * ( i & 1 ), Alt( 100, 120 ), Alt( 120, 160 ), qtrue );
+				Shell( ent, d, 650 + 40 * ( i & 1 ), Alt( 100, era == ERA_U1 ? 100 : 120 ), Alt( 120, 160 ), qtrue );
 			}
 		}
 		break;
 	case WP_ERA_SHOTGUN:	// Ripper: explodiert, statt abzuprallen
+		if ( era == ERA_U1 ) {	// Razorjack: Die Klinge folgt dem Blick
+			m = EraBolt( ent, WP_ERA_SHOTGUN, 30, MOD_PLASMA );
+			VectorScale( forward, 600, m->s.pos.trDelta );
+			SnapVector( m->s.pos.trDelta );
+			m->think = Guide;
+			m->nextthink = level.time + 50;
+			m->timestamp = level.time + 6000;
+			break;
+		}
 		m = EraBolt( ent, WP_ERA_SHOTGUN, Alt( 60, 51 ), MOD_PLASMA );
 		m->splashDamage = Alt( 60, 51 ) * s_quadFactor;
 		m->splashRadius = Alt( 90, 144 );
 		m->count = WP_ROCKET_LAUNCHER;
 		break;
 	case WP_ERA_EXTRA:		// Shock-Kugel, siehe ShockCombo
-		m = EraBolt( ent, WP_ERA_EXTRA, Alt( 45, era == ERA_U4 ? 45 : 82 ), MOD_PLASMA );
-		m->splashDamage = Alt( 30, era == ERA_U4 ? 45 : 82 ) * s_quadFactor;
+		m = EraBolt( ent, WP_ERA_EXTRA, Alt( 45, era == ERA_U4 ? 45 : era == ERA_U1 ? 55 : 82 ), MOD_PLASMA );
+		m->splashDamage = Alt( 30, era == ERA_U4 ? 45 : era == ERA_U1 ? 55 : 82 ) * s_quadFactor;
 		m->splashRadius = Alt( 60, era == ERA_U4 ? 108 : 56 );
 		VectorScale( forward, 820, m->s.pos.trDelta );
 		SnapVector( m->s.pos.trDelta );
@@ -1376,7 +1396,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		}
 		break;
 	case WP_ERA_SHOTGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {	// ripper: the blade bounces off walls
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT || BG_Era( ent->client->ps.generic1 ) == ERA_U1 ) {	// ripper: the blade bounces off walls
 			gentity_t *m = EraBolt( ent, WP_ERA_SHOTGUN, 30, MOD_PLASMA );
 			m->s.eFlags |= EF_BOUNCE;
 			m->nextthink = level.time + 3000;
@@ -1393,7 +1413,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 	case WP_ERA_SIDEARM:
 		if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 15, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT ) {
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_UT || BG_Era( ent->client->ps.generic1 ) == ERA_U1 ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// Colt, Luger
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 18, MOD_MACHINEGUN );

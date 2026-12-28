@@ -3,7 +3,7 @@ import Foundation
 import simd
 #endif
 
-/// Ein Unreal-Paket (.u, .utx, .uax, .unr), Version 60 bis 69 (UT99) oder 100 bis 129 (UT2004): Namen, Importe, Exporte und die Objekte, die Quadverse braucht.
+/// Ein Unreal-Paket (.u, .utx, .uax, .unr), Version 60 bis 69 (Unreal, UT99) oder 100 bis 129 (UT2004): Namen, Importe, Exporte und die Objekte, die Quadverse braucht.
 /// Gelesen wird über geprüfte Zugriffe: Außerhalb der Datei kommt 0, nie ein Absturz.
 final class UPaket {
     struct Export { let klasse: Int, gruppe: Int, name: String, flags: Int, laenge: Int, ort: Int }
@@ -22,7 +22,7 @@ final class UPaket {
         }
         o = i32(32); for _ in 0..<min(max(0, i32(28)), p.count) { _ = ci(&o); let k = nam(ci(&o)), g = i32(o); o += 4; importe.append((k, g, nam(ci(&o)))) }
         o = i32(24); for _ in 0..<min(max(0, i32(20)), p.count) {
-            let k = ci(&o); _ = ci(&o); let g = i32(o); o += 4; let n = nam(ci(&o)), f = u32(o); o += 4; let l = ci(&o)
+            let k = ci(&o); _ = ci(&o); let g = i32(o); o += 4; let n = nam(ci(&o)), f = u32(o); o += 4; if version < 90, f & 0x100 != 0 { o += 4 }; let l = ci(&o)   // Die UnrealShare.u der neueren Ausgabe hat an dieser Stelle bei einem Eintrag vier Bytes mehr
             exporte.append(Export(klasse: k, gruppe: g, name: n, flags: f, laenge: l, ort: l > 0 ? ci(&o) : 0))
         }
     }
@@ -75,6 +75,7 @@ final class UPaket {
             switch art {
             case 1: v = .zahl(b(o)); case 2: v = .zahl(i32(o)); case 3: v = .ja(i & 128 != 0); case 4: v = .komma(f32(o)); case 5: v = .objekt(ci(&q)); case 6: v = .name(nam(ci(&q)))
             case 10 where st == "Vector": v = .vektor(vek(o)); case 10 where st == "Rotator": v = .dreh(SIMD3(i32(o), i32(o + 4), i32(o + 8)))
+            case 7: v = .text(String(decoding: bytes(o, max(0, l - 1)), as: UTF8.self))   // Text in den ersten Fassungen, endet mit 0
             case 13: _ = ci(&q); v = .text(String(decoding: bytes(q, max(0, o + l - q - 1)), as: UTF8.self))
             default: v = .bytes(o, l)
             }
@@ -100,11 +101,11 @@ final class Unreal {
     static let palette: Bytes = (0..<32768).flatMap { c in [c >> 10, c >> 5 & 31, c & 31].map { UInt8($0 << 3 | $0 >> 2) } }
     static func farbe(_ r: Int, _ g: Int, _ b: Int) -> Int16 { Int16(min(31, (r + 4) >> 3) << 10 | min(31, (g + 4) >> 3) << 5 | min(31, (b + 4) >> 3)) }
 
-    init(_ ordner: URL, ut4: Bool = false) {
+    init(_ ordner: URL, ut4: Bool = false, erstes: Bool = false) {   // erstes: das Unreal von 1998
         #if os(WASI)
         let app = ordner
         #else
-        let app = URL(filePath: ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
+        let app = URL(filePath: erstes ? "/Applications/Unreal.app/Contents/Resources" : ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
         #endif
         for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps", "Animations", "StaticMeshes"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
             for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }

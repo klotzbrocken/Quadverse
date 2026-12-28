@@ -1,133 +1,133 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Blood	Half-Life	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
-textures/duke/t0	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	3:0:1:0
-textures/duke/t89	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	2500	himmel_desert	0.616:0.18:0.245:0.54
-textures/duke/t151	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	0.998:0.87:0.5:0
-textures/duke/t191	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	3:0:1:0
-textures/duke/t198	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	0.25:0:1:0
-textures/duke/t227	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t245	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	0.062:0:0.56:0
-textures/duke/t268	tile	lm	*	*	*	COMPSTA1!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	360!	lab1_comp10d!	1:0:1:0
-textures/duke/t327	tile	lm	*	*	*	COMPWERD!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	360!	fifties_cmp5!	1:0:1:0
-textures/duke/t340	tile	lm	*	*	*	~FLAT5_5!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.cel03HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	1:0:1:0
-textures/duke/t342	tile	lm	*	*	*	SHAWN2	metal1_1	e1u1/metal1_1	base_trim/pewter:128:56	UTtech1.bmetalbase	-	AlleriaArchitecture.bas08AL	armbase	rtex104	assault/metal_c07a:128:42	forever/fcargo13:128:92	48	out_galv1	1:0:1:0
-textures/duke/t346	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	1:0:1:0
-textures/duke/t353	tile	lm	*	*	*	SUPPORT3!	metal1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	UTtech1.ClfPilr1!	-	HumanoidArchitecture.bas21HA!	boatmetl!	rtex310!	egypt_trim_sd/trim_c03c:128:86!	dm/wyeth/wyeth-trim-thin-01:64:86!	60!	tnnl_brd1!	0.25:0:1:0
-textures/duke/t354	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	1:0:1:0
-textures/duke/t355	tile	lm	*	*	*	SUPPORT3!	metal1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	UTtech1.ClfPilr1!	-	HumanoidArchitecture.bas21HA!	boatmetl!	rtex310!	egypt_trim_sd/trim_c03c:128:86!	dm/wyeth/wyeth-trim-thin-01:64:86!	169!	tnnl_brd1!	0.5:0:1:0
-textures/duke/t365	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	DM-Rankin.shaiBricks1b	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:0.625:0
-textures/duke/t372	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	1:0:1:0
-textures/duke/t417	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	1:0:1:0
-textures/duke/t501	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t504	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	0.625:0.31:0.125:0
-textures/duke/t561	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:6:0
-textures/duke/t575	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t701	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech2.rClfLit2x	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	1:0:1:0
-textures/duke/t702	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech1.pmbLight3	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	1:0:1:0
-textures/duke/t707	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech1.pmbLight3	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	1:0:1:0
-textures/duke/t709	fit	lm	*	*	*	~GATE4	tele_top	e1u1/timpod	gothic_floor/pent_metalbridge06:0:73	FractalFX.lanPad01	-	AlleriaArchitecture.JumpPad	telport8	rtex480	props/sawblade:0:33	dm/wyeth/wyeth-wall-panel-01:0:73	209	c3a2_telepad	0.5:0:1:0
-textures/duke/t719	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t723	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	DM-Rankin.shaiBricks1b	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t742	tile	lm	*	*	*	~FLAT5_5!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete:128:91!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.bas36HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	1:0:1:0
-textures/duke/t743	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	1:0:1:0
-textures/duke/t757	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t764	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t770	tile	lm	*	*	*	ROCK5	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.Rock	-	AbaddonTerrain.dirt02GO	skinny	rtex066	temperate_sd/rock_grayvar:256:69	starfleet/sfarock2:256:93	449	out_grnd1	0.75:0:0.891:0
-textures/duke/t783	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t784	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/endsign2	base_wall/q3tourney1:0:82	city.Danger	-	AbaddonArchitecture.wal46go	map02	rtex361	props/board_c01:0:66	klingon/klogo:0:61	151	generic68	1:0:1:0
-textures/duke/t785	lamp	lm	*	*	*	~TLITE6_4	tlight07	e1u1/baselt_2	base_light/ceil1_39:0:80	UTcrypt.xlamp12	-	cp_Evil3.cp_trimlight8	lightwd	rtex083	lights/light_c04:64:74	drull_ruins1_interior/dlight2:64:105	501	0~fifts_lght4	1:0:1:0
-textures/duke/t786	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex043	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	1:0:0.75:0.25
-textures/duke/t787	tile	lm	*	*	*	STUCCO1	city2_1	e3u1/brick1_1	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex002	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	181	out_wall1a	1:0:1:0
-textures/duke/t788	tile	lm	*	*	*	STUCCO1	city2_1	e3u1/brick1_1	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex002	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	181	out_wall1a	6:0:1:0
-textures/duke/t797	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	1:0:1:0
-textures/duke/t800	tile	lm	*	*	*	ROCK5	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.Rock	-	AbaddonTerrain.dirt02GO	skinny	rtex066	temperate_sd/rock_grayvar:256:69	starfleet/sfarock2:256:93	449	out_grnd1	1:0:1:0
-textures/duke/t810	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:0.938:0
-textures/duke/t811	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	starfleet/sfcarpet6:64:100	372	crete4_flr03	1:0:1:0
-textures/duke/t814	tile	lm	*	*	*	~FLOOR0_1	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	starfleet/sfcarpet6:64:100	372	crete4_flr03	1:0:1:0
-textures/duke/t815	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	1:0:1:0
-textures/duke/t821	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	4:0:1:0
-textures/duke/t822	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	0.125:0:1:0
-textures/duke/t823	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	1:0:1:0
-textures/duke/t827	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t834	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:0.812:0.06
-textures/duke/t852	tile	lm	*	*	*	SP_ROCK1	rock3_7	e1u1/grass1_4	organics/dirt:128:64	UTtech1.ClifRok2	-	AlleriaTerrain.rock01AL	rockbbbb	rtex066	desert_sd/road_dirty_gravel:256:70	attrexian-colony/actgrass1_sm:128:91	276	out_grnd2	1:0:1:0
-textures/duke/t857	tile	lm	*	*	*	SHAWN2	metal1_1	e1u1/metal1_1	base_trim/pewter:128:56	UTtech1.bmetalbase	-	AlleriaArchitecture.bas08AL	armbase	rtex104	assault/metal_c07a:128:42	forever/fcargo13:128:92	48	out_galv1	1:0:1:0
-textures/duke/t868	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t871	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/endsign2	base_wall/q3tourney1:0:82	city.Danger	-	AbaddonArchitecture.wal46go	map02	rtex361	props/board_c01:0:66	klingon/klogo:0:61	151	generic68	1:0:1:0
-textures/duke/t872	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map02	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	1:0:1:0
-textures/duke/t873	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t874	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	1:0:1:0
-textures/duke/t875	tile	lm	*	*	*	COMPWERD!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	644!	lab1_comp10d!	0.75:0.75:0.562:0.78
-textures/duke/t877	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	1:0:1:0
-textures/duke/t879	fit	lm	*	*	*	BIGDOOR6	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	k-7_starbase/k7_door5:0:94	56	fifties_dr1	1:0:0.422:0.11
-textures/duke/t880	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex133	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	1:0:1:0
-textures/duke/t884	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex043	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	1:0:1:0
-textures/duke/t899	tile	lm	*	*	*	~FLOOR0_1	metflor2_1	e1u1/florr1_6	base_floor/tilefloor7:128:29	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex112	egypt_floor_sd/wood_c13:128:41	starfleet/sfcarpet6:64:100	372	crete4_flr03	1:0:1:0
-textures/duke/t965	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	1:0:1:0
-textures/duke/t966	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map02	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	1:0:1:0
-textures/duke/t1192	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	0.862:0.14:1:0
-textures/duke/t1197	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	2:0:1:0
-textures/duke/t1204	tile	lm	*	*	*	~FLAT19!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete:128:91!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.bas36HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	1:0:1:0
-textures/duke/t1280	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.917:0.06
-textures/duke/t1289	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t130	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t132	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t133	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t142	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t164	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t341	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t407	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t502	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t503	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/duke/t513	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t544	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t546	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t547	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t560	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t568	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t571	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t574	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t595	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t663	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/duke/t712	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t713	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t913	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t917	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t925	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t930	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t931	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t932	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t934	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t961	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t964	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t983	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1046	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1051	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1052	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1053	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1054	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1055	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1059	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1060	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1069	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1076	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t1211	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2834	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2835	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2837	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2840	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2842	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2843	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2844	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2845	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2846	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2856	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2858	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2864	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2866	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2867	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2868	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2871	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2872	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2873	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/t2878	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/duke/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	2500	himmel_desert	1:0:1:0
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Blood	Half-Life	Unreal	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/duke/t0	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	3:0:1:0
+textures/duke/t89	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	2500	himmel_desert	ShaneSky.STARS	0.616:0.18:0.245:0.54
+textures/duke/t151	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	NaliCast.sdoorN	0.998:0.87:0.5:0
+textures/duke/t191	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.cobble2	3:0:1:0
+textures/duke/t198	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.25:0:1:0
+textures/duke/t227	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t245	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	NaliCast.sdoorN	0.062:0:0.56:0
+textures/duke/t268	tile	lm	*	*	*	COMPSTA1!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	360!	lab1_comp10d!	Mine.MCONTROL!	1:0:1:0
+textures/duke/t327	tile	lm	*	*	*	COMPWERD!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	360!	fifties_cmp5!	Mine.MCONTROL!	1:0:1:0
+textures/duke/t340	tile	lm	*	*	*	~FLAT5_5!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.cel03HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	SkyCity.sCeilg4a!	1:0:1:0
+textures/duke/t342	tile	lm	*	*	*	SHAWN2	metal1_1	e1u1/metal1_1	base_trim/pewter:128:56	UTtech1.bmetalbase	-	AlleriaArchitecture.bas08AL	armbase	rtex104	assault/metal_c07a:128:42	forever/fcargo13:128:92	48	out_galv1	NaliCast.metal	1:0:1:0
+textures/duke/t346	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	SkyCity.sDavW1!	1:0:1:0
+textures/duke/t353	tile	lm	*	*	*	SUPPORT3!	metal1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	UTtech1.ClfPilr1!	-	HumanoidArchitecture.bas21HA!	boatmetl!	rtex310!	egypt_trim_sd/trim_c03c:128:86!	dm/wyeth/wyeth-trim-thin-01:64:86!	60!	tnnl_brd1!	SkyCity.sTrim!	0.25:0:1:0
+textures/duke/t354	fit	lm	*	*	*	BIGDOOR3	edoor01_1	e1u1/exitdr01_1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex457	egypt_door_sd/siwa_door2:0:117	k-7_starbase/kdoor1:0:70	199	lab1_dr4a	NaliCast.sdoorN	1:0:1:0
+textures/duke/t355	tile	lm	*	*	*	SUPPORT3!	metal1_1!	e1u1/support1_1!	gothic_trim/metalsupport4b:128:54!	UTtech1.ClfPilr1!	-	HumanoidArchitecture.bas21HA!	boatmetl!	rtex310!	egypt_trim_sd/trim_c03c:128:86!	dm/wyeth/wyeth-trim-thin-01:64:86!	169!	tnnl_brd1!	SkyCity.sTrim!	0.5:0:1:0
+textures/duke/t365	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	DM-Rankin.shaiBricks1b	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:0.625:0
+textures/duke/t372	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.sFloorb	1:0:1:0
+textures/duke/t417	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.sFloorb	1:0:1:0
+textures/duke/t501	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t504	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.625:0.31:0.125:0
+textures/duke/t561	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:6:0
+textures/duke/t575	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t701	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech2.rClfLit2x	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	Mine.mmlight3	1:0:1:0
+textures/duke/t702	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech1.pmbLight3	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	Mine.mmlight3	1:0:1:0
+textures/duke/t707	lamp	lm	*	*	*	LITE5	light3_8	e1u1/plite1_1	base_light/wsupprt1_12:0:83	UTtech1.pmbLight3	-	UCGeneric.lit03	7-fltrlt	rtex083	lights/light_m16:32:175	k-7_starbase/k7_light1:32:134	501	0~fifts_lght4	Mine.mmlight3	1:0:1:0
+textures/duke/t709	fit	lm	*	*	*	~GATE4	tele_top	e1u1/timpod	gothic_floor/pent_metalbridge06:0:73	FractalFX.lanPad01	-	AlleriaArchitecture.JumpPad	telport8	rtex480	props/sawblade:0:33	dm/wyeth/wyeth-wall-panel-01:0:73	209	c3a2_telepad	Mine.Portal	0.5:0:1:0
+textures/duke/t719	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t723	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	DM-Rankin.shaiBricks1b	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t742	tile	lm	*	*	*	~FLAT5_5!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete:128:91!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.bas36HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	SkyCity.sCeilg4a!	1:0:1:0
+textures/duke/t743	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	SkyCity.sTudor2!	1:0:1:0
+textures/duke/t757	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t764	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t770	tile	lm	*	*	*	ROCK5	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.Rock	-	AbaddonTerrain.dirt02GO	skinny	rtex066	temperate_sd/rock_grayvar:256:69	starfleet/sfarock2:256:93	449	out_grnd1	GenEarth.Rock7a	0.75:0:0.891:0
+textures/duke/t783	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t784	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/endsign2	base_wall/q3tourney1:0:82	city.Danger	-	AbaddonArchitecture.wal46go	map02	rtex361	props/board_c01:0:66	klingon/klogo:0:61	151	generic68	Mine.mmine	1:0:1:0
+textures/duke/t785	lamp	lm	*	*	*	~TLITE6_4	tlight07	e1u1/baselt_2	base_light/ceil1_39:0:80	UTcrypt.xlamp12	-	cp_Evil3.cp_trimlight8	lightwd	rtex083	lights/light_c04:64:74	drull_ruins1_interior/dlight2:64:105	501	0~fifts_lght4	SkyCity.LiteBotm	1:0:1:0
+textures/duke/t786	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex043	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	SkyCity.B4wood5	1:0:0.75:0.25
+textures/duke/t787	tile	lm	*	*	*	STUCCO1	city2_1	e3u1/brick1_1	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex002	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	181	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t788	tile	lm	*	*	*	STUCCO1	city2_1	e3u1/brick1_1	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex002	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	181	out_wall1a	SkyCity.sDavWE4	6:0:1:0
+textures/duke/t797	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	SkyCity.sDavW1!	1:0:1:0
+textures/duke/t800	tile	lm	*	*	*	ROCK5	rock3_7	e1u1/rocks16_2	organics/dirt:128:64	Mine.Rock	-	AbaddonTerrain.dirt02GO	skinny	rtex066	temperate_sd/rock_grayvar:256:69	starfleet/sfarock2:256:93	449	out_grnd1	GenEarth.Rock7a	1:0:1:0
+textures/duke/t810	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:0.938:0
+textures/duke/t811	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	starfleet/sfcarpet6:64:100	372	crete4_flr03	SkyCity.cobble2	1:0:1:0
+textures/duke/t814	tile	lm	*	*	*	~FLOOR0_1	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	starfleet/sfcarpet6:64:100	372	crete4_flr03	SkyCity.sFloora	1:0:1:0
+textures/duke/t815	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.cobble2	1:0:1:0
+textures/duke/t821	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	Starship.sp4	4:0:1:0
+textures/duke/t822	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	Starship.sp4	0.125:0:1:0
+textures/duke/t823	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Sidewalk	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.sFloorb	1:0:1:0
+textures/duke/t827	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t834	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	city.Brickwal	-	DM-Rankin.shaiBricks1b	stn	rtex254	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:0.812:0.06
+textures/duke/t852	tile	lm	*	*	*	SP_ROCK1	rock3_7	e1u1/grass1_4	organics/dirt:128:64	UTtech1.ClifRok2	-	AlleriaTerrain.rock01AL	rockbbbb	rtex066	desert_sd/road_dirty_gravel:256:70	attrexian-colony/actgrass1_sm:128:91	276	out_grnd2	GenEarth.Rockfac1	1:0:1:0
+textures/duke/t857	tile	lm	*	*	*	SHAWN2	metal1_1	e1u1/metal1_1	base_trim/pewter:128:56	UTtech1.bmetalbase	-	AlleriaArchitecture.bas08AL	armbase	rtex104	assault/metal_c07a:128:42	forever/fcargo13:128:92	48	out_galv1	NaliCast.metal	1:0:1:0
+textures/duke/t868	tile	lm	*	*	*	STUCCO1	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t871	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/endsign2	base_wall/q3tourney1:0:82	city.Danger	-	AbaddonArchitecture.wal46go	map02	rtex361	props/board_c01:0:66	klingon/klogo:0:61	151	generic68	Starship.sp4	1:0:1:0
+textures/duke/t872	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map02	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	Starship.sp4	1:0:1:0
+textures/duke/t873	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t874	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex254	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	1:0:1:0
+textures/duke/t875	tile	lm	*	*	*	COMPWERD!	comp1_2!	e1u1/comp1_2!	base_wall/comp3:128:58!	DecayedS.dscreen2!	-	HumanoidHardwareBrush.wallpaneld01HA!	7-consa!	rtex405!	props/lockers_c01:128:40!	attrexian-colony/acmachine2:64:46!	644!	lab1_comp10d!	Mine.MCONTROL!	0.75:0.75:0.562:0.78
+textures/duke/t877	tile	lm	*	*	*	GRAY7!	wall3_4!	e1u1/c_met7_2!	base_wall/c_met7_2:128:69!	UTtech1.ClifBrk4!	-	HumanoidArchitecture.bas12HA!	armsupp!	rtex403!	battery_wall/wall04_mid:128:69!	attrexian-station/aspanel11:128:64!	70!	c1a4i_w1c!	SkyCity.sDavW1!	1:0:1:0
+textures/duke/t879	fit	lm	*	*	*	BIGDOOR6	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	DecayedS.T-Door	-	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	k-7_starbase/k7_door5:0:94	56	fifties_dr1	Mine.mmDoor1	1:0:0.422:0.11
+textures/duke/t880	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex133	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	SkyCity.B4wood5	1:0:1:0
+textures/duke/t884	tile	lm	*	*	*	~FLAT5_1	wizwood1_4	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	-	H_E_L_Ltx.cp_cursewood1	bark02	rtex043	egypt_floor_sd/wood_c13:128:41	k-7_starbase/k7_trim1:64:83	170	fifties_dr6a	SkyCity.B4wood5	1:0:1:0
+textures/duke/t899	tile	lm	*	*	*	~FLOOR0_1	metflor2_1	e1u1/florr1_6	base_floor/tilefloor7:128:29	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex112	egypt_floor_sd/wood_c13:128:41	starfleet/sfcarpet6:64:100	372	crete4_flr03	SkyCity.sFloora	1:0:1:0
+textures/duke/t965	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map01	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	Starship.sp4	1:0:1:0
+textures/duke/t966	fit	lm	*	*	*	MARBFACE	dem4_1	e1u1/wndow0_3	base_wall/q3tourney1:0:82	UTtech2.ralScrn2	-	AbaddonArchitecture.wal46go	map02	rtex405	props/board_c01:0:66	klingon/klogo:0:61	151	sign87	Starship.sp4	1:0:1:0
+textures/duke/t1192	tile	lm	*	*	*	~FLAT5_4	metflor2_1	e3u1/marble1_4	base_floor/concretefloor1:128:91	city.Alley2	-	HumanoidArchitecture.flr04HA	7-gr8m	rtex253	xlab_floor/xfloor_c07:128:92	attrexian-station/asfloor20:128:82	372	crete4_flr03	SkyCity.sFloorb	0.862:0.14:1:0
+textures/duke/t1197	tile	lm	*	*	*	BIGBRIK2	wall3_4	e1u1/c_met8_2	gothic_wall/streetbricks10:128:58	UTtech1.ClifBrk3	-	HumanoidArchitecture.bas06HAb	stn	rtex253	battery_wall/wall03_mid:128:82	drull_ruins1_exterior/ndbrick1:128:83	383	out_wall1a	SkyCity.sDavWE4	2:0:1:0
+textures/duke/t1204	tile	lm	*	*	*	~FLAT19!	wceiling5!	e1u1/c_met5_1!	base_wall/concrete:128:91!	UTtech1.cbutbase_1a!	-	HumanoidArchitecture.bas36HA!	armroof!	rtex306!	egypt_wood_sd/wood1a:128:68!	k-7_starbase/k7ceil2:128:74!	369!	crete3_wall01!	SkyCity.sCeilg4a!	1:0:1:0
+textures/duke/t1280	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.917:0.06
+textures/duke/t1289	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t130	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t132	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t133	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t142	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t164	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t341	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t407	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t502	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t503	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/duke/t513	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t544	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t546	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t547	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t560	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t568	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t571	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t574	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t595	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t663	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/duke/t712	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t713	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t913	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t917	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t925	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t930	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t931	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t932	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t934	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t961	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t964	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t983	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1046	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1051	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1052	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1053	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1054	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1055	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1059	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1060	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1069	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1076	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t1211	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2834	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2835	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2837	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2840	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2842	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2843	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2844	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2845	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2846	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2856	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2858	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2864	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2866	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2867	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2868	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2871	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2872	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2873	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/t2878	mask	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/duke/himmel	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	-	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	2500	himmel_desert	ShaneSky.STARS	1:0:1:0

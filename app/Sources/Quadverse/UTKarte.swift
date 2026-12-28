@@ -3,7 +3,7 @@ import Foundation
 import simd
 #endif
 
-/// Rechnet eine Map aus Unreal Tournament um. Ihr Raumbaum trennt fest und leer wie der von Quake 1: Jedes feste Blatt wird ein Brush.
+/// Rechnet eine Map aus Unreal Tournament oder dem ersten Unreal um. Ihr Raumbaum trennt fest und leer wie der von Quake 1: Jedes feste Blatt wird ein Brush.
 /// Unreal misst 400 Einheiten Laufweg je Sekunde, Quake 320. Mit Faktor 0,8 passen Wege, Sprünge und Türen zueinander.
 struct UTKarte {
     static let mass: Float = 0.8
@@ -13,25 +13,34 @@ struct UTKarte {
     struct Teil { var vektoren: [V3] = [], punkte: [V3] = [], knoten: [Knoten] = [], flaechen: [Flaeche] = [], verts: [Int] = [], schatten: [Schatten] = [], bits = Bytes(), lampen: [Int] = [], zonen: [Int] = [], aussen = false }
     let p: UPaket, u: Unreal
 
-    let name: String   // jede Map braucht ihren eigenen Shader für den Himmel
-    init(_ p: UPaket, _ u: Unreal, _ name: String) { self.p = p; self.u = u; self.name = name }
+    let name: String, aera: String   // jede Map braucht ihren eigenen Shader für den Himmel. `aera`: „ut“ oder „u1“
+    init(_ p: UPaket, _ u: Unreal, _ name: String, _ e: String = "ut") { self.p = p; self.u = u; self.name = name; self.aera = e }
 
     func teil(_ e: UPaket.Export) throws -> Teil {
-        var o = p.werte(e).1 + 25 + 16, t = Teil()
-        func feld<T>(_ lies: (inout Int) -> T) throws -> [T] { let n = try p.anzahl(&o); var a: [T] = []; a.reserveCapacity(n); for _ in 0..<n { a.append(lies(&o)) }; return a }
+        var o = p.werte(e).1 + 25 + (p.version > 61 ? 16 : 12), t = Teil(), ablage: [Int] = [], weiter = 0
+        if p.version <= 61 { for _ in 0..<6 { ablage.append(p.ci(&o)) }; weiter = o }   // Unreal von 1998: Punkte, Knoten und Flächen sind eigene Objekte, hier stehen nur Verweise
+        func feld<T>(_ lies: (inout Int) -> T) throws -> [T] {
+            var n = 0
+            if ablage.isEmpty { n = try p.anzahl(&o) } else {
+                let i = ablage.removeFirst(); guard i > 0, i <= p.exporte.count else { throw p.kaputt }
+                o = p.werte(p.exporte[i - 1]).1; n = p.i32(o); o += 8; guard n >= 0, n <= 1 << 22 else { throw p.kaputt }
+            }
+            var a: [T] = []; a.reserveCapacity(n); for _ in 0..<n { a.append(lies(&o)) }; return a
+        }
         func vek(_ o: inout Int) -> V3 { defer { o += 12 }; return p.vek(o) }
         t.vektoren = try feld(vek); t.punkte = try feld(vek)
         t.knoten = try feld { o in
             let n = p.vek(o), d = p.f32(o + 12), f = p.b(o + 24); o += 25; let e = p.ci(&o), s = p.ci(&o), h = p.ci(&o), v = p.ci(&o), g = p.ci(&o); for _ in 0..<2 { _ = p.ci(&o) }
             let zh = p.ci(&o), zv = p.ci(&o), z = p.b(o); o += 9; return Knoten(n: n, d: d, flags: f, ecken: e, flaeche: s, hinten: h, vorn: v, gleich: g, zahl: z, zonen: (zh, zv))
         }
+        func raeume() throws { let n = p.version > 61 ? p.i32(o) : p.b(o); o += p.version > 61 ? 4 : 1; guard (0...64).contains(n) else { throw p.kaputt }; for _ in 0..<n { t.zonen.append(p.ci(&o)); o += 16 } }
+        if weiter > 0 { try raeume() }   // damals hinter den Knoten
         t.flaechen = try feld { o in
             let b = p.ci(&o), f = p.u32(o); o += 4; let ort = p.ci(&o), n = p.ci(&o), u = p.ci(&o), v = p.ci(&o), l = p.ci(&o); _ = p.ci(&o)
             let pan = SIMD2<Float>(Float(Int16(truncatingIfNeeded: p.u16(o))), Float(Int16(truncatingIfNeeded: p.u16(o + 2)))); o += 4; _ = p.ci(&o); return Flaeche(bild: b, flags: f, ort: ort, normale: n, u: u, v: v, licht: l, versatz: pan)
         }
         t.verts = try feld { o in let v = p.ci(&o); _ = p.ci(&o); return v }
-        o += 4; let zonen = p.i32(o); o += 4; guard (0...64).contains(zonen) else { throw p.kaputt }; for _ in 0..<zonen { t.zonen.append(p.ci(&o)); o += 16 }
-        _ = p.ci(&o)
+        if weiter > 0 { o = weiter; ablage = [] } else { o += 4; try raeume(); _ = p.ci(&o) }
         t.schatten = try feld { o in let a = p.i32(o), s = p.vek(o + 4); o += 16; let w = p.ci(&o), h = p.ci(&o), q = SIMD2(p.f32(o), p.f32(o + 4)), l = p.i32(o + 8); o += 12; return Schatten(ort: a, start: s, w: w, h: h, schritt: q, lampen: l) }
         let nb = try p.anzahl(&o); t.bits = p.bytes(o, nb); o += nb; let nk = try p.anzahl(&o); o += 25 * nk; let nh = try p.anzahl(&o); o += 4 * nh
         _ = try feld { o in _ = p.ci(&o); _ = p.ci(&o); _ = p.ci(&o); o += 8 }
@@ -42,8 +51,8 @@ struct UTKarte {
     // MARK: Umbau
 
     struct Lampe { let ort: V3, farbe: V3, radius: Float, effekt: Int, richtung: V3, kegel: Float }
-    static func sauber(_ voll: String) -> String {
-        let t = voll.lowercased().split(separator: "."); return "textures/ut/" + String("\(t.first ?? "")_\(t.last ?? "")".map { $0.isASCII && ($0.isLetter || $0.isNumber) || $0 == "_" ? $0 : "-" })
+    static func sauber(_ voll: String, _ e: String = "ut") -> String {
+        let t = voll.lowercased().split(separator: "."); return "textures/\(e)/" + String("\(t.first ?? "")_\(t.last ?? "")".map { $0.isASCII && ($0.isLetter || $0.isNumber) || $0 == "_" ? $0 : "-" })
     }
     /// Unreal rechnet mit linker Hand, Quake mit rechter: y kippt.
     static let welt = simd_float3x3(diagonal: V3(mass, -mass, mass))
@@ -58,7 +67,7 @@ struct UTKarte {
     func alsQ3() throws -> (karte: Bytes, himmel: [Bild]?) {
         guard let e = p.exporte.filter({ p.klasse($0) == "Model" }).max(by: { $0.laenge < $1.laenge }) else { throw p.kaputt }
         let t = versetzt(try teil(e), Self.welt, V3())
-        let dinge = p.exporte.filter { !["Model", "Polys", "Texture", "Palette", "Brush"].contains(p.klasse($0)) }.map { (art: p.klasse($0).lowercased(), w: p.werte($0).0) }
+        let dinge = p.exporte.filter { !["Model", "Polys", "Texture", "Palette", "Brush", "Vectors", "BspNodes", "BspSurfs", "Verts", "Bounds", "LightMapIndex", "Bits"].contains(p.klasse($0)) }.map { (art: p.klasse($0).lowercased(), w: p.werte($0).0) }
         func art(_ zone: Int) -> String { t.zonen.indices.contains(zone) && t.zonen[zone] > 0 && t.zonen[zone] <= p.exporte.count ? p.klasse(p.exporte[t.zonen[zone] - 1]).lowercased() : "" }
         func ort(_ w: [String: [Int: UPaket.Wert]]) -> V3 { Self.welt * (w.vektor("Location") ?? V3()) }
         // Facing Worlds hat zwei Himmel. Unreal zeigt mit vollen Details den, der dafür markiert ist. Kein Himmelsraum gehört in die Map.
@@ -72,7 +81,7 @@ struct UTKarte {
             lampen[i + 1] = Lampe(ort: ort(w), farbe: (bunt + (V3(repeating: 1) - bunt) * s) * l, radius: 25 * (Float(w.zahl("LightRadius") ?? 64) + 1) * Self.mass, effekt: w.zahl("LightEffect") ?? 0, richtung: Self.blick(w.dreh("Rotation") ?? SIMD3()), kegel: Float(w.zahl("LightCone") ?? 128) / 255)
         }
         var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>)] = [:], licht: [Int64: [V3]] = [:]
-        func stoff(_ i: Int) -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let b = try? u.bild(p, i), m = b.map { (Self.sauber(p.voll(i)), SIMD2($0.weltW, $0.weltH)) } ?? ("textures/sfx/flame1side", SIMD2(128, 128)); masse[i] = m; return m }   // Feuer rechnet Unreal erst beim Spielen aus, hier brennt das von Quake 3
+        func stoff(_ i: Int) -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let feuer = aera == "u1" && i < 0 && -i <= p.importe.count && p.importe[-i - 1].klasse == "FireTexture", b = feuer ? nil : try? u.bild(p, i), m = b.map { (Self.sauber(p.voll(i), aera), SIMD2($0.weltW, $0.weltH)) } ?? ("textures/sfx/flame1side", SIMD2(128, 128)); masse[i] = m; return m }   // Feuer rechnet Unreal erst beim Spielen aus, hier brennt das von Quake 3
 
         /// Eine Fläche je sichtbarem Knoten. Liefert je Knoten die Nummer oder -1.
         func flaechen(_ t: Teil, _ schluessel: Int) throws -> [Int] {
@@ -83,8 +92,9 @@ struct UTKarte {
                 var kreuz = V3(); for i in 1..<(pt.count - 1) { kreuz += simd_cross(pt[i] - pt[0], pt[i + 1] - pt[0]) }
                 if simd_length(kreuz) < 0.01 { return -1 }; if simd_dot(kreuz, k.n) > 0 { pt.reverse() }   // Vorderseite läuft im Uhrzeigersinn
                 let himmel = s.flags & 0x80 != 0, uu = t.vektoren[s.u], vv = t.vektoren[s.v], o = t.punkte[s.ort], roh = pt.map { SIMD2(simd_dot($0 - o, uu), simd_dot($0 - o, vv)) }
-                let (name, m) = himmel ? ("textures/ut/himmel_" + self.name, SIMD2<Float>(256, 256)) : stoff(s.bild)
+                let (name, m) = himmel ? ("textures/\(aera)/himmel_" + self.name, SIMD2<Float>(256, 256)) : stoff(s.bild)
                 var f = Q3Bau.Flaeche(shader: name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: roh.map { ($0 + s.versatz) / m })
+                if name.contains("spacefx_worm") { let mitte = f.st.reduce(.zero, +) / Float(f.st.count); f.st = f.st.map { $0 - mitte.rounded(.down) } }   // das Wurmloch wiederholt sich nicht (clampmap)
                 if !himmel, s.flags & 0x400000 == 0, t.schatten.indices.contains(s.licht) {
                     let l = t.schatten[s.licht], key = Int64(schluessel) << 24 | Int64(s.licht)
                     if licht[key] == nil { licht[key] = lichtkarte(t, s, l, lampen) }
@@ -164,7 +174,7 @@ struct UTKarte {
         z.gitterLicht = { fest($0) ? nil : Q1Karte.bodenlicht(boden, $0) }
 
         // Dinge
-        let kraft = dinge.compactMap { $0.art == "zoneinfo" ? $0.w.vektor("ZoneGravity")?.z : nil }.filter { $0 < 0 }.max() ?? -950   // shortcut: eine Schwerkraft je Map, Unreal kennt eine je Zone
+        let kraft = aera == "u1" ? -950 : dinge.compactMap { $0.art == "zoneinfo" ? $0.w.vektor("ZoneGravity")?.z : nil }.filter { $0 < 0 }.max() ?? -950   // shortcut: eine Schwerkraft je Map, Unreal kennt eine je Zone. In den alten Maps gilt eine andere nur in kleinen Schwebezonen
         var o = [("classname", "worldspawn"), ("message", dinge.first { $0.art == "levelinfo" }?.w.name("Title")?.replacingOccurrences(of: "\"", with: "") ?? ""), ("era_step", "20"), ("gravity", "\(Int(-kraft / 950 * 800))")], aus = Q3Bau.eintrag(o)
         func schreib(_ e: [(String, String)]) { aus += Q3Bau.eintrag(e) }
         func punkt(_ q: V3) -> String { "\(Int(q.x.rounded())) \(Int(q.y.rounded())) \(Int(q.z.rounded()))" }
@@ -173,6 +183,25 @@ struct UTKarte {
         func ausloeser(_ n: String, _ a: V3, _ b: V3, _ mehr: [(String, String)]) {
             let s = z.brushes.count; guard z.brush(kiste(a, b), Q3Bau.fest) != nil else { return }
             z.teile.append(.init(min: a, max: b, flaechen: 0..<0, brushes: s..<z.brushes.count)); schreib([("classname", n), ("model", "*\(z.teile.count - 1)")] + mehr)
+        }
+        /// Baut das Teil eines Movers an der Stelle `hub` und liefert seine Grenzen.
+        @discardableResult func bewegt(_ w: [String: [Int: UPaket.Wert]], _ x: UPaket.Export, _ i: Int, _ hub: V3) throws -> (V3, V3)? {
+            func skala(_ n: String) -> V3 { if case .bytes(let o, let l)? = w[n]?[0], l >= 12 { p.vek(o) } else { V3(repeating: 1) } }
+            let r = w.dreh("Rotation") ?? SIMD3(), g = Float(r.y) * .pi / 32768, eben = simd_float3x3(columns: (V3(cos(g), sin(g), 0), V3(-sin(g), cos(g), 0), V3(0, 0, 1))), dreh = aera == "u1" ? simd_float3x3(columns: (Self.voll(r, V3(1, 0, 0)), Self.voll(r, V3(0, 1, 0)), Self.voll(r, V3(0, 0, 1)))) : eben
+            let m = Self.welt * simd_float3x3(diagonal: skala("PostScale")) * dreh * simd_float3x3(diagonal: skala("MainScale")), weg = Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + hub) - m * (w.vektor("PrePivot") ?? V3())
+            let mt = versetzt(try teil(x), m, weg), s = z.brushes.count, f = z.flaechen.count
+            _ = try flaechen(mt, i + 1); guard let e0 = mt.punkte.first else { return nil }
+            let lo = mt.punkte.reduce(e0) { simd_min($0, $1) }, hi = mt.punkte.reduce(e0) { simd_max($0, $1) }; _ = try gehe(mt, 0, -1, kiste(lo - 8, hi + 8), true, 0, false, false, 0)
+            z.teile.append(.init(min: lo, max: hi, flaechen: f..<z.flaechen.count, brushes: s..<z.brushes.count)); return (lo, hi)
+        }
+        // Warpzonen: Unreal zeigt durch das Tor den Raum dahinter. Hier ist es ein Teleporter mit dem Wurmloch, das im Original auf der Rückwand liegt.
+        for i in t.zonen.indices where art(i) == "warpzoneinfo" {
+            let w = p.werte(p.exporte[t.zonen[i] - 1]).0, ecken = t.knoten.filter { ($0.zonen.0 == i || $0.zonen.1 == i) && $0.zahl > 0 && t.flaechen[$0.flaeche].flags & 0x4000000 != 0 }.flatMap { k in t.verts[k.ecken..<(k.ecken + k.zahl)].map { t.punkte[$0] } }
+            guard let hier = w.name("ThisTag"), let nach = w.name("OtherSideURL"), case .bytes(let o, let l)? = w["WarpCoords"]?[0], l >= 48, let e0 = ecken.first else { continue }
+            let tor = Self.welt * p.vek(o); var n = simd_normalize(Self.welt * p.vek(o + 36)); if simd_dot(tor - ort(w), n) < 0 { n = -n }
+            let lo = ecken.reduce(e0) { simd_min($0, $1) }, hi = ecken.reduce(e0) { simd_max($0, $1) }, a = lo - n * 8, b = hi - n * 8, c = lo - n * 40, d = hi - n * 40
+            ausloeser("trigger_teleport", simd_min(a, c), simd_max(b, d), [("target", nach)])
+            schreib([("classname", "misc_teleporter_dest"), ("targetname", hier), ("origin", punkt((lo + hi) / 2 + n * (abs(n.z) > 0.5 ? 48 : 34))), ("angle", "\(Int((atan2(n.y, n.x) * 180 / .pi).rounded()))")])
         }
         for (i, a) in dinge.enumerated() {
             let w = a.w, q = ort(w)
@@ -192,14 +221,11 @@ struct UTKarte {
                 ausloeser("trigger_push", q - V3(r, r, h), q + V3(r, r, h), [("target", "sprung\(i)")]); schreib([("classname", "target_position"), ("targetname", "sprung\(i)"), ("origin", punkt(ziel.map { V3($0.x, $0.y, max($0.z + 90, q.z + spitze)) } ?? q + V3(0, 0, spitze)))])
             case "mover":
                 let lift = w.name("InitialState")?.hasPrefix("StandOpen") ?? true   // alles andere ist eine Tür. shortcut: sie fährt gerade zum letzten Halt, nötig erst mit einer Tür, die um die Ecke fährt
-                guard let b = w.objekt("Brush"), b > 0, b <= p.exporte.count, let hub = w.vektor("KeyPos", lift ? 1 : max(1, (w.zahl("NumKeys") ?? 2) - 1)), lift ? hub.z > 32 : simd_length(hub) > 16 else { continue }
-                func skala(_ n: String) -> V3 { if case .bytes(let o, let l)? = w[n]?[0], l >= 12 { p.vek(o) } else { V3(repeating: 1) } }
-                let g = Float(w.dreh("Rotation")?.y ?? 0) * .pi / 32768, dreh = simd_float3x3(columns: (V3(cos(g), sin(g), 0), V3(-sin(g), cos(g), 0), V3(0, 0, 1)))
-                let m = Self.welt * simd_float3x3(diagonal: skala("PostScale")) * dreh * simd_float3x3(diagonal: skala("MainScale")), weg = Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + (lift ? hub : V3())) - m * (w.vektor("PrePivot") ?? V3())
-                let mt = versetzt(try teil(p.exporte[b - 1]), m, weg), s = z.brushes.count, f = z.flaechen.count
-                _ = try flaechen(mt, i + 1); guard let e0 = mt.punkte.first else { continue }
-                let lo = mt.punkte.reduce(e0) { simd_min($0, $1) }, hi = mt.punkte.reduce(e0) { simd_max($0, $1) }; _ = try gehe(mt, 0, -1, kiste(lo - 8, hi + 8), true, 0, false, false, 0)
-                z.teile.append(.init(min: lo, max: hi, flaechen: f..<z.flaechen.count, brushes: s..<z.brushes.count))
+                guard let b = w.objekt("Brush"), b > 0, b <= p.exporte.count, let hub = w.vektor("KeyPos", lift ? 1 : max(1, (w.zahl("NumKeys") ?? 2) - 1)), lift ? hub.z > 32 : simd_length(hub) > 16 else {
+                    if aera == "u1", let b = w.objekt("Brush"), b > 0, b <= p.exporte.count, try bewegt(w, p.exporte[b - 1], i, V3()) != nil { schreib([("classname", "func_static"), ("model", "*\(z.teile.count - 1)")]) }   // Klappen im Boden, die sich nur drehen, bleiben zu
+                    continue
+                }
+                guard let (lo, hi) = try bewegt(w, p.exporte[b - 1], i, lift ? hub : V3()) else { continue }
                 let zeit = w.komma("MoveTime") ?? 1
                 if !lift {   // die Tür geht beim Näherkommen auf, auch wenn man im Original auf sie schießen musste
                     let r = Self.welt * hub, l = simd_length(r), n = r / l, winkel = n.z > 0.99 ? "0 -1 0" : n.z < -0.99 ? "0 -2 0" : "\(-asin(n.z) * 180 / .pi) \(atan2(n.y, n.x) * 180 / .pi) 0"
@@ -207,8 +233,8 @@ struct UTKarte {
                 }
                 schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / zeit))")])
             default:
-                guard let (n, menge, pause) = Self.ware[a.art] else { continue }
-                o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art == "ut_shieldbelt" { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
+                guard let (n, menge, pause) = (aera == "u1" ? Self.ware98 : Self.ware)[a.art] else { continue }
+                o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art.hasSuffix("shieldbelt") { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
             }
         }
         if let (a, b) = tief { ausloeser("trigger_hurt", a, b, [("dmg", "10000"), ("spawnflags", "8")]) }
@@ -219,6 +245,17 @@ struct UTKarte {
     private static let ware: [String: (String, Int?, Int)] = ["ut_eightball": ("weapon_rocketlauncher", nil, 30), "ut_flakcannon": ("weapon_shotgun", nil, 30), "ut_biorifle": ("weapon_grenadelauncher", nil, 30), "sniperrifle": ("weapon_railgun", nil, 30), "shockrifle": ("weapon_lightning", nil, 30), "pulsegun": ("weapon_plasmagun", nil, 30), "minigun2": ("weapon_machinegun", nil, 30), "ripper": ("weapon_shotgun", nil, 30), "warheadlauncher": ("weapon_bfg", nil, 60),
         "rocketpack": ("ammo_rockets", nil, 30), "flakammo": ("ammo_shells", nil, 30), "bioammo": ("ammo_grenades", nil, 30), "bulletbox": ("ammo_slugs", nil, 30), "shockcore": ("ammo_lightning", nil, 30), "pammo": ("ammo_cells", nil, 30), "miniammo": ("ammo_bullets", nil, 30), "bladehopper": ("ammo_shells", nil, 30),
         "medbox": ("item_health", 20, 20), "healthvial": ("item_health_small", 5, 30), "healthpack": ("item_health_mega", nil, 100), "armor2": ("item_armor_body", nil, 30), "thighpads": ("item_armor_combat", nil, 30), "ut_shieldbelt": ("item_armor_body", 150, 60), "udamage": ("item_quad", nil, 120), "ut_jumpboots": ("item_haste", nil, 60), "ut_invisibility": ("item_invis", nil, 120)]
+
+    /// Dasselbe für die Maps von 1998. Verstärker der Dispersion Pistol, Dämpfer und Lampen kennt Quadverse nicht
+    private static let ware98: [String: (String, Int?, Int)] = ["eightball": ("weapon_rocketlauncher", nil, 30), "flakcannon": ("weapon_shotgun", nil, 30), "gesbiorifle": ("weapon_grenadelauncher", nil, 30), "rifle": ("weapon_railgun", nil, 30), "asmd": ("weapon_lightning", nil, 30), "stinger": ("weapon_plasmagun", nil, 30), "minigun": ("weapon_machinegun", nil, 30), "razorjack": ("weapon_shotgun", nil, 30), "automag": ("ammo_bullets", nil, 30),
+        "rocketcan": ("ammo_rockets", nil, 30), "flakbox": ("ammo_shells", nil, 30), "flakshellammo": ("ammo_shells", 1, 30), "sludge": ("ammo_grenades", nil, 30), "rifleammo": ("ammo_slugs", nil, 30), "rifleround": ("ammo_slugs", 1, 30), "asmdammo": ("ammo_lightning", nil, 30), "stingerammo": ("ammo_cells", nil, 30), "shellbox": ("ammo_bullets", nil, 30), "clip": ("ammo_bullets", 20, 30), "razorammo": ("ammo_shells", nil, 30),
+        "health": ("item_health", 20, 20), "nalifruit": ("item_health_small", 5, 5), "bandages": ("item_health_small", 5, 5), "superhealth": ("item_health_mega", nil, 100), "armor": ("item_armor_body", nil, 30), "kevlarsuit": ("item_armor_combat", nil, 30), "asbestossuit": ("item_armor_combat", 50, 30), "toxinsuit": ("item_armor_combat", 50, 30), "shieldbelt": ("item_armor_body", 100, 60), "powershield": ("item_armor_body", 200, 100),
+        "amplifier": ("item_quad", nil, 90), "jumpboots": ("item_haste", nil, 30), "invisibility": ("item_invis", nil, 100)]
+    /// Drehung eines Movers um alle drei Achsen (Unreal: Rollen, Neigen, Gieren)
+    private static func voll(_ r: SIMD3<Int>, _ v: V3) -> V3 {
+        let f = Float.pi / 32768, (sp, cp) = (sin(Float(r.x) * f), cos(Float(r.x) * f)), (sy, cy) = (sin(Float(r.y) * f), cos(Float(r.y) * f)), (sr, cr) = (sin(Float(r.z) * f), cos(Float(r.z) * f))
+        return V3(cp * cy, cp * sy, sp) * v.x + V3(sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp) * v.y + V3(-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp) * v.z
+    }
 
     // MARK: Licht
 

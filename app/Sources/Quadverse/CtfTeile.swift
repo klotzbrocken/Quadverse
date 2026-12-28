@@ -72,6 +72,11 @@ extension Importer {
                     if let b = try? u.bild("\(q)_\(nr)") { let z = "gen/ut/\(n)_\(t).tga"; try schreib(z, b.tga(Unreal.palette, mal: 1, faktor: 1.5).0); teamhaut["gen/ut/\(n).tga", default: ["", ""]][nr] = z }
                 }
             }
+            if let u = unreal1 {   // die Fahne der Skaarj aus dem Einzelspiel
+                let m = try u.netz("UnrealI.Flag1M"), sh = "gen/u1/flag" + t, b = gefaerbt("u1", try u.bild("UnrealI.Skins.JFlag11")) { c in hell * min(1.2, (0.3 * c.x + 0.59 * c.y + 0.11 * c.z) / 90) }
+                try flagge("u1", t, u.modell(m, u.stellungen(m, [("wave", Self.flaggenBilder)]).map(m.punkte)) { _ in sh }, b); try tafel("u1", t, b)
+                for (n, q) in [("dante", "Male3Skins"), ("gina", "Female1Skins")] { if let b = try? u.bild("\(q).t_\(nr == 0 ? "red" : "blue")") { let k = "gen/u1/unrealshare_\(n)", z = "\(k)_\(t).tga"; try schreib(z, b.tga(Unreal.palette, mal: 1, faktor: 1.5).0); teamhaut[k + ".tga", default: ["", ""]][nr] = z } }
+            }
             if let u = unreal4 {
                 let sh = "gen/u4/flag" + t; if let m = try? flaggenNetz(u, sh) { try flagge("u4", t, m, u.bild("XGameShaders.\(["Red", "Blue"][nr])Flag", bis: 512, maske: true)) }
                 let tafel = try u.bild("HudContent.Generic.HUD", bis: 512, weich: true)
@@ -205,7 +210,7 @@ extension Importer {
     func mannschaften() throws {
         var platz: [String: String] = [:], name = "", rumpf = ""
         for z in shader.split(separator: "\n", omittingEmptySubsequences: false) { if z == "{" { rumpf = "" } else if z == "}" { if platz[name] == nil { platz[name] = rumpf } } else if z.first == " " { rumpf += z + "\n" } else { name = String(z) } }
-        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl"] { for figur in ["", "2", "3"] {
+        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl", "u1"] { for figur in ["", "2", "3"] {
             guard let roh = try? Data(contentsOf: ziel.appending(path: "gen/\(e)/player\(figur).md3")) else { continue }
             let d = Bytes(roh); var o = d.i32(100), sh: [String] = []; for _ in 0..<d.i32(84) { sh.append(d.name(o + d.i32(o + 92), 64)); o += d.i32(o + 104) }
             let eigen = sh.contains { s in teamhaut.keys.contains { platz[s]?.contains($0) == true } }

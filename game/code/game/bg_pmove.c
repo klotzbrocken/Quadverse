@@ -174,7 +174,7 @@ static qboolean PM_Quake1( void ) {
 }
 
 static qboolean PM_Unreal( void ) {
-	return PM_Real( ERA_UT ) || PM_Real( ERA_U4 );
+	return pm->eraReal && UNREAL( BG_Era( pm->ps->generic1 ) );
 }
 
 // Doom, Duke and Blood slide towards the wanted speed, this is how quickly. 0 = friction and push like Quake
@@ -2059,7 +2059,7 @@ static void PM_Weapon( void ) {
 	}
 
 	// start the animation even if out of ammo
-	if ( pm->ps->weapon == WP_GAUNTLET && BG_Era( pm->ps->generic1 ) == ERA_Q2 ) {
+	if ( pm->ps->weapon == WP_GAUNTLET && BLASTER( BG_Era( pm->ps->generic1 ) ) ) {
 		PM_StartTorsoAnim( TORSO_ATTACK );	// Blaster
 	} else if ( pm->ps->weapon == WP_GAUNTLET ) {
 		// the guantlet only "fires" when it actually hits something
