@@ -6,13 +6,13 @@ import simd
 /// Rechnet eine Map aus Duke Nukem 3D um. Wie Doom kennt sie Grundrisse mit Boden und Decke, dazu Schrägen und Räume übereinander.
 /// 16 Längeneinheiten und 256 Höheneinheiten des Originals sind eine Einheit in Quake 3. Türen stehen offen.
 struct DukeKarte {
-    private struct Flach { var z: Double, art: Int, bild: Int, neigung: Double, schatten: Int, dx: Int, dy: Int }
+    private struct Flach { var z: Double, art: Int, bild: Int, neigung: Double, schatten: Int, farben: Int, dx: Int, dy: Int }
     private struct Sektor { let w0: Int, n: Int; var decke: Flach, boden: Flach; let marke: Int }
-    private struct Wand { let p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, rx: Int, ry: Int, dx: Int, dy: Int }
-    struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
+    private struct Wand { let p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, farben: Int, rx: Int, ry: Int, dx: Int, dy: Int }
+    struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, farben: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
     private var sektoren: [Sektor], waende: [Wand]; private(set) var dinge: [Ding]
     private let duke: Duke
-    private func name(_ n: Int) -> String { "textures/\(duke.blut ? "bl" : "duke")/t\(n)" }
+    private func name(_ n: Int, _ farben: Int) -> String { "textures/\(duke.blut ? "bl" : "duke")/t\(n)\(duke.blut && farben > 0 ? "p\(farben)" : "")" }   // Farbtabellen kennt nur der Import von Blood
 
     init(_ d: Duke, _ map: String) throws {
         duke = d; let b = try d.blut ? d.blutKarte(map) : d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "\(d.titel): \(map) is damaged.") }
@@ -20,10 +20,10 @@ struct DukeKarte {
         func i8(_ o: Int) -> Int { o < b.count ? Int(Int8(bitPattern: b[o])) : 0 }; func u8(_ o: Int) -> Int { o < b.count ? Int(b[o]) : 0 }
         let ns = b.u16(20), o1 = 22, nw = b.u16(o1 + 40 * ns), o2 = o1 + 40 * ns + 2, nd = b.u16(o2 + 32 * nw), o3 = o2 + 32 * nw + 2
         guard ns > 0, nw > 0, o3 + 44 * nd <= b.count else { throw kaputt() }
-        sektoren = (0..<ns).map { let o = o1 + 40 * $0; func f(_ z: Int, _ s: Int, _ k: Int) -> Flach { .init(z: -Double(b.i32(z)) / 256, art: b.u16(s), bild: b.u16(k), neigung: -Double(b.i16(k + 2)) / 4096, schatten: i8(k + 4), dx: u8(k + 6), dy: u8(k + 7)) }
+        sektoren = (0..<ns).map { let o = o1 + 40 * $0; func f(_ z: Int, _ s: Int, _ k: Int) -> Flach { .init(z: -Double(b.i32(z)) / 256, art: b.u16(s), bild: b.u16(k), neigung: -Double(b.i16(k + 2)) / 4096, schatten: i8(k + 4), farben: u8(k + 5), dx: u8(k + 6), dy: u8(k + 7)) }
             return .init(w0: b.u16(o), n: b.u16(o + 2), decke: f(o + 4, o + 12, o + 16), boden: f(o + 8, o + 14, o + 24), marke: b.u16(o + 34)) }
-        waende = (0..<nw).map { let o = o2 + 32 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), naechste: b.u16(o + 8), hinten: b.i16(o + 12), art: b.u16(o + 14), bild: b.u16(o + 16), maske: b.u16(o + 18), schatten: i8(o + 20), rx: u8(o + 22), ry: u8(o + 23), dx: u8(o + 24), dy: u8(o + 25)) }
-        dinge = (0..<nd).map { let o = o3 + 44 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), z: -Double(b.i32(o + 8)) / 256, art: b.u16(o + 12), bild: b.u16(o + 14), schatten: i8(o + 16), rx: u8(o + 20), ry: u8(o + 21), sektor: b.i16(o + 24), winkel: -Double(b.i16(o + 28)) * .pi / 1024, marke: b.i16(o + 38), nummer: b.i16(o + 40)) }.filter { (0..<ns).contains($0.sektor) && simd_reduce_max(simd_abs($0.p)) <= 8192 }   // in E1L7 liegt ein Sprite weit außerhalb der Welt
+        waende = (0..<nw).map { let o = o2 + 32 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), naechste: b.u16(o + 8), hinten: b.i16(o + 12), art: b.u16(o + 14), bild: b.u16(o + 16), maske: b.u16(o + 18), schatten: i8(o + 20), farben: u8(o + 21), rx: u8(o + 22), ry: u8(o + 23), dx: u8(o + 24), dy: u8(o + 25)) }
+        dinge = (0..<nd).map { let o = o3 + 44 * $0; return .init(p: SIMD2(Double(b.i32(o)) / 16, -Double(b.i32(o + 4)) / 16), z: -Double(b.i32(o + 8)) / 256, art: b.u16(o + 12), bild: b.u16(o + 14), schatten: i8(o + 16), farben: u8(o + 17), rx: u8(o + 20), ry: u8(o + 21), sektor: b.i16(o + 24), winkel: -Double(b.i16(o + 28)) * .pi / 1024, marke: b.i16(o + 38), nummer: b.i16(o + 40)) }.filter { (0..<ns).contains($0.sektor) && simd_reduce_max(simd_abs($0.p)) <= 8192 }   // in E1L7 liegt ein Sprite weit außerhalb der Welt
         guard sektoren.allSatisfy({ $0.n >= 1 && $0.w0 + $0.n <= nw }), waende.allSatisfy({ $0.naechste < nw && $0.hinten < ns }) else { throw kaputt() }
         // Gesprengte Mauern (Marke 13) haben schiefe Bruchkanten, durch die man im Original kriecht. Ducken gibt es hier nicht, also wird das Loch eben und mannshoch.
         for d in dinge where d.bild == 1 && d.marke == 13 && sektoren.indices.contains(d.sektor) {
@@ -129,7 +129,7 @@ struct DukeKarte {
                 for (f, e, n) in [(k.boden, boeden[s], boeden[s].n), (k.decke, decken[s], -decken[s].n)].dropFirst(hoeher == nil ? 0 : 1).prefix(ab == nil ? 2 : 1) {
                     let q = p.map { D3($0.x, $0.y, Self.hoehe(e, $0)) }; if f.art & 1 != 0 { lege(q, n, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x, $0.y) / 64 }; continue }
                     let (w, h) = duke.groesse(f.bild), a = waende[k.w0].p, r = simd_normalize(ende(k.w0) - a), steil = 1 / e.n.z
-                    lege(q, n, name(f.bild), f.schatten) { v in   // Lage der Kacheln wie im Original: 4 tauscht, 8 halbiert, 16 und 32 spiegeln, 64 richtet an der ersten Wand aus
+                    lege(q, n, name(f.bild, f.farben), f.schatten) { v in   // Lage der Kacheln wie im Original: 4 tauscht, 8 halbiert, 16 und 32 spiegeln, 64 richtet an der ersten Wand aus
                         var t = f.art & 64 != 0 ? { let d = SIMD2(v.x, v.y) - a; return SIMD2(simd_dot(d, r), simd_dot(d, SIMD2(r.y, -r.x)) * steil) }() : SIMD2(v.x, -v.y)
                         if f.art & 4 != 0 { t = SIMD2(t.y, t.x) }; if f.art & 8 != 0 { t *= 2 }; if f.art & 16 != 0 { t.x = -t.x }; if f.art & 32 != 0 { t.y = -t.y }
                         return SIMD2(t.x / Double(w) + Double(f.dx) / 256, t.y / Double(h) + Double(f.dy) / 256)
@@ -158,7 +158,7 @@ struct DukeKarte {
                 if da < 0 || db < 0 { let t = da / (da - db), m = a + (b - a) * t, mz = D3(m.x, m.y, h(ob, m)); p = da < 0 ? [mz, p[1], p[2]] : [p[0], mz, p[3]] }
                 if himmlisch { lege(p, innen, himmel, nil, flags: Q3Bau.himmel) { SIMD2($0.x + $0.y, $0.z) / 64 }; return }
                 let (bw, bh) = duke.groesse(bild)
-                lege(p.map { $0 + innen * weg }, innen, name(bild), q.schatten) { v in
+                lege(p.map { $0 + innen * weg }, innen, name(bild, q.farben), q.schatten) { v in
                     var t = simd_dot(SIMD2(v.x, v.y) - a, b - a) / (lang * lang); if l.art & 8 != 0 { t = 1 - t }; var y = (anker - v.z) * Double(q.ry) / 8; if q.art & 256 != 0 { y = -y }
                     return SIMD2((t * Double(l.rx) * 8 + Double(q.dx)) / Double(bw), y / Double(bh) + Double(q.dy) / 256)
                 }
@@ -192,7 +192,7 @@ struct DukeKarte {
             let mitte = D3(d.p.x + (wand ? r.x * 0.3 : 0), d.p.y + (wand ? r.y * 0.3 : 0), d.z + (wand ? (d.art & 128 != 0 ? -h / 2 : 0) : 0.3)), x = D3(l.x, l.y, 0), y = wand ? hoch : D3(-r.x, -r.y, 0), u0 = wand ? 0.0 : -h / 2
             let p = [mitte - x * b / 2 + y * u0, mitte + x * b / 2 + y * u0, mitte + x * b / 2 + y * (u0 + h), mitte - x * b / 2 + y * (u0 + h)]
             for n in d.art & 64 != 0 ? [wand ? D3(r.x, r.y, 0) : hoch] : wand ? [D3(r.x, r.y, 0)] : [hoch, -hoch] {
-                lege(p, n, name(d.bild), d.schatten) { v in let q = v - p[0]; var s = simd_dot(q, x) / b, t = 1 - simd_dot(q, y) / h; if d.art & 4 != 0 { s = 1 - s }; if d.art & 8 != 0 { t = 1 - t }; return SIMD2(s, t) }
+                lege(p, n, name(d.bild, d.farben), d.schatten) { v in let q = v - p[0]; var s = simd_dot(q, x) / b, t = 1 - simd_dot(q, y) / h; if d.art & 4 != 0 { s = 1 - s }; if d.art & 8 != 0 { t = 1 - t }; return SIMD2(s, t) }
             }
             if !wand, d.art & 1 != 0 { _ = z.brush([quer(r, d.p + r * h / 2), quer(-r, d.p - r * h / 2), quer(l, d.p + l * b / 2), quer(-l, d.p - l * b / 2), eben(d.z), eben(d.z - 4).gegen], Q3Bau.fest) }
         }

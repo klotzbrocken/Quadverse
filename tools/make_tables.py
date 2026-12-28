@@ -628,7 +628,7 @@ REGELN['h2']=[('^sky','sky'),(r'^\*lava','lava'),(r'^\*skulls','lava'),(r'^\*','
 _et={'keep':'^(alpha|awf_props|props|props_sd|decals|sfx|m|egypt_props_sd|egypt_windows_sd|tobruk_windows_sd|town_window|chat|seawall_rocks)/|villwin|vill2_win|canvas|xpanel|panel_m|xdrawers|desk_|fuse_box|doorsd|_blend$'}
 REGELN['et']=[(r'/sky|^skies','sky'),('ocean','water'),('seawall_rocks|siwa_tunnels','G'),(_et['keep'],'keep'),('^lights','L'),('door','D'),('trim','B'),('terrain|rock|sand|gravel|dirt|debri|rubble|pavement','G'),('wood|chwood','W'),('floor|carpet|diamond|grate|xgrid|block-','F'),('roof','C'),('^(metal_misc|metals_sd|assault/|swf|seawall_wall)|xmetal|mroof|miltary_m','M'),('battery_wall|xlab_wall|bunker_sd','T'),('','S')]
 _bl={'water':'1005 2915','lava':'528 530 531 532 533 1029 1030','slime':'1120 1006 1130','W':'15 20 21 22 28 34 67 84 170 174 178 179 250 504','G':'141 270 271 272 273 274 275 276 277 278 283 285 288 361 362 373 414 417','L':'501','K':'452 454 456 462 375','D':'7 23 30 56 57 96 156 157 176 199 254 412','N':'151 702 714','M':'48 49 177 192 193 194 198 202 203 204 210 212 216 255 438 488 489 490 491 494 495 496 497 503 315','F':'40 41 43 44 45 290 291 293 294 295 296 297 299 363 365 372 416 433 472 474 512 538','H':'230 231 232 233 234 235 236 240 241 303'}
-REGELN['bl']=[('himmel','sky'),('^m','mask')]+[('^(%s)$'%v.replace(' ','|'),k) for k,v in _bl.items()]+[('','S')]
+REGELN['bl']=[('himmel','sky'),('^m','mask')]+[('^(%s)(p[0-9]+)?$'%v.replace(' ','|'),k) for k,v in _bl.items()]+[('','S')]
 REGELN['hl']=[('^himmel_','sky'),(r'^\{','mask'),('^(clip|origin|aaatrigger|null|black)','keep'),('^!|water','water'),('_glu|glass|lab_crt|medkit|recharge|button|swtch|metsw|labflre','keep'),('comp|cmp|generic8[5678]|_pan[0-9]|stasis|_map[0-9]|_pow|c4d2|cab2','P'),('light|lght|lgt|spot(blue|red|yell)|hlite|_lite','L'),('sign|names|caution','N'),('telepad|helpad','Z'),('_dr[0-9]|door|wetdr|introdr|secdr','D'),('crate|barrel|boxa|boxb|ammo0|file','K'),
       ('dirt|grnd|_rk|rock|snd|grass|gravel|grvl|pave|swr','G'),('stair|stp|trd','R'),('ceil|_c[0-9]?[a-z]?$|_c1|_c3','C'),('flr|floor|pav|wlk|elev|generic0(12|15)|table|lino','F'),('brd|bord|trim|edge|stripe','B'),('roof2|_w6','W'),('^(-[0-9])?(lab|babtech|c1a1|c1a0|c2a4x|c3a1b|ca1)','T'),('duct|metal|drkm|generic|vent|c2a4e|tnk|silo2_brd|galv|wall2','M'),('','S')]
 REGELN['ef']=[('himmel_','sky'),('^m/|lcars|viewscreen|glass|glow|common/|plaque','keep'),('chip','S'),('light','L'),('door_(track|panel)','B'),('door','D'),('trim|track|pipe|rail|base1_rondell','B'),('step','R'),('carpet|couch|floor','F'),('ceiling','C'),('/table|wood','W'),('asscr|ascr|assym|hallpanel','T'),('base|bridgewall','S'),('','M')]
@@ -755,7 +755,9 @@ def rff(n):
             if v[e+32]&16: d[:256]=bytes(x^(i>>1) for i,x in enumerate(d[:256]))
             return bytes(d)
 PB=rff('BLOOD.PAL')[:768]
-def blood(n): w,h,px=BLUT[int(n.lstrip('m'))]; return mass(w,h,bytes(px[x*h+y] for y in range(h) for x in range(w)),PB)
+PLU='NORMAL SATURATE BEAST TOMMY SPIDER3 GRAY GRAYISH SPIDER1 SPIDER2 FLAME COLD P1 P2 P3 P4'.split()
+def blood(n):   # 112p6: Bild 112 mit Farbtabelle 6
+    n,_,f=n.lstrip('m').partition('p'); w,h,px=BLUT[int(n)]; px=px.translate(rff(PLU[int(f)]+'.PLU')[:255]+b'\xff') if f else px; return mass(w,h,bytes(px[x*h+y] for y in range(h) for x in range(w)),PB)
 # Half-Life: WAD3, jede Textur mit eigener Palette. Schluessel sind der Name, der Name ohne das + bewegter Texturen und der des Shaders.
 HLT={}
 for f in('halflife','liquids','xeno'):
@@ -818,7 +820,7 @@ def texturen(m,w):
     if w in('bl','hl'):   # Map im Archiv verschleiert oder mit eigenem Aufbau: Die umgewandelte nennt dieselben Texturen
         d=lies(os.environ['DATEN'],m); o,l=struct.unpack('<ii',d[16:24]); N=sorted({d[i:i+64].split(b'\0')[0].decode().lower() for i in range(o,o+l,72)}); N=[n for n in N if n.startswith(f'textures/{w}/')]; K=[n.split('/')[-1] for n in N]
         if w=='hl': return [(n,k if k.startswith('himmel') else HLT['/'+k][0],'lm','*','*') for n,k in zip(N,K)]
-        return [(n,k if k=='himmel' else 'm'*(255 in BLUT[int(k[1:])][2])+k[1:],'lm','*','*') for n,k in zip(N,K)]
+        return [(n,k if k=='himmel' else 'm'*(255 in BLUT[int(k[1:].split('p')[0])][2])+k[1:],'lm','*','*') for n,k in zip(N,K)]
     d=r3(f'maps/{m}.bsp') if w=='q3' else lies(os.environ['DATEN'],m); L=[struct.unpack('<ii',d[8+8*i:16+8*i]) for i in range(17)]; lu=lambda i:d[L[i][0]:sum(L[i])]
     sh=[lu(1)[j:j+64].split(b'\0')[0].decode().lower() for j in range(0,L[1][1],72)]; V,I,F=lu(10),lu(11),lu(13); R=collections.defaultdict(list); lit={}
     for j in range(0,len(F),104):

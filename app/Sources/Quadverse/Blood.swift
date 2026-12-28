@@ -23,30 +23,37 @@ extension Duke {
         }
         return aus
     }
-    /// SFX: Lautstärke, Tonhöhe, Streuung, Format, Schleife und der Name der Aufnahme (RAW, 8 Bit mit Vorzeichen)
+    /// SFX: Lautstärke, Tonhöhe, Streuung, Format, Schleife und der Name der Aufnahme (RAW, 8 Bit ohne Vorzeichen, Stille ist 128)
     func blutKlang(_ n: String) throws -> ([Float], Int) {
         let s = try lies(n + ".SFX"), r = try lies(s.name(20, s.count - 20).uppercased() + ".RAW"), hoehe = Double(s.i32(4)) / 65536
         guard !r.isEmpty else { throw ImportFehler(text: "Blood: sound \(n) is empty.") }
-        return (r.map { Float(Int8(bitPattern: $0)) / 128 }, Int((s.i32(12) == 5 ? 22050 : 11025) * (hoehe > 0.1 && hoehe < 4 ? hoehe : 1)))
+        return (r.map { (Float($0) - 128) / 128 }, Int((s.i32(12) == 5 ? 22050 : 11025) * (hoehe > 0.1 && hoehe < 4 ? hoehe : 1)))
     }
 
-    /// Waffen in der Hand sind kleine Trickfilme (QAV) aus bis zu acht Bildern je Schritt, gesetzt auf einem Schirm von 320 x 200. Zurück kommt ein fertiges Bild je Schritt.
+    /// Bild mit einer der Farbtabellen (PLU) des Spiels, die Maps nennen sie nach Nummer. Die erste Zeile ist volle Helligkeit.
+    func bild(_ n: Int, farben k: Int) throws -> Bild {
+        var b = try bild(n); guard k > 0, k < Self.farbtafeln.count else { return b }; let t = try lies(Self.farbtafeln[k] + ".PLU").teil(0, 256)
+        b.px = b.px.map { $0 < 0 ? $0 : Int16(t[Int($0)]) }; return b
+    }
+    private static let farbtafeln = ["NORMAL", "SATURATE", "BEAST", "TOMMY", "SPIDER3", "GRAY", "GRAYISH", "SPIDER1", "SPIDER2", "FLAME", "COLD", "P1", "P2", "P3", "P4"]
+
+    /// Waffen in der Hand sind kleine Trickfilme (QAV) aus bis zu acht Bildern je Schritt, gesetzt auf einem Schirm von 320 x 200. Links und rechts bleiben 100 Punkte mehr stehen, sonst wäre die Faust der Voodoo-Puppe auf breiten Schirmen abgeschnitten. Zurück kommt ein fertiges Bild je Schritt.
     func film(_ n: String) throws -> [Bild] {
-        let q = try lies(n + ".QAV"), x0 = q.i32(20), y0 = q.i32(24)
+        let q = try lies(n + ".QAV"), rand = 100, breit = 320 + 2 * rand, x0 = q.i32(20) + rand, y0 = q.i32(24)
         return try (0..<max(0, q.i32(8))).map { k in
-            var z = Bild(320, 200)
+            var z = Bild(breit, 200)
             for t in 0..<8 {
                 let o = 48 + 204 * k + 24 * t; guard o + 24 <= q.count, q.i32(o) > 0, hat(bild: q.i32(o)) else { continue }
                 let b = try bild(q.i32(o)), art = q.i32(o + 16), eckig = art & 16 != 0, m = Double(q.i32(o + 12)) / 65536, w = eckig ? 0 : Double(q.u16(o + 22) & 2047) * .pi / 1024, c = cos(w), s = sin(w)
                 let mx = Double(x0 + q.i32(o + 4)), my = Double(y0 + q.i32(o + 8)), ax = eckig ? 0 : Double(b.links), ay = eckig ? 0 : Double(b.oben); guard m > 0.01 else { continue }
-                for y in 0..<200 { for x in 0..<320 {
+                for y in 0..<200 { for x in 0..<breit {
                     let dx = (Double(x) + 0.5 - mx) / m, dy = (Double(y) + 0.5 - my) / m, u = Int((dx * c + dy * s + ax).rounded(.down)), v = Int((dy * c - dx * s + ay).rounded(.down))
-                    if u >= 0, v >= 0, u < b.w, v < b.h, b.px[v * b.w + u] >= 0 { z.px[y * 320 + x] = b.px[v * b.w + u] }
+                    if u >= 0, v >= 0, u < b.w, v < b.h, b.px[v * b.w + u] >= 0 { z.px[y * breit + x] = b.px[v * b.w + u] }
                 } }
             }
             let da = z.px.indices.filter { z.px[$0] >= 0 }; guard let a = da.first else { return Bild(1, 1) }   // leere Hand
-            let x1 = da.map { $0 % 320 }.min()!, x2 = da.map { $0 % 320 }.max()!, y1 = a / 320, y2 = da.last! / 320
-            var e = Bild(x2 - x1 + 1, y2 - y1 + 1); for y in 0..<e.h { for x in 0..<e.w { e.px[y * e.w + x] = z.px[(y + y1) * 320 + x + x1] } }; e.links = -x1; e.oben = -y1; return e
+            let x1 = da.map { $0 % breit }.min()!, x2 = da.map { $0 % breit }.max()!, y1 = a / breit, y2 = da.last! / breit
+            var e = Bild(x2 - x1 + 1, y2 - y1 + 1); for y in 0..<e.h { for x in 0..<e.w { e.px[y * e.w + x] = z.px[(y + y1) * breit + x + x1] } }; e.links = rand - x1; e.oben = -y1; return e
         }
     }
     /// Schrift (QFN): je Zeichen Ort, Breite, Höhe, Vorschub und Lage. Alle Zeichen kommen gleich hoch zurück, damit sie auf einer Linie stehen.
@@ -133,7 +140,7 @@ extension Importer {
             for (i, q) in tod.enumerated() { try figur("\(n)D\(buchstabe(i))0", steht(q), mass: hoch) }
             let kopf = try g.bild(folge[0]); try bild("bl", "FACE\(n)", Self.teil(kopf, (kopf.w - 26) / 2, 0, 26, 26, auf: 26), welt: false)
         }
-        for (n, k) in [("blood", 731), ("splat", 713)] { try marke("bl", n, g.bild(k)) }
+        for (n, k) in [("blood", 731), ("bullet", 1128)] { try marke("bl", n, g.bild(k)) }
         for (n, k) in [("SHLA", 2633), ("SHLB", 2603)] { try bild("bl", n + "A0", g.bild(k), welt: true, mass: (0.1, 0.1)) }
         for (name, folge, m) in [("BOOM", Array(2378...2390), 0.9), ("NAPB", Array(3479...3489), 1), ("FIRB", stride(from: 3281, through: 3306, by: 5).map { $0 }, 0.45), ("TESB", Array(2130...2134), 0.6), ("TESH", Array(1855...1859), 0.7), ("FLAR", Array(2123...2128), 0.6), ("FLAM", Array(2101...2114), 0.6),
                                  ("SPAR", Array(2063...2068), 0.7), ("DUST", Array(2636...2643), 0.6), ("BLUD", Array(2610...2614), 0.8), ("STAR", Array(2057...2062), 1), ("LEEB", [2446, 2427], 0.35), ("JIBS", [3405, 3515, 3519, 3407, 3523], 0.5), ("TNTB", [3433, 3435, 3437, 3439], 0.35), ("SMOK", Array(672...675), 0.35)] as [(String, [Int], Float)] {

@@ -60,7 +60,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 34; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 35; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // CTF-Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -361,7 +361,7 @@ final class Importer {
 
     // MARK: Duke Nukem 3D
 
-    private func blutBild(_ n: String) throws -> Bild { guard let g = blut, let i = Int(n) else { throw ImportFehler(text: "Blood: picture \(n) is missing.") }; return try g.bild(i) }
+    private func blutBild(_ n: String) throws -> Bild { let z = n.split(separator: "p").compactMap { Int($0) }; guard let g = blut, let i = z.first else { throw ImportFehler(text: "Blood: picture \(n) is missing.") }; return try g.bild(i, farben: z.count > 1 ? z[1] : 0) }   // „112p6“: Bild 112 mit Farbtabelle 6
     private func dukeBild(_ n: String) throws -> Bild { guard let g = duke, let i = Int(n) else { throw ImportFehler(text: "Duke Nukem 3D: picture \(n) is missing.") }; return try g.bild(i) }
     /// Bildnummern aus dem Original (NAMES.H), Buchstaben zählen wie bei Doom die Bilder einer Folge.
     private func duke3d(_ g: Duke) throws {
