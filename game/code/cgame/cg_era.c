@@ -236,6 +236,7 @@ static dot_t		dots[MAX_DOTS];
 static ray_t		rays[64];
 static int			nextFx, nextDot, nextRay;
 int					cg_eraLook;					// EF_LOOK des Geschosses, das gerade einschlägt
+qboolean			cg_eraBeamHit;				// der Einschlag stammt von einem Strahl
 static entAnim_t	anims[MAX_GENTITIES];
 static int			worldEra, lastEra, reloadStep;
 static int			countEra[ERA_COUNT], fightEnd, roundNum, roundMax, roundWinner, chaosTime;
@@ -2745,7 +2746,7 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 			Dots( at, dir, 60, 110, 80, 500, 3, 700, 70, 230, 40 );
 		} else if ( slot == 1 || slot == 2 ) {
 			Dots( at, dir, 8, 40, 50, 300, 1.3f, 450, 255, 215, 140 );
-		} else {
+		} else if ( era != ERA_UT || slot != 3 || !cg_eraBeamHit ) {	// den Strahl der Pulse Gun beleuchtet CG_EraBolt. Zehn Einschläge je Sekunde dazu blenden vor einer Wand
 			f = NewFx( at, era == ERA_U1 ? 10 : slot >= 7 ? 12 : 5, slot >= 7 ? 40 : 60 );
 			f->sprite = slot >= 7 ? "ushock" : era == ERA_U1 && weapon == WP_GAUNTLET ? "udisp" : "uplasm";
 			f->light = 160;
@@ -6149,8 +6150,8 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 			p[1][i] = ( p[0][i] + p[2][i] ) * M_SQRT1_2;
 			p[3][i] = ( p[0][i] - p[2][i] ) * M_SQRT1_2;
 		}
-		pieces = MAX( 1, (int)( len / 65 + 0.5f ) );	// gestaucht oder gestreckt, damit der Strahl genau am Ziel endet
-		len /= pieces;
+		pieces = len < 24 ? 0 : MAX( 1, (int)( len / 65 + 0.5f ) );	// gestaucht oder gestreckt, damit der Strahl genau am Ziel endet. Dicht vor der Wand liegt die Mündung schon dahinter
+		len = pieces ? len / pieces : 0;
 		for ( i = 0 ; i < pieces ; i++ ) {
 			const genPic_t	*g = Pic( va( "ut/%s%i", i ? "ubolt" : "ustart", frame % 5 ) );
 			VectorMA( from, i * len, d, at );
@@ -6159,7 +6160,7 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 			}
 		}
 		VectorMA( to, -4, d, at );
-		Card( va( "ut/%s%i", pieces * len > LIGHTNING_RANGE - 30 ? "ucap" : "uhit", frame % 4 ), at, 33, 0, 1, 1, 1 );
+		Card( va( "ut/%s%i", pieces * len > LIGHTNING_RANGE - 30 ? "ucap" : "uhit", frame % 4 ), at, MIN( 33, 0.5f * Distance( at, cg.refdef.vieworg ) ), 0, 1, 1, 1 );
 		trap_R_AddLightToScene( to, 120, 0.3f, 1, 0.3f );
 		return qtrue;
 	}

@@ -1490,6 +1490,7 @@ void CG_EraLoad( int num );
 qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon );
 void CG_EraTracer( const vec3_t from, const vec3_t to, int num );
 extern int cg_eraLook;
+extern qboolean cg_eraBeamHit;
 void CG_EraChunk( const vec3_t start, const trace_t *hit );
 qboolean CG_EraBounce( int num );
 void CG_LightningBolt( centity_t *cent, vec3_t origin );
