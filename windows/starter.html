@@ -304,9 +304,11 @@ function bots() {
 function regeln() {
   const ueb = e.spielart === 0, waffen = e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0
   return [
-    zeile('Weapons', ['Five matching weapons. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.', 'Every weapon with its original damage and head shots. You find most of them on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena']])], waffen, w => setze({ raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
+    zeile('Weapons', ['Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.', 'Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena']])], waffen, w => setze({ raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
     waffen % 2 === 0 && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', h('input', { type: 'checkbox', id: 'bleiben', 'aria-label': 'Weapon stay', checked: e.waffenBleiben, onchange: x => setze({ waffenBleiben: x.target.checked }) })),
     zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
+    zeile('Knockback', e.echterRueckstoss ? 'Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump.' : 'Every hit pushes as in Quake III.', liste('stoss', 'Knockback', [[false, 'Balanced'], [true, 'Original']], e.echterRueckstoss, w => setze({ echterRueckstoss: w }))),
+    waffen < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', liste('heilung', 'Health and armour', [[false, 'Balanced'], [true, 'Original']], e.echteHeilung, w => setze({ echteHeilung: w }))),
     e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
     ctf() ? zeile('Capture limit', 'The first team to get there wins.', liste('tore', 'Capture limit', [...[3, 5, 8, 10].map(n => [n, n + ' captures']), [0, 'No limit']], e.eroberungen, w => setze({ eroberungen: w })))
       : !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
@@ -347,7 +349,7 @@ function info() {
       w.map(z => [h('div', {}, punkt(z.aera), spiel(z.aera).titel), balken(z, 'tempo'), balken(z, 'schaden')])
         .flat()),
     h('small', {}, 'Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).'),
-    h('p', {}, h('strong', { style: 'display:block' }, 'With your rules'), A.regeln[+e.echtesTempo][e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0])]
+    h('p', {}, h('strong', { style: 'display:block' }, 'With your rules'), A.regeln[+e.echtesTempo][+e.echterRueckstoss][+e.echteHeilung][e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0])]
 }
 function ueber() {
   const link = (text, url) => h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, text)
@@ -383,7 +385,7 @@ window.addEventListener('focus', () => { if (geprueft && Object.keys(fehler).len
 for (const art of ['contextmenu', 'dragover', 'drop']) document.addEventListener(art, x => x.preventDefault())   // ein Bild neben der Kachel soll das Fenster nicht ersetzen
 ;(async () => {
   const ueber = (a, b) => { for (const k in b) if (k in a && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ueber(a[k], b[k]); else a[k] = b[k]; return a }   // nach einem Update kommen neue Felder aus der Vorgabe
-  try { ueber(e, JSON.parse(await ruf('lade'))) } catch { }
+  try { const s = JSON.parse(await ruf('lade')); ueber(e, { echteHeilung: !!s.original, ...s }) } catch { }   // früher gehörten Heilung und Rüstung zu den Original-Waffen
   try { await leseCovers() } catch { }
   try { await frageStand() } catch { }
   zeichne(); immer(frageStand, 700); immer(suche, 3000)

@@ -924,20 +924,24 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// figure momentum add, even if the damage won't be taken
 	if ( knockback && targ->client ) {
-		vec3_t	kvel;
-		float	mass;
+		vec3_t		kvel;
+		float		mass;
+		qboolean	original;
 
 		mass = 200;
 
-		VectorScale (dir, g_knockback.value * (float)knockback / mass, kvel);
+		original = Era_Push( targ, inflictor, attacker, dir, damage, mod, kvel );
+		if ( !original ) {
+			VectorScale (dir, g_knockback.value * (float)knockback / mass, kvel);
+		}
 		VectorAdd (targ->client->ps.velocity, kvel, targ->client->ps.velocity);
 
 		// set the timer so that the other client can't cancel
 		// out the movement immediately
-		if ( !targ->client->ps.pm_time ) {
+		if ( !targ->client->ps.pm_time && !( original && VectorCompare( kvel, vec3_origin ) ) ) {
 			int		t;
 
-			t = knockback * 2;
+			t = original ? VectorLength( kvel ) * 0.4f : knockback * 2;	// beides gleich lang bei gleichem Tempo
 			if ( t < 50 ) {
 				t = 50;
 			}

@@ -156,6 +156,7 @@ int main( void ) {
 			schlecht += ( e != ERA_Q3 && ( !o->min || o->step < 1 || o->max < o->min || ( o->max - o->min ) % o->step || !o->time || o->time != BG_EraFireTime( w, e, 0 ) ) ) || ( o->limit && ( BG_EraMaxAmmo( pool, e ) < cost || !( o->give | o->start ) ) ); }
 		Com_sprintf( b, sizeof( b ), "%s Original: Luecken in der Tabelle", N[e] ); PRUEFE( b, schlecht, 0, 0 );
 	} }
+	bg_arsenal = 0; bg_eraHealth = 1;	// auch ohne Original-Waffen
 	// Rüstung und Heilung: erst aufheben, dann ein Treffer. Zahlen aus den Quelltexten und Skripten der Spiele
 	{ int art, shard = Ware( "item_armor_shard" ), mitte = Ware( "item_armor_combat" ), voll = Ware( "item_armor_body" ), heil = Ware( "item_health" ), gross = Ware( "item_health_mega" ), klein = Ware( "item_health_small" );
 	#define NIMM( item, tier ) ( t = BG_EraPickArmor( &ps, item, tier, &art ), t < 0 ? -1 : ( ps.stats[STAT_ARMOR_KIND] = art, ps.stats[STAT_ARMOR] = t ) )
@@ -173,7 +174,7 @@ int main( void ) {
 	FRISCH( ERA_DOOM ); PRUEFE( "Doom Stimpack", BG_EraHeal( &ps, klein, 0 ), 101, 0 ); PRUEFE( "  voll: normale Heilung nicht", BG_EraHeal( &ps, heil, 0 ), 100, 0 ); PRUEFE( "  Kugel", BG_EraHeal( &ps, gross, 0 ), 200, 0 ); PRUEFE( "  schwindet nicht", BG_EraFades( ERA_DOOM ), 0, 0 ); ps.stats[STAT_HEALTH] = 200; PRUEFE( "Quake Mega bis 250", ( ps.generic1 = ERA_Q1, BG_EraHeal( &ps, gross, 0 ) ), 250, 0 );
 	{ int e, i, d, faul = 0; for ( e = 0; e < ERA_COUNT; e++ ) if ( BG_EraItems( e ) ) for ( i = 0; i < 40000; i++ ) { if ( i % 50 == 0 ) { FRISCH( e ); } if ( i % 3 == 0 ) { int was[3] = { shard, mitte, voll }; NIMM( was[rand() % 3], rand() % TIER_COUNT ); } else { int vor = ps.stats[STAT_ARMOR]; d = 1 + rand() % 150; t = BG_EraAbsorb( &ps, d, rand() & 1, rand() ); faul += t < 0 || t > d || ps.stats[STAT_ARMOR] > vor; } faul += ps.stats[STAT_ARMOR] < 0 || ps.stats[STAT_ARMOR] > 250 || ( !ps.stats[STAT_ARMOR] != !ps.stats[STAT_ARMOR_KIND] ); }
 	PRUEFE( "Ruestung: 320000 Zufallsschritte ohne Unsinn", faul, 0, 0 ); }
-	bg_arsenal = 0; PRUEFE( "Ausgewogen: Regeln von Quake 3", BG_EraItems( ERA_DOOM ), 0, 0 ); bg_arsenal = ORIGINAL; PRUEFE( "Original: Quake 3, Turok 2 und ET ohne eigene", BG_EraItems( ERA_Q3 ) || BG_EraItems( ERA_TUROK ) || BG_EraItems( ERA_ET ), 0, 0 ); }
+	for ( bg_arsenal = 0; bg_arsenal < 3; bg_arsenal++ ) { bg_eraHealth = 0; PRUEFE( "Ausgewogen: Regeln von Quake 3", BG_EraItems( ERA_DOOM ), 0, 0 ); bg_eraHealth = 1; PRUEFE( "  Original mit jeder Waffenregel", BG_EraItems( ERA_DOOM ), 1, 0 ); } PRUEFE( "Original: Quake 3, Turok 2 und ET ohne eigene", BG_EraItems( ERA_Q3 ) || BG_EraItems( ERA_TUROK ) || BG_EraItems( ERA_ET ), 0, 0 ); }
 	bg_arsenal = 1;
 	// Zweitfeuer aus Unreal: nur mit allen Waffen, nur in den beiden Welten. Laden, loslassen, ein Schuss. Durchs Zielfernrohr fällt keiner.
 	#define DRUECKE( ms, b ) do { knopf = b; Lauf( 1, ms, 8, 0, 0, 0 ); knopf = 0; } while ( 0 )

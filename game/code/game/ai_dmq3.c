@@ -2473,6 +2473,7 @@ int BotCanAndWantsToRocketJump(bot_state_t *bs) {
 
 	//if rocket jumping is disabled
 	if (!bot_rocketjump.integer) return qfalse;
+	if ( !Era_RocketJump( bs->cur_ps.generic1 ) ) return qfalse;
 	//if no rocket launcher
 	if (bs->inventory[INVENTORY_ROCKETLAUNCHER] <= 0) return qfalse;
 	//if low on rockets
