@@ -118,6 +118,10 @@ qboolean InFieldOfVision(vec3_t viewangles, float fov, vec3_t angles);
 int BotFindEnemy(bot_state_t *bs, int curenemy);
 //returns a roam goal
 void BotRoamGoal(bot_state_t *bs, vec3_t goal);
+//looks to where an opponent was heard, true if the bot does
+int BotLookAtNoise(bot_state_t *bs);
+//sets the opponent the bot heard as its enemy if it wants to go there
+int BotFollowNoise(bot_state_t *bs);
 int BotGuardPost(bot_state_t *bs, bot_goal_t *goal);
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal);
 //returns entity visibility in the range [0, 1]

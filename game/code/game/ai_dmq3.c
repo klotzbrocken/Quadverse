@@ -2720,7 +2720,7 @@ BotAttackMove
 */
 bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 	int movetype, i, attackentity;
-	float attack_skill, jumper, croucher, dist, strafechange_time;
+	float attack_skill, jumper, croucher, dist;
 	float attack_dist, attack_range;
 	vec3_t forward, backward, sideward, hordir, up = {0, 0, 1};
 	aas_entityinfo_t entinfo;
@@ -2748,8 +2748,6 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 	attack_skill = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_ATTACK_SKILL, 0, 1);
 	jumper = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_JUMPER, 0, 1);
 	croucher = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_CROUCHER, 0, 1);
-	//if the bot is really stupid
-	if (attack_skill < 0.2) return moveresult;
 	//initialize the movement state
 	BotSetupForMovement(bs);
 	//get the enemy entity info
@@ -2790,30 +2788,14 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 		attack_dist = IDEAL_ATTACKDIST;
 		attack_range = 40;
 	}
-	//if the bot is stupid
-	if (attack_skill <= 0.4) {
-		//just walk to or away from the enemy
-		if (dist > attack_dist + attack_range) {
-			if (trap_BotMoveInDirection(bs->ms, forward, 400, movetype)) return moveresult;
-		}
-		if (dist < attack_dist - attack_range) {
-			if (trap_BotMoveInDirection(bs->ms, backward, 400, movetype)) return moveresult;
-		}
-		return moveresult;
-	}
 	//increase the strafe time
 	bs->attackstrafe_time += bs->thinktime;
-	//get the strafe change time
-	strafechange_time = 0.4 + (1 - attack_skill) * 0.2;
-	if (attack_skill > 0.7) strafechange_time += crandom() * 0.2;
-	//if the strafe direction should be changed
-	if (bs->attackstrafe_time > strafechange_time) {
-		//some magic number :)
-		if (random() > 0.935) {
-			//flip the strafe direction
-			bs->flags ^= BFL_STRAFERIGHT;
-			bs->attackstrafe_time = 0;
-		}
+	//Quadverse: every bot dodges, weak ones only change sides later. They used to stand still or walk straight up to the enemy
+	if (bs->attackstrafe_time > bs->strafe_duration) {
+		//flip the strafe direction
+		bs->flags ^= BFL_STRAFERIGHT;
+		bs->attackstrafe_time = 0;
+		bs->strafe_duration = 0.4 + (1 - attack_skill) * 0.7 + random() * (0.8 + (1 - attack_skill) * 0.8);
 	}
 	//
 	for (i = 0; i < 2; i++) {
@@ -3355,19 +3337,44 @@ int BotEnemyCubeCarrierVisible(bot_state_t *bs) {
 
 /*
 ==================
+BotAimDrift
+
+Quadverse: a hand on the mouse is off for a moment and corrects itself. It does not tremble anew ten times a second.
+Largest right after the opponent came into view, smaller the longer the bot follows them
+==================
+*/
+#define AIM_DRIFT	0.36f		// about as many hits as with the old, trembling aim
+
+static float BotAimDrift(bot_state_t *bs) {
+	float t;
+	int i;
+
+	if (bs->aimdrift_time < FloatTime()) {
+		bs->aimdrift_time = FloatTime() + 0.25 + 0.35 * random();
+		for (i = 0; i < 2; i++) bs->aimdrift_goal[i] = crandom();
+	}
+	t = bs->thinktime * 7;
+	if (t > 1) t = 1;
+	for (i = 0; i < 2; i++) bs->aimdrift[i] += (bs->aimdrift_goal[i] - bs->aimdrift[i]) * t;
+	t = FloatTime() - bs->enemysight_time;
+	return t < 0 ? 1.3 : t > 2 ? 0.7 : 1.3 - 0.3 * t;
+}
+
+/*
+==================
 BotAimAtEnemy
 ==================
 */
 void BotAimAtEnemy(bot_state_t *bs) {
-	int i, enemyvisible;
-	float dist, f, aim_skill, aim_accuracy, speed, reactiontime;
-	vec3_t dir, bestorigin, end, start, groundtarget, cmdmove, enemyvelocity;
+	int enemyvisible;
+	float dist, f, aim_skill, aim_accuracy, speed, reactiontime, drift;
+	vec3_t right, up, dir, bestorigin, end, start, groundtarget, cmdmove, enemyvelocity;
 	vec3_t mins = {-4,-4,-4}, maxs = {4, 4, 4};
 	weaponinfo_t wi;
 	aas_entityinfo_t entinfo;
 	bot_goal_t goal;
 	bsp_trace_t trace;
-	vec3_t target;
+	vec3_t target, angles;
 
 	//if the bot has no enemy
 	if (bs->enemy < 0) {
@@ -3570,9 +3577,6 @@ void BotAimAtEnemy(bot_state_t *bs) {
 				}
 			}
 		}
-		bestorigin[0] += 20 * crandom() * (1 - aim_accuracy);
-		bestorigin[1] += 20 * crandom() * (1 - aim_accuracy);
-		bestorigin[2] += 10 * crandom() * (1 - aim_accuracy);
 	}
 	else {
 		//
@@ -3623,18 +3627,23 @@ void BotAimAtEnemy(bot_state_t *bs) {
 		f = 0.6 + dist / 150 * 0.4;
 		aim_accuracy *= f;
 	}
-	//add some random stuff to the aim direction depending on the aim accuracy
-	if (aim_accuracy < 0.8) {
-		VectorNormalize(dir);
-		for (i = 0; i < 3; i++) dir[i] += 0.3 * crandom() * (1 - aim_accuracy);
+	//Quadverse: the view follows its goal a moment late. Go along with the opponent to make up for it, and fall for those who turn round
+	if (enemyvisible) {
+		f = VIEW_DAMP / VIEW_PULL(trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_VIEW_FACTOR, 0.01f, 1)) + 0.5 * bs->thinktime;
+		VectorSubtract(enemyvelocity, bs->cur_ps.velocity, right);
+		VectorMA(dir, 0.4f * f, right, dir);
 	}
+	//Quadverse: off by the drift of the hand, in the view of the bot
+	drift = BotAimDrift(bs) * (1 - aim_accuracy);
+	dist = VectorNormalize(dir);
+	if (dist < 1) dist = 1;
+	vectoangles(dir, angles);
+	AngleVectors(angles, NULL, right, up);
+	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT : 0);
+	VectorMA(dir, f * drift * bs->aimdrift[0], right, dir);
+	VectorMA(dir, f * 0.6 * drift * bs->aimdrift[1], up, dir);
 	//set the ideal view angles
 	vectoangles(dir, bs->ideal_viewangles);
-	//take the weapon spread into account for lower skilled bots
-	bs->ideal_viewangles[PITCH] += 6 * wi.vspread * crandom() * (1 - aim_accuracy);
-	bs->ideal_viewangles[PITCH] = AngleMod(bs->ideal_viewangles[PITCH]);
-	bs->ideal_viewangles[YAW] += 6 * wi.hspread * crandom() * (1 - aim_accuracy);
-	bs->ideal_viewangles[YAW] = AngleMod(bs->ideal_viewangles[YAW]);
 	//if the bots should be really challenging
 	if (bot_challenge.integer) {
 		//if the bot is really accurate and has the enemy in view for some time
@@ -4873,6 +4882,87 @@ void BotCheckForKamikazeBody(bot_state_t *bs, entityState_t *state) {
 
 /*
 ==================
+BotHearNoise
+
+Quadverse: an opponent made a noise. The bot learns roughly where, not who is visible. Walls muffle, nobody hears those who walk or crouch
+==================
+*/
+static void BotHearNoise(bot_state_t *bs, entityState_t *state, float range) {
+	gentity_t *ent = &g_entities[state->number];
+	bsp_trace_t trace;
+	vec3_t dir;
+	float dist, alertness;
+
+	if (state->number >= MAX_CLIENTS || state->number == bs->client || bs->enemy >= 0) return;
+	if (!ent->client || ent->health <= 0 || BotSameTeam(bs, state->number)) return;
+	//busy with another noise. The same opponent may be heard again and again
+	if (bs->noise_time > FloatTime() - 1 && bs->noise_client != state->number) return;
+	alertness = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_ALERTNESS, 0, 1);
+	range *= 0.7 + 0.3 * alertness;
+	VectorSubtract(ent->r.currentOrigin, bs->origin, dir);
+	dist = VectorLength(dir);
+	if (dist > range) return;
+	BotAI_Trace(&trace, bs->eye, NULL, NULL, ent->r.currentOrigin, bs->client, CONTENTS_SOLID);
+	if (trace.fraction < 1 && dist > range * 0.6) return;
+	//a new noise needs a moment, whoever listens already follows it
+	if (bs->noise_client != state->number || bs->noise_time < FloatTime() - 2) {
+		bs->noise_time = FloatTime() + 0.2 + 0.4 * (1 - alertness) + 0.2 * random();
+	}
+	else if (bs->noise_time < FloatTime()) bs->noise_time = FloatTime();
+	bs->noise_client = state->number;
+	VectorCopy(ent->r.currentOrigin, bs->noise_origin);
+	bs->noise_origin[0] += crandom() * dist * 0.15;
+	bs->noise_origin[1] += crandom() * dist * 0.15;
+}
+
+/*
+==================
+BotLookAtNoise
+==================
+*/
+int BotLookAtNoise(bot_state_t *bs) {
+	vec3_t dir;
+
+	if (!bs->noise_time || bs->noise_time > FloatTime() || bs->noise_time < FloatTime() - 1.2) return qfalse;
+	VectorSubtract(bs->noise_origin, bs->eye, dir);
+	vectoangles(dir, bs->ideal_viewangles);
+	bs->ideal_viewangles[PITCH] = AngleNormalize180(bs->ideal_viewangles[PITCH]) * 0.5;	//rather along the floor than through it
+	return qtrue;
+}
+
+/*
+==================
+BotFollowNoise
+==================
+*/
+int BotFollowNoise(bot_state_t *bs) {
+	gentity_t *ent = &g_entities[bs->noise_client];
+	int area;
+
+	if (!bs->noise_time || bs->noise_time > FloatTime() || bs->noise_time < FloatTime() - 1.2) return qfalse;
+	if (bs->ltgtype || BotCTFCarryingFlag(bs) || bs->noisechase_time > FloatTime()) return qfalse;
+	//one decision for each noise
+	bs->noisechase_time = FloatTime() + 4;
+	if (!ent->inuse || !ent->client || ent->health <= 0 || BotSameTeam(bs, bs->noise_client)) return qfalse;
+	if (random() > 0.3 + 0.4 * trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_AGGRESSION, 0, 1)) return qfalse;
+	//in view already: turning around is enough
+	if (BotEntityVisible(bs->entitynum, bs->eye, bs->viewangles, 360, bs->noise_client)) return qfalse;
+	area = BotPointAreaNum(bs->noise_origin);
+	if (!area || !trap_AAS_AreaReachability(area) || !trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, area, bs->tfl)) return qfalse;
+	BotUpdateBattleInventory(bs, bs->noise_client);
+	if (BotWantsToRetreat(bs)) return qfalse;
+	bs->enemy = bs->noise_client;
+	VectorCopy(bs->noise_origin, bs->lastenemyorigin);
+	bs->lastenemyareanum = area;
+	bs->enemysight_time = FloatTime();
+	bs->enemysuicide = qfalse;
+	bs->enemydeath_time = 0;
+	bs->noisechase_time = FloatTime() + 12;
+	return qtrue;
+}
+
+/*
+==================
 BotCheckEvents
 ==================
 */
@@ -5078,26 +5168,31 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 		case EV_FOOTSPLASH:
 		case EV_FOOTWADE:
 		case EV_SWIM:
+			BotHearNoise(bs, state, 600);
+			break;
 		case EV_FALL_SHORT:
 		case EV_FALL_MEDIUM:
 		case EV_FALL_FAR:
+		case EV_JUMP_PAD:
+		case EV_JUMP:
+		case EV_ITEM_PICKUP:
+			BotHearNoise(bs, state, 900);
+			break;
+		case EV_FIRE_WEAPON:
+			BotHearNoise(bs, state, 1600);
+			break;
 		case EV_STEP_4:
 		case EV_STEP_8:
 		case EV_STEP_12:
 		case EV_STEP_16:
-		case EV_JUMP_PAD:
-		case EV_JUMP:
 		case EV_TAUNT:
 		case EV_WATER_TOUCH:
 		case EV_WATER_LEAVE:
 		case EV_WATER_UNDER:
 		case EV_WATER_CLEAR:
-		case EV_ITEM_PICKUP:
 		case EV_GLOBAL_ITEM_PICKUP:
 		case EV_NOAMMO:
 		case EV_CHANGE_WEAPON:
-		case EV_FIRE_WEAPON:
-			//FIXME: either add to sound queue or mark player as someone making noise
 			break;
 		case EV_USE_ITEM0:
 		case EV_USE_ITEM1:

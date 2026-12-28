@@ -1727,6 +1727,13 @@ int AINode_Seek_NBG(bot_state_t *bs) {
 		AIEnter_Seek_LTG(bs, "seek nbg: time out");
 		return qfalse;
 	}
+	//Quadverse: go and see who made that noise
+	if (BotFollowNoise(bs)) {
+		trap_BotResetLastAvoidReach(bs->ms);
+		trap_BotEmptyGoalStack(bs->gs);
+		AIEnter_Battle_Chase(bs, "seek: heard someone");
+		return qfalse;
+	}
 	//predict obstacles
 	if (BotAIPredictObstacles(bs, &goal))
 		return qfalse;
@@ -1757,7 +1764,7 @@ int AINode_Seek_NBG(bot_state_t *bs) {
 			bs->ideal_viewangles[2] *= 0.5;
 		}
 	}
-	else if (!(bs->flags & BFL_IDEALVIEWSET)) {
+	else if (!(bs->flags & BFL_IDEALVIEWSET) && !BotLookAtNoise(bs)) {
 		if (!trap_BotGetSecondGoal(bs->gs, &goal)) trap_BotGetTopGoal(bs->gs, &goal);
 		if (trap_BotMovementViewTarget(bs->ms, &goal, bs->tfl, 300, target)) {
 			VectorSubtract(target, bs->origin, dir);
@@ -1919,6 +1926,13 @@ int AINode_Seek_LTG(bot_state_t *bs)
 			return qfalse;
 		}
 	}
+	//Quadverse: go and see who made that noise
+	if (BotFollowNoise(bs)) {
+		trap_BotResetLastAvoidReach(bs->ms);
+		trap_BotEmptyGoalStack(bs->gs);
+		AIEnter_Battle_Chase(bs, "seek: heard someone");
+		return qfalse;
+	}
 	//predict obstacles
 	if (BotAIPredictObstacles(bs, &goal))
 		return qfalse;
@@ -1950,7 +1964,7 @@ int AINode_Seek_LTG(bot_state_t *bs)
 			bs->ideal_viewangles[2] *= 0.5;
 		}
 	}
-	else if (!(bs->flags & BFL_IDEALVIEWSET)) {
+	else if (!(bs->flags & BFL_IDEALVIEWSET) && !BotLookAtNoise(bs)) {
 		if (trap_BotMovementViewTarget(bs->ms, &goal, bs->tfl, 300, target)) {
 			VectorSubtract(target, bs->origin, dir);
 			vectoangles(dir, bs->ideal_viewangles);

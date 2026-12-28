@@ -758,7 +758,7 @@ BotChangeViewAngles
 ==============
 */
 void BotChangeViewAngles(bot_state_t *bs, float thinktime) {
-	float diff, factor, maxchange, anglespeed, disired_speed;
+	float diff, factor, maxchange, maxspeed, anglespeed;
 	int i;
 
 	if (bs->ideal_viewangles[PITCH] > 180) bs->ideal_viewangles[PITCH] -= 360;
@@ -772,7 +772,9 @@ void BotChangeViewAngles(bot_state_t *bs, float thinktime) {
 		maxchange = 360;
 	}
 	if (maxchange < 240) maxchange = 240;
+	maxspeed = maxchange;
 	maxchange *= thinktime;
+	if (thinktime > 0.03f) thinktime = 0.03f;	//a longer step would let the view swing up
 	for (i = 0; i < 2; i++) {
 		//
 		if (bot_challenge.integer) {
@@ -784,21 +786,14 @@ void BotChangeViewAngles(bot_state_t *bs, float thinktime) {
 											bs->ideal_viewangles[i], anglespeed);
 		}
 		else {
-			//over reaction view model
-			bs->viewangles[i] = AngleMod(bs->viewangles[i]);
-			bs->ideal_viewangles[i] = AngleMod(bs->ideal_viewangles[i]);
-			diff = AngleDifference(bs->viewangles[i], bs->ideal_viewangles[i]);
-			disired_speed = diff * factor;
-			bs->viewanglespeed[i] += (bs->viewanglespeed[i] - disired_speed);
-			if (bs->viewanglespeed[i] > 180) bs->viewanglespeed[i] = maxchange;
-			if (bs->viewanglespeed[i] < -180) bs->viewanglespeed[i] = -maxchange;
-			anglespeed = bs->viewanglespeed[i];
-			if (anglespeed > maxchange) anglespeed = maxchange;
-			if (anglespeed < -maxchange) anglespeed = -maxchange;
-			bs->viewangles[i] += anglespeed;
-			bs->viewangles[i] = AngleMod(bs->viewangles[i]);
-			//demping
-			bs->viewanglespeed[i] *= 0.45 * (1 - factor);
+			//Quadverse: the view swings to its goal like a hand moves a mouse: speeds up, slows down, goes a little too far.
+			//The old model trembled, and the more the server steps there were in a second
+			diff = AngleNormalize180(bs->ideal_viewangles[i] - bs->viewangles[i]);
+			anglespeed = VIEW_PULL(factor);
+			bs->viewanglespeed[i] += (diff * anglespeed - bs->viewanglespeed[i] * VIEW_DAMP) * anglespeed * thinktime;
+			if (bs->viewanglespeed[i] > maxspeed) bs->viewanglespeed[i] = maxspeed;
+			if (bs->viewanglespeed[i] < -maxspeed) bs->viewanglespeed[i] = -maxspeed;
+			bs->viewangles[i] = AngleMod(bs->viewangles[i] + bs->viewanglespeed[i] * thinktime);
 		}
 		//BotAI_Print(PRT_MESSAGE, "ideal_angles %f %f\n", bs->ideal_viewangles[0], bs->ideal_viewangles[1], bs->ideal_viewangles[2]);`
 		//bs->viewangles[i] = bs->ideal_viewangles[i];

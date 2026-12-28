@@ -202,6 +202,13 @@ typedef struct bot_state_s
 	float firethrottlewait_time;					//amount of time to wait
 	float firethrottleshoot_time;					//amount of time to shoot
 	vec3_t stuckspot; float stuck_time, stuck_yaw;		//Quadverse: where the bot does not get on, since when, and the way it steps aside
+	int noise_client;								//Quadverse: opponent the bot heard, and only then
+	vec3_t noise_origin;							//where the noise seemed to come from
+	float noise_time;								//time the bot reacts to it
+	float noisechase_time;							//time the bot may go after a noise again
+	float aimdrift[2], aimdrift_goal[2];			//Quadverse: how far the hand is off, to the side and up, and where it drifts to
+	float aimdrift_time;							//time the hand corrects itself
+	float strafe_duration;							//how long the bot keeps on to one side
 	float notblocked_time;							//last time the bot was not blocked
 	float blockedbyavoidspot_time;					//time blocked by an avoid spot
 	float predictobstacles_time;					//last time the bot predicted obstacles
@@ -279,6 +286,10 @@ typedef struct bot_state_s
 	bot_waypoint_t *curpatrolpoint;					//current patrol point the bot is going for
 	int patrolflags;								//patrol flags
 } bot_state_t;
+
+//Quadverse: how hard the view is pulled to its goal and how much it is slowed down, see BotChangeViewAngles
+#define VIEW_PULL(factor)	(18 + 16 * (factor))
+#define VIEW_DAMP			1.6f
 
 //resets the whole bot state
 void BotResetState(bot_state_t *bs);
