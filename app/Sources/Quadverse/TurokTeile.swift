@@ -62,7 +62,7 @@ extension Importer {
         let waffen: [(String, Int, V3, Int, Float, Int?, Int, Float)] = [
             ("hammer", 1212, V3(490, 1300, 1450), 18, 1, nil, 0, 0), ("mini", 790, V3(650, 750, 1350), 4, 0.2, 22, 791, 32), ("flak", 986, V3(750, 850, 1450), 17, 1, 25, 985, 46), ("pulse", 545, V3(750, 2000, 700), 8, 1, 12, 582, 46), ("enforcer", 909, V3(650, 900, 1550), 12, 1, 20, 908, 42),
             ("eight", 974, V3(950, 1000, 1500), 14, 0.4, 17, 973, 42), ("bio", 612, V3(350, 800, 1600), 14, 1, 16, 613, 44), ("sniper", 336, V3(420, 800, 1500), 17, 1, 15, 335, 42), ("war", 863, V3(700, 1300, 2000), 21, 1, 23, 0, 0),
-            ("four", 987, V3(750, 850, 1450), 20, 1, 26, 162, 46), ("sun", 563, V3(750, 850, 1450), 4, 0.2, 21, 562, 62)]
+            ("four", 987, V3(750, 850, 1450), 20, 1, 26, 162, 46), ("sun", 563, V3(-180, -440, 670), 4, 0.2, 21, 562, 62)]
         for (n, m, auge, zahl, teil, hand, boden, lang) in waffen {
             let schuss = try t.folge(s, m, 20210), ruhe = try t.folge(s, m, 20100), zieh = try t.folge(s, m, 20000), weg = try t.folge(s, m, 20010)
             let posen = (0..<zahl).map { schuss.lage(schuss.dauer * teil * Float($0) / Float(zahl)) } + [ruhe.lage(0)] + (0..<5).map { zieh.lage(zieh.dauer * Float($0) / 4) } + (0..<5).map { weg.lage(weg.dauer * Float($0) / 4) } + (0..<Self.spiel).map { ruhe.lage(ruhe.dauer * Float($0) / Float(Self.spiel)) }
@@ -107,8 +107,9 @@ extension Importer {
         try pic("bolt", bild("bllglw01", 0, V3(0.45, 1.4, 0.7)), 26)
 
         // Klänge, die Nummern stehen mit Namen in t2snd.spc
-        for (n, q) in [("hammer", 8), ("hammer2", 10), ("mini", 556), ("pulse", 551), ("enforcer", 18), ("eight", 162), ("bio", 28), ("sniper", 103), ("war", 717), ("shock", 9)] { try klang("tk", n, t.klang(q), schuss: true) }
+        for (n, q) in [("hammer", 8), ("hammer2", 10), ("mini", 556), ("pulse", 551), ("enforcer", 18), ("eight", 162), ("bio", 28), ("sniper", 103), ("war", 717), ("shock", 9), ("ripper", 26), ("sun", 27)] { try klang("tk", n, t.klang(q), schuss: true) }
         try klang("tk", "flak", gemischt(t.klang(19), [(t.klang(38), ab: 0.6), (t.klang(4), ab: 0.8)]), schuss: true)   // Durchladen, Zeiten aus der Animation
+        try klang("tk", "four", gemischt(t.klang(19), [(t.klang(770), ab: 0.12)]), schuss: true)   // der Shredder schießt wie die Schrotflinte, dazu seine Querschläger
         try beiwerk("tk", "pulsedown", t.klang(23))
         for (n, q) in [("boom", 30), ("nuke", 716), ("plasmahit", 899), ("shockhit", 703), ("gelhit", 31), ("bladehit", 702), ("bounce", 95), ("tele", 546), ("w_pkup", 491), ("am_pkup", 4), ("ar_pkup", 889), ("health", 174), ("bighealth", 174), ("amp", 120), ("gib", 168), ("jump", 218), ("land", 213),
                        ("death1", 184), ("death2", 185), ("death3", 186), ("death4", 192), ("pain1", 208), ("pain2", 209), ("pain3", 210), ("pain4", 211),

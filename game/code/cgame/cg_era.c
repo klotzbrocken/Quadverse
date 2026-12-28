@@ -3,7 +3,7 @@
 #include "cg_local.h"
 
 #define TIC				(1000 / 35.0f)
-#define MAX_GENPICS		5200
+#define MAX_GENPICS		6500
 #define MAX_FX			512
 #define MAX_DOTS		3000
 #define ARSENAL			WP_NUM_WEAPONS
@@ -615,7 +615,7 @@ static const char *allModels[ERA_COUNT] = { "",
 };
 
 static char *ReadText( const char *path, qboolean needed ) {
-	static char	buffer[262144];
+	static char	buffer[524288];
 	fileHandle_t f;
 	int			len = trap_FS_FOpenFile( path, &f, FS_READ );
 
@@ -2443,8 +2443,10 @@ static void Ion( centity_t *cent ) {
 		trap_S_StartSound( NULL, es->number, CHAN_AUTO, Snd( "u4/snd/ion" ) );
 	}
 	k = Com_Clamp( 0, 1, ( cg.time - a->bombTime ) / 500.0f );	// er wird breiter, bis es einschlägt
-	Beam( es->origin2, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 6 + 50 * k, 70, 130, 255 );
-	Beam( es->origin2, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 2 + 20 * k, 230, 240, 255 );
+	VectorCopy( es->origin2, from );
+	from[2] += 1500;	// weiter als die unsichtbare Decke unter dem Himmel
+	Beam( from, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 6 + 50 * k, 70, 130, 255 );
+	Beam( from, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 2 + 20 * k, 230, 240, 255 );
 	trap_R_AddLightToScene( cent->lerpOrigin, 200 + 500 * k, 0.4f, 0.6f, 1 );
 }
 
@@ -3571,6 +3573,11 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( cg.refdef.vieworg, 23, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, -5, cg.refdef.viewaxis[1], angles );
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
+		}
+		if ( era == ERA_TUROK ) {
+			VectorMA( cg.refdef.vieworg, 100, cg.refdef.viewaxis[0], angles );
+			VectorMA( angles, -16.5f, cg.refdef.viewaxis[1], angles );
+			VectorMA( angles, -18, cg.refdef.viewaxis[2], angles );
 		}
 		if ( era == ERA_EF ) {
 			EfMuzzle( WP_LIGHTNING, angles );
@@ -6599,7 +6606,8 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 			const genPic_t	*g = Pic( CG_ViewEra() == ERA_BLOOD ? va( "bl/FLAM%c0", 'A' + MIN( 13, (int)( 12 * i / FLAME_RANGE ) ) ) : CG_ViewEra() == ERA_TUROK ? va( "tk/uboom%c%i", ( cg.time / 80 ) & 1 ? 'A' : 'B', MIN( 7, (int)( 8 * i / FLAME_RANGE ) ) ) : va( "et/feuer%i", 1 + (int)( 9 * i / FLAME_RANGE ) ) );	// dieselben Bilder wie die Explosion, sie verglühen auf dem Weg. Das erste ist fast leer
 
 			size = 3 + i * 0.1f;
-			c[0] = c[1] = c[2] = 255 * Com_Clamp( 0.25f, 1, 1.1f - i / FLAME_RANGE );
+			c[0] = c[1] = c[2] = ( CG_ViewEra() == ERA_TUROK ? 90 : 255 ) *
+				 Com_Clamp( 0.25f, 1, 1.1f - i / FLAME_RANGE );
 			VectorMA( from, i, d, at );
 			at[2] += i * i * 0.00006f + crandom() * size * 0.15f;	// Hitze steigt
 			if ( g ) {

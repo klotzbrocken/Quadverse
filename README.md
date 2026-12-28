@@ -223,12 +223,30 @@ Grenade launchers and other weapons on the maps are replaced by one of the five.
 
 Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life, and AutoMag, ASMD, Razorjack, GES BioRifle and Rifle in Unreal. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
 
+A second set of weapons shares keys with the first. Press the key again to get to them:
+
+| Era | On key | Weapons |
+|---|---|---|
+| Unreal Tournament | 1, 2 | Chainsaw, double Enforcers |
+| Unreal Tournament 2004 | 2, 6 | dual Assault Rifles, the classic Sniper Rifle, Ion Painter |
+| Duke Nukem 3D | 7, 9 | Shrinker and Expander, Laser Tripbomb |
+| Turok 2 | 3, 5, 9 | Shredder, PFM Layer, Flamethrower |
+| Hexen II | 1 | Katar for the Assassin and Sickle for the Necromancer, Warhammer, Vorpal Sword |
+| Elite Force II | 1, 4 | Drull Staff, Romulan Disruptor |
+| Blood | 6 | Proximity TNT, Remote TNT |
+| Half-Life | 5 | Satchel Charge, Tripmine, Snarks |
+
+- **Shrinker:** whoever it hits is tiny, slow and unarmed for ten seconds. Walk into them to squash them.
+- **Bombs:** press fire again to set off Remote TNT and Satchel Charges, and the secondary fire to throw another one. Tripmine and Tripbomb need a wall within reach and go off when someone crosses the beam.
+- **Ion Painter:** hold the red beam still on a spot under the open sky until the satellite fires.
+
 Both Unreal Tournaments also get their **secondary fire** on the right mouse button (`+button12` if you want another key). It never deals more damage per second than the primary fire:
 
 | Weapon | Unreal Tournament | Unreal Tournament 2004 |
 |---|---|---|
 | Impact Hammer / Shield Gun | weaker, faster blow | shield that stops three quarters of the damage from the front |
-| Enforcer / Assault Rifle | faster, less accurate | grenade |
+| Enforcer / Assault Rifle, also as a pair | faster, less accurate | grenade |
+| Chainsaw | one hard swing | (no Chainsaw) |
 | Bio Rifle | hold to load a bigger blob | same |
 | Shock Rifle | slow ball; hit it with your beam for the Shock Combo | same |
 | Pulse Gun / Link Gun | short beam | same |
@@ -236,7 +254,7 @@ Both Unreal Tournaments also get their **secondary fire** on the right mouse but
 | Minigun | faster, less accurate | slower, harder |
 | Flak Cannon | shell that explodes | same |
 | Rocket Launcher | hold to load up to six grenades | hold to load up to three rockets |
-| Sniper Rifle / Lightning Gun | scope | scope |
+| Sniper Rifle / Lightning Gun and classic Sniper Rifle | scope | scope |
 | Redeemer | keep holding to steer the missile with your crosshair | same |
 
 So does Elite Force II:
@@ -253,6 +271,8 @@ So does Elite Force II:
 | Tetryon Gatling Gun | shots that bounce |
 | I-Mod | stronger, slower beam |
 | Sniper Rifle | scope |
+| Drull Staff | burst all around you |
+| Romulan Disruptor | hold to charge a bigger ball |
 
 And the first Unreal:
 
@@ -275,7 +295,7 @@ In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fi
 
 Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 ### Rocket Arena
 
