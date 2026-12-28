@@ -61,12 +61,13 @@ extension Importer {
         // Waffe: Modell vor dem Auge, Augpunkt darin, Bilder beim Schuss (20 je Sekunde) und welchen Teil der Bewegung sie zeigen, Ausführung in der Hand der Figur, Modell am Boden, dessen Länge
         let waffen: [(String, Int, V3, Int, Float, Int?, Int, Float)] = [
             ("hammer", 1212, V3(490, 1300, 1450), 18, 1, nil, 0, 0), ("mini", 790, V3(650, 750, 1350), 4, 0.2, 22, 791, 32), ("flak", 986, V3(750, 850, 1450), 17, 1, 25, 985, 46), ("pulse", 545, V3(750, 2000, 700), 8, 1, 12, 582, 46), ("enforcer", 909, V3(650, 900, 1550), 12, 1, 20, 908, 42),
-            ("eight", 974, V3(950, 1000, 1500), 14, 0.4, 17, 973, 42), ("bio", 612, V3(350, 800, 1600), 14, 1, 16, 613, 44), ("sniper", 336, V3(420, 800, 1500), 17, 1, 15, 335, 42), ("war", 863, V3(700, 1300, 2000), 21, 1, 23, 0, 0)]
+            ("eight", 974, V3(950, 1000, 1500), 14, 0.4, 17, 973, 42), ("bio", 612, V3(350, 800, 1600), 14, 1, 16, 613, 44), ("sniper", 336, V3(420, 800, 1500), 17, 1, 15, 335, 42), ("war", 863, V3(700, 1300, 2000), 21, 1, 23, 0, 0),
+            ("four", 987, V3(750, 850, 1450), 20, 1, 26, 162, 46), ("sun", 563, V3(750, 850, 1450), 4, 0.2, 21, 562, 62)]
         for (n, m, auge, zahl, teil, hand, boden, lang) in waffen {
             let schuss = try t.folge(s, m, 20210), ruhe = try t.folge(s, m, 20100), zieh = try t.folge(s, m, 20000), weg = try t.folge(s, m, 20010)
             let posen = (0..<zahl).map { schuss.lage(schuss.dauer * teil * Float($0) / Float(zahl)) } + [ruhe.lage(0)] + (0..<5).map { zieh.lage(zieh.dauer * Float($0) / 4) } + (0..<5).map { weg.lage(weg.dauer * Float($0) / 4) } + (0..<Self.spiel).map { ruhe.lage(ruhe.dauer * Float($0) / Float(Self.spiel)) }
             var v = try formT(t, s, t.netze(s, m), posen) { V3(auge.y - $0.y, $0.x - auge.x, $0.z - auge.z) / 30 }
-            if !["hammer", "sniper"].contains(n) { v.flaechen.append(try blitzT(v, zahl, n == "enforcer" ? V3(0.5, 1, 0.6) : V3(1, 0.8, 0.45), bild("muzflsh"), n == "enforcer")) }
+            if !["hammer", "sniper", "sun"].contains(n) { v.flaechen.append(try blitzT(v, zahl, n == "enforcer" ? V3(0.5, 1, 0.6) : V3(1, 0.8, 0.45), bild("muzflsh"), n == "enforcer")) }
             try modell("tk", "v_" + n, v, [])
             if let hand { let w = try formT(t, s, t.netze(s, 551, hand), haltung, figur); try modell("tk", "w_" + n, w, []) /* für alle Figuren */ }
             if boden > 0 { try fund("g_" + n, boden, lang) }
@@ -80,14 +81,19 @@ extension Importer {
         let kipp = simd_quatf(angle: -0.5, axis: V3(0, 1, 0)) * simd_quatf(angle: 0.35, axis: V3(1, 0, 0)), blatt = hoch.enumerated().map { i, h in Array(repeating: Pose(q: kipp * simd_quatf(angle: Float(i) * 0.7, axis: V3(0, 0, 1)), t: V3(48, -26, -26 + h)), count: 1) }
         try modell("tk", "v_shock", formT(t, s, scheibe.map { n in var z = n; for i in z.ecken.indices { let p = z.ecken[i].p; z.ecken[i].p = V3(p.x, -p.z, p.y) * 0.62; z.ecken[i].knochen = 0 }; return z }, blatt) { $0 }, [])
         let rasier = try formT(t, s, t.netze(s, 551, 24), haltung, figur); try modell("tk", "w_shock", rasier, [])
+        // Der PFM Layer ebenso: eine Mine in der Hand, nach dem Wurf kommt die nächste von unten
+        let wurf: [Float] = [0, -40, -40, -40, -40, -40, -40, -30, -20, -10] + [0] + [-24, -18, -12, -6, 0] + [0, -6, -12, -18, -24] + Array(repeating: 0, count: Self.spiel)
+        try modell("tk", "v_ripper", formT(t, s, t.netze(s, 897).map { n in var z = n; for i in z.ecken.indices { z.ecken[i].p = z.ecken[i].p * 0.3; z.ecken[i].knochen = 0 }; return z }, wurf.enumerated().map { i, h in [Pose(q: kipp, t: V3(40, -16, -16 + h + (i > 20 ? sin(Float(i - 21) / Float(Self.spiel) * 2 * .pi) * 0.4 : 0)))] }) { $0 }, [])
+        let griff = try t.netze(s, 551, 24).flatMap(\.ecken), faust = griff.reduce(V3()) { $0 + $1.p } / Float(griff.count)
+        try modell("tk", "w_ripper", formT(t, s, t.netze(s, 897).map { n in var z = n; for i in z.ecken.indices { z.ecken[i].p += faust; z.ecken[i].knochen = griff[0].knochen }; return z }, haltung, figur), [])
         let flach: (V3) -> V3 = { V3($0.x, -$0.z, $0.y) }, vorn: (V3) -> V3 = { V3($0.z, $0.x, $0.y) }
         try fund("g_shock", 971, 36, achsen: flach); try fund("g_war", 551, 56, variante: 23); try fund("blade", 971, 26, achsen: flach)
         for (n, m, lang, farbe) in [("medbox", 231, 22, nil), ("medbox_l", 604, 26, nil), ("vial", 993, 16, nil), ("keg", 869, 34, nil), ("shard", 984, 14, V3(0.3, 0.6, 1)), ("thigh", 984, 26, V3(0.3, 0.6, 1)), ("armor", 983, 36, V3(1, 0.45, 0.2)), ("udamage", 867, 44, V3(0.55, 0.35, 1)),
                                     ("a_mini", 386, 22, nil), ("a_flak", 541, 16, nil), ("a_pulse", 910, 22, nil), ("a_rocket", 975, 28, nil), ("a_bio", 614, 26, nil), ("a_sniper", 237, 18, nil), ("a_war", 864, 28, nil)] as [(String, Int, Float, V3?)] { try fund(n, m, lang, farbe) }
-        try fund("a_shock", 971, 20, achsen: flach); try fund("rocket", 396, 26, achsen: vorn); try fund("warhead", 396, 48, achsen: vorn); try fund("gel", 525, 12); try fund("bore", 237, 14)
+        try fund("a_shock", 971, 20, achsen: flach); try fund("rocket", 396, 26, achsen: vorn); try fund("warhead", 396, 48, achsen: vorn); try fund("gel", 525, 12); try fund("g_ripper", 899, 30); try fund("mine", 897, 22); try fund("bore", 237, 14)
 
         // Anzeige und Schrift
-        for (n, q) in [("hammer", "warbl"), ("mini", "mag"), ("flak", "shtgn"), ("pulse", "fire"), ("enforcer", "plasm"), ("eight", "scorp"), ("bio", "gren"), ("sniper", "bore"), ("war", "nuke"), ("shock", "blade")] { var b = try bild("qs-" + q); b.deck = Bytes(repeating: 255, count: b.px.count); try pic("i_" + n, b) }
+        for (n, q) in [("hammer", "warbl"), ("mini", "mag"), ("flak", "shtgn"), ("pulse", "fire"), ("enforcer", "plasm"), ("eight", "scorp"), ("bio", "gren"), ("sniper", "bore"), ("war", "nuke"), ("shock", "blade"), ("four", "shred"), ("sun", "flame"), ("ripper", "pfm")] { var b = try bild("qs-" + q); b.deck = Bytes(repeating: 255, count: b.px.count); try pic("i_" + n, b) }
         for (c, b) in t.schrift() { try pic("f\(c)", b) }
         for (n, q) in [("face", "faceturk2"), ("face2", "dm-ad-face"), ("face3", "f1head2")] { let b = try bild(q); var z = Bild(b.w, b.w); z.px = Array(b.px[(b.px.count - b.w * b.w)...]); z.deck = Bytes(repeating: 255, count: z.px.count); try pic(n, z) }   // Der Fireborn hat keine Vorderseite, nur die Seite mit dem Auge. Adons Haut zeigt das Gesicht zweimal, die untere Hälfte steht aufrecht
         // Druckstellen: Das Bild ist seine eigene Deckkraft

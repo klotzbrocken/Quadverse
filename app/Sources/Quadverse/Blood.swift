@@ -121,12 +121,13 @@ extension Duke {
 
 extension Importer {
     /// Ziehen und Wegstecken: UP und DOWN hinter diesem Namen. Die Spraydose hat zum Ziehen keinen eigenen Film
-    static let blutHand = ["FORK": "FORK", "SHOT": "SHOT", "TOMM": "TOM", "NAPA": "NAP", "BUND": "BUN", "SPRA": "CAN", "TESL": "SGUN", "LEEC": "STAF", "VOOD": "VD", "FLAR": "FLAR"]
+    static let blutHand = ["FORK": "FORK", "SHOT": "SHOT", "TOMM": "TOM", "NAPA": "NAP", "BUND": "BUN", "SPRA": "CAN", "TESL": "SGUN", "LEEC": "STAF", "VOOD": "VD", "FLAR": "FLAR", "PROX": "PROX", "REMO": "REM1", "REMD": "REM2"]   // die Ziffer steht im Film hinter UP und DOWN
     /// Waffen in der Hand: Filme für Ruhe und Schuss, jeder wievielte Schritt gebraucht wird. Dieselbe Tabelle steht in cg_era.c (bloodGuns)
     static let blutWaffen: [(String, String, Int, [String], Int)] = [("FORK", "FORKIDLE", 1, ["PFORK"], 1), ("SHOT", "SHOTI1", 1, ["SHOTF3", "SHOTL1"], 1), ("TOMM", "TOMIDLE", 1, ["TOMFIRE"], 1), ("NAPA", "NAPIDLE", 2, ["NAPFIRE"], 1), ("BUND", "BUNIDLE", 2, ["BUNTHRO"], 1),
-        ("SPRA", "CANIDLE", 2, ["CANFIRE"], 1), ("TESL", "SGUNIDL1", 2, ["SGUNFIR1"], 1), ("LEEC", "STAFIDL1", 1, ["STAFIRE1"], 1), ("VOOD", "VDIDLE1", 1, ["VDFIRE1"], 1), ("FLAR", "FLARIDLE", 1, ["FLARFIR2"], 1)]
+        ("SPRA", "CANIDLE", 2, ["CANFIRE"], 1), ("TESL", "SGUNIDL1", 2, ["SGUNFIR1"], 1), ("LEEC", "STAFIDL1", 1, ["STAFIRE1"], 1), ("VOOD", "VDIDLE1", 1, ["VDFIRE1"], 1), ("FLAR", "FLARIDLE", 1, ["FLARFIR2"], 1),
+        ("PROX", "PROXIDLE", 2, ["PROXTHRO"], 1), ("REMO", "REMIDLE1", 1, ["REMTHRO"], 1), ("REMD", "REMIDLE2", 1, ["REMFIRE"], 1)]
     /// Bild und Art der Fundstücke, die in Blood herumliegen
-    static let blutBilder = [559, 558, 524, 525, 539, 526, 800, 618, 589, 809, 820, 619, 812, 813, 817, 548, 816, 801, 519, 2169, 2433, 829, 2628, 2586, 2578, 2602, 2594]
+    static let blutBilder = [559, 558, 524, 525, 539, 526, 800, 618, 589, 809, 810, 811, 820, 619, 812, 813, 817, 548, 816, 801, 519, 2169, 2433, 829, 2628, 2586, 2578, 2602, 2594]
 
     func blood(_ g: Duke) throws {
         func buchstabe(_ i: Int) -> String { String(UnicodeScalar(65 + i)!) }
@@ -145,14 +146,14 @@ extension Importer {
         for (n, k) in [("blood", 731), ("bullet", 1128)] { try marke("bl", n, g.bild(k)) }
         for (n, k) in [("SHLA", 2633), ("SHLB", 2603)] { try bild("bl", n + "A0", g.bild(k), welt: true, mass: (0.1, 0.1)) }
         for (name, folge, m) in [("BOOM", Array(2378...2390), 0.9), ("NAPB", Array(3479...3489), 1), ("FIRB", stride(from: 3281, through: 3306, by: 5).map { $0 }, 0.45), ("TESB", Array(2130...2134), 0.6), ("TESH", Array(1855...1859), 0.7), ("FLAR", Array(2123...2128), 0.6), ("FLAM", Array(2101...2114), 0.6),
-                                 ("SPAR", Array(2063...2068), 0.7), ("DUST", Array(2636...2643), 0.6), ("BLUD", Array(2610...2614), 0.8), ("STAR", Array(2057...2062), 1), ("LEEB", [2446, 2427], 0.35), ("JIBS", [3405, 3515, 3519, 3407, 3523], 0.5), ("TNTB", [3433, 3435, 3437, 3439], 0.35), ("SMOK", Array(672...675), 0.35)] as [(String, [Int], Float)] {
+                                 ("SPAR", Array(2063...2068), 0.7), ("DUST", Array(2636...2643), 0.6), ("BLUD", Array(2610...2614), 0.8), ("STAR", Array(2057...2062), 1), ("LEEB", [2446, 2427], 0.35), ("JIBS", [3405, 3515, 3519, 3407, 3523], 0.5), ("TNTB", [3433, 3435, 3437, 3439], 0.35), ("PRXB", [3449, 3451, 3453, 3452], 0.35), ("PROX", [3444, 3447], 0.35), ("REMB", [3459, 3461, 3463, 3462], 0.35), ("REMO", [3457, 3458], 0.35), ("SMOK", Array(672...675), 0.35)] as [(String, [Int], Float)] {
             for (i, n) in folge.enumerated() { try bild("bl", "\(name)\(buchstabe(i))0", g.bild(n), welt: true, mass: (m, m)) }
         }
         for n in Self.blutBilder { try bild("bl", "s\(n)", steht(n), welt: true, mass: (0.55, 0.55)) }
         try bild("bl", "s2628k", steht(2628), welt: true, mass: (0.28, 0.28)); try bild("bl", "s519k", steht(519), welt: true, mass: (0.3, 0.3))   // Splitter und kleine Heilung kannte Blood nicht
         for (n, ruhe, r, schuss, s) in Self.blutWaffen {
-            let h = Self.blutHand[n]!
-            for (z, filme, weite) in [("I", [ruhe], r), ("F", schuss, s), ("D", [h + "DOWN"], 1)] + (g.hat(h + "UP.QAV") ? [("U", [h + "UP"], 1)] : []) { for (i, b) in try filme.flatMap(g.film).enumerated() where i % weite == 0 { try bild("bl", "v\(n)\(z)\(i / weite)", b, welt: false, mal: 2) } }
+            let h = Self.blutHand[n]!; func hand(_ was: String) -> String { h.last!.isNumber ? h.dropLast() + was + String(h.last!) : h + was }
+            for (z, filme, weite) in [("I", [ruhe], r), ("F", schuss, s), ("D", [hand("DOWN")], 1)] + (g.hat(hand("UP") + ".QAV") ? [("U", [hand("UP")], 1)] : []) { for (i, b) in try filme.flatMap(g.film).enumerated() where i % weite == 0 { try bild("bl", "v\(n)\(z)\(i / weite)", b, welt: false, mal: 2) } }
         }
         func flach(_ n: String, _ k: Int) throws { var b = try g.bild(k); b.links = 0; b.oben = 0; try bild("bl", n, b, welt: false) }
         try flach("BAR", 2200); for i in 0..<10 { try flach("DIGI\(i)", 2190 + i); try flach("BLUE\(i)", 2240 + i); try flach("SMAL\(i)", 2230 + i); if i < 3 { try flach("ARMR\(i)", 2207 + i) } }
@@ -160,7 +161,7 @@ extension Importer {
         for (c, b) in try g.schrift("FONTBLOD") { try bild("bl", "titel\(c)", b, welt: false) }
         try rundblick(g.himmel(2500), "bl", "blsky", breite: 1024, horizont: 330, brennweite: 163)
         for (n, q, schuss) in [("fork", "PUNT", true), ("shotgun", "SHOTFIR2", true), ("tommy", "_TOM", true), ("napalm", "NAPLMEX2", true), ("toss", "TNTTOSS", true), ("spray", "SPRAYFIR", true), ("tesla", "TESSNGFR", true), ("leech", "LLSNGFR3", true), ("voodoo", "VOOSTAB", true), ("flare", "FLAREF", true),
-                               ("load", "SHOTLOAD", false), ("fuse", "TNTFUSE", false), ("boom", "EXPLODCM", false), ("naphit", "EXPLODFM", false), ("teshit", "TESSNGHT", false), ("leechhit", "LLSNGHT2", false), ("flarehit", "SIZZLE1", false), ("forkhit", "PFLESH", false), ("forkwall", "PSTONE", false), ("laugh", "VOOLAUGH", false),
+                               ("load", "SHOTLOAD", false), ("fuse", "TNTFUSE", false), ("arm", "PROXARM", false), ("det", "PROXDET", false), ("remote", "REMFIRE", false), ("boom", "EXPLODCM", false), ("naphit", "EXPLODFM", false), ("teshit", "TESSNGHT", false), ("leechhit", "LLSNGHT2", false), ("flarehit", "SIZZLE1", false), ("forkhit", "PFLESH", false), ("forkwall", "PSTONE", false), ("laugh", "VOOLAUGH", false),
                                ("ricochet", "RICOCHT1", false), ("ricochet2", "RICOCHT2", false), ("ricochet3", "RICOCHT3", false), ("bounce", "FFWOOD1", false), ("get", "PICKUP", false), ("ammo", "AMMO", false), ("weapon", "WEAPONUP", false), ("armor", "PICKARMR", false), ("heal", "PICKHEAL", false), ("power", "POWERUP", false),
                                ("tele", "RESPAWN", false), ("respawn", "RESPAWN2", false), ("gib", "GIBSQ", false), ("land", "LAND", false), ("jump", "JUMP", false), ("gasp", "GASP", false)] { try klang("bl", n, g.klang(q), schuss: schuss) }
         for i in 1...4 { try klang("bl", "pain\(i)", g.klang("PAIN\(i)")); try klang("bl", "pain\(i)b", g.klang("CULTPAN\(i)")); try klang("bl", "pain\(i)c", g.klang("AZOMPAIN")); let t = min(3, i); try klang("bl", "death\(i)", g.klang("DIE\(t)")); try klang("bl", "death\(i)b", g.klang("CULTDIE\(t)")); try klang("bl", "death\(i)c", g.klang("AZOMDIE\(t)")) }
