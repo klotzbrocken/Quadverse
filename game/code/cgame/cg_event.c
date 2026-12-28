@@ -557,6 +557,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 	}
 	ci = &cgs.clientinfo[ clientNum ];
 	cg_eraLook = event >= EV_MISSILE_HIT && event <= EV_MISSILE_MISS_METAL && es->generic1 == ERA_EF ? es->EF_LOOK : 0;
+	cg_eraBeamHit = event == EV_MISSILE_MISS && es->eType > ET_EVENTS;	// Geschosse melden den Einschlag selbst, nur Strahlen über ein eigenes Ereignis
 
 	switch ( event ) {
 	//
