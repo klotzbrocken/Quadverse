@@ -340,13 +340,14 @@ You find these under **Settings**.
 
 ### HD packs
 
-Doom II, Duke Nukem 3D and Hexen II have the coarsest pictures. If you own an HD texture pack for one of them, choose it under **Settings**, **HD packs**: a .zip, a .pk3 or an unpacked folder.
+Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose it under **Settings**, **HD packs**: a .zip, a .pk3 or an unpacked folder.
 
 - **Doom II:** packs for GZDoom with a `hires` folder
 - **Duke Nukem 3D:** packs for EDuke32 with `.def` files
 - **Hexen II:** packs with a `textures` folder
+- **Blood:** packs for NBlood or Raze with `.def` files. If the download contains further .zip files, unpack it and choose the one with the pictures
 
-The next start converts the data again. Whatever is missing in the pack keeps its original picture, and sizes and positions stay the same, so nobody gets an advantage. Only you see the change, and friends can join without the pack. Skies and 3D models are not taken from packs. Quadverse contains no packs and does not download any.
+The next start converts the data again. Whatever is missing in the pack keeps its original picture, and sizes and positions stay the same, so nobody gets an advantage. Only you see the change, and friends can join without the pack. Skies, 3D models and Blood's weapons in hand are not taken from packs. Quadverse contains no packs and does not download any.
 
 ## Build from source
 

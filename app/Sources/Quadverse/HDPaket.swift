@@ -2,7 +2,7 @@ import Foundation
 
 /// Bilder in höherer Auflösung, die der Spieler selbst mitbringt: ein Ordner, eine .zip oder .pk3. Die Bilder wandern unverändert in den Import, Größe und Lage im Spiel
 /// kommen weiter vom Original. Was dem Paket fehlt, bleibt, wie es war. Gelesen werden die Anordnungen der üblichen Ports:
-/// Doom (GZDoom): alles unter hires/, der Dateiname ist der Name im WAD. Duke (EDuke32): .def-Dateien ordnen Bildnummern zu. Hexen II (UQE, FTEQW): textures/, models/, gfx/.
+/// Doom (GZDoom): alles unter hires/, der Dateiname ist der Name im WAD. Duke (EDuke32) und Blood (NBlood, Raze): .def-Dateien ordnen Bildnummern zu. Hexen II (UQE, FTEQW): textures/, models/, gfx/.
 final class HDPaket {
     private enum Quelle { case lose(URL), archiv(Wolf, String) }
     private var bilder: [String: (Quelle, String)] = [:], texte: [String: Quelle] = [:]   // Pfad klein geschrieben, bei Bildern ohne Endung (die steht dahinter)
@@ -18,7 +18,7 @@ final class HDPaket {
             guard stueck(u, 0, 2) == Bytes("PK".utf8) else { throw ImportFehler(text: "Only folders, .zip and .pk3 files can be read. Please unpack the pack first and choose its folder.") }
             try archiv(u, "")
         }
-        switch spiel { case .doom: doom(); case .duke: duke(); default: hexen() }
+        switch spiel { case .doom: doom(); case .duke, .blood: duke(); default: hexen() }
         if namen.isEmpty { throw ImportFehler(text: "No pictures for \(spiel.titel) were found in here.") }
     }
     private func sammle(_ o: URL, _ davor: String, _ tief: Int) throws {
@@ -54,7 +54,7 @@ final class HDPaket {
     }
     private func duke() {
         func ebene(_ p: String) -> Int { p.filter { $0 == "/" }.count }
-        let oben = texte.keys.map(ebene).min() ?? 0, start = texte.keys.filter { ebene($0) == oben }.sorted(), haupt = start.filter { $0.hasSuffix("duke3d.def") }
+        let oben = texte.keys.map(ebene).min() ?? 0, start = texte.keys.filter { ebene($0) == oben }.sorted(), haupt = start.filter { $0.hasSuffix(spiel == .blood ? "blood.def" : "duke3d.def") }
         var marken: [String: Int] = [:]; for d in haupt.isEmpty ? start : haupt { lies(def: d, String(d.dropLast(d.split(separator: "/").last!.count)), &marken, 0) }
         if namen.isEmpty {   // ohne Zuordnung: Dateien, die wie ihre Bildnummer heißen. Unter sprites/ liegen dort die Häute von Modellen
             for p in bilder.keys.sorted() where !p.contains("sprites/") { var n = p.split(separator: "/").last.map(String.init) ?? ""; if n.hasPrefix("tile") { n.removeFirst(4) }; if n.hasSuffix("_d") { n.removeLast(2) }; if let i = Int(n), (0..<20000).contains(i) { namen["\(i)"] = p } }
@@ -117,6 +117,7 @@ final class HDPaket {
         }
         guard w > 0, h > 0, w <= 4096, h <= 4096 else { return nil }
         if b.umgefaerbt != 0 { guard e == "png", let z = Self.rot(d, pal, ab: b.umgefaerbt) else { return nil }; genutzt.insert(p); return (z, "tga") }
+        if !b.tafel.isEmpty { guard e == "png", let z = Self.getauscht(d, pal, b.tafel) else { return nil }; genutzt.insert(p); return (z, "tga") }
         if e == "tga", d[17] & 0x20 != 0 { guard let z = Self.gekippt(d) else { return nil }; genutzt.insert(p); return (z, e) }
         genutzt.insert(p); return (d, e)
     }
@@ -138,6 +139,19 @@ final class HDPaket {
         guard let (w, h, alt) = png(d) else { return nil }; var px = alt
         let ziel = (0..<256).map { g in (0x70...0x7f).min { abs(Int(pal[$0 * 3 + 1]) - g) < abs(Int(pal[$1 * 3 + 1]) - g) }! - ab }
         for i in stride(from: 0, to: px.count, by: 4) { let r = Int(px[i]), g = Int(px[i + 1]), b = Int(px[i + 2]); if g * 10 > r * 11, g * 10 > b * 11 { for k in 0..<3 { px[i + k] = pal[ziel[g] * 3 + k] } } }
+        return tga(w, h, px)
+    }
+    /// Farbtabelle von Blood: Jede Farbe wird zur nächsten der Palette, und an deren Stelle tritt, was die Tabelle dort nennt.
+    static func getauscht(_ d: Bytes, _ pal: Bytes, _ tafel: Bytes) -> Bytes? {
+        guard let (w, h, alt) = png(d) else { return nil }; var px = alt, neu: [Int: Int] = [:]
+        for i in stride(from: 0, to: px.count, by: 4) where px[i + 3] > 0 {
+            let c = [Int(px[i]), Int(px[i + 1]), Int(px[i + 2])], s = c[0] << 16 | c[1] << 8 | c[2]
+            if neu[s] == nil { func fern(_ k: Int) -> Int { (0..<3).reduce(0) { let u = Int(pal[k * 3 + $1]) - c[$1]; return $0 + u * u } }; neu[s] = Int(tafel[(0..<255).min { fern($0) < fern($1) }!]) }   // 255 ist durchsichtig
+            for k in 0..<3 { px[i + k] = pal[neu[s]! * 3 + k] }
+        }
+        return tga(w, h, px)
+    }
+    private static func tga(_ w: Int, _ h: Int, _ px: Bytes) -> Bytes {
         var z = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]); z.le16(w); z.le16(h); z += [32, 8]; z.reserveCapacity(18 + px.count)
         for y in (0..<h).reversed() { for i in stride(from: y * w * 4, to: (y + 1) * w * 4, by: 4) { z.append(px[i + 2]); z.append(px[i + 1]); z.append(px[i]); z.append(px[i + 3]) } }
         return z
@@ -166,5 +180,5 @@ final class HDPaket {
 extension ArraySlice where Element == UInt8 { func contains(teil t: Bytes) -> Bool { indices.contains { $0 + t.count <= endIndex && self[$0..<($0 + t.count)].elementsEqual(t) } } }
 extension Spiel {
     /// Schlüssel in Spieldaten.hd. nil: Für dieses Spiel gibt es keine HD-Pakete
-    var hd: String? { [.doom: "doom", .duke: "duke", .hexen: "hexen"][self] }
+    var hd: String? { [.doom: "doom", .duke: "duke", .hexen: "hexen", .blood: "blood"][self] }
 }

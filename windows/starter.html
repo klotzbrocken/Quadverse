@@ -329,10 +329,10 @@ function spieleListe() {
 function hdPakete() {
   const setzeHd = (k, p) => { const hd = { ...e.daten.hd }; if (p) hd[k] = p; else delete hd[k]; setze({ daten: { ...e.daten, hd } }); pruefe() }
   const nimm = async (k, was) => { const p = await ruf(was); if (!p) return; if (p[0] === '!') { meldung = p.slice(1); fuss() } else setzeHd(k, p) }
-  return [h('p', { class: 'grau' }, 'Doom II, Duke Nukem 3D and Hexen II have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip or .pk3 file or its unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.'),
+  return [h('p', { class: 'grau' }, 'Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip or .pk3 file or its unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.'),
     ...A.spiele.map((s, i) => { if (!s.hd) return null; const p = e.daten.hd?.[s.hd], t = hdStand[i] || 'Checking …', f = p && t[0] === '!'
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': !p ? 'No pack' : f ? 'Problem' : 'OK' }, !p ? '○' : f ? '⚠' : '✓'),
-        h('div', {}, s.titel, h('small', { title: p ? windows(p) : '' }, !p ? !da(i) ? 'Add the game first' : { doom: 'Packs for GZDoom, with a hires folder', duke: 'Packs for EDuke32, with .def files', hexen: 'Packs with a textures folder' }[s.hd] : f ? t.slice(1) : t)),
+        h('div', {}, s.titel, h('small', { title: p ? windows(p) : '' }, !p ? !da(i) ? 'Add the game first' : { doom: 'Packs for GZDoom, with a hires folder', duke: 'Packs for EDuke32, with .def files', hexen: 'Packs with a textures folder', blood: 'Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files' }[s.hd] : f ? t.slice(1) : t)),
         p && h('button', { id: 'hdWeg' + i, 'aria-label': 'Remove the HD pack for ' + s.titel, onclick: () => setzeHd(s.hd) }, 'Remove'),
         h('button', { id: 'hdDatei' + i, disabled: !da(i), 'aria-label': `${s.titel}: choose a pack file`, onclick: () => nimm(s.hd, 'datei') }, 'File …'), h('button', { id: 'hdOrdner' + i, disabled: !da(i), 'aria-label': `${s.titel}: choose a pack folder`, onclick: () => nimm(s.hd, 'ordner') }, 'Folder …')) }).filter(Boolean),
     h('p', { class: 'grau' }, 'The next start after a change converts the data again, which takes a few minutes. Skies and 3D models from packs are not used.')]
