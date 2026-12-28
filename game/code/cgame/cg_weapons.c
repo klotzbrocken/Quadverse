@@ -1552,7 +1552,7 @@ CG_WeaponSelectable
 ===============
 */
 static qboolean CG_WeaponSelectable( int i ) {
-	if ( !BG_EraShots( &cg.snap->ps, i ) ) {
+	if ( !BG_EraShots( &cg.snap->ps, i ) && !( cg.snap->ps.stats[STAT_BOMB] > 0 && BG_EraBomb( i, cg.snap->ps.generic1 ) == BOMB_REMOTE ) ) {	// mit dem Fernzünder kann man immer noch zünden
 		return qfalse;
 	}
 	if ( ! (cg.snap->ps.stats[ STAT_WEAPONS ] & ( 1 << i ) ) ) {
@@ -1679,10 +1679,12 @@ void CG_OutOfAmmoChange( void ) {
 
 	// best first, the BFG is never drawn by itself
 	static const byte order[] = { WP_PLASMAGUN, WP_ROCKET_LAUNCHER, WP_LIGHTNING, WP_RAILGUN, WP_SHOTGUN, WP_ERA_SIDEARM, WP_MACHINEGUN,
-		WP_ERA_SHOTGUN, WP_GRENADE_LAUNCHER, WP_ERA_EXTRA, WP_GAUNTLET };
+		WP_ERA_SHOTGUN, WP_ERA_FOUR, WP_ERA_FIVE, WP_GRENADE_LAUNCHER, WP_ERA_EXTRA, WP_GAUNTLET };
+	const int	era = CG_ViewEra();
 
 	for ( i = 0 ; i < ARRAY_LEN( order ) ; i++ ) {
-		if ( CG_WeaponSelectable( order[i] ) ) {
+		// weder Bomben noch der Ion Painter kommen von allein in die Hand
+		if ( CG_WeaponSelectable( order[i] ) && !BG_EraBomb( order[i], era ) && !( era == ERA_U4 && order[i] == WP_ERA_FIVE ) ) {
 			cg.weaponSelect = order[i];
 			break;
 		}
@@ -1792,7 +1794,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	if ( weapon == WP_NONE ) {
 		weapon = WP_MACHINEGUN;	// fist or axe against a wall
 	}
-	if ( weapon == WP_GAUNTLET || weapon == WP_ERA_SHOTGUN ) {
+	if ( weapon == WP_GAUNTLET || weapon == WP_ERA_SHOTGUN || weapon == WP_ERA_FOUR || weapon == WP_ERA_FIVE ) {
 		weapon = WP_PLASMAGUN;	// Einschlag eines Q2-Blasters
 	}
 
@@ -1985,8 +1987,8 @@ CG_MissileHitPlayer
 =================
 */
 void CG_MissileHitPlayer( int weapon, vec3_t origin, vec3_t dir, int entityNum ) {
-	if ( weapon == SLIP_GUN ) {
-		CG_EraHitWall( weapon, origin, dir );
+	if ( weapon == SLIP_GUN || ( weapon == WP_ERA_FOUR && !cg_eraLook ) ) {	// schrumpfen tut nicht weh
+		CG_MissileHitWall( weapon, 0, origin, dir, IMPACTSOUND_FLESH );
 		return;
 	}
 	CG_Bleed( origin, entityNum );
@@ -2026,7 +2028,7 @@ SHOTGUN TRACING
 CG_ShotgunPellet
 ================
 */
-static void CG_ShotgunPellet( vec3_t start, vec3_t end, int skipNum ) {
+static void CG_ShotgunPellet( vec3_t start, vec3_t end, int skipNum, qboolean bounce ) {
 	trace_t		tr;
 	int sourceContentType, destContentType;
 
@@ -2069,6 +2071,16 @@ static void CG_ShotgunPellet( vec3_t start, vec3_t end, int skipNum ) {
 		} else {
 			CG_MissileHitWall( WP_SHOTGUN, 0, tr.endpos, tr.plane.normal, IMPACTSOUND_DEFAULT );
 		}
+		if ( bounce && tr.fraction < 1 ) {	// Shredder, wie ShotgunPellet auf dem Server
+			vec3_t	dir;
+
+			VectorSubtract( end, start, dir );
+			VectorNormalize( dir );
+			VectorMA( dir, -2 * DotProduct( dir, tr.plane.normal ), tr.plane.normal, dir );
+			VectorAdd( tr.endpos, tr.plane.normal, start );
+			VectorMA( start, 1500, dir, end );
+			CG_ShotgunPellet( start, end, ENTITYNUM_NONE, qfalse );
+		}
 	}
 }
 
@@ -2083,7 +2095,7 @@ hit splashes
 static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum, int era, int weapon ) {
 	int			i;
 	float		r, u, spreadR, spreadU;
-	vec3_t		end;
+	vec3_t		start, end;
 	vec3_t		forward, right, up;
 
 	// derive the right and up vectors from the forward vector, because
@@ -2100,7 +2112,8 @@ static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int othe
 		VectorMA (end, r, right, end);
 		VectorMA (end, u, up, end);
 
-		CG_ShotgunPellet( origin, end, otherEntNum );
+		VectorCopy( origin, start );
+		CG_ShotgunPellet( start, end, otherEntNum, weapon == WP_ERA_FOUR );
 	}
 }
 

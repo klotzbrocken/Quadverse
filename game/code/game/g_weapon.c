@@ -1189,7 +1189,7 @@ static void FireAltEF( gentity_t *ent ) {
 		m = G_TempEntity( ent->client->ps.origin, EV_MISSILE_MISS );
 		m->s.weapon = WP_ERA_FIVE;
 		m->s.generic1 = ERA_EF;
-		m->s.frame = 1;
+		m->s.EF_LOOK = 6;
 		m->s.eventParm = DirToByte( axisDefault[2] );
 		G_RadiusDamage( ent->client->ps.origin, ent, Alt( 40, 7 ) * s_quadFactor, 195, ent, MOD_PLASMA_SPLASH );
 		break;

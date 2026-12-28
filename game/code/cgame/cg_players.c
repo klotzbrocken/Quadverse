@@ -2334,6 +2334,13 @@ void CG_Player( centity_t *cent ) {
 	legs.customSkin = ci->legsSkin;
 
 	VectorCopy( cent->lerpOrigin, legs.origin );
+	if ( ( cent->currentState.powerups & ( 1 << PW_SHRUNK ) ) && !( cent->currentState.eFlags & EF_DEAD ) ) {	// Oberkörper und Kopf hängen an den Beinen und schrumpfen mit
+		VectorScale( legs.axis[0], SHRUNK_SIZE, legs.axis[0] );
+		VectorScale( legs.axis[1], SHRUNK_SIZE, legs.axis[1] );
+		VectorScale( legs.axis[2], SHRUNK_SIZE, legs.axis[2] );
+		legs.nonNormalizedAxes = torso.nonNormalizedAxes = head.nonNormalizedAxes = qtrue;
+		legs.origin[2] += MINS_Z * ( 1 - SHRUNK_SIZE );
+	}
 
 	VectorCopy( cent->lerpOrigin, legs.lightingOrigin );
 	legs.shadowPlane = shadowPlane;
@@ -2500,7 +2507,7 @@ void CG_Player( centity_t *cent ) {
 		powerup.customSkin = 0;
 		trap_R_AddRefEntityToScene( &powerup );
 	}
-	if ( cent->currentState.powerups & ( 1 << PW_AMMOREGEN ) ) {
+	if ( cgs.media.ammoRegenPowerupModel && ( cent->currentState.powerups & ( 1 << PW_AMMOREGEN ) ) ) {	// sonst heißt das Bit geschrumpft
 		memcpy(&powerup, &torso, sizeof(torso));
 		powerup.hModel = cgs.media.ammoRegenPowerupModel;
 		powerup.frame = 0;

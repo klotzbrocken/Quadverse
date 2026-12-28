@@ -450,7 +450,7 @@ static void CG_Missile( centity_t *cent ) {
 		CG_EraTool( cent );
 		return;
 	}
-	weapon = &cg_weapons[s1->weapon];
+	weapon = &cg_weapons[BG_EraBomb( s1->weapon, s1->generic1 ) ? WP_GRENADE_LAUNCHER : s1->weapon];
 
 	// calculate the axis
 	VectorCopy( s1->angles, cent->lerpAngles);
