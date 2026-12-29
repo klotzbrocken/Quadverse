@@ -74,7 +74,7 @@ struct TurokKarte {
                 let grundname = "textures/tk/" + b.name.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "_" }.joined(), farbe = String(format: "%06x", (n.farbe & 255) << 16 | n.farbe & 0xff00 | n.farbe >> 16 & 255), name = grundname + (art == .licht ? "_\(farbe)_a" : art == .maske ? "_m" : "")
                 stoffe[name] = .init(voll: "\(datei)|\(n.bild)" + (art == .licht ? "|\(farbe)" : ""), grund: grundname, art: art, ecken: true)
                 var ec = n.ecken.map { e -> (p: V3, st: SIMD2<Float>, n: V3) in let r = d.dreh.act(V3(e.n.x, e.n.z, e.n.y)); return (ort(e.p), SIMD2(e.st.0, e.st.1), V3(r.x, r.z, r.y)) }, tri: [[Int]] = stride(from: 0, to: n.tri.count, by: 3).map { [n.tri[$0], n.tri[$0 + 1], n.tri[$0 + 2]] }
-                for i in tri.indices { let e = tri[i].map { ec[$0] }; if simd_dot(simd_cross(e[1].p - e[0].p, e[2].p - e[0].p), e[0].n + e[1].n + e[2].n) > 0 { tri[i].swapAt(1, 2) } }   // Quake 3 dreht andersherum
+                for i in tri.indices { let e = tri[i].map { ec[$0] }; if neu != nil || simd_dot(simd_cross(e[1].p - e[0].p, e[2].p - e[0].p), e[0].n + e[1].n + e[2].n) > 0 { tri[i].swapAt(1, 2) } }   // Quake 3 dreht andersherum. Im Remaster gilt allein der Umlauf, manche Normalen sind falsch
                 for f in tri {
                     let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if neu != nil && b.name == "swamp" { continue } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
                     let e1 = e[1].p - e[0].p, e2 = e[2].p - e[0].p, a1 = e[1].st - e[0].st, a2 = e[2].st - e[0].st, det = a1.x * a2.y - a2.x * a1.y

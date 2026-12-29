@@ -188,7 +188,7 @@ final class TurokNeu: Turok {
             func vek(_ s: String?) -> V3? { let w = (s ?? "").split(separator: " ").compactMap { Float($0) }; return w.count == 3 ? V3(w[0], w[1], w[2]) : nil }
             let ort = x.vek(4) * TurokKarte.mass; if x.i32(0) == 1120 { k.starts.append(ort) }
             if let g = vek(e["kexSunLightComponent"]?["ambience"]) { k.grund = g }
-            if let l = e["kexLightComponent"], let a = vek(l["bounds_min"]), let b = vek(l["bounds_max"]), let f = vek(l["color"]), simd_reduce_min(b - a) > 0 { k.lampen.append(.init(ort: (a + b) / 2 * TurokKarte.mass, weite: (b - a) / 2 * TurokKarte.mass, farbe: f * (Float(l["brightness"] ?? "") ?? 1) * 0.3)) }
+            if let l = e["kexLightComponent"], let a = vek(l["bounds_min"]), let b = vek(l["bounds_max"]), let f = vek(l["color"]), simd_reduce_min(b - a) > 0 { k.lampen.append(.init(ort: (a + b) / 2 * TurokKarte.mass, weite: (b - a) / 2 * TurokKarte.mass, farbe: f * (Float(l["brightness"] ?? "") ?? 1) * 0.06)) }
             if let m = e["kexStaticMeshComponent"]?["mesh"] { ding(m, x, 4) }
             if let w = Int(e["kexGeneratorComponent"]?["singleObjectType"] ?? "").flatMap({ Self.ware[$0] }) { k.waren.append((w, ort)) }
         }
