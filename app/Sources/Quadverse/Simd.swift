@@ -12,6 +12,7 @@ func simd_reduce_add<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: FloatingPoint 
 func simd_dot<S: SIMD>(_ a: S, _ b: S) -> S.Scalar where S.Scalar: FloatingPoint { (a * b).sum() }
 func simd_length<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: FloatingPoint { simd_dot(a, a).squareRoot() }
 func simd_distance<S: SIMD>(_ a: S, _ b: S) -> S.Scalar where S.Scalar: FloatingPoint { simd_length(a - b) }
+func simd_distance_squared<S: SIMD>(_ a: S, _ b: S) -> S.Scalar where S.Scalar: FloatingPoint { simd_dot(a - b, a - b) }
 func simd_normalize<S: SIMD>(_ a: S) -> S where S.Scalar: FloatingPoint { a / simd_length(a) }
 func simd_cross<T: SIMDScalar & FloatingPoint>(_ a: SIMD3<T>, _ b: SIMD3<T>) -> SIMD3<T> { SIMD3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
 

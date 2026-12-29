@@ -219,7 +219,8 @@ extension Importer {
             // Der Kopf allein fliegt beim Zerplatzen und steht in der Anzeige: alles, was am Kopfknochen hängt
             guard let ko = p.knochen.firstIndex(where: { $0.name == "Bip01 Head" }) else { throw ImportFehler(text: "Half-Life: figure \(n) lacks a head.") }
             let kopf = try p.modell([p.knochen.indices.map { Pose(t: $0 == ko || p.gehoertZu($0, ko) ? V3() : V3(9999, 0, 0)) }], shader: { sh[$0] })
-            var allein = Modell(flaechen: kopf.flaechen.compactMap { f in var g = f; g.tri = stride(from: 0, to: f.tri.count, by: 3).filter { t in (0..<3).allSatisfy { f.bilder[0][f.tri[t + $0]].x < 5000 } }.flatMap { [f.tri[$0], f.tri[$0 + 1], f.tri[$0 + 2]] }
+            var allein = Modell(flaechen: kopf.flaechen.compactMap { f in var g = f; g.tri = []
+                for t in stride(from: 0, to: f.tri.count, by: 3) where (0..<3).allSatisfy({ f.bilder[0][f.tri[t + $0]].x < 5000 }) { g.tri += f.tri[t..<t + 3] }
                 if g.tri.isEmpty { return nil }; let da = Array(Set(g.tri)).sorted(), neu = Dictionary(uniqueKeysWithValues: da.enumerated().map { ($1, $0) }); g.tri = g.tri.map { neu[$0]! }; g.st = da.map { f.st[$0] }; let l = p.raum(p.gelenke(ruhe, 0))[ko]; g.bilder = [da.map { l.q.act(f.bilder[0][$0]) }]; return g })
             allein.zentriere(); gross(&allein, f, V3(0, 0, -5)); try dazu("head" + (nr == 0 ? "" : "\(nr + 1)"), allein)
         }
