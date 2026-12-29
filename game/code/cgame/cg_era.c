@@ -655,6 +655,18 @@ static void SetWorld( int era ) {
 	worldEra = era;
 }
 
+// Quake 3 hat keine Klänge für Aufzüge. Ohne Klang der Ära klingen sie wie Türen
+sfxHandle_t CG_EraMissingSound( const char *name ) {
+	int	i, era = CG_ViewEra();
+
+	for ( i = 0 ; i < ARRAY_LEN( worldSounds ) ; i++ ) {
+		if ( !strcmp( worldSounds[i].q3, name ) && worldSounds[i].to[era] && HasEra( era ) ) {
+			return Snd( strcmp( worldSounds[i].to[era], "null" ) ? va( "%s/snd/%s", dirs[era], worldSounds[i].to[era] ) : "null" );
+		}
+	}
+	return strncmp( name, "sound/movers/plats/", 19 ) ? 0 : trap_S_RegisterSound( strstr( name, "end" ) ? "sound/movers/doors/dr1_end.wav" : "sound/movers/doors/dr1_strt.wav", qfalse );
+}
+
 static void LoadWorldSounds( void ) {
 	int	i, k, era;
 
@@ -2779,9 +2791,9 @@ static void EtHit( int weapon, int slot, const vec3_t origin, const vec3_t at, c
 			Puff( "feuer", at, 12, 0, 0, 0, 0 );
 		}
 	} else {
-		snd = rand() & 1 ? va( "stein%i", 1 + rand() % 4 ) : NULL;
 		Dots( at, dir, 9, 40, 60, 400, 1.6f, 500, 150, 135, 110 );
 		Mark( ERA_ET, "bullet", origin, dir, 3 );
+		snd = rand() & 1 ? va( "stein%i", 1 + rand() % 4 ) : NULL;	// erst nach Mark, das überschreibt den Puffer von va
 	}
 	if ( snd ) {
 		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "et/snd/%s", snd ) ) );
@@ -2867,9 +2879,9 @@ static void HlHit( int weapon, int slot, const vec3_t origin, const vec3_t at, c
 	} else {
 		const float	r = random();
 
-		snd = weapon == WP_RAILGUN ? "bolthit" : r < 0.35f ? va( "ric%i", 1 + rand() % 4 ) : NULL;
 		Dots( at, dir, 7, 45, 60, 400, 1.2f, 400, 255, 210, 130 );
 		Mark( ERA_HL, "bullet", origin, dir, 2.5f );
+		snd = weapon == WP_RAILGUN ? "bolthit" : r < 0.35f ? va( "ric%i", 1 + rand() % 4 ) : NULL;	// erst nach Mark, das überschreibt den Puffer von va
 	}
 	if ( snd ) {
 		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "hl/snd/%s", snd ) ) );

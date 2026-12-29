@@ -46,6 +46,7 @@ snd_codec_t ogg_codec =
 	S_OGG_CodecOpenStream,
 	S_OGG_CodecReadStream,
 	S_OGG_CodecCloseStream,
+	S_OGG_CodecSeekStream,
 	NULL
 };
 
@@ -328,6 +329,16 @@ snd_stream_t *S_OGG_CodecOpenStream(const char *filename)
 	stream->ptr = vf;
 
 	return stream;
+}
+
+/*
+=================
+S_OGG_CodecSeekStream
+=================
+*/
+void S_OGG_CodecSeekStream(snd_stream_t *stream, int sample)
+{
+	ov_pcm_seek((OggVorbis_File *) stream->ptr, sample);
 }
 
 /*

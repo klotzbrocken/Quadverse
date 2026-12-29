@@ -211,6 +211,7 @@ snd_codec_t wav_codec =
 	S_WAV_CodecOpenStream,
 	S_WAV_CodecReadStream,
 	S_WAV_CodecCloseStream,
+	S_WAV_CodecSeekStream,
 	NULL
 };
 
@@ -288,6 +289,17 @@ snd_stream_t *S_WAV_CodecOpenStream(const char *filename)
 	}
 
 	return rv;
+}
+
+/*
+=================
+S_WAV_CodecSeekStream
+=================
+*/
+void S_WAV_CodecSeekStream(snd_stream_t *stream, int sample)
+{
+	stream->pos = sample * stream->info.width * stream->info.channels;
+	FS_Seek(stream->file, stream->pos, FS_SEEK_CUR);
 }
 
 /*

@@ -1440,6 +1440,7 @@ void CG_ProcessSnapshots( void );
 void CG_EraPics( void );
 void CG_EraInit( void );
 qboolean CG_EraMusic( void );
+sfxHandle_t CG_EraMissingSound( const char *name );
 qboolean CG_EraLoading( void );
 void CG_EraFrame( void );
 void CG_EraRound( void );
