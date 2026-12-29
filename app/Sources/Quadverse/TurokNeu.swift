@@ -169,7 +169,7 @@ final class TurokNeu: Turok {
         func ding(_ m: String, _ x: Bytes, _ o: Int) {   // Ort, Maß, Drehung (erst um die Hochachse). Die CD zählt die Höhe in y: Achsen getauscht, Drehsinn umgekehrt
             func y(_ v: V3) -> V3 { V3(v.x, v.z, v.y) }; let w = x.vek(o + 24)
             let q = simd_quatf(angle: -w.x, axis: V3(0, 0, 1)) * simd_quatf(angle: -w.z, axis: V3(0, 1, 0)) * simd_quatf(angle: -w.y, axis: V3(1, 0, 0))
-            k.dinge.append(.init(netze: { [unowned self] in try netze(Wolf.sauber(m)) }, ort: y(x.vek(o)), mass: y(x.vek(o + 12)), dreh: simd_quatf(ix: -q.imag.x, iy: -q.imag.z, iz: -q.imag.y, r: q.real)))
+            k.dinge.append(.init(netze: { [unowned self] in try netze(Wolf.sauber(m)) }, ort: y(x.vek(o)), mass: y(x.vek(o + 12)), dreh: simd_quatf(ix: -q.vector.x, iy: -q.vector.z, iz: -q.vector.y, r: q.vector.w)))
         }
         // Laufnetz: Punkte, Bereiche, Dreiecke
         let n = try abschnitt(3); guard n.count > 2 else { throw kaputt }

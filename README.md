@@ -114,7 +114,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Unreal Tournament | the game folder with `Maps`, `Sounds`, `System` and `Textures` |
    | Duke Nukem 3D | `DUKE3D.GRP` of the full version, with all three episodes |
    | Unreal Tournament 2004 | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
-   | Turok 2: Seeds of Evil | the image of the PC CD from 1998 (`.iso`) or `DATA1.CAB` from that CD. Or the remaster from 2017: `game.kpf` in the folder of the installed game |
+   | Turok 2: Seeds of Evil | the image of the PC CD from 1998 (`.iso`) or `DATA1.CAB` from that CD. Or the remaster from 2017: `game.kpf` in the folder of the installed game. The CD brings The Hive, The Marsh, The Cave, Temple and the two flag maps, the remaster brings City 4, City 5 and Marshes 5 |
    | Hexen II | the `data1` folder with `pak0.pak` and `pak1.pak` |
    | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` (the game is a free download) |
    | Star Trek: Elite Force II | the image of one of the two CDs (`.iso`), with the other one in the same folder, or `pak0.pk3` in the `base` folder of the installed game |
