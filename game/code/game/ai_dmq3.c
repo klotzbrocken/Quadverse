@@ -5719,6 +5719,100 @@ static void BotTool(bot_state_t *bs) {
 
 /*
 ==================
+BotDeadlyFlight
+
+Where does the bot end up if it leaves the ground with this speed: in lava, slime or a death zone, or nowhere at all?
+==================
+*/
+static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
+	gentity_t *ent = &g_entities[bs->entitynum], *hit;
+	vec3_t v, pos, next, mins, maxs;
+	trace_t tr;
+	int i, j, num, touch[MAX_GENTITIES];
+
+	VectorCopy(velocity, v);
+	VectorCopy(bs->origin, pos);
+	pos[2] += 1;
+	for (i = 0; i < 40; i++) {
+		v[2] -= bs->cur_ps.gravity * 0.05f;
+		VectorMA(pos, 0.1f, v, next);
+		v[2] -= bs->cur_ps.gravity * 0.05f;
+		trap_Trace(&tr, pos, ent->r.mins, ent->r.maxs, next, bs->entitynum, MASK_PLAYERSOLID|CONTENTS_LAVA|CONTENTS_SLIME);
+		if (tr.startsolid) return qfalse;
+		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return qtrue;
+		if (tr.fraction < 1 && tr.plane.normal[2] >= 0.7f) return qfalse;
+		for (j = 0; j < 3; j++) {
+			mins[j] = (pos[j] < tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.mins[j];
+			maxs[j] = (pos[j] > tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.maxs[j];
+		}
+		VectorCopy(tr.endpos, pos);
+		num = i ? trap_EntitiesInBox(mins, maxs, touch, MAX_GENTITIES) : 0;
+		for (j = 0; j < num; j++) {
+			hit = &g_entities[touch[j]];
+			if (!hit->classname || !(hit->r.contents & CONTENTS_TRIGGER)) continue;
+			if (!strcmp(hit->classname, "trigger_hurt")) return qtrue;
+			if (!strcmp(hit->classname, "trigger_push") || !strcmp(hit->classname, "trigger_teleport")) return qfalse;
+		}
+		if (tr.fraction < 1) VectorMA(v, -1.01f * DotProduct(v, tr.plane.normal), tr.plane.normal, v);
+	}
+	return qtrue;
+}
+
+/*
+==================
+BotMindFall
+
+The last word on every movement. On the ground: who comes running to a ledge or still slides from a dodge slows down to the speed the way asks for.
+In the air: leave a good flight alone, and steer a bad one towards ground, as far as the air allows.
+==================
+*/
+static void BotMindFall(bot_state_t *bs) {
+	bot_input_t bi;
+	vec3_t wish, dir, v;
+	float speed, up;
+	int i;
+
+	if (bs->cur_ps.pm_type != PM_NORMAL || (bs->cur_ps.pm_flags & PMF_GRAPPLE_PULL) || bs->cur_ps.powerups[PW_FLIGHT]) return;
+	trap_EA_GetInput(bs->client, bs->thinktime, &bi);
+	VectorScale(bi.dir, (bi.speed > 320 ? 320 : bi.speed), wish);
+	wish[2] = 0;
+	if (bs->cur_ps.groundEntityNum != ENTITYNUM_NONE) {
+		VectorCopy(bs->cur_ps.velocity, v);
+		up = bi.actionflags & ACTION_JUMP ? 270 : v[2];
+		v[2] = up;
+		if (!BotDeadlyFlight(bs, v)) return;
+		//the speed the way asks for, else the first one that ends on ground, else stay here
+		speed = VectorNormalize2(wish, dir);
+		for (i = 0; i < 5; i++) {
+			VectorScale(dir, i ? 400 - 80 * i : speed, v);
+			v[2] = up;
+			if (!BotDeadlyFlight(bs, v)) break;
+		}
+		if (i == 5) VectorClear(v);
+		v[2] = 0;
+		VectorSubtract(v, bs->cur_ps.velocity, dir);
+		dir[2] = 0;
+		//counter-steer if far off, else let the movement code settle on exactly this speed: 400 means 320
+		if (VectorNormalize(dir) > 50) speed = 400;
+		else speed = 1.25f * VectorNormalize2(v, dir);
+		trap_EA_Move(bs->client, dir, speed);
+		return;
+	}
+	//half a second of steering changes the speed by 160
+	VectorMA(bs->cur_ps.velocity, 0.5f, wish, v);
+	if (!BotDeadlyFlight(bs, v)) return;
+	VectorClear(dir);
+	VectorCopy(bs->cur_ps.velocity, v);
+	for (i = 0; BotDeadlyFlight(bs, v); i++) {
+		if (i == 8) return;	//nothing helps
+		VectorSet(dir, cos(i * M_PI / 4), sin(i * M_PI / 4), 0);
+		VectorMA(bs->cur_ps.velocity, 160, dir, v);
+	}
+	trap_EA_Move(bs->client, dir, VectorLength(dir) * 400);
+}
+
+/*
+==================
 BotDeathmatchAI
 ==================
 */
@@ -5794,6 +5888,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 	if (bs->inuse && gametype == GT_CTF) BotWatchFlag(bs);
 	//if the bot removed itself :)
 	if (!bs->inuse) return;
+	BotMindFall(bs);
 	//if the bot executed too many AI nodes
 	if (i >= MAX_NODESWITCHES) {
 		trap_BotDumpGoalStack(bs->gs);
