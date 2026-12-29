@@ -149,6 +149,50 @@ final class TurokNeu: Turok {
         return Folge(lagen: lagen, eltern: eltern)
     }
 
+    // MARK: Maps
+
+    /// Eine Map des Remasters. Bauteile und Laufnetz wie auf der CD, dazu stehen hier Startplätze, Waren, Sprungfelder und Teleporter. Die Höhe zählt in z.
+    struct Karte {
+        var felder: [TurokKarte.Feld] = [], grund = V3(repeating: 0.2), dinge: [TurokKarte.Ding] = [], lampen: [TurokKarte.Lampe] = [], starts: [V3] = [], waren: [(String, V3)] = [], wege: [(von: V3, nach: V3, sprung: Bool)] = [], titel = ""
+    }
+    /// Nummern aus defs/common.txt. Waffen und Munition liegen dort, wo die Ära sie auf Maps aus Quake 3 findet
+    private static let ware = [1701: "item_health_small", 1702: "item_health", 1703: "item_health_large", 1704: "item_health_mega", 2001: "ammo_bullets", 2002: "weapon_railgun", 2003: "ammo_bullets", 2004: "ammo_bullets", 2005: "ammo_bullets", 2007: "weapon_lightning", 2008: "weapon_shotgun", 2009: "weapon_shotgun",
+        2010: "weapon_lightning", 2011: "weapon_plasmagun", 2014: "weapon_railgun", 2016: "weapon_grenadelauncher", 2017: "weapon_rocketlauncher", 2110: "weapon_lightning", 2112: "weapon_bfg", 2203: "ammo_slugs", 2401: "ammo_lightning", 2500: "ammo_bullets", 2501: "ammo_shells", 2502: "ammo_shells", 2503: "ammo_shells",
+        2601: "ammo_cells", 2701: "ammo_slugs", 2704: "ammo_grenades", 2705: "ammo_rockets", 3010: "ammo_lightning"]
+    func karte(_ datei: String) throws -> Karte {
+        let b = try kpf.lies(datei), kaputt = ImportFehler(text: "Turok 2: map \(datei) is damaged."); var k = Karte(); k.titel = String(Wolf.ohneEndung(datei).split(separator: "/").last ?? "")
+        guard b.count > 44, b.i32(0) == 9 else { throw kaputt }
+        func abschnitt(_ i: Int) throws -> [Bytes] { let a = b.i32(4 * i), e = b.i32(4 * i + 4); guard a >= 0, a <= e, e <= b.count else { throw kaputt }; return Self.kinder(Bytes(b[a..<e])) }
+        func text(_ b: Bytes) -> String { b.count > 8 ? b.name(8, b.count - 8) : "" }
+        func ding(_ m: String, _ x: Bytes, _ o: Int) {   // Ort, Maß, Drehung (erst um die Hochachse). Die CD zählt die Höhe in y: Achsen getauscht, Drehsinn umgekehrt
+            func y(_ v: V3) -> V3 { V3(v.x, v.z, v.y) }; let w = x.vek(o + 24)
+            let q = simd_quatf(angle: -w.x, axis: V3(0, 0, 1)) * simd_quatf(angle: -w.z, axis: V3(0, 1, 0)) * simd_quatf(angle: -w.y, axis: V3(1, 0, 0))
+            k.dinge.append(.init(netze: { [unowned self] in try netze(Wolf.sauber(m)) }, ort: y(x.vek(o)), mass: y(x.vek(o + 12)), dreh: simd_quatf(ix: -q.imag.x, iy: -q.imag.z, iz: -q.imag.y, r: q.real)))
+        }
+        // Laufnetz: Punkte, Bereiche, Dreiecke
+        let n = try abschnitt(3); guard n.count > 2 else { throw kaputt }
+        let punkte = Self.tabelle(n[0], verschraenkt: false).map { $0.vek(0) * TurokKarte.mass }, bereiche = Self.tabelle(n[1], verschraenkt: false), dreiecke = Self.tabelle(n[2], verschraenkt: false)
+        guard bereiche.allSatisfy({ $0.count == 96 }), dreiecke.allSatisfy({ f in f.count == 18 && f.u16(0) < bereiche.count && (0..<3).allSatisfy { f.u16(4 + 2 * $0) < punkte.count } }) else { throw kaputt }
+        k.felder = dreiecke.map { f in .init(p: (0..<3).map { punkte[f.u16(4 + 2 * $0)] }, steil: f[2] & 8 != 0, klettern: f[2] & 24 == 24, nachbar: (0..<3).map { f.u16(10 + 2 * $0) }) }
+        for (i, s) in bereiche.enumerated() {   // 0x1000: Sprungfeld mit Zielpunkt. 0x400000: Teleporter, sein Ziel ist ein Dreieck
+            let art = s.i32(4), f = dreiecke.indices.filter { dreiecke[$0].u16(0) == i }; guard art & 0x401000 != 0, !f.isEmpty else { continue }
+            let von = f.map { k.felder[$0].mitte }.reduce(V3(), +) / Float(f.count), d = s.i32(76)
+            if art & 0x1000 != 0 { k.wege.append((von, s.vek(40) * TurokKarte.mass, true)) } else if k.felder.indices.contains(d) { k.wege.append((von, k.felder[d].mitte, false)) }
+        }
+        for z in try abschnitt(5) { let q = Self.kinder(z); guard q.count > 1 else { continue }; for (x, m) in zip(Self.tabelle(q[0], verschraenkt: false), Self.kinder(q[1])) where x.count == 88 { ding(text(m), x, 0) } }
+        for z in try abschnitt(6) {   // je Zelle ein Ding mit seinen Eigenschaften als Text
+            let q = Self.kinder(z); guard q.count > 1, let x = Self.tabelle(q[0], verschraenkt: false).first, x.count == 48 else { continue }; var e: [String: [String: String]] = [:]
+            for c in Self.kinder(q[1]) { let d = Self.kinder(c); guard let n = d.first else { continue }; let v = d.count > 1 ? Self.kinder(d[1]).map(text) : []; e[text(n)] = Dictionary(stride(from: 0, to: v.count - 1, by: 2).map { (v[$0], v[$0 + 1]) }) { a, _ in a } }
+            func vek(_ s: String?) -> V3? { let w = (s ?? "").split(separator: " ").compactMap { Float($0) }; return w.count == 3 ? V3(w[0], w[1], w[2]) : nil }
+            let ort = x.vek(4) * TurokKarte.mass; if x.i32(0) == 1120 { k.starts.append(ort) }
+            if let g = vek(e["kexSunLightComponent"]?["ambience"]) { k.grund = g }
+            if let l = e["kexLightComponent"], let a = vek(l["bounds_min"]), let b = vek(l["bounds_max"]), let f = vek(l["color"]), simd_reduce_min(b - a) > 0 { k.lampen.append(.init(ort: (a + b) / 2 * TurokKarte.mass, weite: (b - a) / 2 * TurokKarte.mass, farbe: f * (Float(l["brightness"] ?? "") ?? 1) * 0.3)) }
+            if let m = e["kexStaticMeshComponent"]?["mesh"] { ding(m, x, 4) }
+            if let w = Int(e["kexGeneratorComponent"]?["singleObjectType"] ?? "").flatMap({ Self.ware[$0] }) { k.waren.append((w, ort)) }
+        }
+        guard !k.felder.isEmpty, !k.dinge.isEmpty else { throw kaputt }; return k
+    }
+
     // MARK: Schrift und Titelbild
 
     /// Schuppenhaut und Schriftzug des Hauptmenüs, zusammengesetzt wie der Startbildschirm der CD
