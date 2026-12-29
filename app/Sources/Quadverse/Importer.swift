@@ -487,7 +487,7 @@ final class Importer {
                 let sh = "gen/\(e)/w/\(nummer)/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh)
                 shader += "\(sh)\n{\n"
                 if art == "sky", e == "et" { shader += try stoffE(wolf!, quelle, .karte).text + "}\n"; continue }
-                if art == "sky" { shader += try himmel(e == "ut" || e == "u1" ? "space1" + e : e == "u4" || e == "ef" ? quelle : e == "tk" ? "tksky" : e, e == "h2" ? h2[quelle] : q1[quelle]) + "}\n"; continue }
+                if art == "sky" { shader += try himmel(e == "ut" || e == "u1" ? "space1" + e : ["u4", "ef", "b2"].contains(e) ? quelle : e == "tk" ? "tksky" : e, e == "h2" ? h2[quelle] : q1[quelle]) + "}\n"; continue }
                 if art == "flame" { shader += " cull disable\n surfaceparm nolightmap\n {\n  animMap 9 " + (0..<8).map { "gen/d/tex/fire\($0).tga" }.joined(separator: " ") + "\n  alphaFunc GE128\n  depthWrite\n }\n}\n"; continue }
                 if art == "portal" {
                     let ton = z[1].hasSuffix("^r") ? V3(1, 0.16, 0.1) : z[1].hasSuffix("^b") ? V3(0.2, 0.35, 1) : V3(0.1, 0.9, 0.7), grob = ["d", "q1", "q2", "duke", "h2", "bl"].contains(e), d = "gen/\(e)/tex/portal_\(Int(ton.x * 10)).tga"

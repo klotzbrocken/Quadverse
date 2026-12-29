@@ -51,14 +51,14 @@ static void Lauf( int real, int ms, int schritt, int vor, int rechts, int hoch )
 static float Tempo( void ) { return hypot( ps.velocity[0], ps.velocity[1] ); }
 #define PRUEFE( name, ist, soll, tol ) do { float i_ = ist; int ok = fabs( i_ - ( soll ) ) <= ( tol ); printf( "%s %-34s %8.2f (soll %.2f +- %.2f)\n", ok ? "ok  " : "FEHL", name, i_, (float)( soll ), (float)( tol ) ); fehler += !ok; } while ( 0 )
 int main( void ) {
-	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal" }; static const float T[2][ERA_COUNT] = { { 380, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320 }, { 583, 320, 300, 320, 320, 294, 317, 300, 384, 256, 195, 366, 270, 320 } }; int fehler = 0;
+	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II" }; static const float T[2][ERA_COUNT] = { { 380, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320 }, { 583, 320, 300, 320, 320, 294, 317, 300, 384, 256, 195, 366, 270, 320, 300 } }; int fehler = 0;
 	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
 		char b[64]; Neu( e ); Lauf( real, 2400, 8, 127, 0, 0 );
 		Com_sprintf( b, sizeof( b ), "%s %s Lauftempo", N[e], real ? "echt" : "ausgewogen" ); PRUEFE( b, Tempo(), T[real][e], 2 );
 		weg = 0; Lauf( real, 3000, 8, 0, 0, 0 ); Com_sprintf( b, sizeof( b ), "%s Ausrollweg", N[e] );
-		if ( real ) PRUEFE( b, weg, ( (float[]){ 170, 68, 42, 45, 20, 43, 20, 40, 56, 32, 32, 66, 53, 20 } )[e], 8 );
+		if ( real ) PRUEFE( b, weg, ( (float[]){ 170, 68, 42, 45, 20, 43, 20, 40, 56, 32, 32, 66, 53, 20, 40 } )[e], 8 );
 		Neu( e ); float hoch = 0; for ( int i = 0; i < 100; i++ ) { Lauf( real, 8, 8, 0, 0, 127 ); if ( ps.origin[2] > hoch ) hoch = ps.origin[2]; }
-		Com_sprintf( b, sizeof( b ), "%s Sprunghoehe", N[e] ); PRUEFE( b, hoch - 24.125, ( !real ? 45.6 : ( (float[]){ 45.6, 45.6, 45.6, 45.6, 44.5, 63.8, 43.9, 57.2, 45.6, 45.6, 42.8, 76.6, 44.9, 44.5 } )[e] ), 0.6 );
+		Com_sprintf( b, sizeof( b ), "%s Sprunghoehe", N[e] ); PRUEFE( b, hoch - 24.125, ( !real ? 45.6 : ( (float[]){ 45.6, 45.6, 45.6, 45.6, 44.5, 63.8, 43.9, 57.2, 45.6, 45.6, 42.8, 76.6, 44.9, 44.5, 45.6 } )[e] ), 0.6 );
 	}
 	// ausgewogen: ein kleiner Sturz kostet die 10 aus Quake 3 (Wert 0), der vom Turm auf Facing Worlds das meiste
 	for ( int f = 0; f < 2; f++ ) { int h = -1; Neu( ERA_Q3 ); ps.origin[2] += f ? 1250 : 480; ps.groundEntityNum = ENTITYNUM_NONE; Lauf( 0, 2500, 8, 0, 0, 0 ); for ( int i = 0; i < MAX_PS_EVENTS; i++ ) if ( ps.events[i] == EV_FALL_FAR ) h = ps.eventParms[i]; PRUEFE( f ? "Sturz vom Turm" : "kleiner Sturz", h, f ? 111 : 0, 2 ); }
@@ -122,7 +122,7 @@ int main( void ) {
 	// Elite Force II: Der Phaser lädt sich nach, solange er nicht schießt
 	bg_arsenal = 1; Neu( ERA_EF ); ps.weapon = nimm = WP_LIGHTNING; ps.stats[STAT_WEAPONS] = -1; ps.ammo[WP_LIGHTNING] = 20; Lauf( 1, 1000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser laedt nach", ps.ammo[WP_LIGHTNING], 80, 3 ); Lauf( 1, 4000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser voll", ps.ammo[WP_LIGHTNING], 200, 0 ); nimm = WP_MACHINEGUN;
 	// Alle Waffen der Welt: Jede hat einen Vorrat, jedes Fundstück füllt etwas, das die Welt auch verschießen kann
-	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 13, 11, 13, 13, 14, 12, 14, 12, 14, 10 }, cost, luecken = 0;
+	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 13, 11, 13, 13, 14, 12, 14, 12, 14, 10, 14 }, cost, luecken = 0;
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		bg_arsenal = 0; int rail = e != ERA_DOOM && e != ERA_Q1 && e != ERA_DUKE; luecken += BG_EraWeapons( e ) != ( 0x12e | rail << WP_RAILGUN );
 		luecken += BG_EraItemWeapon( WP_RAILGUN, e ) != ( rail ? WP_RAILGUN : WP_ROCKET_LAUNCHER ) || BG_EraItemGun( IT_WEAPON, WP_RAILGUN, e, 0 ) != BG_EraItemWeapon( WP_RAILGUN, e ) || BG_EraItemWeapon( WP_SHOTGUN, e ) != WP_SHOTGUN;	// keine Railgun in Doom, Quake 1 und Duke
@@ -146,7 +146,7 @@ int main( void ) {
 	Neu( ERA_HEXEN ); ps.weapon = WP_MACHINEGUN; ps.ammo[WP_PLASMAGUN] = 50; ps.ammo[WP_SHOTGUN] = 7; PRUEFE( "Hexen II Purifier: knapperes Mana", BG_EraShots( &ps, WP_MACHINEGUN ), 7, 0 );
 	// Regel "Original": Start wie im Spiel, jede Waffe ist zu finden, hat Schaden, Takt und einen Vorrat, der sich nachfuellen laesst
 	bg_arsenal = ORIGINAL;
-	{ int start[ERA_COUNT] = { 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SHOTGUN, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_FIVE, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM | 1 << WP_MACHINEGUN | 1 << WP_GRENADE_LAUNCHER, 1 << WP_GAUNTLET | 1 << WP_LIGHTNING, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET };
+	{ int start[ERA_COUNT] = { 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SHOTGUN, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_FIVE, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM | 1 << WP_MACHINEGUN | 1 << WP_GRENADE_LAUNCHER, 1 << WP_GAUNTLET | 1 << WP_LIGHTNING, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM, 1 << WP_GAUNTLET, 1 << WP_GAUNTLET | 1 << WP_ERA_SIDEARM };
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		char b[64]; int da = BG_EraStart( e ), schlecht = 0;
 		Com_sprintf( b, sizeof( b ), "%s Original: Start", N[e] ); PRUEFE( b, da, start[e], 0 );
@@ -205,7 +205,7 @@ int main( void ) {
 	// Waffenwechsel: ausgewogen 450 ms, echt je nach Spiel
 	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
 		WAFFE( e, WP_MACHINEGUN, WP_SHOTGUN, 5 ); nimm = WP_SHOTGUN; int t = 0; do { Lauf( real, 8, 8, 0, 0, 0 ); t += 8; } while ( t < 2000 && !( ps.weapon == WP_SHOTGUN && ps.weaponstate == WEAPON_READY ) );
-		char b[64]; Com_sprintf( b, sizeof( b ), "%s Waffenwechsel %s", N[e], real ? "echt" : "ausgewogen" ); PRUEFE( b, t, real ? ( (float[]){ 914, 0, 900, 450, 450, 700, 660, 1000, 500, 500, 500, 450, 750, 500 } )[e] : 450, 30 );
+		char b[64]; Com_sprintf( b, sizeof( b ), "%s Waffenwechsel %s", N[e], real ? "echt" : "ausgewogen" ); PRUEFE( b, t, real ? ( (float[]){ 914, 0, 900, 450, 450, 700, 660, 1000, 500, 500, 500, 450, 750, 500, 560 } )[e] : 450, 30 );
 	}
 	return fehler;
 }
