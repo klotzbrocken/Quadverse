@@ -167,6 +167,12 @@ struct UTKarte {
             let ecken = [V3(0, r, r), V3(0, -r, r), V3(0, -r, -r), V3(0, r, -r)].map { q + $0 }
             z.flaechen.append(.init(shader: name, normale: n, punkte: ecken, st: [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1)])); verteile(z.flaechen.count - 1, ecken, n, 0, -1)
         }
+        // Nicht im Original: Auf den oberen Ring von Radikus führt sonst kein Weg. Die Öffnung in der Mitte ist für ein Sprungfeld zu eng, darum versetzt das Feld den Spieler senkrecht nach oben.
+        let aufstieg: V3? = name == "dmradikus" ? V3(360, -200, 333) : nil
+        if let f = aufstieg {
+            let r: Float = 28, h = f.z + 1.5, ecken: [V3] = [V3(f.x - r, f.y - r, h), V3(f.x - r, f.y + r, h), V3(f.x + r, f.y + r, h), V3(f.x + r, f.y - r, h)]
+            z.flaechen.append(.init(shader: "textures/u1/spacefx_worm3a", normale: V3(0, 0, 1), punkte: ecken, st: [SIMD2(0, 0), SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0)])); verteile(z.flaechen.count - 1, ecken, V3(0, 0, 1), 0, -1)
+        }
         z.teile[0].flaechen = 0..<z.flaechen.count
 
         func fest(_ q: V3) -> Bool { var k = 0, leer = t.aussen; while k >= 0 { let n = t.knoten[k], teilt = n.zahl > 0 && n.flags & 0x21 == 0; if simd_dot(n.n, q) >= n.d { leer = leer || teilt; k = n.vorn } else { leer = leer && !teilt; k = n.hinten } }; return !leer }
@@ -183,6 +189,10 @@ struct UTKarte {
         func ausloeser(_ n: String, _ a: V3, _ b: V3, _ mehr: [(String, String)]) {
             let s = z.brushes.count; guard z.brush(kiste(a, b), Q3Bau.fest) != nil else { return }
             z.teile.append(.init(min: a, max: b, flaechen: 0..<0, brushes: s..<z.brushes.count)); schreib([("classname", n), ("model", "*\(z.teile.count - 1)")] + mehr)
+        }
+        if let a = aufstieg {
+            ausloeser("trigger_teleport", a - V3(18, 18, 0), a + V3(18, 18, 18), [("target", "ring")])
+            schreib([("classname", "misc_teleporter_dest"), ("targetname", "ring"), ("origin", punkt(V3(a.x, a.y, 718))), ("angle", "150")])
         }
         /// Baut das Teil eines Movers an der Stelle `hub` und liefert seine Grenzen.
         @discardableResult func bewegt(_ w: [String: [Int: UPaket.Wert]], _ x: UPaket.Export, _ i: Int, _ hub: V3) throws -> (V3, V3)? {

@@ -83,7 +83,7 @@ Stand 29.12.2026, Ausgangspunkt `b38e2f6`, Importdaten Version 38. Der Abschnitt
 
 ## Behoben
 
-Importdaten Version 39. Die Tabelle oben zeigt den Stand davor. Zahlen hier: Befunde der Messung (abgeschnittene Starts, verschwundene und für Bots unerreichbare Gegenstände, fehlende Objekte) vorher und nachher, gemessen mit demselben Prüfbau. Über alle 68 Maps sinken sie von 782 auf 608, 217 davon sind die Startbalkone in Grendelkeep und schaden nicht.
+Importdaten Version 39. Die Tabelle oben zeigt den Stand davor. Zahlen hier: Befunde der Messung (abgeschnittene Starts, verschwundene und für Bots unerreichbare Gegenstände, fehlende Objekte) vorher und nachher, gemessen mit demselben Prüfbau. Über alle 68 Maps sinken sie von 782 auf 584, 217 davon sind die Startbalkone in Grendelkeep und schaden nicht.
 
 | Map | vorher | nachher | Was falsch umgesetzt war |
 |---|---|---|---|
@@ -94,12 +94,16 @@ Importdaten Version 39. Die Tabelle oben zeigt den Stand davor. Zahlen hier: Bef
 | `tktemple` | 19 | 0 | Treppen über 45 Grad waren Rutschen, jetzt sind es Stufen; Bots traten neben den Treppen durch die Wange und hingen fest; Munition lag in einer Grube ohne Ausgang |
 | `e3l4` | 46 | 28 | Schiebetüren versperrten die Aufzüge |
 | `q2ctf5` | 12 | 8 | vier Teleporter fehlten ganz |
-| `dmtundra`, `dmelsinore`, `dmariza`, `dmradikus`, `etgarrison`, `etbank`, `map11`, `ravdm2`, `stalkyard`, `datacore`, `dm_quarterdeck` | 97 | 77 | Gegenstände, die in Wand oder Boden steckten, rücken an den nächsten freien Platz; in Radikus fanden drei Tore ihr Ziel nicht |
+| `dmtundra`, `dmelsinore`, `dmariza`, `etgarrison`, `etbank`, `map11`, `ravdm2`, `stalkyard`, `datacore`, `dm_quarterdeck` | 81 | 63 | Gegenstände, die in Wand oder Boden steckten, rücken an den nächsten freien Platz |
+| `dmradikus` | 16 | 2 | dasselbe, dazu fanden drei Tore ihr Ziel nicht; auf den oberen Ring führte kein Weg, siehe unten |
+| `bb7` | 13 | 1 | auf den oberen Sims führte kein Weg, siehe unten |
 | `map16` | 7 | 3 | Botnetz neben dem Teleporter |
 
 In den sechs Turok-Maps standen einzelne Startplätze (8 insgesamt) so dicht am Rand des Laufnetzes, dass Bots dort nicht loskamen, im Tempel jedes Mal rund 25 Sekunden. Bots starten jetzt daneben.
 
 Neu dazu kamen drei Sprungfelder, weil man aus diesen Gruben nicht mehr herauskam: eins in `tktemple` bei (2450, 585, 0), zwei in `tkgraveyard` bei (-528, 1176, 104) und (632, 1176, 104). Wie das Original das löst, ist nicht geklärt.
+
+Zwei weitere Felder gibt es im Original nicht, sie machen obere Bereiche mit Gegenständen erreichbar: in `bb7` ein Sprungfeld bei (1730, -1728, -96) auf den Sims im Westen, in `dmradikus` ein Teleporterfeld bei (360, -200, 333) senkrecht hinauf auf den Ring mit Megahealth und Railgun. Für ein Sprungfeld ist die Öffnung in der Decke von Radikus zu eng. In Partien mit acht Bots über 12 bis 15 Minuten Spielzeit nahmen Bots das Feld in `bb7` 25 Mal, das in `dmradikus` 8 und 6 Mal.
 
 Hexen II ist nicht mehr überstrahlt: Nur noch 95 von 3276 Texturzuordnungen sind mehr als 1,4-mal so hell wie im Original, vorher rund die Hälfte.
 
@@ -111,7 +115,7 @@ Fehlalarm der ersten Messung: Die „festen“ Startplätze in `tkcave` und `ctf
 
 ## Offen
 
-- Ohne Weg für Bots: Start (1616, -528, -167) in `undertow`, zwei Aufzüge in `q2ctf2`, der obere Ring in `dmradikus`, der obere Sims in `bb7`.
+- Ohne Weg für Bots: Start (1616, -528, -167) in `undertow`, zwei Aufzüge in `q2ctf2`, zwei Raketenpacks bei (438, -1440, 15) in `dmradikus`, die Megahealth in `bb7`.
 - `dm_quarterdeck`: Auf dem Tricorder-Bildschirm fehlt die Textur.
 - `ravdm1`: Der Raum mit der Presse ist für Bots eine Falle.
 - `e1l7`: Unter den beiden Pressen liegt je ein Medikit, dort sterben Bots regelmäßig (20 bis 46 Mal in 8 Minuten mit acht Bots, auch mit dem alten Stand).

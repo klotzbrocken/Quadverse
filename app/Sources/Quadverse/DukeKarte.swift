@@ -11,11 +11,11 @@ struct DukeKarte {
     private struct Wand { var p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, farben: Int, rx: Int, ry: Int, dx: Int, dy: Int }
     struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, farben: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
     private var sektoren: [Sektor], waende: [Wand]; private(set) var dinge: [Ding]
-    private let duke: Duke
+    private let duke: Duke, map: String
     private func name(_ n: Int, _ farben: Int) -> String { "textures/\(duke.blut ? "bl" : "duke")/t\(n)\(duke.blut && farben > 0 ? "p\(farben)" : "")" }   // Farbtabellen kennt nur der Import von Blood
 
     init(_ d: Duke, _ map: String) throws {
-        duke = d; let b = try d.blut ? d.blutKarte(map) : d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "\(d.titel): \(map) is damaged.") }
+        duke = d; self.map = map; let b = try d.blut ? d.blutKarte(map) : d.lies(map + ".MAP"); func kaputt() -> ImportFehler { .init(text: "\(d.titel): \(map) is damaged.") }
         guard b.i32(0) == 7 else { throw kaputt() }
         func i8(_ o: Int) -> Int { o < b.count ? Int(Int8(bitPattern: b[o])) : 0 }; func u8(_ o: Int) -> Int { o < b.count ? Int(b[o]) : 0 }
         let ns = b.u16(20), o1 = 22, nw = b.u16(o1 + 40 * ns), o2 = o1 + 40 * ns + 2, nd = b.u16(o2 + 32 * nw), o3 = o2 + 32 * nw + 2
@@ -202,12 +202,24 @@ struct DukeKarte {
             }
             if !wand, d.art & 1 != 0 { _ = z.brush([quer(r, d.p + r * h / 2), quer(-r, d.p - r * h / 2), quer(l, d.p + l * b / 2), quer(-l, d.p - l * b / 2), eben(d.z), eben(d.z - 4).gegen], Q3Bau.fest) }
         }
+        // Nicht im Original: Auf den Sims im Westen von BB7 führt sonst kein Weg, im Original vermutlich nur mit Sprungstiefeln. Die Bahn bleibt frei, auch wenn man am Rand des Feldes auftritt. Das Feld ist klein und liegt an der Mauer, damit man im Gang daran vorbeikommt.
+        let sprung: D3? = duke.blut && map == "BB7" ? D3(1730, -1728, -96) : nil
+        if let f = sprung {
+            let r = 14.0, p: [D3] = [D3(f.x - r, f.y - r, f.z + 1.5), D3(f.x - r, f.y + r, f.z + 1.5), D3(f.x + r, f.y + r, f.z + 1.5), D3(f.x + r, f.y - r, f.z + 1.5)]
+            lege(p, hoch, name(501, 0), nil) { v in SIMD2<Double>((v.x - p[0].x) / 28, (v.y - p[0].y) / 28) }
+        }
         z.raumbaum()
         z.objekte = Q3Bau.eintrag([("classname", "worldspawn"), ("era_step", "24")]) + tore(&z, urBoeden, teile)
         /// Was `bau` anlegt, wird ein bewegliches Bauteil.
         func bauteil(_ was: [(String, String)], _ bau: () -> Void) {
             let b = z.brushes.count, f = z.flaechen.count; bau(); let p = z.flaechen[f...].flatMap(\.punkte); guard let e = p.first, z.brushes.count > b else { return }
             z.teile.append(.init(min: p.reduce(e) { simd_min($0, $1) }, max: p.reduce(e) { simd_max($0, $1) }, flaechen: f..<z.flaechen.count, brushes: b..<z.brushes.count)); z.objekte += Q3Bau.eintrag(was + [("model", "*\(z.teile.count - 1)")])
+        }
+        if let s = sprung { let m = V3(s), a: V3 = m - V3(8, 8, 0), b: V3 = m + V3(8, 8, 18), k = z.brushes.count
+            if z.brush(UT4Karte.kiste(a, b), 0x40000000) != nil {
+                z.teile.append(.init(min: a, max: b, flaechen: 0..<0, brushes: k..<z.brushes.count))
+                z.objekte += Q3Bau.eintrag([("classname", "trigger_push"), ("model", "*\(z.teile.count - 1)"), ("target", "sims")]) + Q3Bau.eintrag([("classname", "target_position"), ("targetname", "sims"), ("origin", "1710 -1650 110")])
+            }
         }
         for d in dreher { let s = d.sektor, n = nachbarn(s).first!, tempo = dinge.first { $0.bild == 10 && $0.sektor == s }?.marke ?? 256   // je Schritt ein Achtel davon, 26 Schritte je Sekunde, 2048 sind eine Umdrehung
             sektoren[s] = self.sektoren[s]; boeden[s] = urBoeden[s]; decken[s] = urDecken[s]; z.drehpunkt = D3(d.um.p.x, d.um.p.y, 0)
