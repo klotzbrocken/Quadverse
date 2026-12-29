@@ -155,7 +155,12 @@ final class Importer {
         func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; default: true } }
         ohne = Set(Einstellungen.maps.filter { $0.ctf && !da($0) }.map(\.id))
         let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && !ohne.contains($0.id) && Self.nur?.contains($0.id) ?? true }
-        for (i, k) in maps.enumerated() { melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2); try umgebung(k, q1, q2) }
+        for (i, k) in maps.enumerated() {
+            #if os(WASI)
+            for u in [unreal, unreal1, unreal4] { u?.vergiss() }   // WebAssembly hat nur 4 GB, und dort liegt jedes offene Paket ganz im Speicher
+            #endif
+            melde(0.6 + 0.25 * Double(i) / Double(maps.count), "Building \(k.titel)"); try karte(k, wad, q1, q2); try welt(k, wad, q1, q2); try umgebung(k, q1, q2)
+        }
         titelbilder(wad, q1, q2); try ladebilder(wad, q1, q2); try ersatzlaute(q1, q2); melde(0.85, "Playing the music"); try musik(wad, q1, q2)
         melde(0.86, "Computing bot paths"); try botwege(maps.filter { $0.heimat != .q3 })
         // Weicher runder Punkt für die Teilchen in Quake 2

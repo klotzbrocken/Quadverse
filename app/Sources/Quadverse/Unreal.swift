@@ -39,7 +39,7 @@ final class UPaket {
     func ci(_ o: inout Int) -> Int {
         let a = b(o); o += 1; var v = a & 63, s = 6
         if a & 64 != 0 { while s < 34 { let c = b(o); o += 1; v |= (c & 127) << s; s += 7; if c & 128 == 0 { break } } }
-        return a & 128 != 0 ? -v : v
+        return a & 128 != 0 ? 0 &- v : v   // in Grendelkeep steht −2³¹, dessen Gegenzahl passt bei 32 Bit nicht
     }
     func anzahl(_ o: inout Int) throws -> Int { let n = ci(&o); guard n >= 0, n <= p.count else { throw kaputt }; return n }
     func nam(_ i: Int) -> String { namen.indices.contains(i) ? namen[i] : "None" }
@@ -122,6 +122,9 @@ final class Unreal {
         guard let u = orte[n.lowercased()] else { throw ImportFehler(text: "Unreal Tournament: \(n) is missing.") }
         let p = try UPaket(u); offen[n.lowercased()] = p; return p
     }
+
+    /// Gibt die geöffneten Pakete frei, `paket` liest sie bei Bedarf neu.
+    func vergiss() { offen = [:] }
 
     // MARK: Bilder
 
