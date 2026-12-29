@@ -64,6 +64,31 @@ struct TurokKarte {
             let h = max(l.x, l.y, l.z); return l / h * min(1.9, powf(h, 0.7) * 1.5) * 128
         }
 
+        let flach = felder.filter { !$0.steil }
+        func hoehe(_ x: Float, _ y: Float, _ z: Float) -> Float? {   // der nächste Boden des Laufnetzes unter dem Punkt
+            var h: Float?; for f in flach where max(f.p[0].z, f.p[1].z, f.p[2].z) < z && min(f.p[0].z, f.p[1].z, f.p[2].z) > z - 80 {
+                let a = f.p[0], b = f.p[1], c = f.p[2], u = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x), v = (c.x - b.x) * (y - b.y) - (c.y - b.y) * (x - b.x), w = (a.x - c.x) * (y - c.y) - (a.y - c.y) * (x - c.x)
+                if min(u, v, w) >= 0 || max(u, v, w) <= 0 { let n = simd_cross(b - a, c - a); if abs(n.z) > 1e-3 { h = max(h ?? -1e9, a.z - ((x - a.x) * n.x + (y - a.y) * n.y) / n.z) } }
+            }; return h
+        }
+        /// Das Original prüft Schritte nur am Laufnetz: Was quer darüber hängt, etwa ein Türsturz knapp unter Kopfhöhe, hielte hier Spieler auf. Dieser Teil der Fläche zwischen Knie und Kopf wird nicht fest
+        func frei(_ p: [V3]) -> [[V3]] {
+            guard neu != nil else { return [p] }
+            let m = p.reduce(V3(), +) / Float(p.count), tief = p.map(\.z).min()!, hoch = p.map(\.z).max()!, a = p.reduce(p[0]) { simd_min($0, $1) }, g = p.reduce(p[0]) { simd_max($0, $1) } - a
+            func boden(_ q: V3) -> Float? {   // rundum Laufnetz, also kein Rand und keine Wand
+                guard let h = hoehe(q.x, q.y, tief + 1) ?? hoehe(q.x, q.y, min(hoch, tief + 60)), hoch > h + 18, tief < h + 59 else { return nil }
+                return [SIMD2<Float>(5, 0), SIMD2(-5, 0), SIMD2(0, 5), SIMD2(0, -5)].allSatisfy { hoehe(q.x + $0.x, q.y + $0.y, h + 20) != nil } ? h : nil
+            }
+            let proben = [boden(m)] + p.map { boden(m + ($0 - m) * 0.8) }; guard proben.contains(where: { $0 != nil }) else { return [p] }
+            let k = g.x > g.y ? 0 : 1
+            func teil(_ grenze: Float, _ k: Int, _ s: Float) -> [V3] {
+                p.indices.flatMap { i -> [V3] in let a = p[i], b = p[(i + 1) % p.count], u = (a[k] - grenze) * s, v = (b[k] - grenze) * s; return (u >= 0 ? [a] : []) + (u * v < 0 ? [a + (b - a) * (u / (u - v))] : []) }
+            }
+            if g[k] > 24, proben.contains(where: { $0 == nil }) { return [teil(a[k] + g[k] / 2, k, 1), teil(a[k] + g[k] / 2, k, -1)].filter { $0.count > 2 }.flatMap(frei) }
+            guard let h = proben[0] else { return [p] }
+            return [teil(h + 59, 2, 1), teil(h + 18, 2, -1)].filter { $0.count > 2 }
+        }
+
         var lo = V3(repeating: 1e9), hi = V3(repeating: -1e9), becken: [(V3, V3)] = []
         for d in dinge where simd_reduce_max(simd_abs(d.ort)) < 20000 {
             func ort(_ p: V3) -> V3 { Self.q3(d.dreh.act(V3(p.x * d.mass.x, p.z * d.mass.z, p.y * d.mass.y)) + d.ort) }
@@ -105,7 +130,7 @@ struct TurokKarte {
             }
             guard let p0 = fest.first?.first else { continue }
             let v = UT4Karte.vielecke(fest), a = fest.joined().reduce(p0) { simd_min($0, $1) }, b = fest.joined().reduce(p0) { simd_max($0, $1) }
-            if v.count > 40, simd_reduce_max(b - a) < 90 { _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.ohneBots) } else { for p in v { z.platte(p, klein: p.allSatisfy { simd_distance($0, p[0]) < 24 }, Q3Bau.ohneBots) } }
+            if v.count > 40, simd_reduce_max(b - a) < 90 { _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.ohneBots) } else { for p in v.flatMap(frei) { z.platte(p, klein: p.allSatisfy { simd_distance($0, p[0]) < 24 }, Q3Bau.ohneBots) } }
         }
         guard lo.x < hi.x else { throw ImportFehler(text: "Turok 2: the map is empty.") }
         if neu != nil { lo.z = min(lo.z, (felder.flatMap(\.p).map(\.z).min() ?? 0) - 140) }   // Platz für die Falle unter dem Boden
@@ -184,7 +209,7 @@ struct TurokKarte {
         let tief = felder.flatMap(\.p).map(\.z).min() ?? 0
         ausloeser("trigger_hurt", lo - 60, V3(hi.x + 60, hi.y + 60, min(tief - 90, max(lo.z - 40, tief - 200))), [("dmg", "10000")])   // wer durch eine Lücke fällt, kommt neu ins Spiel
         for (i, s) in spruenge.enumerated() {
-            ausloeser(s.blick == nil ? "trigger_push" : "trigger_teleport", s.fuss - V3(18, 18, 2), s.fuss + V3(18, 18, 20), [("target", "sprung\(i)")])
+            ausloeser(s.blick == nil ? "trigger_push" : "trigger_teleport", s.fuss - V3(18, 18, 2), s.fuss + V3(18, 18, s.ring ? 20 : 32), [("target", "sprung\(i)")])
             aus += Q3Bau.eintrag([("classname", s.blick == nil ? "target_position" : "misc_teleporter_dest"), ("targetname", "sprung\(i)"), ("origin", punkt(s.ziel)), ("angle", "\(s.blick ?? 0)")])
         }
         // Plätze: ebene, große Felder. Immer das, was am weitesten von allen vergebenen entfernt liegt
@@ -200,7 +225,7 @@ struct TurokKarte {
         let vorgabe = neu.map { k in (start: k.starts.compactMap(boden), waren: k.waren.map { ($0.0, boden($0.1) ?? $0.1) }) }
         if let v = vorgabe, v.start.count > 7 { vergeben = v.start + v.waren.map(\.1) }
         let start = vorgabe.flatMap { $0.start.count > 7 ? $0.start : nil } ?? (flaggen.count == 2 ? (0..<12).map { naechster(haelften[$0 % 2]) } : [letzter] + (1..<10).map { _ in naechster(platz) })
-        var seite = 0; for p in start { let w = stride(from: 0, to: 360, by: 30).max { weit(p, $0) < weit(p, $1) }!; aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", punkt(p + V3(0, 0, 28))), ("angle", "\(w)")]) }
+        var seite = 0; for p in start { let w = stride(from: 0, to: 360, by: 30).max { weit(p, $0) < weit(p, $1) }!; aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", punkt(neu == nil ? p + V3(0, 0, 28) : V3(z.frei(D3(p + V3(0, 0, 28))) { _ in true }))), ("angle", "\(w)")]) }
         aus += Q3Bau.eintrag([("classname", "info_player_intermission"), ("origin", punkt(start[0] + V3(0, 0, 90))), ("angles", "15 \(Int(atan2(mitte.y - start[0].y, mitte.x - start[0].x) * 180 / .pi)) 0")])
         aus += flaggenplatz
         func ware(_ n: String, _ pause: Int, _ p: V3) { let f = z.frei(D3(p + V3(0, 0, 18))) { _ in true }; aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(V3(f))), ("wait", "\(pause)")]) }
