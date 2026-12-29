@@ -3365,6 +3365,7 @@ Largest right after the opponent came into view, smaller the longer the bot foll
 ==================
 */
 #define AIM_DRIFT(skill)	(0.36f - 0.1f * (skill))	// see tests/bots.py: more hits than the bots of Quake 3 at every skill
+#define CTF_AIM_ERROR	1.17f	// so much worse is the aim in Capture the Flag, or the guards hit too well for a flag to get home. From 1.25 on skill 5 hits less than in Quake 3
 
 static float BotAimDrift(bot_state_t *bs) {
 	float t;
@@ -3682,6 +3683,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 		f = 0.6 + dist / 150 * 0.4;
 		aim_accuracy *= f;
 	}
+	if (gametype == GT_CTF) aim_accuracy /= CTF_AIM_ERROR;
 	//Quadverse: the view follows its goal a moment late. Go along with the opponent to make up for it, and fall for those who turn round
 	if (enemyvisible) {
 		f = VIEW_DAMP / VIEW_PULL(trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_VIEW_FACTOR, 0.01f, 1)) + 0.5 * bs->thinktime;
@@ -3695,6 +3697,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	vectoangles(dir, angles);
 	AngleVectors(angles, NULL, right, up);
 	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT(aim_skill) : 0);
+	if (gametype == GT_CTF) f *= CTF_AIM_ERROR;
 	VectorMA(dir, f * drift * bs->aimdrift[0], right, dir);
 	VectorMA(dir, f * 0.6 * drift * bs->aimdrift[1], up, dir);
 	//set the ideal view angles
