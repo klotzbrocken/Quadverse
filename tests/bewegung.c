@@ -202,6 +202,18 @@ int main( void ) {
 	WAFFE( ERA_DUKE, WP_SHOTGUN, WP_SHOTGUN, 5 ); ps.powerups[PW_SHRUNK] = 1 << 30; DRUECKE( 200, BUTTON_ATTACK ); PRUEFE( "Geschrumpft: kein Schuss", Schuss(), -1, 0 ); PRUEFE( "  Augenhoehe", ps.viewheight, -8, 0 );
 	Lauf( 1, 2400, 8, 127, 0, 0 ); PRUEFE( "  laeuft (halb macht g_active.c)", Tempo(), BG_EraPhysics( ERA_DUKE, 1 )->speed, 2 );
 	bg_arsenal = 0;
+	// Greifweite: auf einer vergrößerten Map ("reach" 28) reicht sie nach oben 28 und zur Seite 14 weiter, sonst wie immer
+	{
+		entityState_t it; memset( &it, 0, sizeof( it ) );
+		VectorSet( ps.origin, 0, 0, 0 );
+		for ( int r = 0; r <= 28; r += 28 ) {
+			it.origin2[2] = r;
+			VectorSet( it.pos.trBase, 0, 0, 36 + r ); PRUEFE( r ? "Item oben, grosse Map" : "Item oben", BG_PlayerTouchesItem( &ps, &it, 0 ), 1, 0 );
+			it.pos.trBase[2]++; PRUEFE( "  eins zu hoch", BG_PlayerTouchesItem( &ps, &it, 0 ), 0, 0 );
+			VectorSet( it.pos.trBase, 0, 36 + r / 2, 0 ); PRUEFE( "  daneben", BG_PlayerTouchesItem( &ps, &it, 0 ), 1, 0 );
+			it.pos.trBase[1]++; PRUEFE( "  eins zu weit", BG_PlayerTouchesItem( &ps, &it, 0 ), 0, 0 );
+		}
+	}
 	// Waffenwechsel: ausgewogen 450 ms, echt je nach Spiel
 	for ( int real = 0; real < 2; real++ ) for ( int e = 0; e < ERA_COUNT; e++ ) {
 		WAFFE( e, WP_MACHINEGUN, WP_SHOTGUN, 5 ); nimm = WP_SHOTGUN; int t = 0; do { Lauf( real, 8, 8, 0, 0, 0 ); t += 8; } while ( t < 2000 && !( ps.weapon == WP_SHOTGUN && ps.weaponstate == WEAPON_READY ) );

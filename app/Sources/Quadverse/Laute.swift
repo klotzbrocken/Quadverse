@@ -46,7 +46,7 @@ extension DukeKarte {
         var nummern: [String: Int] = [:], klang: [Int: String] = [:]
         for z in String(decoding: k, as: UTF8.self).split(whereSeparator: \.isNewline) { let w = z.split(whereSeparator: \.isWhitespace); if w.count > 2, w[0] == "define", let n = Int(w[2]) { nummern[String(w[1])] = n } }
         for z in String(decoding: u, as: UTF8.self).split(whereSeparator: \.isNewline) { let w = z.split(whereSeparator: \.isWhitespace); if w.count > 6, w[0] == "definesound", let n = nummern[String(w[1])] ?? Int(w[1]), let m = Int(w[6]), m & 2 != 0 { klang[n] = w[2].uppercased().replacingOccurrences(of: ".VOC", with: "") } }
-        return dinge.compactMap { d in d.bild == 5 && d.nummer > 0 ? klang[d.marke].map { Laut(name: $0, ort: V3(Float(d.p.x), Float(d.p.y), Float(d.z) + 24), laut: 0.8, weite: Float(d.nummer) / 16) } : nil }
+        return dinge.compactMap { d in d.bild == 5 && d.nummer > 0 ? klang[d.marke].map { Laut(name: $0, ort: V3(Float(d.p.x), Float(d.p.y), Float(d.z) + 24), laut: 0.8, weite: Float(Double(d.nummer) * mass) / 16) } : nil }
     }
 }
 extension Wolf {

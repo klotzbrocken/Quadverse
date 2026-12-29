@@ -64,7 +64,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 42; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 43; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // CTF-Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]

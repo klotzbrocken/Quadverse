@@ -758,6 +758,11 @@ void FinishSpawningItem( gentity_t *ent ) {
 		G_SetOrigin( ent, tr.endpos );
 	}
 
+	// the longer reach must also be found by G_TouchTriggers
+	ent->r.mins[0] = ent->r.mins[1] -= ent->s.origin2[2];
+	ent->r.maxs[0] = ent->r.maxs[1] += ent->s.origin2[2];
+	ent->r.mins[2] -= ent->s.origin2[2];
+
 	if ( g_rocketArena.integer ) {	// nothing to pick up, but bots still use the places as waypoints
 		ent->s.eFlags |= EF_NODRAW;
 		ent->touch = NULL;
@@ -964,6 +969,7 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 	G_SpawnFloat( "random", "0", &ent->random );
 	G_SpawnFloat( "wait", "0", &ent->wait );
 	G_SpawnInt( "tier", "0", &ent->s.generic1 );	// armorTier_t, set by the importer
+	G_SpawnFloat( "reach", "0", &ent->s.origin2[2] );	// see BG_PlayerTouchesItem
 
 	RegisterItem( item );
 	if ( G_ItemDisabled(item) )

@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "botlib/aasfile.h"	//aas_bbox_t
 #include "aas_store.h"			//AAS_MAX_BBOXES
 #include "aas_cfg.h"
+#include "botlib/l_libvar.h"
 #include "aas_map.h"			//AAS_CreateMapBrushes
 #include "l_bsp_q3.h"
 #include "qcommon/cm_patch.h"
@@ -143,6 +144,37 @@ void Q3_DPlanes2MapPlanes(void)
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
+// QUADVERSE: SnapVector turns planes that are tilted by up to 0.8 degrees into axial ones and keeps the distance.
+// Far from the origin that moves the side by many units and the map leaks. Maps with "scale" in the worldspawn turn the side around its own centre.
+// shortcut: only for maps that ask for it, for all maps when their bot paths are checked again anyway
+static void Q3_SnapSide(q3_dbrush_t *bspbrush, int n, vec3_t normal, float *dist)
+{
+	int i, axis;
+	vec3_t mid;
+	winding_t *w;
+	q3_dplane_t *p;
+
+	p = &q3_dplanes[q3_dbrushsides[bspbrush->firstSide + n].planeNum];
+	VectorCopy(p->normal, normal);
+	*dist = p->dist;
+	for (axis = 0; axis < 3; axis++)
+		if (fabs(normal[axis]) > 1 - 0.0001 && fabs(normal[axis]) < 1) break;	// NORMAL_EPSILON in map.c
+	if (axis == 3) return;
+
+	w = BaseWindingForPlane(normal, *dist);
+	for (i = 0; i < bspbrush->numSides && w; i++)
+	{
+		if (i == n) continue;
+		p = &q3_dplanes[q3_dbrushsides[bspbrush->firstSide + i].planeNum];
+		ChopWindingInPlace(&w, (vec3_t){-p->normal[0], -p->normal[1], -p->normal[2]}, -p->dist, 0.01);
+	}
+	if (!w) return;
+	WindingCenter(w, mid);
+	FreeWinding(w);
+	for (i = 0; i < 3; i++) normal[i] = i != axis ? 0 : normal[i] > 0 ? 1 : -1;
+	*dist = DotProduct(mid, normal);
+}
+
 void Q3_BSPBrushToMapBrush(q3_dbrush_t *bspbrush, entity_t *mapent)
 {
 	mapbrush_t *b;
@@ -220,7 +252,15 @@ void Q3_BSPBrushToMapBrush(q3_dbrush_t *bspbrush, entity_t *mapent)
 
 		//ME: get a plane for this side
 		bspplane = &q3_dplanes[bspbrushside->planeNum];
-		planenum = FindFloatPlane(bspplane->normal, bspplane->dist);
+		if (*ValueForKey(&entities[0], "scale"))
+		{
+			vec3_t normal;
+			float dist;
+
+			Q3_SnapSide(bspbrush, n, normal, &dist);
+			planenum = FindFloatPlane(normal, dist);
+		} //end if
+		else planenum = FindFloatPlane(bspplane->normal, bspplane->dist);
 		//
 		// see if the plane has been used already
 		//
@@ -629,6 +669,12 @@ void Q3_LoadMapFromBSP(struct quakefile_s *qf)
 	num_entities = 0;
 
 	Q3_ParseEntities();
+	// QUADVERSE: on an enlarged map players and bots walk up as high as "era_step" and jump higher, see SP_worldspawn
+	if (*ValueForKey(&entities[0], "scale"))
+	{
+		LibVarSet("phys_maxstep", ValueForKey(&entities[0], "era_step"));
+		LibVarSet("phys_gravity", ValueForKey(&entities[0], "gravity"));
+	} //end if
 	//
 	for (i = 0; i < num_entities; i++)
 	{
