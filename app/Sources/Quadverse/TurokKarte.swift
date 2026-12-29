@@ -76,7 +76,7 @@ struct TurokKarte {
                 var ec = n.ecken.map { e -> (p: V3, st: SIMD2<Float>, n: V3) in let r = d.dreh.act(V3(e.n.x, e.n.z, e.n.y)); return (ort(e.p), SIMD2(e.st.0, e.st.1), V3(r.x, r.z, r.y)) }, tri: [[Int]] = stride(from: 0, to: n.tri.count, by: 3).map { [n.tri[$0], n.tri[$0 + 1], n.tri[$0 + 2]] }
                 for i in tri.indices { let e = tri[i].map { ec[$0] }; if simd_dot(simd_cross(e[1].p - e[0].p, e[2].p - e[0].p), e[0].n + e[1].n + e[2].n) > 0 { tri[i].swapAt(1, 2) } }   // Quake 3 dreht andersherum
                 for f in tri {
-                    let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
+                    let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if neu != nil && b.name == "swamp" { continue } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
                     let e1 = e[1].p - e[0].p, e2 = e[2].p - e[0].p, a1 = e[1].st - e[0].st, a2 = e[2].st - e[0].st, det = a1.x * a2.y - a2.x * a1.y
                     if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(simd_length((e1 * a2.y - e2 * a1.y) / det), simd_length((e2 * a1.x - e1 * a2.x) / det), 1) * g }
                 }
@@ -98,7 +98,7 @@ struct TurokKarte {
                     for k in f { if platz[k] == nil { platz[k] = fl.punkte.count; let e = ec[k]; fl.punkte.append(e.p); fl.st.append(e.st); fl.farben.append(n.art & 2 != 0 ? V3(repeating: 128) : licht(e.p, simd_length(e.n) > 0 ? simd_normalize(e.n) : nil)); lo = simd_min(lo, e.p); hi = simd_max(hi, e.p) }; fl.dreiecke!.append(platz[k]!) }
                 }; ab()
             }
-            for p in UT4Karte.vielecke(nass) {   // Wasser trägt nicht: bis zum Boden des Laufnetzes darunter füllen. Bots gehen außen herum, sie halten Schwimmen sonst für die Abkürzung. shortcut: rechteckig, bei schrägen Ufern nach Vieleck
+            for p in neu == nil ? UT4Karte.vielecke(nass) : [] {   // Wasser trägt nicht: bis zum Boden des Laufnetzes darunter füllen. Bots gehen außen herum, sie halten Schwimmen sonst für die Abkürzung. shortcut: rechteckig, bei schrägen Ufern nach Vieleck
                 let a = p.reduce(p[0]) { simd_min($0, $1) }, b = p.reduce(p[0]) { simd_max($0, $1) }
                 let grund = felder.filter { !$0.steil && $0.mitte.x > a.x && $0.mitte.x < b.x && $0.mitte.y > a.y && $0.mitte.y < b.y && $0.mitte.z < a.z - 16 }.map(\.mitte.z).min() ?? a.z - 64
                 _ = z.brush(UT4Karte.kiste(V3(a.x, a.y, grund - 8), b), Q3Bau.wasser | Q3Bau.meiden); becken.append((V3(a.x, a.y, grund - 8), b))
@@ -108,7 +108,14 @@ struct TurokKarte {
             if v.count > 40, simd_reduce_max(b - a) < 90 { _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.ohneBots) } else { for p in v { z.platte(p, klein: p.allSatisfy { simd_distance($0, p[0]) < 24 }, Q3Bau.ohneBots) } }
         }
         guard lo.x < hi.x else { throw ImportFehler(text: "Turok 2: the map is empty.") }
+        if neu != nil { lo.z = min(lo.z, (felder.flatMap(\.p).map(\.z).min() ?? 0) - 140) }   // Platz für die Falle unter dem Boden
         for k in 0..<3 { for oben in [false, true] { var a = lo - 80, b = hi + 80; if oben { a[k] = hi[k] + 64 } else { b[k] = lo[k] - 64 }; _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.fest) } }   // eine Hülle um alles
+
+        for (p, pegel) in neu?.wasser ?? [] {   // der Remaster nennt den Pegel je Feld, auch in überfluteten Gängen: eine Säule über jedem
+            let a = p.reduce(p[0]) { simd_min($0, $1) }, b = p.reduce(p[0]) { simd_max($0, $1) }, dreh: Float = simd_cross(p[1] - p[0], p[2] - p[0]).z; guard abs(dreh) > 60 else { continue }
+            let seiten = (0..<3).map { i in let u = p[i], v = p[(i + 1) % 3], n = simd_normalize(D3(V3(v.y - u.y, u.x - v.x, 0))) * (dreh > 0 ? 1 : -1); return Ebene(n: n, d: simd_dot(n, D3(u))) }
+            _ = z.brush([Ebene(n: D3(0, 0, 1), d: Double(pegel)), Ebene(n: D3(0, 0, -1), d: Double(8 - a.z))] + seiten, Q3Bau.wasser | Q3Bau.meiden); becken.append((V3(a.x, a.y, a.z - 8), V3(b.x, b.y, pegel)))
+        }
 
         // Die Wege der Bots folgen dem Laufnetz: ebene Felder sind Boden für alle, Steilwände und der Rand halten nur Bots auf. Die vielen schiefen Flächen der Höhlen würden bspc Minuten kosten.
         for steil in [false, true] { for p in UT4Karte.vielecke(felder.filter { $0.steil == steil }.map(\.p)) { z.platte(p, klein: false, steil ? Q3Bau.nurBots : Q3Bau.fest) } }

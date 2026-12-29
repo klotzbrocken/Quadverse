@@ -154,7 +154,7 @@ final class TurokNeu: Turok {
 
     /// Eine Map des Remasters. Bauteile und Laufnetz wie auf der CD, dazu stehen hier Startplätze, Waren, Sprungfelder und Teleporter. Die Höhe zählt in z.
     struct Karte {
-        var felder: [TurokKarte.Feld] = [], grund = V3(repeating: 0.2), dinge: [TurokKarte.Ding] = [], lampen: [TurokKarte.Lampe] = [], starts: [V3] = [], waren: [(String, V3)] = [], wege: [(von: V3, nach: V3, sprung: Bool)] = [], titel = ""
+        var felder: [TurokKarte.Feld] = [], grund = V3(repeating: 0.2), dinge: [TurokKarte.Ding] = [], lampen: [TurokKarte.Lampe] = [], starts: [V3] = [], waren: [(String, V3)] = [], wege: [(von: V3, nach: V3, sprung: Bool)] = [], wasser: [(p: [V3], pegel: Float)] = [], titel = ""
     }
     /// Nummern aus defs/common.txt. Waffen und Munition liegen dort, wo die Ära sie auf Maps aus Quake 3 findet
     private static let ware = [1701: "item_health_small", 1702: "item_health", 1703: "item_health_large", 1704: "item_health_mega", 2001: "ammo_bullets", 2002: "weapon_railgun", 2003: "ammo_bullets", 2004: "ammo_bullets", 2005: "ammo_bullets", 2007: "weapon_lightning", 2008: "weapon_shotgun", 2009: "weapon_shotgun",
@@ -175,7 +175,8 @@ final class TurokNeu: Turok {
         let punkte = Self.tabelle(n[0], verschraenkt: false).map { $0.vek(0) * TurokKarte.mass }, bereiche = Self.tabelle(n[1], verschraenkt: false), dreiecke = Self.tabelle(n[2], verschraenkt: false)
         guard bereiche.allSatisfy({ $0.count == 96 }), dreiecke.allSatisfy({ f in f.count == 18 && f.u16(0) < bereiche.count && (0..<3).allSatisfy { f.u16(4 + 2 * $0) < punkte.count } }) else { throw kaputt }
         k.felder = dreiecke.map { f in .init(p: (0..<3).map { punkte[f.u16(4 + 2 * $0)] }, steil: f[2] & 8 != 0, klettern: f[2] & 24 == 24, nachbar: (0..<3).map { f.u16(10 + 2 * $0) }) }
-        for (i, s) in bereiche.enumerated() {   // 0x1000: Sprungfeld mit Zielpunkt. 0x400000: Teleporter, sein Ziel ist ein Dreieck
+        for (i, s) in bereiche.enumerated() {   // erstes Bit: Wasser bis zum Pegel. 0x1000: Sprungfeld mit Zielpunkt. 0x400000: Teleporter, sein Ziel ist ein Dreieck
+            if s[0] & 1 != 0 { let h = s.f32(32) * TurokKarte.mass; k.wasser += dreiecke.indices.filter { dreiecke[$0].u16(0) == i }.map { (k.felder[$0].p, h) }.filter { p, h in h - p.map(\.z).min()! > 30 } }   // flachere Bäche sind nur gemalt
             let art = s.i32(4), f = dreiecke.indices.filter { dreiecke[$0].u16(0) == i }; guard art & 0x401000 != 0, !f.isEmpty else { continue }
             let von = f.map { k.felder[$0].mitte }.reduce(V3(), +) / Float(f.count), d = s.i32(76)
             if art & 0x1000 != 0 { k.wege.append((von, s.vek(40) * TurokKarte.mass, true)) } else if k.felder.indices.contains(d) { k.wege.append((von, k.felder[d].mitte, false)) }
