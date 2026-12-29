@@ -198,8 +198,8 @@ extension Importer {
         }
         func lmp(_ p: Paks, _ n: String) throws -> Bild { let l = try p.lies("gfx/\(n).lmp"); return try Bild(l.i32(0), l.i32(4), l.teil(8, l.i32(0) * l.i32(4))) }
         setze(.doom, (52, 0, 216)) {
-            if let t = try? w.lies("TITLEPIC") { return doomBild(t) }
-            var b = try doomBild(w.lies("BOSSBACK")); let l = try doomBild(w.lies("M_DOOM"))   // neuere Fassungen haben kein Titelbild in der WAD
+            if let t = try? w.lies("TITLEPIC") { return doomBild(t).auf320 }
+            var b = try doomBild(w.lies("BOSSBACK")).auf320; let l = try doomBild(w.lies("M_DOOM"))   // neuere Fassungen haben kein Titelbild in der WAD
             for y in 0..<l.h { for x in 0..<l.w where l.px[y * l.w + x] >= 0 { b.px[(y + 125) * b.w + x + (b.w - l.w) / 2] = l.px[y * l.w + x] } }; return b
         }
         setze(.q1, (54, 2, 212), hell: 2) { try lmp(p1, "conback") }
@@ -235,7 +235,7 @@ extension Importer {
     func ladebilder(_ w: Wad, _ p1: Paks, _ p2: Paks) throws {
         func lmp(_ n: String, _ p: Paks? = nil) throws -> Bild { let l = try (p ?? p1).lies("gfx/\(n).lmp"); return try Bild(l.i32(0), l.i32(4), l.teil(8, l.i32(0) * l.i32(4)), durchsichtig: 255) }
         func setze(_ e: String, _ n: String, _ b: () throws -> Bild) throws { if pal[e] != nil, var b = try? b() { b.links = 0; b.oben = 0; try bild(e, n, b, welt: false) } }   // fehlt ein Bild, bleibt der Schirm dort schwarz
-        try setze("d", "load") { try doomBild(w.lies("INTERPIC")) }; try setze("d", "ENTER") { try doomBild(w.lies("WIENTER")) }
+        try setze("d", "load") { try doomBild(w.lies("INTERPIC")).auf320 }; try setze("d", "ENTER") { try doomBild(w.lies("WIENTER")) }
         for k in Einstellungen.maps where k.heimat == .doom { try setze("d", "n_\(k.id)") { try doomBild(w.lies(String(format: "CWILV%02d", (Int(k.id.dropFirst(3)) ?? 1) - 1))) } }
         try setze("q1", "load") { try lmp("conback") }; try setze("q1", "loading") { try lmp("loading") }
         try setze("q2", "load") { try pcx(p2.lies("pics/conback.pcx")) }; try setze("q2", "loading") { try pcx(p2.lies("pics/loading.pcx"), durchsichtig: 255) }
