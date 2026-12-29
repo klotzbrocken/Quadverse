@@ -47,7 +47,12 @@ if args.count == 2, args[1] == "--test" {
     pruef(e.hindernis != nil && e.befehle.contains("set g_eraMode 3\n"), "Absolute Chaos needs two eras to swap")
     e.spielart = .multiverse; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 4\n"), "Multiverse starts even if everyone picked the same era"); pruef(e.befehle.contains("set g_eraZones 0\n"), "the game picks the number of eras by default"); e.zonen = 3; pruef(e.befehle.contains("set g_eraZones 3\n"), "the chosen number of eras reaches the game"); e.zonen = 0
     e.spielart = .reborn; pruef(e.hindernis == nil && e.befehle.contains("set g_eraMode 5\n"), "so does Reborn")
-    e.waffen = .raketen; e.spielart = .exil; pruef(e.hindernis == nil && e.waffen == .fair && e.befehle.contains("set g_eraMode 6\n"), "and Exile, which has no Rocket Arena"); e.waffen = .original
+    e.waffen = .raketen; e.spielart = .exil; pruef(e.hindernis == nil && e.waffen == .fair && e.befehle.contains("set g_eraMode 6\n"), "and Exile, which has no Rocket Arena")
+    e.spielart = .bleiben; e.waffen = .instagib; pruef(["g_rocketArena 2", "g_arsenal 0", "g_eraDuel 0"].allSatisfy { e.befehle.contains("set \($0)\n") }, "Instagib reaches the game"); e.spielart = .flaggen; pruef(e.waffen == .fair, "but not Capture the Flag")
+    e.spielart = .uebernahme; e.waffen = .raketen; e.duell = true; pruef(e.spielart == .bleiben && ["g_rocketArena 1", "g_eraDuel 1", "g_eraMode 1"].allSatisfy { e.befehle.contains("set \($0)\n") }, "one on one keeps everyone in their era")
+    e.spielart = .uebernahme; pruef(e.befehle.contains("set g_eraDuel 0\n"), "and ends with another game mode"); e.duell = false
+    e.stelleOriginal(); pruef(e.wieOriginal && ["g_arsenal 2", "g_eraPhysics 1", "g_rocketArena 0"].allSatisfy { e.befehle.contains("set \($0)\n") }, "the Original button sets weapons and speed")
+    e.echtesTempo = false; e.spielart = .exil; e.waffen = .original
     do {
         var v = Einstellungen(); v.daten = Spieldaten(); v.daten.q3 = "/Users/x/baseq3"; v.daten.ef = "/Users/x/ef.iso"; v.daten.hd = ["doom": "/Users/x/hd"]; v.adresse = "192.0.2.7"; v.modus = .gast; v.aera = .ef
         let t = String(decoding: try JSONEncoder().encode(v.fuerKoffer), as: UTF8.self), o = FileManager.default.temporaryDirectory.appending(path: "qv-koffer-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: o) }

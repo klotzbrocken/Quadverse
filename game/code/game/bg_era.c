@@ -221,7 +221,7 @@ Alle Waffen der Welt (g_arsenal). Die Waffen teilen sich die Munition wie im Ori
 schießen aus demselben Vorrat. ps.ammo[Vorrat] zählt, der Vorrat heißt wie seine Hauptwaffe.
 */
 int bg_arsenal, bg_weaponStay;
-int bg_eraHealth;
+int bg_eraHealth, bg_instagib;
 
 #define B( w )	( 1 << WP_##w )
 #define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )

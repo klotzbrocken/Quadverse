@@ -6,6 +6,7 @@
 #define REVENGE_TIME	3000	// Sturz oder Lava kurz nach einem Treffer zählt für den Gegner
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
+#define DUEL_PAUSE		1500	// ms vom Tod bis zum nächsten Paar, kürzer als die Sperre vor dem Wiedereinstieg
 #define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
 #define ZONE_LARGE		3400	// ab dieser Länge der Map sind drei Ären zugleich voreingestellt, sonst zwei
 #define ZONE_PAUSE		2000	// ms bis zum nächsten Wechsel, sonst flackert die Map im Kampf an der Grenze
@@ -21,6 +22,8 @@ static struct {
 	int				endTime;	// Ende von Countdown, Kampf (0 = kein Limit) oder Ergebnis
 	int				round;
 	int				winner;
+	int				matchEnd;	// g_eraDuel: Ende der Partie, sie läuft über alle Duelle
+	int				turns;		// g_eraDuel: die nächste Nummer in der Schlange
 	int				chaosTime;	// nächster Tausch in Absolute Chaos
 	qboolean		contested;	// waren in dieser Runde schon mindestens zwei Ären im Spiel?
 	char			published[MAX_INFO_STRING];
@@ -59,6 +62,7 @@ static int SmallestEra( qboolean aliveOnly ) {
 void Era_Init( void ) {
 	memset( &round_, 0, sizeof( round_ ) );
 	round_.winner = -1;
+	round_.turns = 2 * MAX_CLIENTS;
 }
 
 // Multiverse: Streifen quer zur längeren Seite der Map, siehe BG_ZoneBand. Nur der Server kennt sie, jeder sieht die ganze Map in seiner Ära.
@@ -146,9 +150,117 @@ int Era_OfHit( gentity_t *attacker ) {
 	return BG_Era( attacker->client->pers.era );
 }
 
+/*
+Rocket Arena eins gegen eins (g_eraDuel): Zwei spielen, die anderen schauen zu und warten. Wer stirbt, stellt sich hinten an.
+Jeder hat eine Nummer, die beiden niedrigsten spielen. Der Sieger behält seine und bleibt damit.
+*/
+qboolean Era_Duel( void ) {
+	return g_eraDuel.integer && g_eraMode.integer == 1 && g_gametype.integer < GT_TEAM;
+}
+
+int Era_Score( const gclient_t *client ) {
+	return Era_Duel() && client->sess.sessionTeam == TEAM_SPECTATOR ? client->pers.duelScore : client->ps.persistant[PERS_SCORE];
+}
+
+// Wie viele sind vor ihm dran?
+static int DuelAhead( const gclient_t *client ) {
+	int	i, n = 0;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		n += level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].pers.duelTurn < client->pers.duelTurn;
+	}
+	return n;
+}
+
+static void DuelNews( const gclient_t *client ) {
+	int	ahead = DuelAhead( client ) - 2;
+
+	trap_SendServerCommand( client - level.clients, ahead > 0 ? va( "cp \"%i ahead of you\n\"", ahead ) : "cp \"You are next\n\"" );
+}
+
+static void DuelSit( gclient_t *client ) {
+	const qboolean	bot = ( g_entities[client - level.clients].r.svFlags & SVF_BOT ) != 0;
+
+	client->sess.sessionTeam = TEAM_SPECTATOR;
+	client->sess.spectatorState = bot ? SPECTATOR_FREE : SPECTATOR_FOLLOW;
+	client->sess.spectatorClient = bot ? 0 : -1;	// -1: folgt immer einem der beiden, Feuer wechselt zum anderen
+	ClientUserinfoChanged( client - level.clients );
+}
+
+static void DuelStand( gclient_t *client ) {
+	client->sess.sessionTeam = TEAM_FREE;
+	client->sess.spectatorState = SPECTATOR_NOT;
+	client->sess.spectatorClient = 0;
+	client->ps.clientNum = client - level.clients;
+	client->ps.pm_flags &= ~PMF_FOLLOW;
+	memset( client->ps.persistant, 0, sizeof( client->ps.persistant ) );
+	client->ps.persistant[PERS_SCORE] = client->pers.duelScore;
+	ClientUserinfoChanged( client - level.clients );
+}
+
+// Setzt die nächsten beiden ein und gibt zurück, wie viele spielen
+static int DuelSeat( void ) {
+	int	i, n = 0;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		gclient_t	*c = &level.clients[i];
+		qboolean	play;
+
+		if ( c->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+		play = DuelAhead( c ) < 2;
+		n += play;
+		if ( play == Playing( i ) ) {
+			continue;
+		}
+		if ( play ) {
+			DuelStand( c );
+		} else {
+			c->pers.duelScore = c->ps.persistant[PERS_SCORE];
+			DuelSit( c );
+		}
+		trap_UnlinkEntity( &g_entities[i] );
+		ClientSpawn( &g_entities[i] );
+	}
+	CalculateRanks();
+	return n;
+}
+
+// Wer tot ist, stellt sich hinten an. Gibt zurück, ob das Duell vorbei ist
+static qboolean DuelDecided( void ) {
+	int	i, alive = 0;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		alive += Playing( i ) && g_entities[i].health > 0;
+	}
+	for ( i = 0 ; i < level.maxclients && alive < 2 ; i++ ) {
+		if ( Playing( i ) && g_entities[i].health <= 0 ) {
+			level.clients[i].pers.duelTurn = round_.turns++;
+		}
+	}
+	return alive < 2;
+}
+
+// Zur Punktetafel stehen alle wieder auf, auch für die nächste Partie
+void Era_DuelOver( void ) {
+	int	i;
+
+	if ( !Era_Duel() ) {
+		return;
+	}
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED && !Playing( i ) ) {
+			DuelStand( &level.clients[i] );
+		}
+	}
+	CalculateRanks();
+}
+
 void Era_ClientBegin( gclient_t *client ) {
 	// Mitten in der Runde kommt jeder in die kleinste noch lebende Ära und erhält keinen Startbonus
-	qboolean late = !g_eraMode.integer && ( round_.phase == ROUND_FIGHT || round_.phase == ROUND_RESULT );
+	int			i;
+	qboolean	late = !g_eraMode.integer && ( round_.phase == ROUND_FIGHT || round_.phase == ROUND_RESULT );
 
 	client->pers.bonusEra = -1;
 	client->pers.connected = CON_CONNECTING;	// sich selbst nicht mitzählen
@@ -156,6 +268,13 @@ void Era_ClientBegin( gclient_t *client ) {
 	client->pers.connected = CON_CONNECTED;
 	if ( !late ) {
 		client->pers.bonusEra = client->pers.era;
+	}
+	if ( Era_Duel() ) {	// am Anfang sind die Menschen vor den Bots dran, wer später kommt, stellt sich an
+		i = client - level.clients;
+		client->pers.duelTurn = round_.round ? round_.turns++ : g_entities[i].r.svFlags & SVF_BOT ? i + MAX_CLIENTS : i;
+		if ( round_.round && !level.intermissiontime ) {
+			DuelSit( client );
+		}
 	}
 }
 
@@ -431,10 +550,10 @@ static qboolean MatchDecided( void ) {
 			|| ( round_.endTime && level.time >= round_.endTime && level.teamScores[TEAM_RED] != level.teamScores[TEAM_BLUE] );
 	}
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( !Playing( i ) ) {
+		if ( !Playing( i ) && !( Era_Duel() && level.clients[i].pers.connected == CON_CONNECTED ) ) {
 			continue;
 		}
-		score = level.clients[i].ps.persistant[PERS_SCORE];
+		score = Era_Score( &level.clients[i] );
 		if ( score > best ) {
 			best = score;
 			leaders = 0;
@@ -470,7 +589,7 @@ void Era_RunFrame( void ) {
 
 	switch ( round_.phase ) {
 	case ROUND_IDLE:
-		if ( Ready( players ) ) {
+		if ( Era_Duel() ? Ready( level.numConnectedClients ) && DuelSeat() > 1 : Ready( players ) ) {
 			StartRound();
 		}
 		break;
@@ -479,6 +598,17 @@ void Era_RunFrame( void ) {
 			round_.phase = ROUND_FIGHT;
 			G_LogPrintf( "EraFight: %i, %i players\n", round_.round, players );
 			round_.endTime = g_timelimit.integer > 0 ? level.time + g_timelimit.integer * 60000 : 0;
+			if ( Era_Duel() ) {
+				round_.matchEnd = round_.round > 1 ? round_.matchEnd : round_.endTime;
+				round_.endTime = round_.matchEnd;
+				for ( i = 0 ; i < level.maxclients ; i++ ) {
+					if ( Playing( i ) ) {
+						G_LogPrintf( "EraDuel: %i %i %i\n", round_.round, i, Era_Score( &level.clients[i] ) );
+					} else if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+						DuelNews( &level.clients[i] );
+					}
+				}
+			}
 			round_.chaosTime = level.time + ChaosPause();
 		}
 		break;
@@ -486,6 +616,9 @@ void Era_RunFrame( void ) {
 		if ( g_eraMode.integer ) {
 			if ( MatchDecided() ) {
 				LogExit( "Deathmatch decided." );
+			} else if ( Era_Duel() && DuelDecided() ) {
+				round_.phase = ROUND_RESULT;
+				round_.endTime = level.time + DUEL_PAUSE;
 			} else if ( g_eraMode.integer == 3 && level.time >= round_.chaosTime ) {
 				// Sind gerade zu viele tot, eine Sekunde später noch einmal. Spielen alle dieselbe Ära, gibt es nichts zu tauschen.
 				round_.chaosTime = level.time + ( ChaosRound() || alive < 2 ? ChaosPause() : 1000 );
@@ -503,7 +636,7 @@ void Era_RunFrame( void ) {
 		if ( level.time < round_.endTime ) {
 			break;
 		}
-		if ( round_.round >= ( players == 2 ? DUEL_ROUNDS : g_eraRounds.integer ) ) {
+		if ( !Era_Duel() && round_.round >= ( players == 2 ? DUEL_ROUNDS : g_eraRounds.integer ) ) {
 			LogExit( "All rounds played." );
 		} else {
 			round_.phase = ROUND_IDLE;
@@ -630,10 +763,12 @@ static void GiveArsenal( gclient_t *client ) {
 void Era_Loadout( gclient_t *client ) {
 	client->slipPools = client->found = 0;
 	if ( g_rocketArena.integer ) {
+		const int	gun = bg_instagib ? SLIP_GUN : WP_ROCKET_LAUNCHER;
+
 		memset( client->ps.ammo, 0, sizeof( client->ps.ammo ) );
-		client->ps.stats[STAT_WEAPONS] = 1 << WP_ROCKET_LAUNCHER;
-		client->ps.ammo[WP_ROCKET_LAUNCHER] = -1;
-		client->ps.stats[STAT_ARMOR] = 100;
+		client->ps.stats[STAT_WEAPONS] = 1 << gun;
+		client->ps.ammo[gun] = -1;
+		client->ps.stats[STAT_ARMOR] = bg_instagib ? 0 : 100;
 		return;
 	}
 
@@ -646,6 +781,9 @@ void Era_Loadout( gclient_t *client ) {
 int Era_Best( const playerState_t *ps ) {
 	int	w, cost;
 
+	if ( bg_instagib ) {
+		return SLIP_GUN;
+	}
 	for ( w = bg_arsenal == 1 ? WP_MACHINEGUN : WP_NUM_WEAPONS - 1 ; w > WP_GAUNTLET ; w-- ) {
 		if ( w != SLIP_GUN && ( ps->stats[STAT_WEAPONS] & 1 << w ) && BG_EraPool( w, ps->generic1, &cost ) != WP_GAUNTLET && !BG_EraBomb( w, ps->generic1 ) ) {
 			return w;
@@ -968,6 +1106,9 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 		if ( BotCan( ps, side ) ) {
 			cmd->weapon = ent->count = side;
 		}
+	}
+	if ( bg_instagib ) {
+		cmd->weapon = SLIP_GUN;
 	}
 	// Exile: Alle acht Sekunden greift ein Bot für zwei zur Slipstream, wenn sie geladen ist
 	if ( ( ps->stats[STAT_WEAPONS] & ( 1 << SLIP_GUN ) ) && ps->powerups[PW_SLIP] <= ps->commandTime && ( level.time / 1000 + ent->s.number * 3 ) % 8 < 2 ) {

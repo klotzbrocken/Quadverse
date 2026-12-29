@@ -216,7 +216,7 @@ struct StarterView: View {
         return HStack(spacing: 10) {
             feld(.arena, "Arena", m?.titel ?? "", m.map { fehlt($0.heimat) ? "Needs \($0.heimat.titel)" : "\($0.heimat.kurz), \($0.info.split(separator: ", ", maxSplits: 1).last ?? "")" } ?? "")
             feld(.bots, "Bots", n == 0 ? "None" : n == 1 ? "1 bot" : "\(n) bots", l.e.modus == .gastgeber ? (frei == 1 ? "1 seat for friends" : "\(frei) seats for friends") : n == 0 ? "You are on your own" : staerken.count == 1 ? Einstellungen.staerken[staerken.first! - 1] : "Mixed skill")
-            feld(.regeln, "Rules", ["Fair five", "Full arsenal", "Original", "Rocket Arena"][l.e.waffen.rawValue], "\(ende), \(zeit)")
+            feld(.regeln, "Rules", Einstellungen.Waffen.namen[l.e.waffen.rawValue] + (l.e.duell ? " 1 vs 1" : ""), "\(ende), \(zeit)")
             if l.e.modus == .gastgeber { feld(.freunde, "Invite friends", heim ?? "No network", l.e.internet ? "Open to the Internet" : "On this network") }
         }
     }
@@ -341,8 +341,15 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         VStack(alignment: .leading, spacing: 14) {
-            regel("Weapons", ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups."][l.e.waffen.rawValue]) {
-                Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil, l.e.spielart != .flaggen { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen) } }
+            regel("Like the originals", "Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.") {
+                Button("Original") { l.e.stelleOriginal() }.disabled(l.e.wieOriginal)
+            }
+            Divider()
+            regel("Weapons", ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups.", "One rifle for everyone, one hit kills. No pickups."][l.e.waffen.rawValue]) {
+                Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil, l.e.spielart != .flaggen { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen); Text("Instagib").tag(Einstellungen.Waffen.instagib) } }
+            }
+            if l.e.waffen == .raketen {
+                regel("One on one", l.e.duell || l.e.spielart == .bleiben ? "Two play, the others watch and wait. The winner stays." : "Two play, the others watch and wait. The winner stays. Changes the game mode to Stay in Era.") { Toggle("One on one", isOn: $l.e.duell).toggleStyle(.switch) }
             }
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
                 regel("Weapon stay", l.e.waffenBleiben ? "Weapons stay on the map. You can take each one once per life, ammo lies elsewhere." : "A weapon you take is gone for a few seconds.") { Toggle("Weapon stay", isOn: $l.e.waffenBleiben).toggleStyle(.switch) }
@@ -353,7 +360,7 @@ struct StarterView: View {
             regel("Knockback", l.e.echterRueckstoss ? "Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump." : "Every hit pushes as in Quake III.") {
                 Picker("Knockback", selection: $l.e.echterRueckstoss) { Text("Balanced").tag(false); Text("Original").tag(true) }
             }
-            if l.e.waffen != .raketen {   // dort haben alle 100 und 100
+            if l.e.waffen != .raketen, l.e.waffen != .instagib {   // dort haben alle dasselbe
                 regel("Health and armour", l.e.echteHeilung ? "Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100." : "Quake III rules for everyone. You start with 125 health.") {
                     Picker("Health and armour", selection: $l.e.echteHeilung) { Text("Balanced").tag(false); Text("Original").tag(true) }
                 }

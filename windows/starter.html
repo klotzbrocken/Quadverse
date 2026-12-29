@@ -109,7 +109,7 @@ const sauber = s => s.replace(/[^A-Za-z0-9 _.\-]/g, '').trim().slice(0, 20)
 const ctf = () => e.spielart === 7
 /// Wie Einstellungen.umstellen: eigene Maps, übliche Spielzeit
 function spielartWahl(w) {
-  const neu = { spielart: w, ...(w === 3 && { raketen: false, original: false, arsenal: false }), ...(w >= 6 && { raketen: false }) }, an = w === 7
+  const neu = { spielart: w, ...(w === 3 && { raketen: false, instagib: false, original: false, arsenal: false }), ...(w >= 6 && { raketen: false, instagib: false }) }, an = w === 7
   if (an !== ctf()) {
     const k = karteJetzt(), da2 = A.maps.filter(m => m.ctf === an && da(m.heimat) && !ohne.has(m.id))
     if (k && k.ctf !== an) neu.map = (da2.find(m => m.heimat === k.heimat) ?? da2.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1'
@@ -236,6 +236,7 @@ function zeichne() {
   fuss(); if ($('fenster').open) zeichneFenster(); else if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true })
 }
 const karteJetzt = () => A.maps.find(m => m.id === e.map), art = m => m.info.replace(/^[^,]*, /, '')
+const waffen = () => e.instagib ? 4 : e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0, einsGegenEins = () => e.einzeln && e.raketen && e.spielart === 1   // wie Einstellungen.waffen und duell
 const duell = () => e.bots.length === 1 && e.modus === 'allein'
 function felder() {
   const m = karteJetzt(), n = e.bots.length, frei = A.maxBots - n, gleich = new Set(e.bots.map(b => b.skill)).size === 1, ueb = e.spielart === 0
@@ -245,7 +246,7 @@ function felder() {
     feld('arena', 'Arena', m?.titel ?? '', !m ? '' : da(m.heimat) ? (e.modus === 'gastgeber' ? '' : spiel(m.heimat).kurz + ', ') + art(m) : 'Needs ' + spiel(m.heimat).titel),
     feld('bots', 'Bots', n === 0 ? 'None' : n === 1 ? '1 bot' : n + ' bots', botAeren().map(a => h('i', { class: 'punkt', style: `background:${spiel(a).farbe};height:8px;display:inline-block` })),
       e.modus === 'gastgeber' ? (frei === 1 ? '1 seat for friends' : frei + ' seats for friends') : n === 0 ? 'You are on your own' : gleich ? A.staerken[e.bots[0].skill - 1] : 'Mixed skill'),
-    feld('regeln', 'Rules', e.raketen ? 'Rocket Arena' : e.original ? 'Original' : e.arsenal ? 'Full arsenal' : 'Fair five', `${ende}, ${e.zeitlimit ? e.zeitlimit + (ueb ? ' min each' : ' minutes') : 'no time limit'}`),
+    feld('regeln', 'Rules', ['Fair five', 'Full arsenal', 'Original', 'Rocket Arena', 'Instagib'][waffen()] + (einsGegenEins() ? ' 1 vs 1' : ''), `${ende}, ${e.zeitlimit ? e.zeitlimit + (ueb ? ' min each' : ' minutes') : 'no time limit'}`),
     e.modus === 'gastgeber' && feld('freunde', 'Invite friends', stand.ip ? `${stand.ip}:${PORT}` : 'No network', 'On this network'))
 }
 const beitritt = () => h('section', { class: 'reihe', style: 'grid-template-columns: 1fr 300px' }, h('div', {}, h('h2', {}, 'Games on this network'), h('div', { id: 'partien' })),
@@ -302,13 +303,15 @@ function bots() {
       liste('bSkill' + i, 'Skill of ' + A.botNamen[i], A.staerken.map((s, k) => [k + 1, s]), b.skill, w => tu(i, { skill: w }))))]
 }
 function regeln() {
-  const ueb = e.spielart === 0, waffen = e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0
+  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins()
   return [
-    zeile('Weapons', ['Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.', 'Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.'][waffen], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena']])], waffen, w => setze({ raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
-    waffen % 2 === 0 && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', h('input', { type: 'checkbox', id: 'bleiben', 'aria-label': 'Weapon stay', checked: e.waffenBleiben, onchange: x => setze({ waffenBleiben: x.target.checked }) })),
+    zeile('Like the originals', 'Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.', h('button', { id: 'wieOriginal', disabled: w0 === 2 && e.echtesTempo, onclick: () => setze({ instagib: false, raketen: false, original: true, arsenal: false, echtesTempo: true }) }, 'Original')),
+    zeile('Weapons', ['Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, Blood and Half-Life. Not balanced.', 'Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.', 'One rifle for everyone, one hit kills. No pickups.'][w0], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena'], [4, 'Instagib']])], w0, w => setze({ instagib: w === 4, raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
+    w0 === 3 && zeile('One on one', 'Two play, the others watch and wait. The winner stays.' + (e.spielart === 1 ? '' : ' Changes the game mode to Stay in Era.'), h('input', { type: 'checkbox', id: 'einzeln', checked: eins, onchange: x => { if (x.target.checked) spielartWahl(1); setze({ einzeln: x.target.checked }) } })),
+    (w0 === 0 || w0 === 2) && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', h('input', { type: 'checkbox', id: 'bleiben', 'aria-label': 'Weapon stay', checked: e.waffenBleiben, onchange: x => setze({ waffenBleiben: x.target.checked }) })),
     zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
     zeile('Knockback', e.echterRueckstoss ? 'Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump.' : 'Every hit pushes as in Quake III.', liste('stoss', 'Knockback', [[false, 'Balanced'], [true, 'Original']], e.echterRueckstoss, w => setze({ echterRueckstoss: w }))),
-    waffen < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', liste('heilung', 'Health and armour', [[false, 'Balanced'], [true, 'Original']], e.echteHeilung, w => setze({ echteHeilung: w }))),
+    w0 < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', liste('heilung', 'Health and armour', [[false, 'Balanced'], [true, 'Original']], e.echteHeilung, w => setze({ echteHeilung: w }))),
     e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
     ctf() ? zeile('Capture limit', 'The first team to get there wins.', liste('tore', 'Capture limit', [...[3, 5, 8, 10].map(n => [n, n + ' captures']), [0, 'No limit']], e.eroberungen, w => setze({ eroberungen: w })))
       : !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
@@ -349,7 +352,7 @@ function info() {
       w.map(z => [h('div', {}, punkt(z.aera), spiel(z.aera).titel), balken(z, 'tempo'), balken(z, 'schaden')])
         .flat()),
     h('small', {}, 'Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).'),
-    h('p', {}, h('strong', { style: 'display:block' }, 'With your rules'), A.regeln[+e.echtesTempo][+e.echterRueckstoss][+e.echteHeilung][e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0])]
+    h('p', {}, h('strong', { style: 'display:block' }, 'With your rules'), A.regeln[+e.echtesTempo][+e.echterRueckstoss][+e.echteHeilung][waffen()])]
 }
 function ueber() {
   const link = (text, url) => h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, text)

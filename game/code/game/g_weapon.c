@@ -1408,7 +1408,7 @@ static void FireAlt( gentity_t *ent ) {
 FireWeapon
 ===============
 */
-// Exile: trifft sofort wie eine Railgun, aber nur den Ersten und ohne Schaden. Was der Treffer tut, steht in Era_Exile
+// Trifft sofort wie eine Railgun, aber nur den Ersten. In Exile ohne Schaden, was der Treffer dort tut, steht in Era_Exile. In Instagib tödlich
 static void Weapon_Slipstream_Fire( gentity_t *ent ) {
 	vec3_t		end;
 	trace_t		tr;
@@ -1416,7 +1416,11 @@ static void Weapon_Slipstream_Fire( gentity_t *ent ) {
 
 	VectorMA( muzzle, 8192, forward, end );
 	trap_Trace( &tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT );
-	if ( tr.entityNum < level.maxclients ) {
+	if ( bg_instagib ) {
+		if ( g_entities[tr.entityNum].takedamage ) {
+			G_Damage( &g_entities[tr.entityNum], ent, ent, forward, tr.endpos, 1000, DAMAGE_NO_ARMOR, MOD_RAILGUN );
+		}
+	} else if ( tr.entityNum < level.maxclients ) {
 		Era_Exile( &g_entities[tr.entityNum], ent );
 	}
 	SnapVectorTowards( tr.endpos, muzzle );

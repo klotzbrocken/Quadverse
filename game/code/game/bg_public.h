@@ -231,6 +231,7 @@ bomb_t BG_EraBomb( int weapon, int era );
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
+extern int bg_instagib;	// g_rocketArena 2, set by both as well: everyone has only the Slipstream, and it kills
 extern int bg_eraHealth;	// g_eraHealth, set by both as well: health and armour as in each game, independent of the weapons
 /*
 Regel „Original“: Jeder startet wie in seinem Spiel und findet den Rest auf der Map, Schaden und Takt sind die des Originals.
@@ -414,7 +415,7 @@ typedef enum {
 #define	PW_SLIP			PW_SCOUT			// so lange lädt sie nach
 #define	PW_EXILE		PW_GUARD			// so lange ist man verbannt
 #define	PW_SHELTER		PW_DOUBLER			// so lange kann einen niemand wieder verbannen
-#define	SLIP_RELOAD		5000
+#define	SLIP_RELOAD		( bg_instagib ? 1500 : 5000 )	// Instagib nimmt dieselbe Waffe, sie sieht in jeder Ära gleich aus
 #define	PW_SHRUNK		PW_AMMOREGEN		// Duke: so lange ist man geschrumpft
 #define	SHRINK_TIME		10000
 

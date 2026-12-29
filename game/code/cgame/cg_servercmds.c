@@ -168,6 +168,8 @@ void CG_ParseServerinfo( void ) {
 	bg_arsenal = atoi( Info_ValueForKey( info, "g_rocketArena" ) ) ? 0 : Com_Clamp( 0, ORIGINAL, atoi( Info_ValueForKey( info, "g_arsenal" ) ) );
 	bg_weaponStay = atoi( Info_ValueForKey( info, "g_weaponStay" ) ) && bg_arsenal != 1;
 	bg_eraHealth = atoi( Info_ValueForKey( info, "g_eraHealth" ) ) && !atoi( Info_ValueForKey( info, "g_rocketArena" ) );
+	bg_instagib = atoi( Info_ValueForKey( info, "g_rocketArena" ) ) == 2;
+	cgs.eraDuel = atoi( Info_ValueForKey( info, "g_eraDuel" ) );
 	cgs.eraSSG = atoi( Info_ValueForKey( info, "g_doomSSG" ) );
 	cgs.eraStep = atoi( Info_ValueForKey( info, "g_eraStep" ) );
 	cgs.eraMode = atoi( Info_ValueForKey( info, "g_eraMode" ) );

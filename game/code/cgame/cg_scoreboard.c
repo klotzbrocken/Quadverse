@@ -172,7 +172,7 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 	if ( score->ping == -1 ) {
 		Com_sprintf(string, sizeof(string),
 			" connecting    %s", ci->name);
-	} else if ( ci->team == TEAM_SPECTATOR ) {
+	} else if ( ci->team == TEAM_SPECTATOR && !cgs.eraDuel ) {	// wer dort wartet, behält seine Punkte
 		Com_sprintf(string, sizeof(string),
 			" SPECT %3i %4i %s", score->ping, score->time, ci->name);
 	} else {

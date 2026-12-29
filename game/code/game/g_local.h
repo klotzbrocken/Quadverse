@@ -241,6 +241,8 @@ typedef struct {
 	int			startEra;			// gewünschte Ära, -1 = egal
 	int			era;				// aktuelle Ära, beim Tod schon die neue
 	int			bonusEra;			// Ära beim Rundenstart, -1 = kein Startbonus
+	int			duelTurn;			// g_eraDuel: the two lowest play
+	int			duelScore;			// kept here while waiting, ps is a copy of the player watched
 	qboolean	pmoveFixed;			//
 	char		netname[MAX_NETNAME];
 	int			maxHealth;			// for handicapping
@@ -508,6 +510,9 @@ void Era_InitZones( void );
 void Era_Spawn( gclient_t *client, const vec3_t origin );
 void LogExit( const char *string );
 void Era_RunFrame( void );
+qboolean Era_Duel( void );
+int Era_Score( const gclient_t *client );
+void Era_DuelOver( void );
 void Era_ClientBegin( gclient_t *client );
 qboolean Era_WeaponsLocked( void );
 void Era_BotEdge( gentity_t *ent, usercmd_t *cmd );
@@ -758,6 +763,7 @@ extern	vmCvar_t	g_eraStep;
 extern	vmCvar_t	g_eraWorlds;
 extern	vmCvar_t	g_eraMode;
 extern	vmCvar_t	g_rocketArena;
+extern	vmCvar_t	g_eraDuel;
 extern	vmCvar_t	g_weaponStay;
 extern	vmCvar_t	g_eraZones;
 extern	vmCvar_t	g_arsenal;

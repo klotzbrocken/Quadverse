@@ -12,9 +12,9 @@ struct Einstellungen: Codable, Equatable {
     #endif
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
-    var echtesTempo = false, echterRueckstoss = false, echteHeilung = false, verbuendet = true, arsenal = false, original = false, raketen = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
+    var echtesTempo = false, echterRueckstoss = false, echteHeilung = false, verbuendet = true, arsenal = false, original = false, raketen = false, instagib = false, einzeln = false, waffenBleiben = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
     enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil, flaggen }   // Reihenfolge wie g_eraMode, danach Capture the Flag
-    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil || spielart == .flaggen, raketen { waffen = .fair }; if (spielart == .flaggen) != (oldValue == .flaggen) { umstellen() } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht
+    var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil || spielart == .flaggen, raketen || instagib { waffen = .fair }; if (spielart == .flaggen) != (oldValue == .flaggen) { umstellen() } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht, und in Instagib tötet sie
     var fraggrenze = 20, eroberungen = 5   // gelten nur ohne Übernahme
     /// Capture the Flag hat eigene Maps und eine übliche Spielzeit. Die Ären sind frei, auch die der Spiele, die es nicht kannten
     private mutating func umstellen() {
@@ -22,8 +22,13 @@ struct Einstellungen: Codable, Equatable {
         if let k = Self.maps.first(where: { $0.id == map }), k.ctf != ctf { map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1" }
         if zeitlimit == (ctf ? 10 : 15) { zeitlimit = ctf ? 15 : 10 }
     }
-    enum Waffen: Int, CaseIterable { case fair, arsenal, original, raketen }   // die ersten drei in der Reihenfolge von g_arsenal
-    var waffen: Waffen { get { raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
+    enum Waffen: Int, CaseIterable { case fair, arsenal, original, raketen, instagib; static let namen = ["Fair five", "Full arsenal", "Original", "Rocket Arena", "Instagib"] }   // die ersten drei in der Reihenfolge von g_arsenal, die letzten beiden ab 1 in der von g_rocketArena
+    var waffen: Waffen { get { instagib ? .instagib : raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { instagib = newValue == .instagib; raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
+    /// Rocket Arena eins gegen eins, siehe g_eraDuel. Geht nur, wenn jeder in seiner Ära bleibt
+    var duell: Bool { get { einzeln && raketen && spielart == .bleiben } set { einzeln = newValue; if newValue { spielart = .bleiben } } }
+    /// Knopf „Original“: Waffen und Tempo zusammen
+    var wieOriginal: Bool { waffen == .original && echtesTempo }
+    mutating func stelleOriginal() { waffen = .original; echtesTempo = true }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
     var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
@@ -93,7 +98,7 @@ struct Einstellungen: Codable, Equatable {
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         let ctf = spielart == .flaggen
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype \(ctf ? 4 : 0)", "set capturelimit \(eroberungen)", "set g_teamAutoJoin 1", "set g_friendlyFire 0", "set fraglimit \(spielart == .uebernahme || ctf ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraKnockback \(echterRueckstoss ? 1 : 0)", "set g_eraHealth \(echteHeilung ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen ? 0 : waffen.rawValue)", "set g_rocketArena \(raketen ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraKnockback \(echterRueckstoss ? 1 : 0)", "set g_eraHealth \(echteHeilung ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen || instagib ? 0 : waffen.rawValue)", "set g_rocketArena \(max(0, waffen.rawValue - Waffen.original.rawValue))", "set g_eraDuel \(duell ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
         for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) \(ctf ? "\"\"" : "free") 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"
@@ -109,10 +114,10 @@ struct Aerenwert {
     }.sorted { $0.tempo * $0.schaden > $1.tempo * $1.schaden }
     /// Was die gewählten Regeln davon übrig lassen
     static func regeln(_ e: Einstellungen) -> String {
-        let w = [.fair: "Fair five: every era has equally good guns.", .arsenal: "Full arsenal: damage is evened out, but some eras own more guns.", .original: "Original weapons: the guns differ as shown here.", .raketen: "Rocket Arena: everyone has the same gun."][e.waffen]!
+        let w = [.fair: "Fair five: every era has equally good guns.", .arsenal: "Full arsenal: damage is evened out, but some eras own more guns.", .original: "Original weapons: the guns differ as shown here.", .raketen: "Rocket Arena: everyone has the same gun.", .instagib: "Instagib: everyone has the same gun."][e.waffen]!
         return w + (e.echtesTempo ? " Original speed: the eras run as shown here." : " Balanced speed: everyone runs \(alle.first { $0.aera == .q3 }?.ausgewogen ?? 320), Doom II \(alle.first { $0.aera == .doom }?.ausgewogen ?? 380).")
             + (e.echterRueckstoss ? " Original knockback: hits push as in the game of the shooter." : " Balanced knockback: every hit pushes as in Quake III.")
-            + (e.waffen == .raketen ? "" : e.echteHeilung ? " Original health and armour: every era follows its own rules." : " Balanced health and armour: Quake III rules for everyone.")
+            + (e.raketen || e.instagib ? "" : e.echteHeilung ? " Original health and armour: every era follows its own rules." : " Balanced health and armour: Quake III rules for everyone.")
     }
 }
 

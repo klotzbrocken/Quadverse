@@ -401,7 +401,7 @@ static const char	*axisGuns[ARSENAL] = { [WP_MACHINEGUN] = "MP40", [WP_SHOTGUN] 
 
 static const char *WeaponName( int era, int weapon, const entityState_t *es ) {
 	if ( weapon == SLIP_GUN ) {
-		return "The Slipstream";
+		return bg_instagib ? "Instagib Rifle" : "The Slipstream";
 	}
 	if ( era == ERA_HEXEN && weapon == WP_GAUNTLET && Figure( es ) ) {	// die Assassine und der Nekromant
 		return Figure( es ) == 1 ? "Katar" : "Sickle";
@@ -6288,7 +6288,7 @@ void CG_EraDrawRound( void ) {
 			Com_sprintf( buf, sizeof( buf ), "%i:%02i  ", left / 60, left % 60 );
 		}
 		if ( cgs.gametype != GT_CTF )
-		Q_strcat( buf, sizeof( buf ), va( "You %i  Best %i", cg.snap->ps.persistant[PERS_SCORE], cgs.scores1 == SCORE_NOT_PRESENT ? 0 : cgs.scores1 ) );
+		Q_strcat( buf, sizeof( buf ), va( cgs.eraDuel && ( cg.snap->ps.pm_flags & PMF_FOLLOW ) ? "%i  Best %i" : "You %i  Best %i", cg.snap->ps.persistant[PERS_SCORE], cgs.scores1 == SCORE_NOT_PRESENT ? 0 : cgs.scores1 ) );
 	} else if ( phase == ROUND_FIGHT && fightEnd ) {
 		left = left < 0 ? 0 : left / 1000;
 		Com_sprintf( buf, sizeof( buf ), "Round %i/%i  %i:%02i", roundNum, roundMax, left / 60, left % 60 );
@@ -6317,7 +6317,7 @@ void CG_EraDrawRound( void ) {
 	if ( phase == ROUND_COUNTDOWN && fightEnd > cg.time ) {
 		Com_sprintf( buf, sizeof( buf ), "%i", ( fightEnd - cg.time ) / 1000 + 1 );
 		CG_DrawStringExt( 320 - strlen( buf ) * 16, 130, buf, colorWhite, qtrue, qtrue, 32, 40, 0 );
-		Com_sprintf( buf, sizeof( buf ), "You are %s", eraName[CG_ViewEra()] );
+		Com_sprintf( buf, sizeof( buf ), cg.snap->ps.pm_flags & PMF_FOLLOW ? "%s" : "You are %s", eraName[CG_ViewEra()] );
 		CG_DrawStringExt( 320 - strlen( buf ) * 6, 108, buf, eraColor[CG_ViewEra()], qtrue, qtrue, 12, 16, 0 );
 		if ( cgs.gametype == GT_CTF && TeamOf( cg.snap->ps.clientNum ) != TEAM_FREE ) {
 			i = TeamOf( cg.snap->ps.clientNum );

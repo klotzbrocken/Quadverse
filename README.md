@@ -293,13 +293,21 @@ In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fi
 
 ### Original
 
+The button **Original** at the top of **Rules** sets weapons and speed to the originals in one go. That is the way to get the dodge of Unreal Tournament and all the sniper scopes.
+
 Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
 The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 ### Rocket Arena
 
-Open **Rules**, switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in every mode except Exile.
+Open **Rules**, switch **Weapons** to **Rocket Arena** and everyone spawns with 100 health, 100 armour and a rocket launcher that never runs dry. There is nothing to pick up, and your own rockets push you without hurting you. It works in every mode except Exile and CTF.
+
+Tick **One on one** for the classic queue: two play, the others watch and wait. The winner stays, the loser goes to the back of the queue. It is always played in Stay in Era. Your frags count while you wait, and the frag limit and the time limit apply to the whole match.
+
+### Instagib
+
+Switch **Weapons** to **Instagib** and everyone gets the same rifle, one hit kills, and there is nothing to pick up. The rifle looks and works the same in every era and needs a second and a half between two shots. It works in every mode except Exile and CTF.
 
 ### Weapon stay
 
@@ -307,7 +315,7 @@ Off by default. Switch it on under **Rules** and a weapon you pick up stays on t
 
 ### Health and armour
 
-This switch works with all weapons except the Rocket Arena, where everyone has 100 health and 100 armour.
+This switch works with all weapons except the Rocket Arena, where everyone has 100 health and 100 armour, and Instagib, where one hit kills.
 
 - **Balanced** (default): the rules of Quake III for everyone. You start with 125 health, and whatever is above 100 counts down.
 - **Original:** health and armour follow your era. Every era but Quake III starts with 100 health. You get what your own game gave for the item you see, so the same spot is worth something different to everyone.

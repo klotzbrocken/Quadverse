@@ -1009,7 +1009,7 @@ typedef struct {
 	int				fraglimit;
 	int				capturelimit;
 	int				timelimit;
-	int				eraReal, eraSSG, eraStep, eraMode;	// g_eraPhysics, g_doomSSG, g_eraStep, g_eraMode
+	int				eraReal, eraSSG, eraStep, eraMode, eraDuel;	// g_eraPhysics, g_doomSSG, g_eraStep, g_eraMode, g_eraDuel
 	int				maxclients;
 	char			mapname[MAX_QPATH];
 	char			redTeam[MAX_QPATH];

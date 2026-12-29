@@ -1656,7 +1656,6 @@ BotChooseWeapon
 void BotChooseWeapon(bot_state_t *bs) {
 	int newweaponnum;
 
-	if (bs->weaponnum < WP_GAUNTLET) bs->weaponnum = WP_GAUNTLET;	// fresh bot, still raising its first weapon
 	if (bs->cur_ps.weaponstate == WEAPON_RAISING ||
 			bs->cur_ps.weaponstate == WEAPON_DROPPING) {
 		trap_EA_SelectWeapon(bs->client, bs->weaponnum);
@@ -1844,6 +1843,10 @@ void BotUpdateInventory(bot_state_t *bs) {
 		bs->inventory[INVENTORY_ROCKETS] = 200;
 	}
 	bs->inventory[INVENTORY_SLUGS] = BG_EraShots( &bs->cur_ps, WP_RAILGUN );
+	if ( bg_instagib ) {	// they aim as with a railgun, Era_BotEdge puts the right gun into their hands
+		bs->inventory[INVENTORY_RAILGUN] = 1;
+		bs->inventory[INVENTORY_SLUGS] = 200;
+	}
 	bs->inventory[INVENTORY_BFGAMMO] = BG_EraShots( &bs->cur_ps, WP_BFG );
 #ifdef MISSIONPACK
 	bs->inventory[INVENTORY_NAILS] = bs->cur_ps.ammo[WP_NAILGUN];
@@ -5846,6 +5849,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		//
 		BotSetupAlternativeRouteGoals();
 	}
+	if (bs->weaponnum < WP_GAUNTLET) bs->weaponnum = WP_GAUNTLET;	// fresh bot, may aim before it has chosen a weapon
 	//no ideal view set
 	bs->flags &= ~BFL_IDEALVIEWSET;
 	//
