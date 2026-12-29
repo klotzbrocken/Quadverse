@@ -422,8 +422,8 @@ tmp_node_t *AAS_SubdivideArea_r(tmp_node_t *tmpnode, int depth)
 	tmp_node_t *tmpnode1, *tmpnode2;
 	vec3_t normal;
 	float dist;
-	// rounding can make every split shave off a sliver, forever: normal maps stay below 50
-	if (depth < 200 && AAS_FindBestAreaSplitPlane(tmpnode->tmparea, normal, &dist))
+	// rounding can make every split shave off a sliver, forever: normal maps stay below 50, and the bots of the engine cannot follow more than 128
+	if (depth < 64 && AAS_FindBestAreaSplitPlane(tmpnode->tmparea, normal, &dist))
 	{
 		qprintf("\r%6d", ++numgravitationalsubdivisions);
 		//
