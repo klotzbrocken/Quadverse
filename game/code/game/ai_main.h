@@ -208,6 +208,7 @@ typedef struct bot_state_s
 	float noisechase_time;							//time the bot may go after a noise again
 	float aimdrift[2], aimdrift_goal[2];			//Quadverse: how far the hand is off, to the side and up, and where it drifts to
 	float aimdrift_time;							//time the hand corrects itself
+	float matewait_time;							//waits until then for the attackers behind
 	float strafe_duration;							//how long the bot keeps on to one side
 	float notblocked_time;							//last time the bot was not blocked
 	float blockedbyavoidspot_time;					//time blocked by an avoid spot
@@ -289,7 +290,7 @@ typedef struct bot_state_s
 
 //Quadverse: how hard the view is pulled to its goal and how much it is slowed down, see BotChangeViewAngles
 #define VIEW_PULL(factor)	(18 + 16 * (factor))
-#define VIEW_DAMP			1.6f
+#define VIEW_DAMP			1.4f
 
 //resets the whole bot state
 void BotResetState(bot_state_t *bs);

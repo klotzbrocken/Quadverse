@@ -511,30 +511,276 @@ static qboolean BotStandoffHunter(bot_state_t *bs) {
 
 /*
 ==================
+Quadverse: how a team plays together in Capture the Flag
+
+Every bot works out on its own who does what, from what the whole team knows, so there is no need for orders. A human gets no
+orders either, the bots take over what the human leaves open. What a human tells a bot to do goes first.
+A team knows where its own players and the flag they carry are. Of its own flag it only knows where someone last saw it.
+==================
+*/
+extern bot_state_t *botstates[MAX_CLIENTS];
+
+typedef struct {
+	float time;		//when one of the team last saw the own flag away from home
+	int area;
+	vec3_t origin;
+	int carrier;	//who had it, -1: it lay on the ground
+} flagsight_t;
+static flagsight_t flagsight[2];
+
+#define FLAGSIGHT_TIME	8	//seconds the team reckons with what it saw
+
+static gentity_t *BotDroppedFlag(int pw) {
+	gentity_t *ent;
+	int i;
+
+	for (i = MAX_CLIENTS; i < level.num_entities; i++) {
+		ent = &g_entities[i];
+		if (ent->inuse && (ent->flags & FL_DROPPED_ITEM) && ent->item && ent->item->giType == IT_TEAM && ent->item->giTag == pw) return ent;
+	}
+	return NULL;
+}
+
+static int BotFlagCarrier(int pw) {
+	int i;
+
+	for (i = 0; i < level.maxclients; i++) {
+		if (g_entities[i].inuse && g_entities[i].client && g_entities[i].health > 0 && g_entities[i].client->ps.powerups[pw]) return i;
+	}
+	return -1;
+}
+
+static int BotGoalAt(bot_goal_t *goal, vec3_t origin, int area, int entitynum) {
+	if (!area || !trap_AAS_AreaReachability(area)) return qfalse;
+	memset(goal, 0, sizeof(*goal));
+	goal->areanum = area;
+	goal->entitynum = entitynum;
+	VectorCopy(origin, goal->origin);
+	VectorSet(goal->mins, -8, -8, -8);
+	VectorSet(goal->maxs, 8, 8, 8);
+	return qtrue;
+}
+
+/*
+==================
+BotWatchFlag
+
+Tells the team where the own flag is, if this bot sees it
+==================
+*/
+static void BotWatchFlag(bot_state_t *bs) {
+	int team = BotTeam(bs), pw = team == TEAM_RED ? PW_REDFLAG : PW_BLUEFLAG, carrier, area;
+	flagsight_t *sight = &flagsight[team == TEAM_BLUE];
+	gentity_t *ent;
+
+	if (sight->time > FloatTime()) sight->time = 0;	//from the match before
+	if (!Team_FlagAway(team)) {
+		sight->time = 0;
+		return;
+	}
+	if (BotIsDead(bs)) return;
+	carrier = BotFlagCarrier(pw);
+	ent = carrier >= 0 ? &g_entities[carrier] : BotDroppedFlag(pw);
+	if (!ent || BotEntityVisible(bs->entitynum, bs->eye, bs->viewangles, 120, ent->s.number) <= 0) return;
+	area = BotPointAreaNum(ent->r.currentOrigin);
+	if (!area || !trap_AAS_AreaReachability(area)) return;
+	sight->time = FloatTime();
+	sight->area = area;
+	sight->carrier = carrier;
+	VectorCopy(ent->r.currentOrigin, sight->origin);
+}
+
+/*
+==================
 BotLostFlag
 
-Where the own flag is, on the ground or on a player. Only the hunters of a standoff know it
+Where the own flag was last seen. If both teams have waited for long, some go and look for it and find it
 ==================
 */
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal) {
-	int i, pw = BotTeam(bs) == TEAM_RED ? PW_REDFLAG : PW_BLUEFLAG;
+	flagsight_t *sight = &flagsight[BotTeam(bs) == TEAM_BLUE];
+	int pw = BotTeam(bs) == TEAM_RED ? PW_REDFLAG : PW_BLUEFLAG, carrier;
 	gentity_t *ent;
 
+	if (sight->time && (sight->carrier < 0 || sight->time > FloatTime() - FLAGSIGHT_TIME)) {
+		//nobody lies there any more once a bot stands at the place
+		if (Distance(bs->origin, sight->origin) > 100 || sight->time > FloatTime() - 1) return BotGoalAt(goal, sight->origin, sight->area, sight->carrier);
+		sight->time = 0;
+	}
 	if (!BotStandoffHunter(bs)) return qfalse;
-	for (i = 0; i < level.num_entities; i++) {
-		ent = &g_entities[i];
-		if (!ent->inuse) continue;
-		if (ent->client ? !ent->client->ps.powerups[pw] : !(ent->flags & FL_DROPPED_ITEM) || !ent->item || ent->item->giType != IT_TEAM || ent->item->giTag != pw) continue;
-		goal->areanum = BotPointAreaNum(ent->r.currentOrigin);
-		if (!goal->areanum || !trap_AAS_AreaReachability(goal->areanum)) return qfalse;
-		VectorCopy(ent->r.currentOrigin, goal->origin);
-		VectorSet(goal->mins, -8, -8, -8);
-		VectorSet(goal->maxs, 8, 8, 8);
-		goal->entitynum = i;
-		goal->number = goal->flags = goal->iteminfo = 0;
+	carrier = BotFlagCarrier(pw);
+	ent = carrier >= 0 ? &g_entities[carrier] : BotDroppedFlag(pw);
+	return ent && BotGoalAt(goal, ent->r.currentOrigin, BotPointAreaNum(ent->r.currentOrigin), ent->s.number);
+}
+
+/*
+==================
+BotEnemyFlagGoal
+
+The enemy flag lies where the own carrier fell: pick it up instead of running to their base
+==================
+*/
+int BotEnemyFlagGoal(bot_state_t *bs, bot_goal_t *goal) {
+	gentity_t *ent = BotDroppedFlag(BotTeam(bs) == TEAM_RED ? PW_BLUEFLAG : PW_REDFLAG);
+
+	return ent && BotGoalAt(goal, ent->r.currentOrigin, BotPointAreaNum(ent->r.currentOrigin), ent->s.number);
+}
+
+/*
+==================
+BotWaitForMates
+
+Attackers go together: whoever is ahead waits a moment on the way for the one behind
+==================
+*/
+int BotWaitForMates(bot_state_t *bs) {
+	bot_goal_t *own = BotTeamFlag(bs), *enemy = BotEnemyFlag(bs);
+	bot_state_t *mate;
+	int i, way, left, behind;
+
+	if (bs->matewait_time > FloatTime()) return qtrue;
+	if (bs->matewait_time > FloatTime() - 25 || Team_FlagAway(BotOppositeTeam(bs))) return qfalse;
+	way = trap_AAS_AreaTravelTimeToGoalArea(own->areanum, own->origin, enemy->areanum, TFL_DEFAULT);
+	left = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, enemy->areanum, TFL_DEFAULT);
+	if (!way || !left || left > way * 0.65 || left < way * 0.4) return qfalse;
+	for (i = 0; i < level.maxclients; i++) {
+		mate = botstates[i];
+		if (i == bs->client || !mate || !mate->inuse || mate->ltgtype != LTG_GETFLAG || !BotSameTeam(bs, i) || BotIsDead(mate)) continue;
+		behind = trap_AAS_AreaTravelTimeToGoalArea(mate->areanum, mate->origin, enemy->areanum, TFL_DEFAULT) - left;
+		if (behind < 150) continue;
+		if (behind > 900) continue;	//too far to wait for
+		bs->matewait_time = FloatTime() + behind * 0.01 * 0.7;
 		return qtrue;
 	}
 	return qfalse;
+}
+
+static qboolean BotHumanOrder(int client) {
+	return client >= 0 && client < MAX_CLIENTS && g_entities[client].inuse && !(g_entities[client].r.svFlags & SVF_BOT);
+}
+
+/*
+==================
+BotCTFRole
+
+Who does what: for each task the one with the shortest way to it. Whoever has the task already stays with it if the others are not much closer
+==================
+*/
+static int BotCTFRole(bot_state_t *bs, int flagstatus, int carrier) {
+	static const int tasks[4] = { LTG_DEFENDKEYAREA, LTG_TEAMACCOMPANY, LTG_RETURNFLAG, LTG_GETFLAG };
+	int mates[MAX_CLIENTS], num = 0, want[4] = {0}, i, t, best, cost, bestcost, team = BotTeam(bs), lead;
+	bot_goal_t goals[4], *goal;
+	gclient_t *cl;
+
+	for (i = 0; i < level.maxclients; i++) {
+		cl = &level.clients[i];
+		if (cl->pers.connected == CON_CONNECTED && cl->sess.sessionTeam == team && i != carrier) mates[num++] = i;
+	}
+	memcpy(&goals[0], BotTeamFlag(bs), sizeof(bot_goal_t));
+	memcpy(&goals[2], &goals[0], sizeof(bot_goal_t));
+	memcpy(&goals[3], BotEnemyFlag(bs), sizeof(bot_goal_t));
+	BotEnemyFlagGoal(bs, &goals[3]);
+	memcpy(&goals[1], &goals[3], sizeof(bot_goal_t));
+	if (carrier >= 0) BotGoalAt(&goals[1], g_entities[carrier].r.currentOrigin, BotPointAreaNum(g_entities[carrier].r.currentOrigin), carrier);
+	BotLostFlag(bs, &goals[2]);
+	//how many for each task, the rest attacks
+	lead = level.teamScores[team] - level.teamScores[BotOppositeTeam(bs)];
+	switch (flagstatus) {
+		case 0:	//both flags are home. Whoever is behind loses too many flags and guards the own one better
+			want[0] = (num + 1) / 3 + (lead < -1 && num > 3);
+			break;
+		case 1:	//bring the enemy flag home
+			want[1] = (num + 1) / 2;
+			want[0] = num - want[1];
+			if (carrier < 0) want[3] = want[1], want[1] = 0;
+			break;
+		case 2:	//get the own flag back, one keeps after the enemy one
+			want[2] = num - (num + 1) / 4;
+			break;
+		case 3:
+			want[1] = carrier >= 0 && num > 1;
+			want[2] = num - want[1] - (carrier < 0 && num > 1);
+			break;
+	}
+	//a bot that follows a human's order fills the place of that task
+	for (i = num - 1; i >= 0; i--) {
+		if (!botstates[mates[i]] || !botstates[mates[i]]->inuse || !botstates[mates[i]]->ordered || !BotHumanOrder(botstates[mates[i]]->decisionmaker)) continue;
+		for (t = 0; t < 4; t++) if (botstates[mates[i]]->ltgtype == tasks[t]) want[t]--;
+		mates[i] = mates[--num];
+	}
+	for (t = 0; t < 4; t++) {
+		goal = &goals[t];
+		while (num > 0 && (t == 3 || want[t]-- > 0)) {
+			best = 0;
+			bestcost = 0x7fffffff;
+			for (i = 0; i < num; i++) {
+				cl = &level.clients[mates[i]];
+				//the dead start again at home
+				if (cl->ps.stats[STAT_HEALTH] <= 0) cost = trap_AAS_AreaTravelTimeToGoalArea(goals[0].areanum, goals[0].origin, goal->areanum, TFL_DEFAULT);
+				else cost = trap_AAS_AreaTravelTimeToGoalArea(BotPointAreaNum(cl->ps.origin), cl->ps.origin, goal->areanum, TFL_DEFAULT);
+				if (!cost) cost = 5000;
+				if (botstates[mates[i]] && botstates[mates[i]]->inuse && botstates[mates[i]]->ltgtype == tasks[t]) cost -= 400;
+				if (cost < bestcost) {
+					bestcost = cost;
+					best = i;
+				}
+			}
+			if (mates[best] == bs->client) return tasks[t];
+			mates[best] = mates[--num];
+		}
+	}
+	return LTG_GETFLAG;
+}
+
+/*
+==================
+BotCTFTeamPlay
+==================
+*/
+static void BotCTFTeamPlay(bot_state_t *bs, int flagstatus) {
+	int i, task, carrier = BotFlagCarrier(BotTeam(bs) == TEAM_RED ? PW_BLUEFLAG : PW_REDFLAG);
+
+	if (bs->ltgtype && bs->owndecision_time > FloatTime()) return;
+	bs->owndecision_time = FloatTime() + 0.7 + 0.6 * random();
+	task = BotCTFRole(bs, flagstatus, carrier);
+	if (task == bs->ltgtype && !bs->ordered && (task != LTG_TEAMACCOMPANY || bs->teammate == carrier)) {
+		bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
+		return;
+	}
+	bs->decisionmaker = bs->client;
+	bs->ordered = qfalse;
+	bs->teammessage_time = 0;
+	bs->ltgtype = task;
+	bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
+	bs->altroutegoal.areanum = 0;
+	switch (task) {
+		case LTG_DEFENDKEYAREA:
+			memcpy(&bs->teamgoal, BotTeamFlag(bs), sizeof(bot_goal_t));
+			bs->defendaway_time = 0;
+			break;
+		case LTG_TEAMACCOMPANY:
+			bs->teammate = carrier;
+			bs->teammatevisible_time = FloatTime();
+			bs->arrive_time = 1;	//no message
+			bs->formation_dist = 3.5 * 32;
+			BotGoalAt(&bs->teamgoal, g_entities[carrier].r.currentOrigin, BotPointAreaNum(g_entities[carrier].r.currentOrigin), carrier);
+			BotVoiceChat(bs, carrier, VOICECHAT_ONFOLLOW);
+			break;
+		case LTG_GETFLAG:
+			if (flagstatus & 1) break;
+			//the same way as the others
+			for (i = 0; i < level.maxclients; i++) {
+				if (i != bs->client && botstates[i] && botstates[i]->inuse && botstates[i]->ltgtype == LTG_GETFLAG && BotSameTeam(bs, i) && !BotIsDead(botstates[i])) break;
+			}
+			if (i == level.maxclients) BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
+			else if (botstates[i]->altroutegoal.areanum && !botstates[i]->reachedaltroutegoal_time) {
+				memcpy(&bs->altroutegoal, &botstates[i]->altroutegoal, sizeof(bot_goal_t));
+				bs->reachedaltroutegoal_time = 0;
+				bs->altroute_time = botstates[i]->altroute_time;
+			}
+			break;
+	}
+	BotSetTeamStatus(bs);
 }
 
 /*
@@ -543,8 +789,7 @@ BotCTFSeekGoals
 ==================
 */
 void BotCTFSeekGoals(bot_state_t *bs) {
-	float rnd, l1, l2;
-	int flagstatus, c;
+	int flagstatus;
 	vec3_t dir;
 	aas_entityinfo_t entinfo;
 
@@ -601,18 +846,6 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 	else flagstatus = bs->blueflagstatus * 2 + bs->redflagstatus;
 	if (flagstatus != 3) bs->standoff_time = 0;
 	else if (!bs->standoff_time) bs->standoff_time = FloatTime();
-	//Quadverse: both carriers wait for each other, every second team mate goes hunting
-	else if (bs->ltgtype != LTG_RETURNFLAG && BotStandoffHunter(bs)) {
-		BotRefuseOrder(bs);
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		bs->teammessage_time = 0;
-		bs->ltgtype = LTG_RETURNFLAG;
-		bs->teamgoal_time = FloatTime() + CTF_RETURNFLAG_TIME;
-		bs->altroutegoal.areanum = 0;
-		BotSetTeamStatus(bs);
-		return;
-	}
 	//Quadverse: whoever stands in front of the enemy flag takes it, whatever brought them there
 	if (!(flagstatus & 1) && bs->ltgtype != LTG_GETFLAG && !bs->ordered) {
 		VectorSubtract(bs->origin, BotTeam(bs) == TEAM_RED ? ctf_blueflag.origin : ctf_redflag.origin, dir);
@@ -627,228 +860,10 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 			return;
 		}
 	}
-	//if our team has the enemy flag and our flag is at the base
-	if (flagstatus == 1) {
-		//
-		if (bs->owndecision_time < FloatTime()) {
-			//if Not defending the base already
-			if (!(bs->ltgtype == LTG_DEFENDKEYAREA &&
-					(bs->teamgoal.number == ctf_redflag.number ||
-					bs->teamgoal.number == ctf_blueflag.number))) {
-				//if there is a visible team mate flag carrier
-				c = BotTeamFlagCarrierVisible(bs);
-				if (c >= 0 &&
-						// and not already following the team mate flag carrier
-						(bs->ltgtype != LTG_TEAMACCOMPANY || bs->teammate != c)) {
-					//
-					BotRefuseOrder(bs);
-					//follow the flag carrier
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//the team mate
-					bs->teammate = c;
-					//last time the team mate was visible
-					bs->teammatevisible_time = FloatTime();
-					//no message
-					bs->teammessage_time = 0;
-					//no arrive message
-					bs->arrive_time = 1;
-					//
-					BotVoiceChat(bs, bs->teammate, VOICECHAT_ONFOLLOW);
-					//get the team goal time
-					bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
-					bs->ltgtype = LTG_TEAMACCOMPANY;
-					bs->formation_dist = 3.5 * 32;		//3.5 meter
-					BotSetTeamStatus(bs);
-					bs->owndecision_time = FloatTime() + 5;
-				}
-			}
-		}
-		return;
-	}
-	//if the enemy has our flag
-	else if (flagstatus == 2) {
-		//
-		if (bs->owndecision_time < FloatTime()) {
-			//if enemy flag carrier is visible
-			c = BotEnemyFlagCarrierVisible(bs);
-			if (c >= 0) {
-				//FIXME: fight enemy flag carrier
-			}
-			//if not already doing something important
-			if (bs->ltgtype != LTG_GETFLAG &&
-				bs->ltgtype != LTG_RETURNFLAG &&
-				bs->ltgtype != LTG_TEAMHELP &&
-				bs->ltgtype != LTG_TEAMACCOMPANY &&
-				bs->ltgtype != LTG_CAMPORDER &&
-				bs->ltgtype != LTG_PATROL &&
-				bs->ltgtype != LTG_GETITEM) {
-
-				BotRefuseOrder(bs);
-				bs->decisionmaker = bs->client;
-				bs->ordered = qfalse;
-				//
-				if (random() < 0.5) {
-					//go for the enemy flag
-					bs->ltgtype = LTG_GETFLAG;
-				}
-				else {
-					bs->ltgtype = LTG_RETURNFLAG;
-				}
-				//no team message
-				bs->teammessage_time = 0;
-				//set the time the bot will stop getting the flag
-				bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
-				//get an alternative route goal towards the enemy base
-				BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
-				//
-				BotSetTeamStatus(bs);
-				bs->owndecision_time = FloatTime() + 5;
-			}
-		}
-		return;
-	}
-	//if both flags Not at their bases
-	else if (flagstatus == 3) {
-		//
-		if (bs->owndecision_time < FloatTime()) {
-			// if not trying to return the flag and not following the team flag carrier
-			if ( bs->ltgtype != LTG_RETURNFLAG && bs->ltgtype != LTG_TEAMACCOMPANY ) {
-				//
-				c = BotTeamFlagCarrierVisible(bs);
-				// if there is a visible team mate flag carrier
-				if (c >= 0) {
-					BotRefuseOrder(bs);
-					//follow the flag carrier
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//the team mate
-					bs->teammate = c;
-					//last time the team mate was visible
-					bs->teammatevisible_time = FloatTime();
-					//no message
-					bs->teammessage_time = 0;
-					//no arrive message
-					bs->arrive_time = 1;
-					//
-					BotVoiceChat(bs, bs->teammate, VOICECHAT_ONFOLLOW);
-					//get the team goal time
-					bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
-					bs->ltgtype = LTG_TEAMACCOMPANY;
-					bs->formation_dist = 3.5 * 32;		//3.5 meter
-					//
-					BotSetTeamStatus(bs);
-					bs->owndecision_time = FloatTime() + 5;
-				}
-				else {
-					BotRefuseOrder(bs);
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//get the enemy flag
-					bs->teammessage_time = FloatTime() + 2 * random();
-					//get the flag
-					bs->ltgtype = LTG_RETURNFLAG;
-					//set the time the bot will stop getting the flag
-					bs->teamgoal_time = FloatTime() + CTF_RETURNFLAG_TIME;
-					//get an alternative route goal towards the enemy base
-					BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
-					//
-					BotSetTeamStatus(bs);
-					bs->owndecision_time = FloatTime() + 5;
-				}
-			}
-		}
-		return;
-	}
-	// don't just do something wait for the bot team leader to give orders
-	if (BotTeamLeader(bs)) {
-		return;
-	}
-	// if the bot is ordered to do something
-	if ( bs->lastgoal_ltgtype ) {
-		bs->teamgoal_time += 60;
-	}
-	// if the bot decided to do something on its own and has a last ordered goal
-	if ( !bs->ordered && bs->lastgoal_ltgtype ) {
-		bs->ltgtype = 0;
-	}
-	//if already a CTF or team goal
-	if (bs->ltgtype == LTG_TEAMHELP ||
-			bs->ltgtype == LTG_TEAMACCOMPANY ||
-			bs->ltgtype == LTG_DEFENDKEYAREA ||
-			bs->ltgtype == LTG_GETFLAG ||
-			bs->ltgtype == LTG_RUSHBASE ||
-			bs->ltgtype == LTG_RETURNFLAG ||
-			bs->ltgtype == LTG_CAMPORDER ||
-			bs->ltgtype == LTG_PATROL ||
-			bs->ltgtype == LTG_GETITEM ||
-			bs->ltgtype == LTG_MAKELOVE_UNDER ||
-			bs->ltgtype == LTG_MAKELOVE_ONTOP) {
-		return;
-	}
-	//
-	if (BotSetLastOrderedTask(bs))
-		return;
-	//
-	if (bs->owndecision_time > FloatTime())
-		return;;
-	//if the bot is roaming
-	if (bs->ctfroam_time > FloatTime())
-		return;
-	//if the bot has enough aggression to decide what to do
-	if (BotAggression(bs) < 50)
-		return;
-	//set the time to send a message to the team mates
-	bs->teammessage_time = FloatTime() + 2 * random();
-	//
-	if (bs->teamtaskpreference & (TEAMTP_ATTACKER|TEAMTP_DEFENDER)) {
-		if (bs->teamtaskpreference & TEAMTP_ATTACKER) {
-			l1 = 0.7f;
-		}
-		else {
-			l1 = 0.2f;
-		}
-		l2 = 0.9f;
-	}
-	else {
-		l1 = 0.4f;
-		l2 = 0.7f;
-	}
-	//get the flag or defend the base
-	rnd = random();
-	if (rnd < l1 && ctf_redflag.areanum && ctf_blueflag.areanum) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		bs->ltgtype = LTG_GETFLAG;
-		//set the time the bot will stop getting the flag
-		bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
-		//get an alternative route goal towards the enemy base
-		BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
-		BotSetTeamStatus(bs);
-	}
-	else if (rnd < l2 && ctf_redflag.areanum && ctf_blueflag.areanum) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		//
-		if (BotTeam(bs) == TEAM_RED) memcpy(&bs->teamgoal, &ctf_redflag, sizeof(bot_goal_t));
-		else memcpy(&bs->teamgoal, &ctf_blueflag, sizeof(bot_goal_t));
-		//set the ltg type
-		bs->ltgtype = LTG_DEFENDKEYAREA;
-		//set the time the bot stops defending the base
-		bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-		bs->defendaway_time = 0;
-		BotSetTeamStatus(bs);
-	}
-	else {
-		bs->ltgtype = 0;
-		//set the time the bot will stop roaming
-		bs->ctfroam_time = FloatTime() + CTF_ROAM_TIME;
-		BotSetTeamStatus(bs);
-	}
-	bs->owndecision_time = FloatTime() + 5;
-#ifdef DEBUG
-	BotPrintTeamGoal(bs);
-#endif //DEBUG
+	//Quadverse: what a human said goes first, everything else the team works out together
+	if (bs->ordered && bs->ltgtype && BotHumanOrder(bs->decisionmaker)) return;
+	if (!bs->ltgtype && bs->lastgoal_ltgtype && BotHumanOrder(bs->lastgoal_decisionmaker) && BotSetLastOrderedTask(bs)) return;
+	BotCTFTeamPlay(bs, flagstatus);
 }
 
 /*
@@ -2416,6 +2431,9 @@ int BotWantsToChase(bot_state_t *bs) {
 		BotEntityInfo(bs->enemy, &entinfo);
 		if (EntityCarriesFlag(&entinfo))
 			return qtrue;
+		//Quadverse: stay with the own carrier
+		if (bs->ltgtype == LTG_TEAMACCOMPANY)
+			return qfalse;
 	}
 #ifdef MISSIONPACK
 	else if (gametype == GT_1FCTF) {
@@ -3010,8 +3028,10 @@ int BotFindEnemy(bot_state_t *bs, int curenemy) {
 	float f, alertness, easyfragger, vis;
 	float squaredist, cursquaredist;
 	aas_entityinfo_t entinfo, curenemyinfo;
-	vec3_t dir, angles;
+	vec3_t dir, angles, guarded;
 
+	//Quadverse: whoever goes along with the flag carrier takes on those who are closest to the carrier
+	VectorCopy(gametype == GT_CTF && bs->ltgtype == LTG_TEAMACCOMPANY ? g_entities[bs->teammate].r.currentOrigin : bs->origin, guarded);
 	alertness = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_ALERTNESS, 0, 1);
 	easyfragger = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_EASY_FRAGGER, 0, 1);
 	//check if the health decreased
@@ -3022,7 +3042,7 @@ int BotFindEnemy(bot_state_t *bs, int curenemy) {
 	if (curenemy >= 0) {
 		BotEntityInfo(curenemy, &curenemyinfo);
 		if (EntityCarriesFlag(&curenemyinfo)) return qfalse;
-		VectorSubtract(curenemyinfo.origin, bs->origin, dir);
+		VectorSubtract(curenemyinfo.origin, guarded, dir);
 		cursquaredist = VectorLengthSquared(dir);
 	}
 	else {
@@ -3089,7 +3109,7 @@ int BotFindEnemy(bot_state_t *bs, int curenemy) {
 		if (!EntityCarriesFlag(&entinfo))
 		{
 			//if this enemy is further away than the current one
-			if (curenemy >= 0 && squaredist > cursquaredist) continue;
+			if (curenemy >= 0 && DistanceSquared(entinfo.origin, guarded) > cursquaredist) continue;
 		} //end if
 		//if the bot has no
 		if (squaredist > Square(900.0 + alertness * 4000.0)) continue;
@@ -3344,7 +3364,7 @@ Quadverse: a hand on the mouse is off for a moment and corrects itself. It does 
 Largest right after the opponent came into view, smaller the longer the bot follows them
 ==================
 */
-#define AIM_DRIFT	0.36f		// about as many hits as with the old, trembling aim
+#define AIM_DRIFT(skill)	(0.36f - 0.1f * (skill))	// see tests/bots.py: more hits than the bots of Quake 3 at every skill
 
 static float BotAimDrift(bot_state_t *bs) {
 	float t;
@@ -3363,12 +3383,45 @@ static float BotAimDrift(bot_state_t *bs) {
 
 /*
 ==================
+BotMissileSpeed
+
+Quadverse: how fast the weapon in the hand really shoots, 0 if it hits at once. The bot library only knows the weapons of Quake 3.
+Where a shot finds its target on its own, there is no need to aim ahead
+==================
+*/
+static float BotMissileSpeed(bot_state_t *bs) {
+	int weapon = bs->cur_ps.weapon, era = BG_Era(bs->cur_ps.generic1);
+	qboolean flies;
+
+	if (BG_EraBomb(weapon, era)) return 0;
+	switch (weapon) {
+		case WP_GAUNTLET: flies = BLASTER(era); break;
+		case WP_MACHINEGUN: flies = QUAKE1(era) && (g_eraPhysics.integer || bg_arsenal == ORIGINAL); break;
+		case WP_ROCKET_LAUNCHER:
+		case WP_GRENADE_LAUNCHER: flies = qtrue; break;
+		case WP_PLASMAGUN: flies = era != ERA_ET && era != ERA_EF && !(era == ERA_HL && bg_arsenal == ORIGINAL); break;
+		case WP_BFG: flies = era != ERA_HL; break;
+		case WP_ERA_SHOTGUN: flies = era == ERA_UT || era == ERA_U1 || era == ERA_HEXEN || era == ERA_ET; break;
+		case WP_ERA_SIDEARM: flies = era == ERA_BLOOD || era == ERA_TUROK || era == ERA_HEXEN; break;
+		case WP_ERA_EXTRA:
+			if (era == ERA_Q2) weapon = WP_GRENADE_LAUNCHER;	//hand grenades
+			flies = era == ERA_Q2 || era == ERA_TUROK || era == ERA_HEXEN;
+			break;
+		case WP_ERA_FOUR: flies = era == ERA_DUKE; break;
+		case WP_ERA_FIVE: flies = era == ERA_EF; break;
+		default: flies = qfalse;
+	}
+	return flies ? BG_EraMissileSpeed(weapon, era, g_eraPhysics.integer) : 0;
+}
+
+/*
+==================
 BotAimAtEnemy
 ==================
 */
 void BotAimAtEnemy(bot_state_t *bs) {
 	int enemyvisible;
-	float dist, f, aim_skill, aim_accuracy, speed, reactiontime, drift;
+	float dist, f, aim_skill, aim_accuracy, speed, reactiontime, drift, missilespeed;
 	vec3_t right, up, dir, bestorigin, end, start, groundtarget, cmdmove, enemyvelocity;
 	vec3_t mins = {-4,-4,-4}, maxs = {4, 4, 4};
 	weaponinfo_t wi;
@@ -3416,6 +3469,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 
 	//get the weapon information
 	trap_BotGetWeaponInfo(bs->ws, bs->weaponnum, &wi);
+	missilespeed = BotMissileSpeed(bs);
 	//get the weapon specific aim accuracy and or aim skill
 	if (wi.number == WP_MACHINEGUN) {
 		aim_accuracy = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_AIM_ACCURACY_MACHINEGUN, 0, 1);
@@ -3494,7 +3548,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 			bestorigin[2] += 16;
 		}
 		//if it is not an instant hit weapon the bot might want to predict the enemy
-		if (wi.speed) {
+		if (missilespeed) {
 			//
 			VectorSubtract(bestorigin, bs->origin, dir);
 			dist = VectorLength(dir);
@@ -3524,7 +3578,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 					trap_AAS_PredictClientMovement(&move, bs->enemy, origin,
 														PRESENCE_CROUCH, qfalse,
 														dir, cmdmove, 0,
-														dist * 10 / wi.speed, 0.1f, 0, 0, qfalse);
+														dist * 10 / missilespeed, 0.1f, 0, 0, qfalse);
 					VectorCopy(move.endpos, bestorigin);
 					//BotAI_Print(PRT_MESSAGE, "%1.1f predicted speed = %f, frames = %f\n", FloatTime(), VectorLength(dir), dist * 10 / wi.speed);
 				}
@@ -3540,7 +3594,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 					speed = VectorNormalize(dir) / entinfo.update_time;
 					//botimport.Print(PRT_MESSAGE, "speed = %f, wi->speed = %f\n", speed, wi->speed);
 					//best spot to aim at
-					VectorMA(entinfo.origin, (dist / wi.speed) * speed, dir, bestorigin);
+					VectorMA(entinfo.origin, (dist / missilespeed) * speed, dir, bestorigin);
 				}
 			}
 		}
@@ -3632,7 +3686,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	if (enemyvisible) {
 		f = VIEW_DAMP / VIEW_PULL(trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_VIEW_FACTOR, 0.01f, 1)) + 0.5 * bs->thinktime;
 		VectorSubtract(enemyvelocity, bs->cur_ps.velocity, right);
-		VectorMA(dir, 0.4f * f, right, dir);
+		VectorMA(dir, (0.5f + 0.6f * aim_accuracy) * f, right, dir);
 	}
 	//Quadverse: off by the drift of the hand, in the view of the bot
 	drift = BotAimDrift(bs) * (1 - aim_accuracy);
@@ -3640,7 +3694,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	if (dist < 1) dist = 1;
 	vectoangles(dir, angles);
 	AngleVectors(angles, NULL, right, up);
-	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT : 0);
+	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT(aim_skill) : 0);
 	VectorMA(dir, f * drift * bs->aimdrift[0], right, dir);
 	VectorMA(dir, f * 0.6 * drift * bs->aimdrift[1], up, dir);
 	//set the ideal view angles
@@ -3720,8 +3774,8 @@ void BotCheckAttack(bot_state_t *bs) {
 	}
 	if (VectorLengthSquared(dir) < Square(100))
 		fov = 120;
-	else
-		fov = 50;
+	else	//Quadverse: wait until the view is on the opponent, the better the bot the closer. They used to fire at 25 degrees beside
+		fov = 40 - 30 * trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_AIM_SKILL, 0, 1);
 	//
 	vectoangles(dir, angles);
 	if (!InFieldOfVision(bs->viewangles, fov, angles))
@@ -5665,6 +5719,100 @@ static void BotTool(bot_state_t *bs) {
 
 /*
 ==================
+BotDeadlyFlight
+
+Where does the bot end up if it leaves the ground with this speed: in lava, slime or a death zone, or nowhere at all?
+==================
+*/
+static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
+	gentity_t *ent = &g_entities[bs->entitynum], *hit;
+	vec3_t v, pos, next, mins, maxs;
+	trace_t tr;
+	int i, j, num, touch[MAX_GENTITIES];
+
+	VectorCopy(velocity, v);
+	VectorCopy(bs->origin, pos);
+	pos[2] += 1;
+	for (i = 0; i < 40; i++) {
+		v[2] -= bs->cur_ps.gravity * 0.05f;
+		VectorMA(pos, 0.1f, v, next);
+		v[2] -= bs->cur_ps.gravity * 0.05f;
+		trap_Trace(&tr, pos, ent->r.mins, ent->r.maxs, next, bs->entitynum, MASK_PLAYERSOLID|CONTENTS_LAVA|CONTENTS_SLIME);
+		if (tr.startsolid) return qfalse;
+		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return qtrue;
+		if (tr.fraction < 1 && tr.plane.normal[2] >= 0.7f) return qfalse;
+		for (j = 0; j < 3; j++) {
+			mins[j] = (pos[j] < tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.mins[j];
+			maxs[j] = (pos[j] > tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.maxs[j];
+		}
+		VectorCopy(tr.endpos, pos);
+		num = i ? trap_EntitiesInBox(mins, maxs, touch, MAX_GENTITIES) : 0;
+		for (j = 0; j < num; j++) {
+			hit = &g_entities[touch[j]];
+			if (!hit->classname || !(hit->r.contents & CONTENTS_TRIGGER)) continue;
+			if (!strcmp(hit->classname, "trigger_hurt")) return qtrue;
+			if (!strcmp(hit->classname, "trigger_push") || !strcmp(hit->classname, "trigger_teleport")) return qfalse;
+		}
+		if (tr.fraction < 1) VectorMA(v, -1.01f * DotProduct(v, tr.plane.normal), tr.plane.normal, v);
+	}
+	return qtrue;
+}
+
+/*
+==================
+BotMindFall
+
+The last word on every movement. On the ground: who comes running to a ledge or still slides from a dodge slows down to the speed the way asks for.
+In the air: leave a good flight alone, and steer a bad one towards ground, as far as the air allows.
+==================
+*/
+static void BotMindFall(bot_state_t *bs) {
+	bot_input_t bi;
+	vec3_t wish, dir, v;
+	float speed, up;
+	int i;
+
+	if (bs->cur_ps.pm_type != PM_NORMAL || (bs->cur_ps.pm_flags & PMF_GRAPPLE_PULL) || bs->cur_ps.powerups[PW_FLIGHT]) return;
+	trap_EA_GetInput(bs->client, bs->thinktime, &bi);
+	VectorScale(bi.dir, (bi.speed > 320 ? 320 : bi.speed), wish);
+	wish[2] = 0;
+	if (bs->cur_ps.groundEntityNum != ENTITYNUM_NONE) {
+		VectorCopy(bs->cur_ps.velocity, v);
+		up = bi.actionflags & ACTION_JUMP ? 270 : v[2];
+		v[2] = up;
+		if (!BotDeadlyFlight(bs, v)) return;
+		//the speed the way asks for, else the first one that ends on ground, else stay here
+		speed = VectorNormalize2(wish, dir);
+		for (i = 0; i < 5; i++) {
+			VectorScale(dir, i ? 400 - 80 * i : speed, v);
+			v[2] = up;
+			if (!BotDeadlyFlight(bs, v)) break;
+		}
+		if (i == 5) VectorClear(v);
+		v[2] = 0;
+		VectorSubtract(v, bs->cur_ps.velocity, dir);
+		dir[2] = 0;
+		//counter-steer if far off, else let the movement code settle on exactly this speed: 400 means 320
+		if (VectorNormalize(dir) > 50) speed = 400;
+		else speed = 1.25f * VectorNormalize2(v, dir);
+		trap_EA_Move(bs->client, dir, speed);
+		return;
+	}
+	//half a second of steering changes the speed by 160
+	VectorMA(bs->cur_ps.velocity, 0.5f, wish, v);
+	if (!BotDeadlyFlight(bs, v)) return;
+	VectorClear(dir);
+	VectorCopy(bs->cur_ps.velocity, v);
+	for (i = 0; BotDeadlyFlight(bs, v); i++) {
+		if (i == 8) return;	//nothing helps
+		VectorSet(dir, cos(i * M_PI / 4), sin(i * M_PI / 4), 0);
+		VectorMA(bs->cur_ps.velocity, 160, dir, v);
+	}
+	trap_EA_Move(bs->client, dir, VectorLength(dir) * 400);
+}
+
+/*
+==================
 BotDeathmatchAI
 ==================
 */
@@ -5737,8 +5885,10 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		if (bs->ainode(bs)) break;
 	}
 	if (bs->inuse) BotCheckStuck(bs);
+	if (bs->inuse && gametype == GT_CTF) BotWatchFlag(bs);
 	//if the bot removed itself :)
 	if (!bs->inuse) return;
+	BotMindFall(bs);
 	//if the bot executed too many AI nodes
 	if (i >= MAX_NODESWITCHES) {
 		trap_BotDumpGoalStack(bs->gs);

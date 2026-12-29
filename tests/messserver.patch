@@ -1,0 +1,20 @@
+--- a/engine/code/qcommon/common.c
++++ b/engine/code/qcommon/common.c
+@@ -4498,6 +4498,7 @@
+ #endif
+ 	}
+ 
++	if ( com_fixedtime->integer && com_sv_running->integer ) noDelay = qtrue;	// Messbau: so schnell es geht
+ 	// waiting for incoming packets
+ 	if ( noDelay == qfalse )
+ 	do {
+--- a/engine/code/server/sv_main.c
++++ b/engine/code/server/sv_main.c
+@@ -1390,6 +1390,7 @@
+ 		// let everything in the world think and move
+ 		VM_Call( gvm, 1, GAME_RUN_FRAME, sv.time );
+ 	}
++	if ( getenv( "QV_ENDE" ) && sv.time > atoi( getenv( "QV_ENDE" ) ) ) Cbuf_AddText( "quit\n" );	// Messbau: feste Spieldauer
+ 
+ 	if ( com_speeds->integer ) {
+ 		time_game = Sys_Milliseconds () - startTime;

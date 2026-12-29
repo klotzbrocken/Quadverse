@@ -124,6 +124,8 @@ int BotLookAtNoise(bot_state_t *bs);
 int BotFollowNoise(bot_state_t *bs);
 int BotGuardPost(bot_state_t *bs, bot_goal_t *goal);
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal);
+int BotEnemyFlagGoal(bot_state_t *bs, bot_goal_t *goal);
+int BotWaitForMates(bot_state_t *bs);
 //returns entity visibility in the range [0, 1]
 float BotEntityVisible(int viewer, vec3_t eye, vec3_t viewangles, float fov, int ent);
 //the bot will aim at the current enemy

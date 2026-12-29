@@ -777,6 +777,17 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 				case TEAM_BLUE: memcpy(goal, &ctf_redflag, sizeof(bot_goal_t)); break;
 				default: bs->ltgtype = 0; return qfalse;
 			}
+			if (BotEnemyFlagGoal(bs, goal)) return qtrue;
+			if (!retreat && BotWaitForMates(bs)) {
+				if (random() < bs->thinktime * 0.8) {
+					BotRoamGoal(bs, target);
+					VectorSubtract(target, bs->origin, dir);
+					vectoangles(dir, bs->ideal_viewangles);
+					bs->ideal_viewangles[2] *= 0.5;
+				}
+				trap_BotResetAvoidReach(bs->ms);
+				return qfalse;
+			}
 			//if touching the flag
 			if (trap_BotTouchingGoal(bs->origin, goal)) {
 				// make sure the bot knows the flag isn't there anymore
@@ -1258,7 +1269,9 @@ void AIEnter_Respawn(bot_state_t *bs, char *s) {
 		bs->respawnchat_time = FloatTime();
 	}
 	else {
-		bs->respawn_time = FloatTime() + 1 + random();
+		//Quadverse: as soon as the era allows it, plus the moment a human needs to press the button
+		bs->respawn_time = FloatTime() + 0.1 + 0.6 * random();
+		if (level.clients[bs->client].respawnTime > level.time) bs->respawn_time += (level.clients[bs->client].respawnTime - level.time) * 0.001;
 		bs->respawnchat_time = 0;
 	}
 	//set respawn state

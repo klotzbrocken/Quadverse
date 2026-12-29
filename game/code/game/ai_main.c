@@ -900,6 +900,51 @@ void BotInputToUserCommand(bot_input_t *bi, usercmd_t *ucmd, int delta_angles[3]
 	if (bi->actionflags & ACTION_CROUCH) ucmd->upmove = -127;
 }
 
+#ifdef SPUR
+/*
+==============
+BotTrace
+
+for tests/bots.py: how well a bot hits, how its view moves and how long it stands around, once a second. make OUT=<folder> ZIEL="-arch arm64 -DSPUR"
+==============
+*/
+static void BotTrace(bot_state_t *bs, int time, int msec) {
+	static struct { int next, alive, stand, fight, fightstand, turns, fightturns, fast, dir, steps, longstep; float yaw, extreme; } traces[MAX_CLIENTS], *t;
+	gclient_t *cl = &level.clients[bs->client];
+	float yaw = bs->viewangles[YAW] + SHORT2ANGLE(cl->ps.delta_angles[YAW]), move, swing;
+	qboolean fight = bs->enemy >= 0 && bs->enemyvisible_time > FloatTime() - 0.3, stand;
+
+	t = &traces[bs->client];
+	if (cl->ps.stats[STAT_HEALTH] > 0 && cl->sess.sessionTeam != TEAM_SPECTATOR) {
+		stand = Square(cl->ps.velocity[0]) + Square(cl->ps.velocity[1]) < Square(40);
+		t->alive += msec;
+		if (stand) t->stand += msec;
+		if (fight) t->fight += msec;
+		if (fight && stand) t->fightstand += msec;
+		t->steps++;
+		if (msec > 17) t->longstep++;
+		move = AngleNormalize180(yaw - t->yaw);
+		if (fabs(move) > 1.2f * msec) t->fast++;	//faster than 1200 degrees a second
+		//the view turned round if it comes back by more than a degree
+		swing = AngleNormalize180(yaw - t->extreme);
+		if (!t->dir) t->dir = swing < 0 ? -1 : 1;
+		if (swing * t->dir > 0 || fabs(swing) > 90) t->extreme = yaw;
+		else if (fabs(swing) > 1) {
+			t->dir = -t->dir;
+			t->extreme = yaw;
+			t->turns++;
+			if (fight) t->fightturns++;
+		}
+	}
+	else t->extreme = yaw;
+	t->yaw = yaw;
+	if (time < t->next) return;
+	t->next = time + 1000;
+	G_LogPrintf("Bot: %i %i %g %i %i %i %i %i %i %i %i %i %i %i %i %i\n", time, bs->client, bs->settings.skill, cl->ps.generic1, cl->ps.weapon,
+		cl->accuracy_shots, cl->accuracy_hits, t->alive, t->stand, t->fight, t->fightstand, t->turns, t->fightturns, t->fast, t->steps, t->longstep);
+}
+#endif
+
 /*
 ==============
 BotUpdateInput
@@ -1576,6 +1621,9 @@ int BotAIStartFrame(int time) {
 
 		BotUpdateInput(botstates[i], time, elapsed_time);
 		trap_BotUserCommand(botstates[i]->client, &botstates[i]->lastucmd);
+#ifdef SPUR
+		BotTrace(botstates[i], time, elapsed_time);
+#endif
 	}
 
 	return qtrue;
