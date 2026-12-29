@@ -2964,7 +2964,9 @@ static void HlHit( int weapon, int slot, const vec3_t origin, const vec3_t at, c
 }
 
 static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
-	const char	*snd = NULL;
+	static int		hell;
+	static vec3_t	hier;
+	const char		*snd = NULL;
 
 	if ( weapon == WP_NONE ) {
 		snd = "fistwall";
@@ -3000,6 +3002,15 @@ static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t a
 		snd = random() < 0.35f ? va( "ric%i", 1 + rand() % 4 ) : NULL;
 		Dots( at, dir, 7, 45, 60, 400, 1.2f, 400, 255, 210, 130 );
 		Mark( ERA_B2, "bullet", origin, dir, 2.5f );
+	}
+	// Leuchtkugeln und Napalm treffen zu mehreren: ein Licht je Stelle, sonst addieren sie sich zu einem grellen Kasten
+	if ( fx[( nextFx - 1 ) % MAX_FX].light && fx[( nextFx - 1 ) % MAX_FX].start == cg.time ) {
+		if ( cg.time >= hell && cg.time - hell < 250 && Distance( at, hier ) < 150 ) {
+			fx[( nextFx - 1 ) % MAX_FX].light = 0;
+		} else {
+			hell = cg.time;
+			VectorCopy( at, hier );
+		}
 	}
 	if ( snd ) {
 		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "b2/snd/%s", snd ) ) );

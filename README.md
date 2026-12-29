@@ -193,7 +193,7 @@ Pick one of eight modes in the launcher:
 
 The coloured bar at the top of the screen shows how many players each era has.
 
-Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
+Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, Blood II has no music in Quadverse, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
 
 The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music starts over when your era changes; its volume is in the game's sound menu.
 
