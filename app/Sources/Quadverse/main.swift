@@ -129,6 +129,7 @@ if args.count == 2, args[1] == "--test" {
     c.spielart = .bleiben; pruef(c.map == "dm3" && c.zeitlimit == 10 && c.befehle.contains("set g_gametype 0\n"), "back in a deathmatch its maps return")
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
+    pruef(["tkhive", "TKCITY5"].allSatisfy { m in let p = antwort(gut.replacingOccurrences(of: "dm3", with: m))!; return p.hindernis(e) == nil && p.hindernis(e, ohne: [m.lowercased()])?.contains("does not have that map") == true }, "a match on a map missing here is refused")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
     exit(0)
 }
@@ -136,9 +137,9 @@ if (4...5).contains(args.count), args[1] == "--stoffe" {   // Texturen der Maps 
     let u = Unreal(URL(filePath: args[2]), ut4: true)
     var z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u, k.id).alsQ3().stoffe.values.filter { $0.art == .dicht || $0.grund.range(of: "anubis-water|magmastu", options: .regularExpression) != nil }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
     if args.count > 4 {
-        let t = try Turok(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
+        let t = try Turok.offen(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
         func teile(_ v: String) -> (String, Int) { let w = v.split(separator: "|"); return (String(w[0]), Int(w[1])!) }
-        for k in Einstellungen.maps where k.heimat == .turok {
+        for k in Einstellungen.maps where k.heimat == .turok && k.neu == (t is TurokNeu) {
             z += Set(try TurokKarte(t, k.datei).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { s in let (d, i) = teile(s.voll); return "\(k.id)\t\(s.grund)\t\(try ort[s.voll] ?? t.textur(t.satz(d), i).name)\n" }).sorted()
         }
         for (n, v) in t.stoffe.sorted(by: { $0.key < $1.key }) {   // Messwerte: Breite, Höhe, Mittel, Streuung der Helligkeit

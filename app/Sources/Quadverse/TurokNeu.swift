@@ -109,7 +109,8 @@ final class TurokNeu: Turok {
         }
         if puppe { o = 31; let n = try u32(); for _ in 0..<n { o += 2 * (try u32()) }; o += 35 * n + 4; if try u32() == 1 { o += 22 }; o += 4 }
         let gemeinsam = puppe || b.i32(20) != 0
-        for _ in 0..<(try u32()) {
+        let zahl = try u32(); if zahl == 0 { ecken[datei] = []; return [] }   // Platzhalter ohne Fläche
+        for _ in 0..<zahl {
             let st = try stoff(try text()); var z = Netz(bild: st.bild, art: st.art, farbe: st.farbe, ecken: [], tri: [])
             if puppe { while o + 1 < b.count, b.u16(o) != 0xffff { z.tri.append(b.u16(o)); o += 2 }; o += 2 } else { let n = 3 * (try u32()); guard o + 2 * n <= b.count else { throw kaputt }; z.tri = (0..<n).map { b.u16(o + 2 * $0) }; o += 2 * n; if !gemeinsam { z.ecken = try punkte() } }
             aus.append(z)
@@ -228,7 +229,7 @@ final class TurokNeu: Turok {
     override func klang(_ i: Int) throws -> ([Float], Int) { guard let n = Self.klaenge[i] else { throw ImportFehler(text: "Turok 2: sound \(i) is missing.") }; return try leseWav(kpf.lies("sounds/waves/\(n).wav")) }
     override var zahlDerKlaenge: Int { Self.klaenge.count }
     /// Stücke für die Maps von Turok 2, in der Reihenfolge von Einstellungen.maps
-    func lied(_ i: Int) -> String { let n = ["hive of the mantids", "death marshes", "lair of the blind ones", "lightship", "port of adia", "river of souls"]; return n[i % n.count] }
+    func lied(_ i: Int) -> String { let n = ["hive of the mantids", "death marshes", "lair of the blind ones", "lightship", "port of adia", "river of souls", "river of souls", "port of adia", "death marshes"]; return n[i % n.count] }
     func musik(_ n: String) -> URL { ordner.appending(path: "music/n64/\(n).ogg") }
 }
 private extension Bytes { func vek(_ o: Int) -> V3 { V3(f32(o), f32(o + 4), f32(o + 8)) } }

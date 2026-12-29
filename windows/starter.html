@@ -139,6 +139,8 @@ function partieHindernis(p) {
   if (w.game !== 'quadverse') return `${p.adresse} is not a Quadverse game.`
   if (w.qv !== String(A.version)) return 'The host runs a different version of Quadverse. You both need the same one.'
   if ((parseInt(w.worlds) || 0) & ~welten) return 'This match uses a game that is not set up on your PC.'
+  const k = A.maps.find(m => m.id === (w.mapname || '').toLowerCase())
+  if (k && ohne.has(k.id)) return `This match is on ${k.titel}. Your copy of ${spiel(k.heimat).titel} does not have that map.${spiel(k.heimat).id === 'turok' ? ' The 1998 CD and the remaster come with different ones.' : ''}`
   if (+w.clients >= +w.sv_maxclients) return 'This game is full.'
   return ''
 }

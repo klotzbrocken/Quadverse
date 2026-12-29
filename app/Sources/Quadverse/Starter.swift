@@ -79,7 +79,7 @@ extension Spiel {
             do {
                 if e.modus == .gast {   // erst fragen, dann laden: So kommt die Absage hier an und nicht als Text im Spiel
                     guard let p = await Task.detached(operation: { Netz.frage(e.adresse, frist: 3).first }).value else { throw ImportFehler(text: "No game answers at \(e.adresse). Is it running, and is the address right?") }
-                    if let h = p.hindernis(e) { throw ImportFehler(text: h) }
+                    if let h = p.hindernis(e, ohne: await Task.detached { Importer.fehlende(e.daten) }.value) { throw ImportFehler(text: h) }
                 }
                 let p = try await Task.detached { try start.bereite(e) { a, t in Task { @MainActor in if self.fortschritt != nil { self.fortschritt = (a, t) } } } }.value
                 p.terminationHandler = { p in
@@ -282,7 +282,7 @@ struct StarterView: View {
         }
     }
     private func partie(_ p: Partie) -> some View {
-        let an = l.e.adresse == p.adresse, h = p.hindernis(l.e)
+        let an = l.e.adresse == p.adresse, h = p.hindernis(l.e, ohne: l.ohne)
         return Button { l.e.adresse = p.adresse } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 3) { Text(p.name).font(.system(size: 15, weight: .semibold)); Text(h ?? "\(p.karte), \(p.spieler)").font(.callout).foregroundStyle(.secondary) }
