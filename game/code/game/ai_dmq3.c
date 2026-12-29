@@ -642,7 +642,7 @@ int BotWaitForMates(bot_state_t *bs) {
 	if (bs->matewait_time > FloatTime() - 25 || Team_FlagAway(BotOppositeTeam(bs))) return qfalse;
 	way = trap_AAS_AreaTravelTimeToGoalArea(own->areanum, own->origin, enemy->areanum, TFL_DEFAULT);
 	left = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, enemy->areanum, TFL_DEFAULT);
-	if (!way || !left || left > way * 0.9 || left < way * 0.65) return qfalse;
+	if (!way || !left || left > way * 0.65 || left < way * 0.4) return qfalse;
 	for (i = 0; i < level.maxclients; i++) {
 		mate = botstates[i];
 		if (i == bs->client || !mate || !mate->inuse || mate->ltgtype != LTG_GETFLAG || !BotSameTeam(bs, i) || BotIsDead(mate)) continue;
@@ -686,8 +686,8 @@ static int BotCTFRole(bot_state_t *bs, int flagstatus, int carrier) {
 	//how many for each task, the rest attacks
 	lead = level.teamScores[team] - level.teamScores[BotOppositeTeam(bs)];
 	switch (flagstatus) {
-		case 0:	//both flags are home. Whoever leads looks after the own one
-			want[0] = (num + 1) / 3 + (lead > 1 && num > 3);
+		case 0:	//both flags are home. Whoever is behind loses too many flags and guards the own one better
+			want[0] = (num + 1) / 3 + (lead < -1 && num > 3);
 			break;
 		case 1:	//bring the enemy flag home
 			want[1] = (num + 1) / 2;
