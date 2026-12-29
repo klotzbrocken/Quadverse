@@ -741,7 +741,11 @@ void FinishSpawningItem( gentity_t *ent ) {
 		G_FreePlace( ent->s.origin, ent->r.mins, ent->r.maxs, ent->s.number );
 		// drop to floor
 		VectorSet( dest, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] - 4096 );
-		trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
+		// Gitter halten nur Spieler auf. Was daraufliegt, darf nicht durchfallen
+		trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID | CONTENTS_PLAYERCLIP );
+		if ( tr.startsolid ) {
+			trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
+		}
 		if ( tr.startsolid ) {
 			G_Printf ("FinishSpawningItem: %s startsolid at %s\n", ent->classname, vtos(ent->s.origin));
 			G_FreeEntity( ent );
