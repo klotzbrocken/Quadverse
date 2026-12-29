@@ -69,7 +69,7 @@ sfxHandle_t	CG_CustomSound( int clientNum, const char *soundName ) {
 		}
 	}
 
-	CG_Error( "Unknown custom sound: %s", soundName );
+	// ohne Tonausgabe ist jeder Klang 0, und soundName kann aus va() stammen und schon ueberschrieben sein: still bleiben statt abbrechen
 	return 0;
 }
 
