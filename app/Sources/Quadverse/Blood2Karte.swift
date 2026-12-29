@@ -210,7 +210,7 @@ struct Blood2Karte {
     private func himmel(_ schichten: [(Float, Teil)], _ auge: V3) throws -> [Bild] {
         struct Wand { let n: V3, d: Float, p: [V3], s: Stoffflaeche, bild: Bild }
         let lagen = try schichten.sorted { $0.0 < $1.0 }.map { _, t in try t.vielecke.compactMap { v -> Wand? in
-            let s = t.flaechen[v.flaeche], n = Self.richtung(t.ebenen[s.ebene].n), d = t.ebenen[s.ebene].d * Blut2.mass; guard simd_dot(n, auge) > d, t.bilder.indices.contains(s.bild), !t.bilder[s.bild].lowercased().contains("invisible") else { return nil }
+            let s = t.flaechen[v.flaeche], n = Self.richtung(t.ebenen[s.ebene].n), d = t.ebenen[s.ebene].d * Blut2.mass; guard simd_dot(n, auge) > d, t.bilder.indices.contains(s.bild), !["invisible", "\\black."].contains(where: t.bilder[s.bild].lowercased().contains) else { return nil }   // schwarz sind nur die Kanten von Mond und Horizont
             return Wand(n: n, d: d, p: v.ecken.map { Self.ort(t.punkte[$0]) }, s: s, bild: try g.dtx(Self.datei(Self.stoff(t.bilder[s.bild])), .deck)) } }
         // rt lf bk ft up dn, wie in UTKarte.himmel
         let seiten: [(V3, V3, V3)] = [(V3(1, 0, 0), V3(0, -1, 0), V3(0, 0, -1)), (V3(-1, 0, 0), V3(0, 1, 0), V3(0, 0, -1)), (V3(0, 1, 0), V3(1, 0, 0), V3(0, 0, -1)), (V3(0, -1, 0), V3(-1, 0, 0), V3(0, 0, -1)), (V3(0, 0, 1), V3(0, -1, 0), V3(1, 0, 0)), (V3(0, 0, -1), V3(0, -1, 0), V3(-1, 0, 0))], g = 512
@@ -221,8 +221,13 @@ struct Blood2Karte {
                 for lage in lagen { for q in lage {
                     let nenner = simd_dot(q.n, r); if nenner > -1e-6 { continue }; let h = auge + r * ((q.d - simd_dot(q.n, auge)) / nenner); var links = false, rechts = false
                     for i in q.p.indices { let k = simd_dot(simd_cross(q.p[(i + 1) % q.p.count] - q.p[i], h - q.p[i]), q.n); if k > 0 { links = true } else if k < 0 { rechts = true } }; if links && rechts { continue }
-                    let o = Self.richtung(h) / Blut2.mass - q.s.o, tu = simd_dot(o, q.s.p) / Float(q.bild.w), tv = simd_dot(o, q.s.q) / Float(q.bild.h), i = Int((tv - tv.rounded(.down)) * Float(q.bild.h)) % q.bild.h * q.bild.w + Int((tu - tu.rounded(.down)) * Float(q.bild.w)) % q.bild.w
-                    let f = Int(q.bild.px[i]) * 3, a = Float(q.bild.deck[i]) / 255; c = c * (1 - a) + V3(Float(Unreal.palette[f]), Float(Unreal.palette[f + 1]), Float(Unreal.palette[f + 2])) * a; break
+                    let o = Self.richtung(h) / Blut2.mass - q.s.o, u = simd_dot(o, q.s.p) - 0.5, v = simd_dot(o, q.s.q) - 0.5, bu = u - u.rounded(.down), bv = v - v.rounded(.down)
+                    var a = Float(0), farbe = V3()   // weich gemischt wie auf der Grafikkarte, der Himmel ist stark vergrößert
+                    for (du, dv, k) in [(0, 0, (1 - bu) * (1 - bv)), (1, 0, bu * (1 - bv)), (0, 1, (1 - bu) * bv), (1, 1, bu * bv)] {
+                        let i = ((Int(v.rounded(.down)) + dv) % q.bild.h + q.bild.h) % q.bild.h * q.bild.w + ((Int(u.rounded(.down)) + du) % q.bild.w + q.bild.w) % q.bild.w, f = Int(q.bild.px[i]) * 3, d = k * Float(q.bild.deck[i]) / 255
+                        a += d; farbe += V3(Float(Unreal.palette[f]), Float(Unreal.palette[f + 1]), Float(Unreal.palette[f + 2])) * d
+                    }
+                    c = c * (1 - a) + farbe; break
                 } }
                 b.px[y * g + x] = Unreal.farbe(Int(c.x), Int(c.y), Int(c.z))
             } }
