@@ -81,9 +81,51 @@ Stand 29.12.2026, Ausgangspunkt `b38e2f6`, Importdaten Version 38. Der Abschnitt
 | `dm_ctf_station` CTF Station | Elite Force II | CTF | ja | 98 (0) | 108 (0 / 0) | 164, 2 % | 52, 0 s | gering | 14 Startpaare enger als 64 Einheiten, 10 Gegenstände ohne Rückweg [gemessen] |
 | `dm_t2_new` Romulan CTF | Elite Force II | CTF | ja | 80 (0) | 147 (0 / 0) | 136, 2 % | 108, 0 s | gering | 27 Startpaare enger als 64 Einheiten [gemessen] |
 
+## Maßstab
+
+Anlass: Ein Spieler fand die Maps zu klein und manche Durchgänge zu eng. Die Figur ist in jeder Ära gleich groß: 30 breit, 56 hoch, im Standard-Modus Augen 50 über dem Boden, nur stehend. Ducken ist für alle Ären aus. Die Tabelle nennt die Maße des Originals mal Faktor des Imports und wie weit Quadverse davon abweicht. Plus heißt: Unsere Figur ist größer, die Map wirkt kleiner.
+
+| Spiel | Faktor | Breite im Original | Quadverse 30 | Höhe im Original | Quadverse 56 | Augen im Original | Quadverse 50 | Beleg |
+|---|---|---|---|---|---|---|---|---|
+| Doom II | 1 | 32 | -6 % | 56 | 0 % | 41 | +22 % | Quellcode |
+| Quake, Quake II | 1 | 32 | -6 % | 56 | 0 % | 46 | +9 % | Quellcode |
+| Quake III | 1 | 30 | 0 % | 56 | 0 % | 50 | 0 % | Quellcode |
+| Hexen II | 1 | 32 | -6 % | 56 | 0 % | 50 | 0 % | Quellcode |
+| Enemy Territory | 1 | 36 | -17 % | 72 | -22 % | 64 | -22 % | Quellcode |
+| Half-Life | 1 | 32 | -6 % | 72 | -22 % | 64 | -22 % | Quellcode |
+| Unreal Tournament | 0,8 | 27,2 | +10 % | 62,4 | -10 % | 52,8 | -5 % | Quellcode |
+| Unreal | 0,8 | 27,2 | +10 % | 62,4 | -10 % | 52,8 | -5 % | wie UT, vermutet |
+| UT2004 | 0,72 | 36 | -17 % | 63,4 | -12 % | 59 | -15 % | Quellcode |
+| Elite Force II | 0,65 | 28,6 | +5 % | 62,4 | -10 % | – | – | Quellcode |
+| Duke 3D | 1/16 | 20,5 | +46 % | 42 | +33 % | 38 | +32 % | Quellcode |
+| Blood | 1/16 | 24 | +25 % | – | – | – | – | Quellcode, Höhe nicht geklärt |
+| Turok 2 | 0,52 | – | – | – | – | – | – | nicht geklärt |
+
+- Die sichtbaren Figuren sind so groß wie der Kasten (52 bis 62 hoch, Enemy Territory 72). Sie sind nicht der Grund.
+- Sprung im Standard-Modus überall 45,6. Im Original mal Faktor: Quake-Spiele 45,6, UT rund 44,5, UT2004 rund 43,8 und Doppelsprung, Elite Force II rund 42,9, Half-Life 45. Stufen: Doom 24, UT 20, Elite Force II 21,5, sonst 18; höhere Stufen übernimmt der Import je Map.
+
+## Enge Stellen
+
+Ein Prüfprogramm läuft, springt, schwimmt und fährt mit der Spielphysik (Modus „Original“) von allen Starts aus jede Map ab und notiert, welche Gegenstände eine Figur von 30 × 56 berührt. Das ist strenger als die Botwege und unabhängig von ihnen.
+
+Vollständig gemessen sind 64 Maps mit 3832 Gegenständen (die übrigen vier siehe unten). Unerreichbar waren 111, davon 25 Waffen; nach den Korrekturen unter „Behoben“ sind es 96, davon 20 Waffen. Diese verteilen sich so:
+
+| Ursache | Gegenstände | Waffen | Wo |
+|---|---|---|---|
+| Nur unsere Figur ist zu groß, die des Originals kommt geduckt hin | 31 | 8 | `e1l1` 16 (7 Waffen), `e3l4` 5 (1), `stalkyard` 7, `q2ctf2` 2, `datacore` 1 |
+| Auch die Figur des Originals kommt ohne Trick nicht hin | 65 | 12 | `e1l1` 8 (4), `e3l4` 10 (1), `q2dm3` 5 (1), `datacore` 5 (1), `dm-compressed` 3 (1), `ctf-coret` 3 (2), `q3ctf4` 4 (1), `ravdm1` 2 (1), `ctf-face` 6, `q2ctf5` 6, `dm-curse` 4, `dm-1on1-roughinery` 4, `q2dm1` 2, `ctf-grendelkeep` 2, `q3dm17` 1 |
+
+- Dass die zweite Gruppe im Original einen Trick braucht (Jetpack, Ausweichsprung, Translocator, Greifhaken, langer Sprung), ist vermutet. `ravdm1` und `q3dm17` sind Fehlalarme der Messung, in `q3ctf4` hängen die vier Gegenstände schon in der Originaldatei über dem Abgrund.
+- `e1l1` ist der deutlichste Fall. Lüftungsschächte und gesprengte Löcher sind dort 32 bis 44 hoch, unsere Figur 56. Dahinter liegen Dächer, Obergeschosse und Waffen. Die Breite spielt keine Rolle: Mit 22 statt 30 bleibt die Zahl gleich, mit 42 statt 56 Höhe sinkt sie von 24 auf 10.
+- Sehr knapp (mit einer 4 breiteren und 2 höheren Figur nicht mehr erreichbar; 57 Maps gemessen): `map01` 5, `e1l7` 4, `e1l1` 3 (1 Waffe), `datacore` 2 (1).
+- Im Standard-Modus springt man niedriger als in Duke. Dadurch fallen in `e1l1` 2 (1 Waffe) und in `e1l7` 4 Gegenstände zusätzlich weg, sonst nirgends (56 Maps gemessen).
+- Nicht zu Ende gemessen: `dmtundra` (5 offen, davon 2 Waffen, vier davon in einem Wasserkeller unter dem Aufzug, vermutlich tauchend erreichbar) und `dmariza` (nichts offen). `dmradikus` (1 offen) und `dmelsinore` (0) sind nur mit dem neuen Stand vollständig.
+
+Was das Verfahren nicht erkennt: Raketensprünge, Ausweich- und Doppelsprünge, Translocator und Greifhaken; Fallschaden und Lava zählen nicht. Türen gelten als bedienbar, stehen aber alle zugleich offen oder zu; sich drehende Teile fehlen. Einzelne Gegenstände gelten durch eine dünne Wand hindurch als berührt, wie im Spiel.
+
 ## Behoben
 
-Importdaten Version 39. Die Tabelle oben zeigt den Stand davor. Zahlen hier: Befunde der Messung (abgeschnittene Starts, verschwundene und für Bots unerreichbare Gegenstände, fehlende Objekte) vorher und nachher, gemessen mit demselben Prüfbau. Über alle 68 Maps sinken sie von 782 auf 584, 217 davon sind die Startbalkone in Grendelkeep und schaden nicht.
+Importdaten Version 39, danach Version 41 (siehe „Danach“). Die große Tabelle oben zeigt den Stand vor Version 39. Zahlen hier: Befunde der Messung (abgeschnittene Starts, verschwundene und für Bots unerreichbare Gegenstände, fehlende Objekte) vorher und nachher, gemessen mit demselben Prüfbau. Über alle 68 Maps sinken sie von 782 auf 584, 217 davon sind die Startbalkone in Grendelkeep und schaden nicht.
 
 | Map | vorher | nachher | Was falsch umgesetzt war |
 |---|---|---|---|
@@ -113,10 +155,21 @@ Keine Map wurde schlechter. In `ctf2` schwankt die Messung bei der Megahealth (2
 
 Fehlalarm der ersten Messung: Die „festen“ Startplätze in `tkcave` und `ctf2` verschiebt das Spiel beim Einstieg selbst.
 
+Danach, bei der Prüfung der engen Stellen (Version 41, nur die genannten Maps ändern sich):
+
+| Map | Unerreichbar vorher | nachher | Was falsch umgesetzt war |
+|---|---|---|---|
+| `map01` | 4 | 0 | Durchgänge, die genau 56 hoch sind, klemmten; betrifft 56 Stellen in den vier Doom-Maps |
+| `tkgraveyard`, `tkhivectf` | 5, davon 4 Waffen | 0 | Waffen und Munition lagen auf Flächen, zu denen kein Weg führt |
+| `dm-deck17` | 3, davon 1 Waffe | 0 | der Granatwerfer fiel durch das begehbare Gitter in den Abgrund; ebenso Granatwerfer und Railgun in `etbunker` |
+| `bb5` | 3 | 0 | durchdringen sich zwei Räume in der Höhe, lief man auf einer unsichtbaren Platte über dem Boden; auch in `bb8` und `e1l1` |
+| `dmtundra`, `dmradikus`, `dmelsinore` | nicht vergleichbar | siehe oben | Aufzüge und Türen galten als viel zu groß; der Auslöser des Aufzugs in Tundra reichte durch den ganzen Raum |
+
 ## Offen
 
 - Ohne Weg für Bots: Start (1616, -528, -167) in `undertow`, zwei Aufzüge in `q2ctf2`, zwei Raketenpacks bei (438, -1440, 15) in `dmradikus`, die Megahealth in `bb7`.
 - `dm_quarterdeck`: Auf dem Tricorder-Bildschirm fehlt die Textur.
 - `ravdm1`: Der Raum mit der Presse ist für Bots eine Falle.
 - `e1l7`: Unter den beiden Pressen liegt je ein Medikit, dort sterben Bots regelmäßig (20 bis 46 Mal in 8 Minuten mit acht Bots, auch mit dem alten Stand).
+- Ducken fehlt. Mit einer geduckt 40 hohen Figur wären 22 der 31 Gegenstände aus der ersten Gruppe erreichbar, davon 5 Waffen, alle in `e1l1`.
 
