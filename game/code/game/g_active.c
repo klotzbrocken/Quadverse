@@ -760,6 +760,7 @@ void ClientThink_real( gentity_t *ent ) {
 	int			oldEventSequence;
 	int			msec;
 	usercmd_t	*ucmd;
+	vec3_t		oldAngles;
 
 	client = ent->client;
 
@@ -939,6 +940,7 @@ void ClientThink_real( gentity_t *ent ) {
 	pm.eraStep = g_eraStep.integer;
 
 	VectorCopy( client->ps.origin, client->oldOrigin );
+	VectorCopy( client->ps.viewangles, oldAngles );
 
 #ifdef MISSIONPACK
 		if (level.intermissionQueued != 0 && g_singlePlayer.integer) {
@@ -957,6 +959,8 @@ void ClientThink_real( gentity_t *ent ) {
 #else
 		Pmove (&pm);
 #endif
+
+	Era_Aim( ent, oldAngles, msec );
 
 	// save results of pmove
 	if ( ent->client->ps.eventSequence != oldEventSequence ) {
@@ -1022,8 +1026,8 @@ void ClientThink_real( gentity_t *ent ) {
 				return;
 			}
 		
-			// pressing attack or use is the normal respawn method
-			if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) ) {
+			// pressing attack or use is the normal respawn method. Only Quake 3 lets you hold the button down
+			if ( ( BG_Era( client->ps.generic1 ) == ERA_Q3 ? ucmd->buttons : ucmd->buttons & ~client->oldbuttons ) & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) ) {
 				ClientRespawn( ent );
 			}
 		}

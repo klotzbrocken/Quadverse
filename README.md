@@ -175,6 +175,26 @@ Pick one of eight modes in the launcher:
 - **Exile:** the same deathmatch, but everyone also carries the Slipstream. `Q` or `E` draws it and puts it away again. It hits at once, like a railgun, but does no damage, and it needs five seconds to reload. Every era has its own model of it. Whoever it hits lands in another era with nothing but the starting weapon there. With the original weapons that is one of the three weakest eras, otherwise any of the games you have set up. You keep your position, health and armour. After ten seconds, or as soon as you get a frag, you are back home with your own weapons, and nobody can exile you again for five seconds. What you picked up in exile stays there. An exiled player has an orange ring at their feet and is worth two points instead of one. Dying also ends the exile.
 - **CTF:** Capture the Flag, red against blue, four against four with bots. Take the enemy flag and carry it to your own, which has to be at home. A dropped flag returns when its own team touches it, or after 30 seconds. The first team with five captures wins, or whoever leads after 15 minutes. The teams are colours, not eras: everyone keeps their era, and every era shows its own flag, its own red and blue players and its own sounds. You can play it in every era, the arenas come from the seven games that had this mode. `F` is your way across the map (`bind <key> +button13` in the console if you want another key). Both Unreal Tournaments and Elite Force II have a translocator: tap to throw the disc, tap again to jump to it, hold to call it back. All other eras have a grappling hook: hold to be pulled, let go to drop. Jumping to your disc drops the flag, and the hook pulls a flag carrier at half speed. Bots use both. They share out the tasks among themselves: some guard the flag, some attack together, and someone goes along with whoever carries the flag. They fill in for what the human players leave open.
 
+### Dying and coming back
+
+With every set of rules, the era you die in decides how long you wait and whether you burst into pieces. Press fire or the use key again to come back; only Quake III lets you hold the button down.
+
+| Era | Wait in seconds | Bursts into pieces |
+|---|---|---|
+| Doom II | none | below -100 health |
+| Quake | 0.8 to 1.4, depending on how you fall; none in pieces | below -40 |
+| Quake II | 1 | below -40 |
+| Quake III | 1.7 | at -40 |
+| Unreal Tournament, Unreal | 1 | below -80, often below -40, never from bullets |
+| Duke Nukem 3D | 0.8, in pieces 0.5 | from every explosion, never from bullets |
+| Unreal Tournament 2004 | 1 | the harder the last hit, the more likely |
+| Turok 2 | 1.7 (estimate) | at -40 (estimate) |
+| Hexen II | 1.2 (estimate); none in pieces | below -40 (estimate) |
+| Enemy Territory | 0.8, without the reinforcement waves | at -175 |
+| Elite Force II | 1 | at -40 (estimate) |
+| Blood | 0.9 | from explosions, never from bullets |
+| Half-Life | 0.9; none in pieces | below -30, never from bullets |
+
 ### Takeover
 
 - **Goal:** the last era standing wins the round.
@@ -298,6 +318,8 @@ The button **Original** at the top of **Rules** sets weapons and speed to the or
 Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
 The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Settings**, **Info** compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+
+Bullets also spread as in each game. In Doom II they stray only sideways, and the first shot of the pistol and the first two of the chaingun go exactly where you aim, so short bursts pay off. The AutoMag, the Enforcers and the UT2004 Assault Rifle get worse the longer you hold the button, in the case of the AutoMag and the Enforcers only with the secondary fire. In Enemy Territory turning quickly, firing and jumping spoil your aim, holding still and ducking bring it back. Quake III is unchanged, and Turok 2 uses the same spread because its real values are not known. The kick of Quake II's machine gun is left out.
 
 ### Rocket Arena
 

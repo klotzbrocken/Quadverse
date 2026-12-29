@@ -301,6 +301,156 @@ void SnapVectorTowards( vec3_t v, vec3_t to ) {
 #define	MACHINEGUN_DAMAGE	7
 #define	MACHINEGUN_TEAM_DAMAGE	5		// wimpier MG in teamplay
 
+// Enemy Territory: Drehen und Schießen machen die Waffe unruhig, Stillhalten beruhigt sie. PM_AdjustAimSpreadScale
+static float AimWeight( int weapon ) {
+	switch ( weapon ) {
+	case WP_ERA_SIDEARM:	return 0.4f;	// Luger, Colt
+	case WP_MACHINEGUN:							// MP40, Thompson
+	case WP_PLASMAGUN:		return 0.6f;	// FG42
+	case WP_ERA_EXTRA:		return 0.9f;	// MG42
+	default:				return 0;
+	}
+}
+
+// Nach jedem Schritt des Spielers: Wer loslässt, beginnt eine neue Salve. before: wohin er vorher sah
+void Era_Aim( gentity_t *ent, const vec3_t before, int msec ) {
+	gclient_t	*c = ent->client;
+	const int	era = BG_Era( c->ps.generic1 );
+	float		weight = AimWeight( c->ps.weapon ), dt = msec * 0.001f, turn;
+
+	if ( !( c->pers.cmd.buttons & ( BUTTON_ATTACK | BUTTON_ALT ) ) && era != ERA_U4 ) {	// UT2004 misst die Zeit seit dem letzten Schuss
+		c->burst = 0;
+	}
+	if ( c->aimWeapon != c->ps.weapon ) {	// frisch gezogen: am ungenauesten
+		c->aimWeapon = c->ps.weapon;
+		c->aimSpread = 255;
+	}
+	if ( era != ERA_ET || !weight || dt <= 0 ) {
+		return;
+	}
+	if ( c->ps.pm_flags & PMF_DUCKED ) {
+		weight *= 0.5f;
+	}
+	turn = fabs( AngleSubtract( c->ps.viewangles[PITCH], before[PITCH] ) ) + fabs( AngleSubtract( c->ps.viewangles[YAW], before[YAW] ) );
+	turn = Com_Clamp( 0, 1, ( turn / dt - 30 / weight ) / ( 120 / weight ) );
+	c->aimSpread = Com_Clamp( 0, 255, c->aimSpread + dt * ( turn * 800 - 200 / weight ) );
+}
+
+// Regel „Original“: Wohin fliegt diese Kugel? Tangens mal 8192 wie DEFAULT_SHOTGUN_SPREAD. qfalse: wie in Quake 3
+static qboolean EraSpread( gentity_t *ent, float *r, float *u ) {
+	enum { BOX, TRIANGLE, BALL }	form = BOX;	// gleichmäßig; Summe zweier Würfel, also meist in die Mitte; Kugel, Radius gewürfelt
+	gclient_t	*c = ent->client;
+	const int	era = BG_Era( c->ps.generic1 ), weapon = ent->s.weapon, kind = weapon * 2 + ( s_alt != 0 );
+	float		side, height = -1;
+	int			n;
+
+	if ( bg_arsenal != ORIGINAL ) {
+		return qfalse;
+	}
+	if ( c->burstKind != kind || ( era == ERA_U4 && level.time - c->burstTime > 500 ) ) {
+		c->burst = 0;
+	}
+	c->burstKind = kind;
+	c->burstTime = level.time;
+	n = c->burst++;		// so viele Schüsse gingen diesem voraus
+
+	switch ( era ) {
+	case ERA_DOOM:		// P_GunShot: nur zur Seite. Die Pistole trifft beim ersten Schuss genau, die Chaingun bei den ersten beiden
+		form = TRIANGLE;
+		side = n < ( weapon == WP_MACHINEGUN ? 2 : 1 ) ? 0 : 811;
+		height = 0;
+		break;
+	case ERA_Q2:		// DEFAULT_BULLET_HSPREAD, _VSPREAD
+		side = 300;
+		height = 500;
+		break;
+	case ERA_UT:
+	case ERA_U1:		// TraceFire( Accuracy ): 409,6 je Einheit
+		if ( weapon == WP_RAILGUN ) {
+			return qfalse;
+		}
+		if ( weapon == WP_MACHINEGUN ) {
+			side = era == ERA_UT ? s_alt ? 0.95f : 0.2f : s_alt ? 0.8f : 0.1f;
+		} else {		// Enforcer und AutoMag, quer gehalten mit jedem Schuss schlechter
+			side = s_alt ? 0.4f + 0.5f * MIN( n, 6 ) : era == ERA_UT ? 0.2f : 0;
+			if ( weapon == WP_ERA_FIVE ) {
+				side = Com_Clamp( 0.75f, 3, side * 3 );
+			}
+		}
+		side *= 409.6f;
+		break;
+	case ERA_DUKE:		// shoot(): 16 von 2048 Teilen des Kreises, 128 zvel
+		side = 402;
+		height = 256;
+		break;
+	case ERA_U4:		// XWeapons: Spread mal 8192
+		form = BALL;
+		if ( weapon == WP_MACHINEGUN ) {
+			side = s_alt ? 246 : 655;
+		} else if ( weapon == WP_ERA_SIDEARM || weapon == WP_ERA_FOUR ) {	// Assault Rifle: 0,02 mehr je Schuss, höchstens 0,12
+			side = 164 * MIN( n + 1, 6 );
+		} else {
+			return qfalse;
+		}
+		break;
+	case ERA_ET:		// g_weapon.c, mal Unruhe
+		if ( weapon == WP_SHOTGUN ) {
+			side = 250;	// Garand und K43 streuen immer gleich
+			break;
+		}
+		if ( !AimWeight( weapon ) ) {
+			return qfalse;
+		}
+		side = weapon == WP_ERA_SIDEARM ? 600 : weapon == WP_MACHINEGUN ? 400 : weapon == WP_PLASMAGUN ? 500 : c->ps.pm_flags & PMF_DUCKED ? 1500 : 2500;
+		side *= c->ps.groundEntityNum == ENTITYNUM_NONE ? 2 : MIN( 1, c->aimSpread / 255 + 0.15f );
+		c->aimSpread = MIN( 255, c->aimSpread + 3 * ( weapon == WP_MACHINEGUN ? 15 + rand() % 10 : weapon == WP_PLASMAGUN ? 100 : 20 ) );
+		break;
+	case ERA_EF:		// bulletspread durch bulletrange aus weapondata.tik
+		if ( weapon == WP_MACHINEGUN ) {	// worldmodel-burstrifle.tik: nur nach oben und unten
+			side = 0;
+			height = 426;
+		} else if ( weapon == WP_ERA_SIDEARM || weapon == WP_ERA_FOUR ) {
+			side = weapon == WP_ERA_FOUR ? 108 : 164;
+		} else {
+			return qfalse;
+		}
+		break;
+	case ERA_BLOOD:		// Tommy Gun: Random3( 1200 ), Random3( 400 )
+		if ( weapon != WP_MACHINEGUN ) {
+			return qfalse;
+		}
+		form = TRIANGLE;
+		side = 600;
+		height = 200;
+		break;
+	case ERA_HL:		// VECTOR_CONE_6DEGREES im Mehrspieler, .357 mit 1 Grad, Glock 0,01 und 0,1
+		if ( weapon == WP_RAILGUN ) {
+			return qfalse;
+		}
+		form = TRIANGLE;
+		side = weapon == WP_MACHINEGUN ? 429 : weapon == WP_ERA_EXTRA ? 72 : s_alt ? 819 : 82;
+		break;
+	default:			// Quake 3. Turok 2: kein Beleg, geschätzt wie Quake 3
+		return qfalse;
+	}
+	if ( height < 0 ) {
+		height = side;
+	}
+	if ( form == BALL ) {
+		const float	z = crandom(), turn = random() * M_PI * 2, far = random();
+
+		*r = side * far * sqrt( 1 - z * z ) * cos( turn );
+		*u = side * far * z;
+	} else if ( form == TRIANGLE ) {
+		*r = side * ( random() - random() );
+		*u = height * ( random() - random() );
+	} else {
+		*r = side * crandom();
+		*u = height * crandom();
+	}
+	return qtrue;
+}
+
 void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 	trace_t		tr;
 	vec3_t		end;
@@ -315,12 +465,14 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 
 	damage = Hurt( ent, damage ) * s_quadFactor;
 
-	r = random() * M_PI * 2.0f;
-	u = sin(r) * crandom() * spread * 16;
-	r = cos(r) * crandom() * spread * 16;
+	if ( !EraSpread( ent, &r, &u ) ) {
+		r = random() * M_PI * 2.0f;
+		u = sin(r) * crandom() * spread;
+		r = cos(r) * crandom() * spread;
+	}
 	VectorMA (muzzle, 8192*16, forward, end);
-	VectorMA (end, r, right, end);
-	VectorMA (end, u, up, end);
+	VectorMA (end, r * 16, right, end);
+	VectorMA (end, u * 16, up, end);
 
 	passent = ent->s.number;
 	for (i = 0; i < 10; i++) {

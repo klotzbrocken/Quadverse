@@ -210,6 +210,27 @@ void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u ) {
 	*u = s[1];
 }
 
+// Bis zu dieser Health bleibt eine Leiche liegen, darunter ist sie in Stücken. Ob es dazu kommt, entscheidet Gibs() in g_combat.c
+int BG_EraGibHealth( int era ) {
+	static const short	health[ERA_COUNT] = {
+		-101,	// Doom: unter -100, P_KillMobj
+		-41,	// Quake: unter -40, PlayerDie
+		-41,	// Quake 2: unter -40, player_die
+		-40,
+		-81,	// UT: unter -80 immer, darüber gewürfelt
+		-40,	// Duke: nur Explosionen, die Zahl trennt bloß Client und Server
+		-81,	// UT2004: Leichen unter -80
+		-40,	// geschätzt
+		-41,	// geschätzt, wie Quake
+		-175,	// Enemy Territory: GIB_HEALTH
+		-40,	// geschätzt, das Original löst nach der Waffe auf
+		-40,	// Blood: nur Explosionen
+		-31,	// Half-Life: unter -30, GIB_HEALTH_VALUE
+		-81		// Unreal wie UT
+	};
+	return health[BG_Era( era )];
+}
+
 int BG_EraPellets( int weapon, int era ) {
 	const eraOrig_t	*o = BG_EraOrig( weapon, era );
 

@@ -28,7 +28,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	GAME_VERSION		BASEGAME "-1"
 
 #define	DEFAULT_GRAVITY		800
-#define	GIB_HEALTH			-40
 #define	ARMOR_PROTECTION	0.66
 
 #define	MAX_ITEMS			256
@@ -222,6 +221,7 @@ void BG_EraSwitchTime( int era, int real, int *drop, int *raise );
 float BG_EraMissileSpeed( int weapon, int era, int real );
 void BG_EraShotgunSpread( int weapon, int era, int real, float *r, float *u );
 int BG_EraPellets( int weapon, int era );
+int BG_EraGibHealth( int era );
 // Gelegtes und Geworfenes, siehe g_bomb.c: Annäherung, Fernzünder, Stolperdraht, Snark. entityState_t.frame: 0 fliegt, 1 liegt, 2 scharf
 typedef enum { BOMB_NONE, BOMB_PROX, BOMB_REMOTE, BOMB_WIRE, BOMB_SNARK } bomb_t;
 #define	BOMB_REACH	72		// so nah muss die Wand für einen Stolperdraht sein
