@@ -253,6 +253,22 @@ static const look_t looks[ERA_COUNT][ARSENAL] = {
 		[WP_ERA_SIDEARM] = { "AutoMag", "v_enforcer", "g_enforcer", "u1/snd/enforcer", "w_enforcer", { 0, 5 }, { 6, 6 }, .extra = SWAY },
 		[WP_ERA_EXTRA] = { "ASMD", "v_shock", "g_shock", "u1/snd/shock", "w_shock", { 0, 8 }, { 9, 9 }, .extra = SWAY },
 	},
+	{	// Blood II: Namen und Bilder wie bei UT2004 (Importer.blood2)
+		[WP_GAUNTLET] = { "Chosen Knife", "v_hammer", NULL, "b2/snd/hammer", "w_hammer", { 0, 10 }, { 11, 11 }, .extra = SWAY },
+		[WP_MACHINEGUN] = { "M16 Assault Rifle", "v_mini", "g_mini", "b2/snd/mini", "w_mini", { 0, 3 }, { 4, 4 }, .extra = SWAY },
+		[WP_SHOTGUN] = { "Sawed-off Shotgun", "v_flak", "g_flak", "b2/snd/flak", "w_flak", { 0, 7 }, { 8, 8 }, .extra = SWAY },
+		[WP_PLASMAGUN] = { "Tesla Cannon", "v_pulse", "g_pulse", "b2/snd/pulse", "w_pulse", { 0, 3 }, { 4, 4 }, .extra = SWAY },
+		[WP_ROCKET_LAUNCHER] = { "Napalm Cannon", "v_eight", "g_eight", "b2/snd/eight", "w_eight", { 0, 14 }, { 15, 15 }, .extra = SWAY },
+		[WP_GRENADE_LAUNCHER] = { "50mm Howitzer", "v_bio", "g_bio", "b2/snd/bio", "w_bio", { 0, 19 }, { 20, 20 }, .extra = SWAY },
+		[WP_LIGHTNING] = { "Bug Spray", "v_sun", "g_sun", "b2/snd/sun", "w_sun", { 0, 5 }, { 6, 6 }, { 0, 0 }, 6, .extra = SWAY },
+		[WP_RAILGUN] = { "BMG Sniper Rifle", "v_sniper", "g_sniper", "b2/snd/sniper", "w_sniper", { 0, 19 }, { 20, 20 }, .extra = SWAY },
+		[WP_BFG] = { "Singularity Cannon", "v_war", "g_war", "b2/snd/war", "w_war", { 0, 9 }, { 10, 10 }, .extra = SWAY },
+		[WP_ERA_SHOTGUN] = { "Flare Gun", "v_ripper", "g_ripper", "b2/snd/ripper", "w_ripper", { 0, 7 }, { 8, 8 }, .extra = SWAY },
+		[WP_ERA_SIDEARM] = { "Beretta 92F", "v_enforcer", "g_enforcer", "b2/snd/enforcer", "w_enforcer", { 0, 3 }, { 4, 4 }, .extra = SWAY },
+		[WP_ERA_EXTRA] = { "Cabalco Death-Ray", "v_shock", "g_shock", "b2/snd/shock", "w_shock", { 0, 5 }, { 6, 6 }, .extra = SWAY },
+		[WP_ERA_FOUR] = { "Proximity Bomb", "v_four", "g_four", "b2/snd/four", "w_four", { 0, 9 }, { 10, 10 }, .extra = SWAY },
+		[WP_ERA_FIVE] = { "Remote Bomb", "v_five", "g_five", "b2/snd/five", "w_five", { 0, 9 }, { 10, 10 }, .extra = SWAY },
+	},
 };
 
 static genPic_t		pics[MAX_GENPICS];
@@ -277,7 +293,7 @@ static struct { float alpha, depth; int time; } hitBar[4];	// UT2004: oben, unte
 static float		hitFront, hitLeft;			// woher der letzte Treffer kam, Betrag 1
 
 static const vec4_t eraColor[ERA_COUNT] = {	// wie im Starter
-	{ 0.80f, 0.24f, 0.18f, 1 }, { 0.62f, 0.44f, 0.16f, 1 }, { 0.26f, 0.56f, 0.20f, 1 }, { 0.20f, 0.44f, 0.78f, 1 }, { 0.52f, 0.30f, 0.74f, 1 }, { 0.76f, 0.58f, 0.08f, 1 }, { 0.12f, 0.56f, 0.56f, 1 }, { 0.76f, 0.30f, 0.50f, 1 }, { 0.44f, 0.52f, 0.64f, 1 }, { 0.52f, 0.52f, 0.28f, 1 }, { 0.78f, 0.40f, 0.12f, 1 }, { 0.50f, 0.05f, 0.16f, 1 }, { 0.95f, 0.60f, 0.16f, 1 }, { 0.16f, 0.60f, 0.36f, 1 } };
+	{ 0.80f, 0.24f, 0.18f, 1 }, { 0.62f, 0.44f, 0.16f, 1 }, { 0.26f, 0.56f, 0.20f, 1 }, { 0.20f, 0.44f, 0.78f, 1 }, { 0.52f, 0.30f, 0.74f, 1 }, { 0.76f, 0.58f, 0.08f, 1 }, { 0.12f, 0.56f, 0.56f, 1 }, { 0.76f, 0.30f, 0.50f, 1 }, { 0.44f, 0.52f, 0.64f, 1 }, { 0.52f, 0.52f, 0.28f, 1 }, { 0.78f, 0.40f, 0.12f, 1 }, { 0.50f, 0.05f, 0.16f, 1 }, { 0.95f, 0.60f, 0.16f, 1 }, { 0.16f, 0.60f, 0.36f, 1 }, { 0.68f, 0.16f, 0.08f, 1 } };
 
 int CG_ViewEra( void ) {
 	return cg.snap ? BG_Era( cg.snap->ps.generic1 ) : ERA_Q3;
@@ -346,7 +362,7 @@ static sfxHandle_t Snd( const char *name ) {
 	return trap_S_RegisterSound( va( "gen/%s.wav", name ), qfalse );
 }
 
-static const char	*dirs[ERA_COUNT] = { "d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef", "bl", "hl", "u1" };
+static const char	*dirs[ERA_COUNT] = { "d", "q1", "q2", "q3", "ut", "duke", "u4", "tk", "h2", "et", "ef", "bl", "hl", "u1", "b2" };
 
 static qhandle_t Model( int era, const char *name ) {
 	return trap_R_RegisterModel( va( "gen/%s/%s.md3", dirs[era], name ) );
@@ -421,7 +437,7 @@ static const genPic_t *Pic( const char *name ) {
 
 // Nur Quake 3 hat jeder. Fehlt ein anderes Spiel auf diesem Mac, fehlen auch seine Dateien
 static qboolean HasEra( int era ) {
-	static const char	*probe[ERA_COUNT] = { [ERA_DOOM] = "d/STBAR", [ERA_Q1] = "q1/SBAR", [ERA_Q2] = "q2/i_health", [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud", [ERA_TUROK] = "tk/face", [ERA_HEXEN] = "h2/topbar1", [ERA_ET] = "et/i_mini", [ERA_EF] = "ef/i_mini", [ERA_BLOOD] = "bl/BAR", [ERA_HL] = "hl/health", [ERA_U1] = "u1/skull" };
+	static const char	*probe[ERA_COUNT] = { [ERA_DOOM] = "d/STBAR", [ERA_Q1] = "q1/SBAR", [ERA_Q2] = "q2/i_health", [ERA_UT] = "ut/hud", [ERA_DUKE] = "duke/BAR", [ERA_U4] = "u4/hud", [ERA_TUROK] = "tk/face", [ERA_HEXEN] = "h2/topbar1", [ERA_ET] = "et/i_mini", [ERA_EF] = "ef/i_mini", [ERA_BLOOD] = "bl/BAR", [ERA_HL] = "hl/health", [ERA_U1] = "u1/skull", [ERA_B2] = "b2/health" };
 
 	return !probe[era] || Pic( probe[era] ) != NULL;
 }
@@ -483,82 +499,86 @@ static const char *allSounds =
 	"hammer hammeralt mini minialt minidown flak flakalt pulse pulsealt pulsedown eight eightalt bio sniper ripper ripperalt enforcer shock shockalt boom plasmahit shockhit gelhit bladehit starhit bounce "
 	"rocketfly bladefly dispfly shell tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp gaspb gaspc land landb landc jump jumpb jumpc death1 death2 death3 death4 "
 	"death1b death2b death3b death4b death1c death2c death3c death4c pain1 pain2 pain3 pain4 pain1b pain2b pain3b pain4b pain1c pain2c pain3c pain4c",
+*blood2Sounds =
+	"hammer hammeralt enforcer mini minialt flak flakalt ripper ripperalt pulse pulsealt eight eightalt bio bioalt sun sunalt sniper war shock four five arm det detonate stick boom boom2 boom3 naphit plasmahit flarehit lashit nuke gelhit "
+	"rocketfly teslafly nukefly flarefly shellfly bounce fist fistwall ric1 ric2 ric3 ric4 shell shell2 tele w_pkup am_pkup ar_pkup health bighealth amp flagtk flagcap flagret gib gasp land jump jumpb jumpc death1 death2 death3 death4 "
+	"death1b death2b death3b death4b death1c death2c death3c death4c pain1 pain2 pain3 pain4 pain1b pain2b pain3b pain4b pain1c pain2c pain3c pain4c",
 *dukeSounds =
 	"shrinker expander shrink shrinkhit trip tripon kickhit clipout clipin pistol chaingun shotgun shotcock rpg freeze boom bounce ricochet get drink weapon atomic tele gib land pain1 pain2 pain3 pain4 death pigpain pigdeath quip1 quip2 quip3 quip4 quip5";
 
 // Klänge von Quake 3 und was die anderen Spiele an ihrer Stelle spielten: Doom, Quake 1, Quake 2, -, Unreal Tournament, Duke, UT2004.
 // "null": dort war es still. NULL: Quake 3 bleibt. %i: Schritte 1 bis 4
 static const struct { const char *q3, *to[ERA_COUNT]; } worldSounds[] = {
-	{ "sound/movers/doors/dr1_strt.wav", { "dsdoropn", "doors_doormv1", "doors_dr1_strt", NULL, "door", "door", "door", "door", "door", "door", "door", "door", "door", "door" } },
-	{ "sound/movers/doors/dr1_end.wav", { "null", "doors_drclos4", "doors_dr1_end", NULL, "doorend", "null", "doorend", "doorend", "doorend", "doorend", "doorend", "null", "doorend", "doorend" } },
-	{ "sound/movers/plats/pt1_strt.wav", { "dspstart", "plats_medplat1", "plats_pt1_strt", NULL, "lift", "lift", "door", "lift", "lift", "lift", "lift", "lift", "lift", "lift" } },
-	{ "sound/movers/plats/pt1_end.wav", { "dspstop", "plats_medplat2", "plats_pt1_end", NULL, "liftend", "liftend", "doorend", "liftend", "liftend", "liftend", "liftend", "liftend", "liftend", "liftend" } },
-	{ "sound/movers/switches/butn2.wav", { "dsswtchn", "buttons_airbut1", "switches_butn2", NULL, "button", "button", "button", "button", "button", "button", "button", "button", "button", "button" } },
-	{ "sound/world/fire1.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },	// Dauergeräusche der Maps von Quake 3
-	{ "sound/world/firesoft.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/fireloud.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/lava_short.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
-	{ "sound/world/wind1.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
-	{ "sound/world/drone6.wav", { "null", "amb_hum", "amb_hum", NULL, "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum" } },
-	{ "sound/world/portal01.wav", { "null", "amb_machine", "amb_machine", NULL, "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine" } },
-	{ "sound/world/ambient/x_ominous.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
-	{ "sound/world/jumppad.wav", { "dsskeswg", "ambience_windfly", "misc_windfly", NULL, "pad", "pad", "pad", "pad", "pad", "pad", "pad", "jump", "pad", "pad" } },
-	{ "sound/items/respawn1.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn" } },
-	{ "sound/items/poweruprespawn.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn" } },
-	{ "sound/items/damage3.wav", { "null", "items_damage3", "items_damage3", NULL, "quad", "null", "quad", "quad", "quad", "quad", "quad", "null", "quad", "quad" } },
-	{ "sound/items/wearoff.wav", { NULL, "items_damage2", "items_damage2", NULL, "ampout", NULL, NULL, NULL, "ampout", "ampout", "ampout", NULL, "ampout", "ampout" } },
-	{ "sound/weapons/change.wav", { "null", "null", "null", NULL, "null", "weapon", "null", "null", "null", "change", "change", "null", "change", "null" } },
-	{ "sound/player/land1.wav", { "dsoof", "player_land", "player_land1", NULL, "land", "land", "land", "land", "land", "step1", "land", "land", "land", "land" } },
-	{ "sound/player/watr_in.wav", { "null", "player_inh2o", "player_watr_in", NULL, "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin" } },
-	{ "sound/player/watr_out.wav", { "null", "misc_outwater", "player_watr_out", NULL, "waterout", "null", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout" } },
-	{ "sound/player/watr_un.wav", { "null", "null", "player_watr_un", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/player/footsteps/step%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
-	{ "sound/player/footsteps/boot%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
-	{ "sound/player/footsteps/flesh%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
-	{ "sound/player/footsteps/mech%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
-	{ "sound/player/footsteps/energy%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i" } },
-	{ "sound/player/footsteps/clank%i.wav", { "null", "null", "player_step%i", NULL, "metal%i", "null", "metal%i", "metal%i", "null", "metal%i", "metal%i", "null", "metal%i", "metal%i" } },
-	{ "sound/player/footsteps/splash%i.wav", { "null", "misc_water1", "player_wade1", NULL, "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash" } },
+	{ "sound/movers/doors/dr1_strt.wav", { "dsdoropn", "doors_doormv1", "doors_dr1_strt", NULL, "door", "door", "door", "door", "door", "door", "door", "door", "door", "door", "door" } },
+	{ "sound/movers/doors/dr1_end.wav", { "null", "doors_drclos4", "doors_dr1_end", NULL, "doorend", "null", "doorend", "doorend", "doorend", "doorend", "doorend", "null", "doorend", "doorend", "doorend" } },
+	{ "sound/movers/plats/pt1_strt.wav", { "dspstart", "plats_medplat1", "plats_pt1_strt", NULL, "lift", "lift", "door", "lift", "lift", "lift", "lift", "lift", "lift", "lift", "lift" } },
+	{ "sound/movers/plats/pt1_end.wav", { "dspstop", "plats_medplat2", "plats_pt1_end", NULL, "liftend", "liftend", "doorend", "liftend", "liftend", "liftend", "liftend", "liftend", "liftend", "liftend", "liftend" } },
+	{ "sound/movers/switches/butn2.wav", { "dsswtchn", "buttons_airbut1", "switches_butn2", NULL, "button", "button", "button", "button", "button", "button", "button", "button", "button", "button", "button" } },
+	{ "sound/world/fire1.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },	// Dauergeräusche der Maps von Quake 3
+	{ "sound/world/firesoft.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/fireloud.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/lava_short.wav", { "null", "amb_fire", "amb_fire", NULL, "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire", "amb_fire" } },
+	{ "sound/world/wind1.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
+	{ "sound/world/drone6.wav", { "null", "amb_hum", "amb_hum", NULL, "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum", "amb_hum" } },
+	{ "sound/world/portal01.wav", { "null", "amb_machine", "amb_machine", NULL, "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine", "amb_machine" } },
+	{ "sound/world/ambient/x_ominous.wav", { "null", "amb_wind", "amb_wind", NULL, "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind", "amb_wind" } },
+	{ "sound/world/jumppad.wav", { "dsskeswg", "ambience_windfly", "misc_windfly", NULL, "pad", "pad", "pad", "pad", "pad", "pad", "pad", "jump", "pad", "pad", "pad" } },
+	{ "sound/items/respawn1.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn" } },
+	{ "sound/items/poweruprespawn.wav", { "dsitmbk", "items_itembk2", "items_respawn1", NULL, "respawn", "tele", "tele", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn", "respawn" } },
+	{ "sound/items/damage3.wav", { "null", "items_damage3", "items_damage3", NULL, "quad", "null", "quad", "quad", "quad", "quad", "quad", "null", "quad", "quad", "quad" } },
+	{ "sound/items/wearoff.wav", { NULL, "items_damage2", "items_damage2", NULL, "ampout", NULL, NULL, NULL, "ampout", "ampout", "ampout", NULL, "ampout", "ampout", "ampout" } },
+	{ "sound/weapons/change.wav", { "null", "null", "null", NULL, "null", "weapon", "null", "null", "null", "change", "change", "null", "change", "null", "null" } },
+	{ "sound/player/land1.wav", { "dsoof", "player_land", "player_land1", NULL, "land", "land", "land", "land", "land", "step1", "land", "land", "land", "land", "land" } },
+	{ "sound/player/watr_in.wav", { "null", "player_inh2o", "player_watr_in", NULL, "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin", "waterin" } },
+	{ "sound/player/watr_out.wav", { "null", "misc_outwater", "player_watr_out", NULL, "waterout", "null", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout", "waterout" } },
+	{ "sound/player/watr_un.wav", { "null", "null", "player_watr_un", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/player/footsteps/step%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "step%i" } },
+	{ "sound/player/footsteps/boot%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "step%i" } },
+	{ "sound/player/footsteps/flesh%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "step%i" } },
+	{ "sound/player/footsteps/mech%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "step%i" } },
+	{ "sound/player/footsteps/energy%i.wav", { "null", "null", "player_step%i", NULL, "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "null", "step%i", "step%i", "step%i" } },
+	{ "sound/player/footsteps/clank%i.wav", { "null", "null", "player_step%i", NULL, "metal%i", "null", "metal%i", "metal%i", "null", "metal%i", "metal%i", "null", "metal%i", "metal%i", "metal%i" } },
+	{ "sound/player/footsteps/splash%i.wav", { "null", "misc_water1", "player_wade1", NULL, "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash", "splash" } },
 	// Der Ansager. Doom, Quake 1, Quake 2 und Duke hatten keinen; Lob gibt es bei Unreal für Serien, siehe Praise
-	{ "sound/feedback/three.wav", { "null", "null", "null", NULL, "three", "null", "three", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/two.wav", { "null", "null", "null", NULL, "two", "null", "two", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/one.wav", { "null", "null", "null", NULL, "one", "null", "one", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/fight.wav", { "null", "null", "null", NULL, "null", "null", "play", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/prepare.wav", { "null", "null", "null", NULL, "prepare", "null", "prepare", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/takenlead.wav", { "null", "null", "null", NULL, "lead", "null", "lead", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/lostlead.wav", { "null", "null", "null", NULL, "lost", "null", "lost", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/tiedlead.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/1_minute.wav", { "null", "null", "null", NULL, "min1", "null", "min1", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/5_minute.wav", { "null", "null", "null", NULL, "min5", "null", "min5", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/sudden_death.wav", { "null", "null", "null", NULL, "null", "null", "overtime", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/1_frag.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/2_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/3_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/impressive.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/excellent.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/humiliation.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/denied.wav", { "null", "null", "null", NULL, "null", "null", "denied", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/voc_holyshit.wav", { "null", "null", "null", NULL, "null", "null", "multi7", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/vote_now.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/vote_passed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/vote_failed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/three.wav", { "null", "null", "null", NULL, "three", "null", "three", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/two.wav", { "null", "null", "null", NULL, "two", "null", "two", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/one.wav", { "null", "null", "null", NULL, "one", "null", "one", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/fight.wav", { "null", "null", "null", NULL, "null", "null", "play", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/prepare.wav", { "null", "null", "null", NULL, "prepare", "null", "prepare", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/takenlead.wav", { "null", "null", "null", NULL, "lead", "null", "lead", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/lostlead.wav", { "null", "null", "null", NULL, "lost", "null", "lost", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/tiedlead.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/1_minute.wav", { "null", "null", "null", NULL, "min1", "null", "min1", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/5_minute.wav", { "null", "null", "null", NULL, "min5", "null", "min5", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/sudden_death.wav", { "null", "null", "null", NULL, "null", "null", "overtime", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/1_frag.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/2_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/3_frags.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/impressive.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/excellent.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/humiliation.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/denied.wav", { "null", "null", "null", NULL, "null", "null", "denied", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/voc_holyshit.wav", { "null", "null", "null", NULL, "null", "null", "multi7", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_now.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_passed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/vote_failed.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" } },
 	// Capture the Flag. Wer es nicht kannte, nimmt einen Klang aus seinem Spiel
-	{ "sound/teamplay/flagtaken_yourteam.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp" } },
-	{ "sound/teamplay/flagtaken_opponent.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp" } },
-	{ "sound/teamplay/flagcapture_yourteam.wav", { "dsgetpow", "flagcap", "flagcap", NULL, "flagcap", "atomic", "flagcap", "bighealth", "bighealth", "bighealth", "null", "laugh", "bighealth", "bighealth" } },
-	{ "sound/teamplay/flagcapture_opponent.wav", { "dsgetpow", "flagcap", "flagcap", NULL, "flagcap", "atomic", "flagcap", "bighealth", "bighealth", "bighealth", "null", "laugh", "bighealth", "bighealth" } },
-	{ "sound/teamplay/flagreturn_yourteam.wav", { "dsitmbk", "flagret", "flagret", NULL, "flagret", "tele", "null", "respawn", "respawn", "respawn", "null", "tele", "respawn", "respawn" } },
-	{ "sound/teamplay/flagreturn_opponent.wav", { "dsitmbk", "flagret", "flagret", NULL, "flagret", "tele", "null", "respawn", "respawn", "respawn", "null", "tele", "respawn", "respawn" } },
-	{ "sound/teamplay/voc_you_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp" } },
-	{ "sound/teamplay/voc_team_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp" } },
-	{ "sound/teamplay/voc_enemy_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp" } },
-	{ "sound/teamplay/voc_red_returned.wav", { "null", "null", "null", NULL, "null", "null", "redret", "null", "null", "null", "redret", "null", "null", "null" } },
-	{ "sound/teamplay/voc_blue_returned.wav", { "null", "null", "null", NULL, "null", "null", "blueret", "null", "null", "null", "blueret", "null", "null", "null" } },
-	{ "sound/teamplay/voc_red_scores.wav", { "null", "null", "null", NULL, "null", "null", "redscores", "null", "null", "null", "redscores", "null", "null", "null" } },
-	{ "sound/teamplay/voc_blue_scores.wav", { "null", "null", "null", NULL, "null", "null", "bluescores", "null", "null", "null", "bluescores", "null", "null", "null" } },
-	{ "sound/feedback/redleads.wav", { "null", "null", "null", NULL, "null", "null", "redleads", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/blueleads.wav", { "null", "null", "null", NULL, "null", "null", "blueleads", "null", "null", "null", "null", "null", "null", "null" } },
-	{ "sound/feedback/teamstied.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "tied", "null", "null", "null" } },
+	{ "sound/teamplay/flagtaken_yourteam.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp", "flagtk" } },
+	{ "sound/teamplay/flagtaken_opponent.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp", "flagtk" } },
+	{ "sound/teamplay/flagcapture_yourteam.wav", { "dsgetpow", "flagcap", "flagcap", NULL, "flagcap", "atomic", "flagcap", "bighealth", "bighealth", "bighealth", "null", "laugh", "bighealth", "bighealth", "flagcap" } },
+	{ "sound/teamplay/flagcapture_opponent.wav", { "dsgetpow", "flagcap", "flagcap", NULL, "flagcap", "atomic", "flagcap", "bighealth", "bighealth", "bighealth", "null", "laugh", "bighealth", "bighealth", "flagcap" } },
+	{ "sound/teamplay/flagreturn_yourteam.wav", { "dsitmbk", "flagret", "flagret", NULL, "flagret", "tele", "null", "respawn", "respawn", "respawn", "null", "tele", "respawn", "respawn", "flagret" } },
+	{ "sound/teamplay/flagreturn_opponent.wav", { "dsitmbk", "flagret", "flagret", NULL, "flagret", "tele", "null", "respawn", "respawn", "respawn", "null", "tele", "respawn", "respawn", "flagret" } },
+	{ "sound/teamplay/voc_you_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp", "flagtk" } },
+	{ "sound/teamplay/voc_team_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp", "flagtk" } },
+	{ "sound/teamplay/voc_enemy_flag.wav", { "dsitemup", "flagtk", "flagtk", NULL, "flagtk", "get", "null", "amp", "amp", "w_pkup", "null", "power", "amp", "amp", "flagtk" } },
+	{ "sound/teamplay/voc_red_returned.wav", { "null", "null", "null", NULL, "null", "null", "redret", "null", "null", "null", "redret", "null", "null", "null", "null" } },
+	{ "sound/teamplay/voc_blue_returned.wav", { "null", "null", "null", NULL, "null", "null", "blueret", "null", "null", "null", "blueret", "null", "null", "null", "null" } },
+	{ "sound/teamplay/voc_red_scores.wav", { "null", "null", "null", NULL, "null", "null", "redscores", "null", "null", "null", "redscores", "null", "null", "null", "null" } },
+	{ "sound/teamplay/voc_blue_scores.wav", { "null", "null", "null", NULL, "null", "null", "bluescores", "null", "null", "null", "bluescores", "null", "null", "null", "null" } },
+	{ "sound/feedback/redleads.wav", { "null", "null", "null", NULL, "null", "null", "redleads", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/blueleads.wav", { "null", "null", "null", NULL, "null", "null", "blueleads", "null", "null", "null", "null", "null", "null", "null", "null" } },
+	{ "sound/feedback/teamstied.wav", { "null", "null", "null", NULL, "null", "null", "null", "null", "null", "null", "tied", "null", "null", "null", "null" } },
 };
 static struct { sfxHandle_t q3, to[ERA_COUNT]; } soundMap[ARRAY_LEN( worldSounds ) * 4];
 static int	numMapped;
@@ -611,7 +631,13 @@ static const char *allModels[ERA_COUNT] = { "",
 	"player player2 player3 head head2 head3 medbox medbox_l vial keg shard thigh armor udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock rocket grenade gel star chunk flakshell blade shell gib2 gib3 gib4 "
 	"v_hammer v_mini v_flak v_pulse v_eight v_bio v_sniper v_ripper v_enforcer v_shock g_mini g_flak g_pulse g_eight g_bio g_sniper g_ripper g_enforcer g_shock "
 	"w_hammer w_mini w_flak w_pulse w_eight w_bio w_sniper w_ripper w_enforcer w_shock w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sniper w2_ripper w2_enforcer w2_shock "
-	"w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sniper w3_ripper w3_enforcer w3_shock"
+	"w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sniper w3_ripper w3_enforcer w3_shock",
+	"player player2 player3 head head2 head3 medbox medbox_l vial keg shard thigh armor belt udamage a_mini a_flak a_pulse a_rocket a_bio a_sniper a_shock a_war grenade shell shell2 gib1 gib2 gib3 gib4 mine satchel "
+	"v_hammer v_mini v_flak v_pulse v_eight v_bio v_sun v_sniper v_war v_ripper v_enforcer v_shock v_four v_five "
+	"g_mini g_flak g_pulse g_eight g_bio g_sun g_sniper g_war g_ripper g_enforcer g_shock g_four g_five "
+	"w_hammer w_mini w_flak w_pulse w_eight w_bio w_sun w_sniper w_war w_ripper w_enforcer w_shock w_four w_five "
+	"w2_hammer w2_mini w2_flak w2_pulse w2_eight w2_bio w2_sun w2_sniper w2_war w2_ripper w2_enforcer w2_shock w2_four w2_five "
+	"w3_hammer w3_mini w3_flak w3_pulse w3_eight w3_bio w3_sun w3_sniper w3_war w3_ripper w3_enforcer w3_shock w3_four w3_five"
 };
 
 static char *ReadText( const char *path, qboolean needed ) {
@@ -879,7 +905,7 @@ void CG_EraInit( void ) {
 		}
 	}
 	for ( i = ERA_UT ; i < ERA_COUNT ; i++ ) {
-		p = !HasEra( i ) ? "" : i == ERA_DUKE ? (char *)dukeSounds : i == ERA_TUROK ? (char *)turokSounds : i == ERA_HEXEN ? (char *)hexenSounds : i == ERA_ET ? (char *)etSounds : i == ERA_EF ? (char *)efSounds : i == ERA_BLOOD ? (char *)bloodSounds : i == ERA_HL ? (char *)hlSounds : i == ERA_U1 ? (char *)unrealSounds : (char *)utSounds;
+		p = !HasEra( i ) ? "" : i == ERA_DUKE ? (char *)dukeSounds : i == ERA_TUROK ? (char *)turokSounds : i == ERA_HEXEN ? (char *)hexenSounds : i == ERA_ET ? (char *)etSounds : i == ERA_EF ? (char *)efSounds : i == ERA_BLOOD ? (char *)bloodSounds : i == ERA_HL ? (char *)hlSounds : i == ERA_U1 ? (char *)unrealSounds : i == ERA_B2 ? (char *)blood2Sounds : (char *)utSounds;
 		while ( *( s = COM_Parse( &p ) ) ) {
 			Snd( va( "%s/snd/%s", dirs[i], s ) );
 		}
@@ -1172,7 +1198,7 @@ void CG_EraAddEffects( void ) {
 				VectorScale( f->velocity, 0.6f, f->velocity );
 				if ( f->shell ) {
 					f->shell = qfalse;
-					trap_S_StartSound( tr.endpos, ENTITYNUM_WORLD, CHAN_AUTO, Snd( CG_ViewEra() == ERA_HL ? f->model == Model( ERA_HL, "shell2" ) ? "hl/snd/shell2" : "hl/snd/shell" : CG_ViewEra() == ERA_ET ? "et/snd/shell" : CG_ViewEra() == ERA_U1 ? "u1/snd/shell" : "ut/snd/shell" ) );
+					trap_S_StartSound( tr.endpos, ENTITYNUM_WORLD, CHAN_AUTO, Snd( CG_ViewEra() == ERA_HL || CG_ViewEra() == ERA_B2 ? va( "%s/snd/shell%s", dirs[CG_ViewEra()], f->model == Model( CG_ViewEra(), "shell2" ) ? "2" : "" ) : CG_ViewEra() == ERA_ET ? "et/snd/shell" : CG_ViewEra() == ERA_U1 ? "u1/snd/shell" : "ut/snd/shell" ) );
 				}
 				if ( tr.plane.normal[2] > 0.7f && VectorLength( f->velocity ) < 60 ) {	// liegt
 					f->bounce = qfalse;
@@ -1337,6 +1363,7 @@ static const struct { byte era, weapon, alt, shots; const char *loop, *start, *e
 	{ ERA_TUROK, WP_LIGHTNING, 0, 0, "tk/snd/sun", NULL, NULL },
 	{ ERA_UT, WP_ERA_FOUR, 0, 0, "ut/snd/four", NULL, NULL },
 	{ ERA_HL, WP_LIGHTNING, 0, 0, "hl/snd/sunrun", "hl/snd/sun", "hl/snd/sundown" },
+	{ ERA_B2, WP_LIGHTNING, 0, 0, "b2/snd/sun", NULL, NULL },
 };
 
 // CG_EraFireSound merkt sich beim Schuss die Schleife, hier läuft sie bis zum Loslassen
@@ -1454,7 +1481,7 @@ qboolean CG_EraCarry( centity_t *cent ) {
 // Wo die Figur ihre Waffe hält. Das steht Bild für Bild im Kopf der umgewandelten Waffenmodelle, als kleinster und größter Punkt
 #define HAND_FRAMES	200
 static void HandAt( int era, int frame, vec3_t at ) {
-	static const char	*guns[ERA_COUNT] = { [ERA_Q2] = "w_railgun", [ERA_UT] = "w_shock", [ERA_U4] = "w_shock", [ERA_TUROK] = "w_eight", [ERA_ET] = "w_ripper", [ERA_EF] = "w_shock", [ERA_HL] = "w_shock", [ERA_U1] = "w_shock" };
+	static const char	*guns[ERA_COUNT] = { [ERA_Q2] = "w_railgun", [ERA_UT] = "w_shock", [ERA_U4] = "w_shock", [ERA_TUROK] = "w_eight", [ERA_ET] = "w_ripper", [ERA_EF] = "w_shock", [ERA_HL] = "w_shock", [ERA_U1] = "w_shock", [ERA_B2] = "w_mini" };
 	static float		boxes[ERA_COUNT][HAND_FRAMES][14];
 	static int			count[ERA_COUNT];
 	int					head[27], i;
@@ -2104,6 +2131,59 @@ static void HlMissile( centity_t *cent, const vec3_t at, int slot ) {
 	trap_R_AddRefEntityToScene( &re );
 }
 
+// Geschosse aus Blood II: leuchtende Bilder, nur Granaten sind Modelle
+static void Blood2Missile( centity_t *cent, const vec3_t at, int slot ) {
+	const entityState_t	*es = &cent->currentState;
+	const int			t = cg.time / 70;
+	const char			*fly = NULL;
+	refEntity_t			re;
+
+	if ( slot == 3 ) {	// Tesla, im zweiten Feuer eine große Kugel
+		fly = "teslafly";
+		Card( va( es->frame == 1 ? "b2/kugel%i" : "b2/tesla%i", t % ( es->frame == 1 ? 5 : 4 ) ), at, es->frame == 1 ? 34 : 18, 0, 1, 1, 1 );
+		trap_R_AddLightToScene( at, es->frame == 1 ? 260 : 150, 0.3f, 0.5f, 1 );
+	} else if ( slot == 4 || slot == 7 || ( slot == 5 && es->EF_LOOK == 1 ) ) {	// Napalm und brennendes Insektenspray
+		fly = "rocketfly";
+		Card( va( "b2/napalm%i", t % 7 ), at, slot == 5 ? 14 : 20, 0, 1, 1, 1 );
+		Trail( cent, at, ERA_B2, qfalse );
+		trap_R_AddLightToScene( at, 200, 1, 0.65f, 0.25f );
+	} else if ( slot == 5 ) {
+		fly = "shellfly";
+		Trail( cent, at, ERA_B2, qfalse );
+		memset( &re, 0, sizeof( re ) );
+		VectorCopy( at, re.origin );
+		VectorCopy( at, re.oldorigin );
+		re.hModel = Model( ERA_B2, "grenade" );
+		re.renderfx = RF_NOSHADOW | RF_MINLIGHT;
+		BG_EvaluateTrajectoryDelta( &es->pos, cg.time, re.axis[0] );
+		if ( VectorNormalize( re.axis[0] ) == 0 ) {
+			re.axis[0][0] = 1;
+		}
+		RotateAroundDirection( re.axis, 0 );
+		trap_R_AddRefEntityToScene( &re );
+	} else if ( slot == 6 ) {	// Singularität
+		fly = "nukefly";
+		Card( va( "b2/sing%i", t % 13 ), at, 70, 0, 1, 1, 1 );
+		trap_R_AddLightToScene( at, 300, 0.5f, 0.6f, 1 );
+	} else if ( slot == 2 ) {	// Leuchtkugel
+		static int	next[MAX_GENTITIES];
+
+		fly = "flarefly";
+		Card( "b2/funke0", at, 12, cg.time * 0.004f, 1, 1, 1 );
+		trap_R_AddLightToScene( at, 180, 1, 0.5f, 0.2f );
+		if ( cg.time - next[es->number] >= 25 || cg.time < next[es->number] ) {
+			next[es->number] = cg.time;
+			Glow( "b2/licht0", at, 5, -3, 350, 0.9f, 0.35f, 0.1f );
+		}
+	} else {
+		Card( "b2/laser0", at, 9, 0, 1, 1, 1 );
+		trap_R_AddLightToScene( at, 120, 0.3f, 1, 0.2f );
+	}
+	if ( fly ) {
+		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( va( "b2/snd/%s", fly ) ) );
+	}
+}
+
 // Geschosse aus Unreal: Lichtkugeln der Dispersion Pistol und der ASMD, alles andere sind Modelle
 static void UnrealMissile( centity_t *cent, const vec3_t at, int slot ) {
 	const entityState_t	*es = &cent->currentState;
@@ -2218,7 +2298,7 @@ static void HexenMissile( centity_t *cent, const vec3_t at, int slot ) {
 #define ROPE_LINKS	64
 
 static void Rope( int era, const vec3_t hook, const vec3_t hand ) {
-	static const char	*tex[ERA_COUNT] = { "kette", "tau", "kabel", "kette", "kabel", "kabel", "kabel", "sehne", "kette", "kabel", "kabel", "kette", "kabel", "kette" };
+	static const char	*tex[ERA_COUNT] = { "kette", "tau", "kabel", "kette", "kabel", "kabel", "kabel", "sehne", "kette", "kabel", "kabel", "kette", "kabel", "kette", "kette" };
 	const qhandle_t		link = ToolModel( era, "chain" );
 	const float			period = !strcmp( tex[era], "kette" ) ? 8 : 6;
 	vec3_t				d, side, eye, mid;
@@ -2324,7 +2404,8 @@ void CG_EraToolSound( int num, int what ) {
 		{ "change", "ballbounce", "button", "change", "respawn", "noammo" },
 		{ "toss", "forkwall", "button", "toss", "respawn", "button" },
 		{ "cock", "bolthit", "button", "change", "respawn", "button" },
-		{ "bladefly", "bladehit", "button", "bladefly", "respawn", "button" }
+		{ "bladefly", "bladehit", "button", "bladefly", "respawn", "button" },
+		{ "four", "fistwall", "button", "four", "respawn", "button" }
 	};
 	const int			era = CG_ViewEra();
 
@@ -2335,7 +2416,7 @@ void CG_EraToolSound( int num, int what ) {
 
 // Bomben, Minen und Snarks mit eigenem Aussehen. qfalse: In dieser Ära sieht so etwas aus wie ihre Granate
 static qboolean Bomb( centity_t *cent, const vec3_t from, bomb_t kind, int era ) {
-	static const char	*armed[ERA_COUNT] = { [ERA_DUKE] = "duke/snd/tripon", [ERA_BLOOD] = "bl/snd/arm", [ERA_HL] = "hl/snd/trip" };
+	static const char	*armed[ERA_COUNT] = { [ERA_DUKE] = "duke/snd/tripon", [ERA_BLOOD] = "bl/snd/arm", [ERA_HL] = "hl/snd/trip", [ERA_B2] = "b2/snd/arm" };
 	const entityState_t	*es = &cent->currentState;
 	entAnim_t			*a = &anims[es->number];
 	const char			*model = NULL;
@@ -2372,6 +2453,8 @@ static qboolean Bomb( centity_t *cent, const vec3_t from, bomb_t kind, int era )
 	}
 	if ( era == ERA_HL ) {
 		model = kind == BOMB_SNARK ? "snark" : kind == BOMB_REMOTE ? "satchel" : "mine";
+	} else if ( era == ERA_B2 ) {
+		model = kind == BOMB_REMOTE ? "satchel" : "mine";
 	} else if ( era == ERA_TUROK && kind != BOMB_SNARK ) {
 		model = "mine";
 	}
@@ -2512,6 +2595,10 @@ qboolean CG_EraMissile( centity_t *cent ) {
 	}
 	if ( era == ERA_U1 ) {
 		UnrealMissile( cent, at, slot );
+		return qtrue;
+	}
+	if ( era == ERA_B2 ) {
+		Blood2Missile( cent, at, slot );
 		return qtrue;
 	}
 	if ( era == ERA_BLOOD ) {
@@ -2713,8 +2800,8 @@ Einschläge, Blut, Fleisch, Teleport
 void CG_EraMeleeHit( vec3_t origin, int era, int weapon ) {
 	if ( era == ERA_HEXEN && weapon == WP_ERA_FOUR ) {
 		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "h2/snd/vorpal" ) );
-	} else if ( era == ERA_DUKE || era == ERA_BLOOD || era == ERA_HL ) {
-		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( era == ERA_HL ? "hl/snd/fist" : era == ERA_BLOOD ? "bl/snd/forkhit" : "duke/snd/kickhit" ) );
+	} else if ( era == ERA_DUKE || era == ERA_BLOOD || era == ERA_HL || era == ERA_B2 ) {
+		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( era == ERA_B2 ? "b2/snd/fist" : era == ERA_HL ? "hl/snd/fist" : era == ERA_BLOOD ? "bl/snd/forkhit" : "duke/snd/kickhit" ) );
 	} else if ( era == ERA_DOOM || QUAKE1( era ) || era == ERA_ET || era == ERA_EF ) {
 		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( era == ERA_HEXEN ? "h2/snd/fist" : era == ERA_ET ? "et/snd/fist" : era == ERA_EF ? "ef/snd/fist" : era ? "q1/snd/player_axhit1" : weapon == WP_ERA_EXTRA ? "d/snd/dssawhit" : "d/snd/dspunch" ) );
 	}
@@ -2876,6 +2963,49 @@ static void HlHit( int weapon, int slot, const vec3_t origin, const vec3_t at, c
 	}
 }
 
+static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
+	const char	*snd = NULL;
+
+	if ( weapon == WP_NONE ) {
+		snd = "fistwall";
+		Dots( at, dir, 6, 40, 40, 400, 1.2f, 350, 255, 200, 120 );
+	} else if ( slot == 3 ) {
+		snd = "plasmahit";
+		Puff( "teshit", at, 5, 220, 0.3f, 0.5f, 1 )->frameTime = 60;
+		Mark( ERA_B2, "burn", origin, dir, 14 );
+	} else if ( slot >= 4 && slot <= 6 ) {
+		snd = slot == 4 ? "naphit" : slot == 6 ? "nuke" : va( "boom%s", rand() % 3 == 0 ? "" : rand() & 1 ? "2" : "3" );
+		Puff( slot == 4 ? "brand" : "boom", at, slot == 4 ? 14 : 15, 320, 1, 0.7f, 0.3f )->frameTime = 60;
+		if ( slot == 6 ) {
+			Glow( "b2/ring0", at, 50, 330, 700, 0.6f, 0.7f, 1 )->light = 600;
+		} else {
+			Dots( at, NULL, 40, 230, 0, 500, 1.6f, 700, 255, 180, 90 );
+		}
+		Mark( ERA_B2, "burn", origin, dir, slot == 6 ? 80 : 45 );
+	} else if ( slot == 7 ) {
+		if ( rand() % 4 == 0 ) {
+			Glow( "b2/rauch0", at, 10, 14, 500, 0.35f, 0.6f, 0.15f );
+		}
+	} else if ( weapon == WP_ERA_SHOTGUN ) {	// Leuchtkugel
+		snd = "flarehit";
+		Glow( "b2/funke0", at, 16, 14, 400, 1, 0.8f, 0.5f )->light = 220;
+		Dots( at, dir, 14, 70, 60, 400, 1.5f, 700, 255, 140, 50 );
+		Mark( ERA_B2, "burn", origin, dir, 9 );
+	} else if ( slot == 0 ) {	// Death-Ray
+		snd = "lashit";
+		Glow( "b2/laser0", at, 9, 10, 250, 1, 1, 1 )->light = 160;
+		Dots( at, dir, 10, 50, 50, 400, 1.3f, 400, 120, 255, 70 );
+		Mark( ERA_B2, "burn", origin, dir, 7 );
+	} else {
+		snd = random() < 0.35f ? va( "ric%i", 1 + rand() % 4 ) : NULL;
+		Dots( at, dir, 7, 45, 60, 400, 1.2f, 400, 255, 210, 130 );
+		Mark( ERA_B2, "bullet", origin, dir, 2.5f );
+	}
+	if ( snd ) {
+		trap_S_StartSound( (float *)origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "b2/snd/%s", snd ) ) );
+	}
+}
+
 static void BloodHit( int weapon, int slot, const vec3_t origin, const vec3_t at, const vec3_t dir ) {
 	static const struct { const char *snd, *seq; float tics; int light; float r, g, b; } hits[9] = {	// nach Slot
 		{ "flarehit", "SPARABCDEF", 2 }, { NULL, "SPARABCDEF", 2 }, { NULL, "SPARABCDEF", 2 }, { "teshit", "TESHABCDE", 2.5f, 200, 0.4f, 0.6f, 1 }, { "naphit", "NAPBABCDEFGHIJK", 2.6f, 320, 1, 0.7f, 0.3f },
@@ -2933,6 +3063,10 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 	}
 	if ( era == ERA_HL ) {
 		HlHit( weapon, slot, origin, at, dir );
+		return qtrue;
+	}
+	if ( era == ERA_B2 ) {
+		Blood2Hit( weapon, slot, origin, at, dir );
 		return qtrue;
 	}
 	if ( era == ERA_BLOOD ) {
@@ -3114,8 +3248,8 @@ qboolean CG_EraBleed( vec3_t origin, int entityNum ) {
 
 qboolean CG_EraGib( centity_t *cent ) {
 	static const char	*parts[ERA_COUNT][4] = { { NULL }, { "h_player", "gib1", "gib2", "gib3" }, { "head2", "sm_meat", "sm_meat", "sm_meat" }, { NULL }, { "gib1", "gib2", "gib3", "gib4" }, { "JIBSA", "JIBSB", "JIBSC", "JIBSD" }, { "gib1", "gib2", "gib3", "gib4" }, { "gib1", "gib2", "gib3", "gib4" }, { "head", "gib1", "gib2", "gib3" },
-		[ERA_BLOOD] = { "JIBSB", "JIBSA", "JIBSC", "JIBSD" }, [ERA_HL] = { "gib1", "gib2", "gib3", "gib4" }, [ERA_U1] = { "head", "gib2", "gib3", "gib4" } };
-	static const char	*snd[ERA_COUNT] = { "d/snd/dsslop", "q1/snd/player_udeath", "q2/snd/misc_udeath", NULL, "ut/snd/gib", "duke/snd/gib", "u4/snd/gib", "tk/snd/gib", "h2/snd/gib", "et/snd/gib", "ef/snd/gib", "bl/snd/gib", "hl/snd/gib", "u1/snd/gib" };
+		[ERA_BLOOD] = { "JIBSB", "JIBSA", "JIBSC", "JIBSD" }, [ERA_HL] = { "gib1", "gib2", "gib3", "gib4" }, [ERA_U1] = { "head", "gib2", "gib3", "gib4" }, [ERA_B2] = { "gib1", "gib2", "gib3", "gib4" } };
+	static const char	*snd[ERA_COUNT] = { "d/snd/dsslop", "q1/snd/player_udeath", "q2/snd/misc_udeath", NULL, "ut/snd/gib", "duke/snd/gib", "u4/snd/gib", "tk/snd/gib", "h2/snd/gib", "et/snd/gib", "ef/snd/gib", "bl/snd/gib", "hl/snd/gib", "u1/snd/gib", "b2/snd/gib" };
 	int					i, era = EntEra( cent->currentState.number );
 	fx_t				*f;
 	vec3_t				at;
@@ -3174,7 +3308,7 @@ void CG_EraBrass( centity_t *cent ) {
 	vec3_t		axis[3], at;
 	fx_t		*f;
 
-	if ( !( BUILD( era ) || era == ERA_UT || era == ERA_U1 || era == ERA_ET || era == ERA_HL ) || ( era == ERA_BLOOD && weapon == WP_ERA_SIDEARM ) || !( weapon == WP_ERA_SIDEARM || ( era == ERA_UT && weapon == WP_ERA_FIVE ) || weapon == WP_MACHINEGUN || ( era == ERA_ET && ( weapon == WP_SHOTGUN || weapon == WP_PLASMAGUN || weapon == WP_ERA_EXTRA ) ) || weapon == ( BUILD( era ) || era == ERA_HL ? WP_SHOTGUN : WP_RAILGUN ) ) || cg_brassTime.integer <= 0 ) {
+	if ( !( BUILD( era ) || era == ERA_UT || era == ERA_U1 || era == ERA_ET || era == ERA_HL || era == ERA_B2 ) || ( era == ERA_BLOOD && weapon == WP_ERA_SIDEARM ) || !( weapon == WP_ERA_SIDEARM || ( era == ERA_UT && weapon == WP_ERA_FIVE ) || weapon == WP_MACHINEGUN || ( era == ERA_ET && ( weapon == WP_SHOTGUN || weapon == WP_PLASMAGUN || weapon == WP_ERA_EXTRA ) ) || weapon == ( BUILD( era ) || era == ERA_HL || era == ERA_B2 ? WP_SHOTGUN : WP_RAILGUN ) ) || cg_brassTime.integer <= 0 ) {
 		return;
 	}
 	AnglesToAxis( cent->lerpAngles, axis );
@@ -3188,7 +3322,7 @@ void CG_EraBrass( centity_t *cent ) {
 		f->era = era;
 		f->start += weapon == WP_SHOTGUN ? 350 : 0;		// erst beim Durchladen
 	} else {
-		f->model = Model( era, era == ERA_HL && weapon == WP_SHOTGUN ? "shell2" : "shell" );
+		f->model = Model( era, ( era == ERA_HL || era == ERA_B2 ) && weapon == WP_SHOTGUN ? "shell2" : "shell" );
 		f->shell = qtrue;
 		RandomAxis( f );
 	}
@@ -3214,7 +3348,7 @@ void CG_EraItemFog( const centity_t *cent ) {
 }
 
 qboolean CG_EraTeleport( vec3_t origin ) {
-	static const char	*snd[ERA_COUNT] = { "d/snd/dstelept", "q1/snd/misc_r_tele1", "q2/snd/misc_tele1", NULL, "ut/snd/tele", "duke/snd/tele", "u4/snd/tele", "tk/snd/tele", "h2/snd/tele", "et/snd/tele", "ef/snd/tele", "bl/snd/tele", "hl/snd/tele", "u1/snd/tele" };
+	static const char	*snd[ERA_COUNT] = { "d/snd/dstelept", "q1/snd/misc_r_tele1", "q2/snd/misc_tele1", NULL, "ut/snd/tele", "duke/snd/tele", "u4/snd/tele", "tk/snd/tele", "h2/snd/tele", "et/snd/tele", "ef/snd/tele", "bl/snd/tele", "hl/snd/tele", "u1/snd/tele", "b2/snd/tele" };
 	int					era = CG_ViewEra();
 	vec3_t				at;
 
@@ -3307,6 +3441,9 @@ qboolean CG_EraFireSound( centity_t *cent ) {
 	if ( alt && ( era == ERA_EF ? weapon != WP_GAUNTLET && weapon != WP_ROCKET_LAUNCHER : UNREAL( era ) && ( altSounds[era == ERA_U1 ? 2 : era == ERA_U4] & 1 << weapon ) ) ) {
 		snd = va( "%salt", snd );
 	}
+	if ( era == ERA_B2 && alt && weapon != WP_ERA_SIDEARM && weapon < WP_ERA_FOUR ) {
+		snd = va( "%salt", snd );
+	}
 	if ( era == ERA_HL && ( weapon == WP_MACHINEGUN || weapon == WP_SHOTGUN ) && ( alt || ( weapon == WP_MACHINEGUN && rand() & 1 ) ) ) {
 		snd = va( "%s%s", snd, alt ? "alt" : "2" );
 	}
@@ -3341,7 +3478,7 @@ qboolean CG_EraFireSound( centity_t *cent ) {
 sfxHandle_t CG_EraCustomSound( int num, const char *name ) {
 	int			era = EntEra( num );
 	int			second = num >= 0 && num < MAX_GENTITIES ? Figure( &cg_entities[num].currentState ) : 0;
-	const char	*n = name + 1, *b = second == 1 ? "b" : second && ( UNREAL( era ) || era == ERA_EF || era == ERA_BLOOD ) ? "c" : "", *sex;
+	const char	*n = name + 1, *b = second == 1 ? "b" : second && ( UNREAL( era ) || era == ERA_EF || era == ERA_BLOOD || era == ERA_B2 ) ? "c" : "", *sex;
 
 	if ( era == ERA_Q3 || name[0] != '*' ) {
 		return 0;
@@ -3360,7 +3497,7 @@ sfxHandle_t CG_EraCustomSound( int num, const char *name ) {
 		b = era == ERA_DUKE || era == ERA_ET || era == ERA_HL || ( era == ERA_BLOOD && *n != 'd' && *n != 'p' ) ? "" : b;
 		return era >= ERA_ET && !strncmp( n, "gasp", 4 ) ? Snd( va( "%s/snd/gasp%s", dirs[era], era == ERA_U1 ? b : "" ) ) : !strncmp( n, "death", 5 ) ? Snd( era == ERA_DUKE ? "duke/snd/death" : va( "%s/snd/death%i%s", dirs[era], 1 + rand() % 4, b ) )
 			: !strncmp( n, "pain", 4 ) ? Snd( va( "%s/snd/pain%i%s", dirs[era], 1 + rand() % 4, b ) )
-			: !strncmp( n, "jump", 4 ) ? Snd( era == ERA_DUKE || era == ERA_ET ? "null" : va( "%s/snd/jump%s", dirs[era], b ) ) : !strncmp( n, "fall1", 5 ) ? Snd( va( "%s/snd/land%s", dirs[era], era == ERA_EF ? "" : b ) )
+			: !strncmp( n, "jump", 4 ) ? Snd( era == ERA_DUKE || era == ERA_ET ? "null" : va( "%s/snd/jump%s", dirs[era], b ) ) : !strncmp( n, "fall1", 5 ) ? Snd( va( "%s/snd/land%s", dirs[era], era == ERA_EF || era == ERA_B2 ? "" : b ) )
 			: !strncmp( n, "taunt", 5 ) || !strncmp( n, "falling", 7 ) ? Snd( "null" ) : 0;
 	}
 	if ( !strncmp( n, "death", 5 ) ) {
@@ -3574,6 +3711,11 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( angles, -5, cg.refdef.viewaxis[1], angles );
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
 		}
+		if ( era == ERA_B2 ) {	// Düse der Spraydose
+			VectorMA( cg.refdef.vieworg, 26, cg.refdef.viewaxis[0], angles );
+			VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
+			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
+		}
 		if ( era == ERA_TUROK ) {
 			VectorMA( cg.refdef.vieworg, 100, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, -16.5f, cg.refdef.viewaxis[1], angles );
@@ -3584,7 +3726,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 		}
 		CG_LightningBolt( &cg.predictedPlayerEntity, angles );
 	}
-	if ( cg.zoomed && ( UNREAL( era ) || era == ERA_ET || era == ERA_EF || era == ERA_HL ) ) {
+	if ( cg.zoomed && ( UNREAL( era ) || era == ERA_ET || era == ERA_EF || era == ERA_HL || era == ERA_B2 ) ) {
 		return qtrue;	// Blick durchs Zielfernrohr
 	}
 	if ( era == ERA_DOOM || !look->view ) {
@@ -3650,6 +3792,18 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 		VectorMA( angles, -6, cg.refdef.viewaxis[1], angles );
 		VectorMA( angles, -5.5f, cg.refdef.viewaxis[2], angles );
 		Card( va( "hl/blitz%i", cg.predictedPlayerEntity.muzzleFlashTime % 3 ), angles, 9, cg.predictedPlayerEntity.muzzleFlashTime, 1, 1, 1 );
+	}
+	if ( era == ERA_B2 && since < 60 && Flashes( ps->weapon, era ) && slot != 4 && slot != 6 && slot != 7 ) {
+		VectorMA( cg.refdef.vieworg, 34, cg.refdef.viewaxis[0], angles );
+		VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
+		VectorMA( angles, -5.5f, cg.refdef.viewaxis[2], angles );
+		Card( slot == 3 ? "b2/blitz3" : slot == 1 ? "b2/blitz0" : slot == 8 ? "b2/blitz2" : "b2/blitz1", angles, slot == 1 ? 9 : 14, slot == 8 ? 0 : cg.predictedPlayerEntity.muzzleFlashTime, 1, 1, 1 );
+	}
+	if ( era == ERA_B2 && since < 80 && ps->weapon == WP_ERA_EXTRA ) {
+		VectorMA( cg.refdef.vieworg, 34, cg.refdef.viewaxis[0], angles );
+		VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
+		VectorMA( angles, -5.5f, cg.refdef.viewaxis[2], angles );
+		Card( "b2/laser0", angles, 7, 0, 1, 1, 1 );
 	}
 	return qtrue;
 }
@@ -4218,7 +4372,7 @@ static int	boardTime;		// die Punktetafel steht gerade
 
 // Größe der Schrift für Unreal und Turok 2, die Bilder kommen verschieden groß
 static float TextScale( int era ) {
-	return cgs.glconfig.vidHeight / 900.0f * ( era == ERA_U4 ? 0.5f : era == ERA_TUROK || era == ERA_ET ? 0.6f : era == ERA_HEXEN ? 2.2f : era == ERA_EF ? 1.4f : era == ERA_HL ? 1.9f : 1 );
+	return cgs.glconfig.vidHeight / 900.0f * ( era == ERA_U4 ? 0.5f : era == ERA_TUROK || era == ERA_ET ? 0.6f : era == ERA_HEXEN ? 2.2f : era == ERA_EF ? 1.4f : era == ERA_HL ? 1.9f : era == ERA_B2 ? 1.7f : 1 );
 }
 
 // Text in der Schrift einer Ära, Koordinaten in Bildpunkten des Bildschirms. kx, ky: Größe eines Bildpunkts der Schrift
@@ -4412,7 +4566,8 @@ qboolean CG_EraCrosshair( void ) {
 		trap_R_SetColor( NULL );
 		return qtrue;
 	case ERA_ET:	g = Pic( "et/cross" ); k = cgs.glconfig.vidHeight / 640.0f; break;	// 48 von 480 Zeilen, das Bild hat 64
-	case ERA_EF:	g = Pic( "ef/cross" ); k = cgs.glconfig.vidHeight / 480.0f; break;
+	case ERA_EF:
+	case ERA_B2:	g = Pic( va( "%s/cross", dirs[CG_ViewEra()] ) ); k = cgs.glconfig.vidHeight / 480.0f; break;
 	case ERA_BLOOD:	Plus( cx, cy, 7 * k, k, red ); return qtrue;
 	case ERA_HL: {	// je Waffe ein eigenes, Brechstange und Granate haben keins
 		const int	w = cg.predictedPlayerState.weapon;
@@ -4457,7 +4612,7 @@ qboolean CG_EraFace( float x, float y, float w, float h, int clientNum ) {
 	const genPic_t		*g = second && era > ERA_Q1 && faces[era] ? Pic( va( "%s%i", faces[era], second + 1 ) ) : NULL;
 	float				k;
 
-	if ( era == ERA_ET || era == ERA_EF || era == ERA_HL || era == ERA_U1 ) {	// dort dreht sich der Kopf der Figur
+	if ( era == ERA_ET || era == ERA_EF || era == ERA_HL || era == ERA_U1 || era == ERA_B2 ) {	// dort dreht sich der Kopf der Figur
 		qhandle_t	head = Model( era, second == 2 ? "head3" : second ? "head2" : "head" );
 		vec3_t		origin = { 40, 0, -4 }, angles = { 0, 180, 0 };
 
@@ -4576,6 +4731,7 @@ qboolean CG_EraScoreboard( void ) {
 	case ERA_EF:
 	case ERA_HL:
 	case ERA_U1:
+	case ERA_B2:
 		Plate( mid - 440 * u, 120 * u, 880 * u, ( 74 + n * 58 ) * u, 0, 0, 0, 0.45f );
 		COM_StripExtension( cgs.mapname + 5, map, sizeof( map ) );	// maps/name.bsp
 		Write( era, map, mid, 128 * u, t, t, MIDDLE, white );
@@ -4596,6 +4752,7 @@ qboolean CG_EraScoreboard( void ) {
 		case ERA_EF:
 		case ERA_HL:
 		case ERA_U1:
+		case ERA_B2:
 		case ERA_UT:	Write( era, killer, mid, 86 * u, t, t, MIDDLE, white ); break;
 		default:		Write( era, killer, mid, ( QUAKE1( era ) ? 226 : 14 ) * sy, sx, sy, MIDDLE, white ); break;
 		}
@@ -5494,10 +5651,53 @@ static void UnrealHud( playerState_t *ps ) {
 	}
 }
 
+// Blood II: Hand, Käfer und Waffe im verzierten Rahmen, Bilder und Maße für 480 Zeilen
+static void Blood2Pic( const char *name, float x, float y ) {
+	const genPic_t	*g = Pic( name );
+	const float		u = cgs.glconfig.vidHeight / 480.0f;
+
+	if ( g ) {
+		trap_R_DrawStretchPic( x * u, y * u, g->w * u, g->h * u, 0, 0, g->s, g->t, g->shader );
+	}
+}
+
+static void Blood2Number( int value, float x, float y ) {
+	char	s[12];
+	int		i;
+
+	Com_sprintf( s, sizeof( s ), "%i", MAX( 0, value ) );
+	for ( i = 0 ; s[i] ; i++ ) {
+		Blood2Pic( va( "b2/d%c", s[i] ), x + 15 * i, y );
+	}
+}
+
+static void Blood2Hud( playerState_t *ps ) {
+	const float		wide = 480.0f * cgs.glconfig.vidWidth / cgs.glconfig.vidHeight;
+	const char		*gun = ps->weapon > WP_NONE && ps->weapon < ARSENAL && looks[ERA_B2][ps->weapon].view ? looks[ERA_B2][ps->weapon].view + 2 : NULL;
+	const genPic_t	*g = gun ? Pic( va( "b2/m_%s", gun ) ) : NULL;
+	const int		ammo = PoolAmmo( ps );
+
+	Blood2Pic( "b2/randl", 6, 432 );
+	Blood2Pic( "b2/health", 24, 438 );
+	Blood2Number( ps->stats[STAT_HEALTH], 56, 441 );
+	if ( ps->stats[STAT_ARMOR] > 0 ) {
+		Blood2Pic( "b2/randr", 134, 432 );
+		Blood2Pic( "b2/ruest", 154, 438 );
+		Blood2Number( ps->stats[STAT_ARMOR], 186, 441 );
+	}
+	if ( gun && ammo >= 0 ) {
+		Blood2Pic( "b2/randm", wide - 114, 433 );
+		Blood2Number( ammo, wide - 60 - ( ammo > 99 ? 22 : ammo > 9 ? 15 : 7 ), 441 );
+	}
+	if ( g ) {
+		Blood2Pic( g->name, wide - 60 - g->w / 2, 408 );
+	}
+}
+
 static const struct { float perDamage, min, max, fade; } painLook[ERA_COUNT] = {
 	[ERA_DOOM] = { 1 / 72.0f, 0.11f, 0.6f, 0.49f }, [ERA_Q1] = { 1.5f / 255, 30 / 255.0f, 0.59f, 0.59f }, [ERA_Q2] = { 0.01f, 0.2f, 0.6f, 0.6f },
 	[ERA_UT] = { 0.004f, 0.12f, 0.35f, 0.6f }, [ERA_DUKE] = { 0.01f, 0.22f, 0.6f, 0.47f }, [ERA_TUROK] = { 0.006f, 0.15f, 0.45f, 0.6f }, [ERA_HEXEN] = { 1.5f / 255, 30 / 255.0f, 0.59f, 0.59f }, [ERA_ET] = { 0.006f, 0.1f, 0.6f, 1 }, [ERA_EF] = { 0.005f, 0.1f, 0.4f, 0.8f },
-	[ERA_BLOOD] = { 0.008f, 0.15f, 0.55f, 0.55f }, [ERA_HL] = { 0.004f, 0.08f, 0.35f, 0.7f }, [ERA_U1] = { 0.004f, 0.12f, 0.35f, 0.6f } };
+	[ERA_BLOOD] = { 0.008f, 0.15f, 0.55f, 0.55f }, [ERA_HL] = { 0.004f, 0.08f, 0.35f, 0.7f }, [ERA_U1] = { 0.004f, 0.12f, 0.35f, 0.6f }, [ERA_B2] = { 0.006f, 0.12f, 0.45f, 0.6f } };
 static float	pain;
 
 // Treffer: wie stark rot, wohin kippt der Blick. Nach CG_DamageFeedback, das Richtung und Stärke schon ausgerechnet hat
@@ -5828,6 +6028,16 @@ void CG_EraPickup( const gitem_t *item ) {
 		default:			break;
 		}
 		break;
+	case ERA_B2:
+		switch ( type ) {
+		case IT_WEAPON:		s = name; break;
+		case IT_AMMO:		s = va( "%s Ammo", name ); break;
+		case IT_ARMOR:		s = q >= 100 ? "Necro-Ward" : q >= 50 ? "Ward" : va( "Ward +%i", n ); break;
+		case IT_HEALTH:		s = va( "%s +%i", q >= 100 ? "Super Health" : "Life Essence", n ); break;
+		case IT_POWERUP:	s = item->giTag == PW_QUAD ? "Anger" : name; break;
+		default:			break;
+		}
+		break;
 	default:	// Unreal Tournament
 		switch ( type ) {
 		case IT_WEAPON:		s = va( "You got the %s.", name ); break;
@@ -6150,6 +6360,7 @@ qboolean CG_EraHud( void ) {
 	case ERA_BLOOD:	BloodHud( &cg.predictedPlayerState );	Tints();	return qtrue;
 	case ERA_HL:	HlHud( &cg.predictedPlayerState );		return qtrue;
 	case ERA_U1:	UnrealHud( &cg.predictedPlayerState );	return qtrue;
+	case ERA_B2:	Blood2Hud( &cg.predictedPlayerState );	return qtrue;
 	}
 	return qfalse;
 }
@@ -6449,6 +6660,7 @@ int CG_EraWeaponKey( int key ) {
 		[ERA_BLOOD] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_ROCKET_LAUNCHER }, { WP_GRENADE_LAUNCHER, WP_ERA_FOUR, WP_ERA_FIVE }, { WP_LIGHTNING }, { WP_PLASMAGUN }, { WP_BFG }, { WP_RAILGUN } },
 		[ERA_U4] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM, WP_ERA_FOUR }, { WP_GRENADE_LAUNCHER }, { WP_ERA_EXTRA }, { WP_PLASMAGUN }, { WP_ERA_SHOTGUN, WP_ERA_FIVE }, { WP_MACHINEGUN }, { WP_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_RAILGUN, WP_BFG } },
 		[ERA_U1] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_PLASMAGUN }, { WP_ERA_EXTRA }, { WP_ROCKET_LAUNCHER }, { WP_SHOTGUN }, { WP_ERA_SHOTGUN }, { WP_GRENADE_LAUNCHER }, { WP_RAILGUN }, { WP_MACHINEGUN } },
+		[ERA_B2] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN, WP_ERA_SHOTGUN }, { WP_MACHINEGUN }, { WP_RAILGUN }, { WP_GRENADE_LAUNCHER, WP_ERA_FOUR, WP_ERA_FIVE }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING }, { WP_PLASMAGUN, WP_ERA_EXTRA }, { WP_BFG } },
 		[ERA_HL] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM, WP_ERA_EXTRA }, { WP_MACHINEGUN, WP_SHOTGUN }, { WP_ROCKET_LAUNCHER, WP_BFG }, { WP_GRENADE_LAUNCHER, WP_ERA_FOUR, WP_ERA_FIVE, WP_ERA_SHOTGUN }, { WP_RAILGUN }, { WP_LIGHTNING, WP_PLASMAGUN } },
 	};
 	const byte	*k;
@@ -6594,6 +6806,20 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 		trap_R_AddLightToScene( to, 180, 0.4f, 0.5f, 1 );
 		return qtrue;
 	}
+	if ( CG_ViewEra() == ERA_B2 ) {	// Insektenspray: grüner Nebel, der sich zum Ende hin ausbreitet
+		vec3_t	at;
+		float	i, k;
+
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		for ( i = fmod( cg.time * 0.5f, 12 ) ; i < len ; i += 12 ) {
+			k = Com_Clamp( 0.1f, 0.6f, 0.65f - 0.55f * i / FLAME_RANGE );
+			VectorMA( from, i, d, at );
+			at[2] += crandom() * ( 1 + i * 0.02f );
+			Card( "b2/rauch0", at, 3 + i * 0.09f, i, 0.7f * k, k, 0.3f * k );
+		}
+		return qtrue;
+	}
 	if ( FLAMES( CG_ViewEra() ) ) {	// Flammenwerfer: Feuerbälle, die zum Ende hin wachsen
 		vec3_t	right, at;
 		float	i, size;
@@ -6665,6 +6891,12 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	}
 	if ( CG_ViewEra() == ERA_EF ) {
 		EfShot( from, to, weapon );
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_B2 && weapon == WP_ERA_EXTRA ) {	// Death-Ray
+		core = trap_R_RegisterShader( "railCore" );
+		Ray( from, to, core, 3, 260, 70, 255, 30 );
+		Ray( from, to, core, 1, 260, 230, 255, 210 );
 		return qtrue;
 	}
 	if ( weapon == WP_PLASMAGUN || weapon == WP_ERA_SHOTGUN ) {	// Strahlenwaffen aus Elite Force II, gesehen aus einer anderen Ära
@@ -6803,12 +7035,12 @@ qboolean CG_EraBounce( int num ) {
 	int					era = CG_ViewEra(), weapon = es->weapon;
 
 	if ( es->eventParm && BG_EraBomb( weapon, es->generic1 ) ) {	// ein Snark beißt, eine Mine klickt
-		trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( es->generic1 == ERA_HL ? "hl/snd/snarkbite" : es->generic1 == ERA_BLOOD ? "bl/snd/det" : "tk/snd/bounce" ) );
+		trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( es->generic1 == ERA_HL ? "hl/snd/snarkbite" : es->generic1 == ERA_B2 ? "b2/snd/det" : es->generic1 == ERA_BLOOD ? "bl/snd/det" : "tk/snd/bounce" ) );
 		return qtrue;
 	}
 	if ( era == ERA_Q3 ) {
 		return qfalse;
 	}
-	trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( era == ERA_EF ? weapon == WP_GRENADE_LAUNCHER ? "ef/snd/bounce" : "ef/snd/ballbounce" : era == ERA_ET ? "et/snd/bounce" : era == ERA_HEXEN ? weapon == WP_ERA_SIDEARM ? "h2/snd/icehit" : weapon == WP_ERA_EXTRA ? "h2/snd/bladehit" : "h2/snd/bounce" : era == ERA_BLOOD ? "bl/snd/bounce" : era == ERA_HL ? "hl/snd/bounce" : era == ERA_DUKE ? "duke/snd/bounce" : era == ERA_TUROK ? "tk/snd/bounce" : UNREAL( era ) ? va( era == ERA_U1 && weapon != WP_ERA_SHOTGUN ? "%s/snd/bounce" : "%s/snd/bladehit", dirs[era] ) : era == ERA_Q2 ? "q2/snd/weapons_grenlb1b" : "q1/snd/weapons_bounce" ) );
+	trap_S_StartSound( NULL, num, CHAN_AUTO, Snd( era == ERA_EF ? weapon == WP_GRENADE_LAUNCHER ? "ef/snd/bounce" : "ef/snd/ballbounce" : era == ERA_ET ? "et/snd/bounce" : era == ERA_HEXEN ? weapon == WP_ERA_SIDEARM ? "h2/snd/icehit" : weapon == WP_ERA_EXTRA ? "h2/snd/bladehit" : "h2/snd/bounce" : era == ERA_BLOOD ? "bl/snd/bounce" : era == ERA_B2 ? "b2/snd/bounce" : era == ERA_HL ? "hl/snd/bounce" : era == ERA_DUKE ? "duke/snd/bounce" : era == ERA_TUROK ? "tk/snd/bounce" : UNREAL( era ) ? va( era == ERA_U1 && weapon != WP_ERA_SHOTGUN ? "%s/snd/bounce" : "%s/snd/bladehit", dirs[era] ) : era == ERA_Q2 ? "q2/snd/weapons_grenlb1b" : "q1/snd/weapons_bounce" ) );
 	return qtrue;
 }
