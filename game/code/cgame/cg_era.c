@@ -2967,6 +2967,7 @@ static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t a
 	static int		hell;
 	static vec3_t	hier;
 	const char		*snd = NULL;
+	char			name[16];	// nicht in va() lassen: das hat zwei Puffer, und Mark und Dots brauchen sie auch
 
 	if ( weapon == WP_NONE ) {
 		snd = "fistwall";
@@ -2976,7 +2977,8 @@ static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t a
 		Puff( "teshit", at, 5, 220, 0.3f, 0.5f, 1 )->frameTime = 60;
 		Mark( ERA_B2, "burn", origin, dir, 14 );
 	} else if ( slot >= 4 && slot <= 6 ) {
-		snd = slot == 4 ? "naphit" : slot == 6 ? "nuke" : va( "boom%s", rand() % 3 == 0 ? "" : rand() & 1 ? "2" : "3" );
+		snd = slot == 4 ? "naphit" : slot == 6 ? "nuke" : name;
+		Com_sprintf( name, sizeof( name ), "boom%s", rand() % 3 == 0 ? "" : rand() & 1 ? "2" : "3" );
 		Puff( slot == 4 ? "brand" : "boom", at, slot == 4 ? 14 : 15, 320, 1, 0.7f, 0.3f )->frameTime = 60;
 		if ( slot == 6 ) {
 			Glow( "b2/ring0", at, 50, 330, 700, 0.6f, 0.7f, 1 )->light = 600;
@@ -2999,7 +3001,8 @@ static void Blood2Hit( int weapon, int slot, const vec3_t origin, const vec3_t a
 		Dots( at, dir, 10, 50, 50, 400, 1.3f, 400, 120, 255, 70 );
 		Mark( ERA_B2, "burn", origin, dir, 7 );
 	} else {
-		snd = random() < 0.35f ? va( "ric%i", 1 + rand() % 4 ) : NULL;
+		snd = random() < 0.35f ? name : NULL;
+		Com_sprintf( name, sizeof( name ), "ric%i", 1 + rand() % 4 );
 		Dots( at, dir, 7, 45, 60, 400, 1.2f, 400, 255, 210, 130 );
 		Mark( ERA_B2, "bullet", origin, dir, 2.5f );
 	}
