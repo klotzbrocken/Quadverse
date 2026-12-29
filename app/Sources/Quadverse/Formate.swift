@@ -75,6 +75,13 @@ struct Bild {
         z.px = px.map { p in guard p >= 0 else { return p }; let i = Int(p) * 3, h = (0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2])) / l; return Unreal.farbe(Int(min(255, ton.x * h)), Int(min(255, ton.y * h)), Int(min(255, ton.z * h))) }
         return z
     }
+    /// Doom II Enhanced bringt Schirmbilder und Statusleiste 426 Punkte breit mit, das Spiel rechnet mit 320: die Mitte bleibt. Manche Fassungen gleichen die Breite über `links` aus, das entfällt dann.
+    var auf320: Bild {
+        guard w > 320 else { return self }
+        var z = Bild(320, h); let x = (w - 320) / 2; z.oben = oben; z.hd = hd
+        for y in 0..<h { z.px.replaceSubrange(y * 320..<(y + 1) * 320, with: px[y * w + x..<y * w + x + 320]) }
+        return z
+    }
     /// `hd`: So weit liegt der neue Verlauf unter Dooms Grün, siehe HDPaket.rot
     func farben(hd: Int = 0x50, _ f: (Int16) -> Int16) -> Bild { var z = self; z.px = px.map(f); z.umgefaerbt = hd; return z }
     /// Abdruck auf der Wand: Unreal multipliziert ihn mit der Fläche (Mittelgrau ändert nichts), hier wird daraus Farbe mit Deckkraft.

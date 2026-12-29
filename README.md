@@ -121,6 +121,8 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
 
+   Doom II Enhanced, the newer version for Windows, works too: after installing it, choose `DOOM II_Data/StreamingAssets/doom2.wad` in its game folder.
+
    Quake and Quake II had their music on the CD. Quadverse plays it when files named `track02.ogg` and so on are in a `music` folder next to the game data. The current Steam versions have them; choose the `id1` or `baseq2` folder that has a `rerelease` folder beside it. Without them, these two eras have no music. Turok 2 works the same way, with the `music` folder next to the CD image. Its remaster from 2017 has different files and is not supported. For Unreal Tournament and UT2004, the `Music` folder of the game is enough.
 
    The Capture the Flag maps of Quake and Quake II came in a separate `ctf` folder. Quadverse finds it next to `id1` or `baseq2`, also in `rerelease`. Without it, these four maps are not offered.

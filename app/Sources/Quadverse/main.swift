@@ -96,6 +96,10 @@ if args.count == 2, args[1] == "--test" {
     pruef(Importer.dukeLied(Bytes("music 0 a.mid\nmusic 1 one.mid two.mid\n  three.mid\nmusic 2 x.mid\n".utf8), "e1l3") == "THREE.MID" && Importer.dukeLied([], "e1l3") == "", "each Duke level finds its song")
     pruef(["drip1", "wind54", "afire1", "Stream3", "mach10", "hum5", "wpipes7"].map { Laut(name: "x." + $0, ort: V3(), laut: 1, weite: 1).art } == ["drip", "wind", "fire", "water", "machine", "hum", "water"], "ambient sounds are sorted by kind")
     pruef([Bytes(), Bytes("RNC".utf8), Bytes("RNC\u{1}".utf8) + Bytes(repeating: 1, count: 60), Bytes("RNC\u{2}".utf8) + [0, 0, 1, 0, 0, 0, 0, 40] + Bytes(repeating: 0xA5, count: 60)].allSatisfy { (try? rnc($0)) == nil }, "damaged Turok 2 data is refused")
+    do {   // 426 Punkte breit wie in Doom II Enhanced, jede Spalte trägt ihre Nummer
+        var b = Bild(426, 2); b.px = (0..<852).map { Int16($0 % 426) }; b.links = 53; b.oben = 3; b.hd = "x"; let z = b.auf320; var s = Bild(320, 2); s.links = 5
+        pruef(z.w == 320 && z.h == 2 && z.weltW == 320 && z.px == (0..<640).map { Int16($0 % 320 + 53) } && z.links == 0 && z.oben == 3 && z.hd == "x" && s.auf320.links == 5 && s.auf320.px == s.px, "widescreen pictures of Doom II keep their middle")
+    }
     // HD-Pakete: Anordnungen der Ports, dazu ein PNG mit 2 x 1 Bildpunkten (Dooms Grün, halb durchsichtiges Grau)
     do {
         let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-hd-\(UUID())"); defer { try? FileManager.default.removeItem(at: o) }

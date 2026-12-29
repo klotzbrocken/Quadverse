@@ -189,7 +189,7 @@ final class Importer {
                 // Zweite und dritte Figur und das blaue Team: der rote, der dunkle und ein blauer Spieler, umgefärbt wie im Netzspiel des Originals (R_InitTranslationTables)
                 if art == "PLAY" { for (f, weg) in [("PLY2", 0x50), ("PLY3", 0x10), ("PLYB", -0x50)] { try bild("d", f + n.dropFirst(4).prefix(2), b.farben(hd: weg) { 0x70...0x7f ~= $0 ? $0 - Int16(weg) : $0 }, welt: true, spiegel: n.count == 8 ? f + n.suffix(2) : nil) } }
             } else if waffen.contains(art) || ["STBAR", "WIFRGS"].contains(n) || ["STTNUM", "STYSNU", "STTPRC", "STTMIN"].contains(String(n.prefix(6))) || n.hasPrefix("STF") && n.count > 4 {
-                try bild("d", n, doomHD(w, n), welt: false)
+                let b = try doomHD(w, n); try bild("d", n, n == "STBAR" ? b.auf320 : b, welt: false)
             }
         }
         for (n, _, _) in w.teile where n.hasPrefix("STCFN") { if let c = Int(n.dropFirst(5)) { try bild("d", "f\(c)", doomHD(w, n), welt: false) } }
