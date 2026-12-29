@@ -35,10 +35,10 @@ engine:
 	$(MAKE) -C engine -j8 BUILD_SERVER=1 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
 engine-win:   # ohne SDL und curl, die Engine spricht Windows direkt an
 	$(MAKE) -C engine -j8 PLATFORM=mingw64 COMPILE_ARCH=x86_64 ARCH=x86_64 USE_SDL=0 USE_CURL=0 USE_SYSTEM_OGG=0 USE_SYSTEM_VORBIS=0 BUILD_SERVER=0 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
-# Die Quelldateien stehen in bspc/Makefile. Die alten Windows-Zweige mischen Griffe (HWND statt HANDLE), das ist hier harmlos.
+# Die Quelldateien stehen in bspc/Makefile. Die alten Windows-Zweige mischen Griffe (HWND statt HANDLE), das ist hier harmlos. Ohne -ffast-math: damit bricht bspc auf x86 an Facing Worlds ab.
 $(OUT)/bspc.exe: $(wildcard bspc/*.c bspc/deps/*/*.c)
 	@mkdir -p $(@D)
-	cd bspc && $(CC) -Dstricmp=_stricmp -DCom_Memcpy=memcpy -DCom_Memset=memset -DMAC_STATIC= -DQDECL= -DWIN32 -DBSPC -DNDEBUG -std=gnu17 -fno-common -I. -Ideps -w -Wno-incompatible-pointer-types -O3 -ffast-math -static -s -o ../$@ $$(make -pn 2>/dev/null | sed -n 's/^GAME_OBJS = //p' | sed 's/\.o/.c/g')
+	cd bspc && $(CC) -Dstricmp=_stricmp -DCom_Memcpy=memcpy -DCom_Memset=memset -DMAC_STATIC= -DQDECL= -DWIN32 -DBSPC -DNDEBUG -std=gnu17 -fno-common -I. -Ideps -w -Wno-incompatible-pointer-types -O3 -static -s -o ../$@ $$(make -pn 2>/dev/null | sed -n 's/^GAME_OBJS = //p' | sed 's/\.o/.c/g')
 clean:
 	rm -rf $(OUT)
 .PHONY: all engine engine-win clean
