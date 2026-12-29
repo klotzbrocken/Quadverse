@@ -80,8 +80,8 @@ struct UTKarte {
             let bunt = simd_clamp(V3(abs(h - 3) - 1, 2 - abs(h - 2), 2 - abs(h - 4)), V3(), V3(repeating: 1))
             lampen[i + 1] = Lampe(ort: ort(w), farbe: (bunt + (V3(repeating: 1) - bunt) * s) * l, radius: 25 * (Float(w.zahl("LightRadius") ?? 64) + 1) * Self.mass, effekt: w.zahl("LightEffect") ?? 0, richtung: Self.blick(w.dreh("Rotation") ?? SIMD3()), kegel: Float(w.zahl("LightCone") ?? 128) / 255)
         }
-        var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>)] = [:], licht: [Int64: [V3]] = [:]
-        func stoff(_ i: Int) -> (String, SIMD2<Float>) { if let m = masse[i] { return m }; let feuer = aera == "u1" && i < 0 && -i <= p.importe.count && p.importe[-i - 1].klasse == "FireTexture", b = feuer ? nil : try? u.bild(p, i), m = b.map { (Self.sauber(p.voll(i), aera), SIMD2($0.weltW, $0.weltH)) } ?? ("textures/sfx/flame1side", SIMD2(128, 128)); masse[i] = m; return m }   // Feuer rechnet Unreal erst beim Spielen aus, hier brennt das von Quake 3
+        var z = Q3Bau(), masse: [Int: (String, SIMD2<Float>, V3)] = [:], licht: [Int64: [V3]] = [:]
+        func stoff(_ i: Int) -> (String, SIMD2<Float>, V3) { if let m = masse[i] { return m }; let feuer = aera == "u1" && i < 0 && -i <= p.importe.count && p.importe[-i - 1].klasse == "FireTexture", b = feuer ? nil : try? u.bild(p, i), m = b.map { (Self.sauber(p.voll(i), aera), SIMD2($0.weltW, $0.weltH), Self.mittel($0)) } ?? ("textures/sfx/flame1side", SIMD2(128, 128), V3()); masse[i] = m; return m }   // Feuer rechnet Unreal erst beim Spielen aus, hier brennt das von Quake 3
 
         /// Eine Fläche je sichtbarem Knoten. Liefert je Knoten die Nummer oder -1.
         func flaechen(_ t: Teil, _ schluessel: Int) throws -> [Int] {
@@ -92,12 +92,12 @@ struct UTKarte {
                 var kreuz = V3(); for i in 1..<(pt.count - 1) { kreuz += simd_cross(pt[i] - pt[0], pt[i + 1] - pt[0]) }
                 if simd_length(kreuz) < 0.01 { return -1 }; if simd_dot(kreuz, k.n) > 0 { pt.reverse() }   // Vorderseite läuft im Uhrzeigersinn
                 let himmel = s.flags & 0x80 != 0, uu = t.vektoren[s.u], vv = t.vektoren[s.v], o = t.punkte[s.ort], roh = pt.map { SIMD2(simd_dot($0 - o, uu), simd_dot($0 - o, vv)) }
-                let (name, m) = himmel ? ("textures/\(aera)/himmel_" + self.name, SIMD2<Float>(256, 256)) : stoff(s.bild)
+                let (name, m, _) = himmel ? ("textures/\(aera)/himmel_" + self.name, SIMD2<Float>(256, 256), V3()) : stoff(s.bild)
                 var f = Q3Bau.Flaeche(shader: name, flags: himmel ? Q3Bau.himmel : 0, normale: k.n, punkte: pt, st: roh.map { ($0 + s.versatz) / m })
                 if name.contains("spacefx_worm") { let mitte = f.st.reduce(.zero, +) / Float(f.st.count); f.st = f.st.map { $0 - mitte.rounded(.down) } }   // das Wurmloch wiederholt sich nicht (clampmap)
                 if !himmel, s.flags & 0x400000 == 0, t.schatten.indices.contains(s.licht) {
                     let l = t.schatten[s.licht], key = Int64(schluessel) << 24 | Int64(s.licht)
-                    if licht[key] == nil { licht[key] = lichtkarte(t, s, l, lampen) }
+                    if licht[key] == nil { licht[key] = lichtkarte(t, s, l, lampen, hell: stoff(s.bild).2) }
                     let q = roh.map { ($0 - SIMD2(l.start.x, l.start.y)) / l.schritt }, a = simd_max(q.reduce(q[0]) { simd_min($0, $1) }.rounded(.down), .zero), b = simd_min(q.reduce(q[0]) { simd_max($0, $1) }.rounded(.up), SIMD2(Float(l.w - 1), Float(l.h - 1)))
                     let w = Int(b.x - a.x) + 1, h = Int(b.y - a.y) + 1
                     if w > 0, h > 0 {   // sehr feine Lichtkarten werden vergröbert, damit sie auf eine Seite passen
@@ -163,7 +163,7 @@ struct UTKarte {
         // Leuchtbilder, die frei in der Luft stehen: die Wurmlöcher der Teleporter. Der Shader dreht sie zum Betrachter.
         for a in dinge where a.w.zahl("Style") == 3 && a.w.zahl("DrawType") == 1 {
             guard let i = a.w.objekt("Texture"), p.voll(i).lowercased().contains("worm") else { continue }
-            let (name, m) = stoff(i), r = m.x * (a.w.komma("DrawScale") ?? 1) * Self.mass / 2, q = ort(a.w), n = V3(-1, 0, 0)
+            let (name, m, _) = stoff(i), r = m.x * (a.w.komma("DrawScale") ?? 1) * Self.mass / 2, q = ort(a.w), n = V3(-1, 0, 0)
             let ecken = [V3(0, r, r), V3(0, -r, r), V3(0, -r, -r), V3(0, r, -r)].map { q + $0 }
             z.flaechen.append(.init(shader: name, normale: n, punkte: ecken, st: [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1)])); verteile(z.flaechen.count - 1, ecken, n, 0, -1)
         }
@@ -271,7 +271,7 @@ struct UTKarte {
     // MARK: Licht
 
     /// Unreal speichert je Lampe nur, welche Punkte sie erreicht, Farbe und Abfall rechnet es beim Zeichnen.
-    private func lichtkarte(_ t: Teil, _ s: Flaeche, _ l: Schatten, _ lampen: [Int: Lampe]) -> [V3] {
+    private func lichtkarte(_ t: Teil, _ s: Flaeche, _ l: Schatten, _ lampen: [Int: Lampe], hell: V3) -> [V3] {
         var c = [V3](repeating: V3(), count: max(1, l.w * l.h)); let n = simd_normalize(t.vektoren[s.normale]), o = t.punkte[s.ort], m = simd_float3x3(rows: [t.vektoren[s.u], t.vektoren[s.v], n]); guard abs(m.determinant) > 1e-6, l.w > 0, l.h > 0 else { return c }
         let q = m.inverse, breit = (l.w + 7) / 8; var i = l.lampen, ort = l.ort
         while l.ort >= 0, t.lampen.indices.contains(i), t.lampen[i] != 0, ort + breit * l.h <= t.bits.count {
@@ -288,7 +288,21 @@ struct UTKarte {
                 c[y * l.w + x] += a.farbe * k
             } }
         }
-        return c.map { simd_min($0 * 1.6, V3(repeating: 1)) }.map { v in let h = max(v.x, v.y, v.z, 0.001); return simd_max(v / h * powf(h, 0.7) * 200, V3(repeating: 10)) }
+        return c.map { simd_min($0 * 1.6, V3(repeating: 1)) }.map { v in let h = max(v.x, v.y, v.z, 0.001); return Self.gedeckelt(simd_max(v / h * powf(h, 0.7) * 200, V3(repeating: 10)), hell) }
+    }
+
+    /// Ab 128 zeigt die Engine jede Textur doppelt so hell. Heller Stein (der rote Turm auf Facing Worlds) wäre dann nur noch weiß,
+    /// deshalb nähert sich eine Fläche im Mittel höchstens 85 % der vollen Helligkeit. Bis 70 % bleibt das Licht, wie es ist.
+    static func gedeckelt(_ v: V3, _ hell: V3) -> V3 {
+        let w = v * min(1, 127.5 / v.max()), z = (w / 127.5 * hell).max()
+        return z <= 0.7 ? v : w * ((0.7 + 0.15 * (1 - expf((0.7 - z) / 0.15))) / z)
+    }
+
+    /// Mittlere Farbe einer Textur, 1 = wie gespeichert ganz weiß, mal zwei wegen der doppelten Helligkeit
+    private static func mittel(_ b: Bild) -> V3 {
+        var s = V3(), n: Float = 0
+        for c in b.px where c >= 0 { let f = Int(c) * 3; s += V3(Float(Unreal.palette[f]), Float(Unreal.palette[f + 1]), Float(Unreal.palette[f + 2])); n += 1 }
+        return s / max(1, n) / 127.5
     }
 
     // MARK: Himmel

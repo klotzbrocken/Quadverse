@@ -123,6 +123,8 @@ if args.count == 2, args[1] == "--test" {
     pruef(["g_gametype 4", "g_eraMode 1", "capturelimit 5", "fraglimit 0", "g_eraWorlds \(c.welten)"].allSatisfy { c.befehle.contains("set \($0)\n") } && c.befehle.contains("addbot Sarge 3 \"\" 0 Sarge "), "the game balances the teams")
     pruef(antwort(gut + "\\gametype\\4").map { $0.hindernis(c) == nil } == true, "Doom II can join a friend's Capture the Flag")
     c.spielart = .bleiben; pruef(c.map == "dm3" && c.zeitlimit == 10 && c.befehle.contains("set g_gametype 0\n"), "back in a deathmatch its maps return")
+    let marmor = V3(1.65, 1.45, 1.2), hell = UTKarte.gedeckelt(V3(150, 137, 98), marmor)
+    pruef(UTKarte.gedeckelt(V3(150, 137, 98), V3(0.43, 0.38, 0.31)) == V3(150, 137, 98) && (hell / 127.5 * marmor).max() < 0.86 && hell.x > hell.y && hell.y > hell.z, "bright stone in Unreal maps is not washed out, dark stone keeps its light")
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
