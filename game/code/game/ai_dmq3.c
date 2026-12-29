@@ -3368,6 +3368,7 @@ Largest right after the opponent came into view, smaller the longer the bot foll
 ==================
 */
 #define AIM_DRIFT(skill)	(0.36f - 0.1f * (skill))	// see tests/bots.py: more hits than the bots of Quake 3 at every skill
+#define CTF_AIM_ERROR	1.17f	// so much worse is the aim in Capture the Flag, or the guards hit too well for a flag to get home. From 1.25 on skill 5 hits less than in Quake 3
 
 static float BotAimDrift(bot_state_t *bs) {
 	float t;
@@ -3685,6 +3686,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 		f = 0.6 + dist / 150 * 0.4;
 		aim_accuracy *= f;
 	}
+	if (gametype == GT_CTF) aim_accuracy /= CTF_AIM_ERROR;
 	//Quadverse: the view follows its goal a moment late. Go along with the opponent to make up for it, and fall for those who turn round
 	if (enemyvisible) {
 		f = VIEW_DAMP / VIEW_PULL(trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_VIEW_FACTOR, 0.01f, 1)) + 0.5 * bs->thinktime;
@@ -3698,6 +3700,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	vectoangles(dir, angles);
 	AngleVectors(angles, NULL, right, up);
 	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT(aim_skill) : 0);
+	if (gametype == GT_CTF) f *= CTF_AIM_ERROR;
 	VectorMA(dir, f * drift * bs->aimdrift[0], right, dir);
 	VectorMA(dir, f * 0.6 * drift * bs->aimdrift[1], up, dir);
 	//set the ideal view angles
@@ -5724,14 +5727,15 @@ static void BotTool(bot_state_t *bs) {
 ==================
 BotDeadlyFlight
 
-Where does the bot end up if it leaves the ground with this speed: in lava, slime or a death zone, or nowhere at all?
+Where does the bot end up if it leaves the ground with this speed: in lava, slime or a death zone, on ground too hard for its health, or nowhere at all?
 ==================
 */
 static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
 	gentity_t *ent = &g_entities[bs->entitynum], *hit;
 	vec3_t v, pos, next, mins, maxs;
 	trace_t tr;
-	int i, j, num, touch[MAX_GENTITIES];
+	int i, j, num, hurt, touch[MAX_GENTITIES];
+	qboolean walk = qfalse;	//still on the ledge: look a little further, but only for the hard landing. Before a jump over a pit the bot needs its run-up
 
 	VectorCopy(velocity, v);
 	VectorCopy(bs->origin, pos);
@@ -5742,8 +5746,22 @@ static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
 		v[2] -= bs->cur_ps.gravity * 0.05f;
 		trap_Trace(&tr, pos, ent->r.mins, ent->r.maxs, next, bs->entitynum, MASK_PLAYERSOLID|CONTENTS_LAVA|CONTENTS_SLIME);
 		if (tr.startsolid) return qfalse;
-		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return qtrue;
-		if (tr.fraction < 1 && tr.plane.normal[2] >= 0.7f) return qfalse;
+		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return !walk;
+		if (tr.fraction < 1 && tr.plane.normal[2] >= 0.7f) {
+			//a hard landing hurts, see PM_CrashLand, but not in water
+			//shortcut: knows Quake III's fall damage only, ask PM_EraLand once the eras' own physics are the default
+			if ((tr.surfaceFlags & SURF_NODAMAGE) || (g_dmflags.integer & DF_NO_FALLING) || (trap_PointContents(tr.endpos, bs->entitynum) & CONTENTS_WATER)) return qfalse;
+			v[2] += bs->cur_ps.gravity * 0.1f * (1 - tr.fraction);
+			hurt = v[2] < -775 ? 0.1875f * (-v[2] - 820) : 0;
+			if (hurt < 10) hurt = v[2] < -775 ? 10 : v[2] < -633 ? 5 : 0;
+			if (bs->inventory[INVENTORY_HEALTH] <= hurt) return qtrue;
+			if (i > 7 || v[2] < -100 || bs->cur_ps.groundEntityNum == ENTITYNUM_NONE) return qfalse;
+			walk = qtrue;
+			v[2] = 0;
+			VectorCopy(tr.endpos, pos);
+			pos[2] += 1;
+			continue;
+		}
 		for (j = 0; j < 3; j++) {
 			mins[j] = (pos[j] < tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.mins[j];
 			maxs[j] = (pos[j] > tr.endpos[j] ? pos[j] : tr.endpos[j]) + ent->r.maxs[j];
@@ -5753,12 +5771,12 @@ static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
 		for (j = 0; j < num; j++) {
 			hit = &g_entities[touch[j]];
 			if (!hit->classname || !(hit->r.contents & CONTENTS_TRIGGER)) continue;
-			if (!strcmp(hit->classname, "trigger_hurt")) return qtrue;
+			if (!strcmp(hit->classname, "trigger_hurt")) return !walk;
 			if (!strcmp(hit->classname, "trigger_push") || !strcmp(hit->classname, "trigger_teleport")) return qfalse;
 		}
 		if (tr.fraction < 1) VectorMA(v, -1.01f * DotProduct(v, tr.plane.normal), tr.plane.normal, v);
 	}
-	return qtrue;
+	return !walk;
 }
 
 /*
@@ -5812,6 +5830,35 @@ static void BotMindFall(bot_state_t *bs) {
 		VectorMA(bs->cur_ps.velocity, 160, dir, v);
 	}
 	trap_EA_Move(bs->client, dir, VectorLength(dir) * 400);
+}
+
+/*
+==================
+BotStepOffHead
+
+A bot that stands on another player's head on a lift keeps the lift from rising, and the lift crushes the one below: step down to the freer side
+==================
+*/
+static void BotStepOffHead(bot_state_t *bs) {
+	gentity_t *ent = &g_entities[bs->entitynum];
+	vec3_t end, dir, best;
+	trace_t tr;
+	float free = 0;
+	int i;
+
+	if (bs->cur_ps.pm_type != PM_NORMAL || bs->cur_ps.groundEntityNum >= MAX_CLIENTS) return;
+	for (i = 0; i < 8; i++) {
+		VectorSet(dir, cos(i * M_PI / 4), sin(i * M_PI / 4), 0);
+		VectorMA(g_entities[bs->cur_ps.groundEntityNum].r.currentOrigin, 48, dir, end);
+		end[2] = bs->origin[2];
+		trap_Trace(&tr, bs->origin, ent->r.mins, ent->r.maxs, end, bs->entitynum, MASK_PLAYERSOLID);
+		if (tr.fraction <= free) continue;
+		free = tr.fraction;
+		VectorSubtract(end, bs->origin, best);
+	}
+	if (!free) return;
+	VectorNormalize(best);
+	trap_EA_Move(bs->client, best, 400);
 }
 
 /*
@@ -5892,6 +5939,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 	if (bs->inuse && gametype == GT_CTF) BotWatchFlag(bs);
 	//if the bot removed itself :)
 	if (!bs->inuse) return;
+	BotStepOffHead(bs);
 	BotMindFall(bs);
 	//if the bot executed too many AI nodes
 	if (i >= MAX_NODESWITCHES) {
