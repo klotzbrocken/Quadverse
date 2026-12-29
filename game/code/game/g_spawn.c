@@ -590,6 +590,11 @@ void SP_worldspawn( void ) {
 	G_SpawnString( "gravity", "800", &s );
 	trap_Cvar_Set( "g_gravity", s );
 
+	// "scale": the importer enlarged this map and lowered the gravity to match. bspc computed the bot paths with it.
+	if ( G_SpawnFloat( "scale", "0", &level.mapScale ) ) {
+		trap_BotLibVarSet( "phys_gravity", s );
+	}
+
 	G_SpawnString( "era_step", "0", &s );
 	trap_Cvar_Set( "g_eraStep", s );
 

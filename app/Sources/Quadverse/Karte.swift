@@ -132,6 +132,25 @@ struct Q2Karte {
             o[7] += d[p..<(p + 24)]; for v in [da.first ?? 0, da.count, b0, (brushes.max() ?? -1) - b0 + 1] { o[7].le32(v) }
         }
 
+        // Teleporter: Quake 2 baut sie erst im Spiel, hier bekommt jeder ein Bauteil aus Auslöser und leuchtender Platte. Quake 3 leuchtet Flächen ohne Lichtkarte voll aus.
+        let lampe = tex.first { $0.name.contains("ceil1_") }?.name ?? "textures/common/caulk"
+        for e in eintraege() where e["classname"] == "misc_teleporter" {
+            let m = Ef2Karte.ort(e) ?? V3(), lo = m - SIMD3<Float>(8, 8, 16), hi = m + SIMD3<Float>(8, 8, 24), b = o[8].count / 12, erste = o[9].count / 8, ecke = o[10].count / 44, index = o[11].count / 4, r: Float = 24
+            for k in 0..<3 { for (vz, w) in [(Float(-1), -lo[k]), (1, hi[k])] {   // Ebenen stehen in Paaren mit umgekehrtem Vorzeichen
+                o[9].le32(o[2].count / 16); o[9].le32(shader("textures/common/caulk", 0, 0x4000_0000))
+                for u in [vz, -vz] { for q in 0..<3 { o[2].f(q == k ? u : 0) }; o[2].f(u == vz ? w : -w) }
+            } }
+            o[8].le32(erste); o[8].le32(6); o[8].le32(shader("textures/common/caulk", 0, 0x4000_0000))
+            for v in [shader(lampe, 0, 0), -1, 1, ecke, 4, index, 6, -1, 0, 0, 0, 0] { o[13].le32(v) }
+            for v: Float in [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] { o[13].f(v) }; o[13].le32(0); o[13].le32(0)
+            for (x, y) in [(-r, -r), (-r, r), (r, r), (r, -r)] {
+                for v in [m.x + x, m.y + y, m.z - 23, x > 0 ? 1 : 0, y > 0 ? 1 : 0, 0, 0, 0, 0, 1] { o[10].f(v) }; o[10] += [255, 255, 255, 255]
+            }
+            for v in [0, 1, 2, 0, 2, 3] { o[11].le32(v) }
+            for v in [m.x - r, m.y - r, m.z - 23, m.x + r, m.y + r, m.z + 24] { o[7].f(v) }
+            for v in [flaechen, 1, b, 1] { o[7].le32(v) }; flaechen += 1
+        }
+
         // Sichtdaten: bei Quake 2 lauflängenkodiert, bei Quake 3 roh
         if teile[3].1 > 4 {
             let v0 = teile[3].0, n = d.i32(v0), roh = (n + 7) / 8, breit = ((n + 63) & ~63) / 8, ende = v0 + teile[3].1
@@ -198,12 +217,16 @@ struct Q2Karte {
         // Menge und Sekunden bis zur Wiederkehr wie in Quake 2; Quake 3 gibt mehr Gesundheit und bringt Waffen schon nach 5 Sekunden zurück.
         let mengen = ["item_health_small": 2, "item_health": 10, "item_health_large": 25, "item_armor_shard": 2, "item_armor_jacket": 25, "ammo_cells": 50]
         let pausen = [("weapon_", 30), ("ammo_", 30), ("item_pack", 30), ("item_armor", 20), ("item_health_mega", 0), ("item_health", 30)]
-        var aus = ""
+        var aus = "", tore = anzahl(13, 48)
         for block in d.name(teile[0].0, teile[0].1).components(separatedBy: "}") {
             let w = block.components(separatedBy: "\""); var e: [(String, String)] = []
             for i in stride(from: 1, to: w.count - 2, by: 4) { e.append((w[i], w[i + 2])) }
             guard let k = e.first(where: { $0.0 == "classname" })?.1, k != "light", k != "info_player_start" else { continue }
             if k == "target_speaker", (Int(e.first { $0.0 == "spawnflags" }?.1 ?? "") ?? 0) & 1 != 0 { continue }   // Dauergeräusche spielt cgame, siehe Laute.swift
+            if k == "misc_teleporter" {
+                let z = e.first { $0.0 == "target" }?.1 ?? ""
+                aus += Q3Bau.eintrag([("classname", "trigger_teleport"), ("model", "*\(tore)"), ("target", z)]) + Q3Bau.eintrag([("classname", "func_static"), ("model", "*\(tore)")]); tore += 1; continue
+            }
             aus += "{\n"
             // Züge: Quake 2 fährt ihre kleinste Ecke über die Wegpunkte, das sagt Bit 8 dem Spiel. Als Team führe nur der erste. shortcut: Wegpunkte müssen einen Rundkurs bilden, sonst sucht Quake 3 endlos, prüfen bei weiteren Maps
             let zug = k == "func_train", weg = zug || k == "path_corner"

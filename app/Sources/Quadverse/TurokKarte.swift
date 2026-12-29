@@ -27,6 +27,14 @@ struct TurokKarte {
             return Feld(p: e.map { p[$0] }, steil: f[0] & 8 != 0, klettern: f[0] & 16 != 0 && f[0] & 8 != 0, nachbar: (0..<3).map { f.u16(4 + 2 * $0) }) }
     }
 
+    /// Schneidet ein schräges Feld in waagerechte Stufen von 8 Einheiten Höhe
+    static func stufen(_ p: [V3]) -> [[V3]] {
+        let hoch = D3(0, 0, 1), oben = Double(p.map(\.z).max()!), k = Int((Double(p.map(\.z).min()!) / 8).rounded(.down))
+        return (k...max(k, Int((oben / 8).rounded(.up)) - 1)).map { i in let h = Double(i) * 8
+            return Q3Bau.schnitt(Q3Bau.schnitt(p.map { D3($0) }, Ebene(n: hoch, d: h + 8)), Ebene(n: -hoch, d: -h)).map { V3(Float($0.x), Float($0.y), Float(min(h + 8, oben))) }
+        }.filter { $0.count >= 3 }
+    }
+
     func alsQ3() throws -> (karte: Bytes, stoffe: [String: UT4Karte.Stoff]) {
         var z = Q3Bau(), stoffe: [String: UT4Karte.Stoff] = [:], masse: [String: SIMD3<Float>] = [:], lampen: [Lampe] = [], bekannt = Set<Bytes>()
         let raster = teile[0].f32(0), grund = V3(Float(teile[0][15]), Float(teile[0][14]), Float(teile[0][13])) / 255, felder = try netz()
@@ -67,7 +75,7 @@ struct TurokKarte {
                 for f in tri {
                     let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
                     let e1 = e[1].p - e[0].p, e2 = e[2].p - e[0].p, a1 = e[1].st - e[0].st, a2 = e[2].st - e[0].st, det = a1.x * a2.y - a2.x * a1.y
-                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(simd_length((e1 * a2.y - e2 * a1.y) / det), simd_length((e2 * a1.x - e1 * a2.x) / det), 1) * g }
+                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(log(max(0.01, simd_length((e1 * a2.y - e2 * a1.y) / det))), log(max(0.01, simd_length((e2 * a1.x - e1 * a2.x) / det))), 1) * g }
                 }
                 // Lange Kanten halbieren, bis das Licht der Lampen genug Ecken findet. Beide Nachbarn teilen dieselbe Kante, es entstehen keine Lücken.
                 var mitte: [SIMD2<Int>: Int] = [:], alle = tri, lang = true
@@ -100,8 +108,13 @@ struct TurokKarte {
         for k in 0..<3 { for oben in [false, true] { var a = lo - 80, b = hi + 80; if oben { a[k] = hi[k] + 64 } else { b[k] = lo[k] - 64 }; _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.fest) } }   // eine Hülle um alles
 
         // Die Wege der Bots folgen dem Laufnetz: ebene Felder sind Boden für alle, Steilwände und der Rand halten nur Bots auf. Die vielen schiefen Flächen der Höhlen würden bspc Minuten kosten.
-        for steil in [false, true] { for p in UT4Karte.vielecke(felder.filter { $0.steil == steil }.map(\.p)) { z.platte(p, klein: false, steil ? Q3Bau.nurBots : Q3Bau.fest) } }
-        for f in felder where !f.steil { for i in 0..<3 where !felder.indices.contains(f.nachbar[i]) { let a = f.p[i], b = f.p[(i + 1) % 3], h = V3(0, 0, 120); if simd_distance(a, b) > 1 { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
+        // Turok läuft bis 60 Grad hinauf, Quake 3 rutscht ab 45 ab: Solche Felder werden zu Stufen, sonst kommt im Tempel niemand über die Treppen nach oben.
+        func jaeh(_ f: Feld) -> Bool { let n = UT4Karte.lot(f.p); return !f.steil && abs(n.z) < 0.72 * simd_length(n) }
+        for steil in [false, true] { for p in UT4Karte.vielecke(felder.filter { $0.steil == steil && !jaeh($0) }.map(\.p)) { z.platte(p, klein: false, steil ? Q3Bau.nurBots : Q3Bau.fest) } }
+        for f in felder where jaeh(f) { for p in Self.stufen(f.p) { z.platte(p, klein: false, Q3Bau.fest) } }
+        // Neben den Tempeltreppen führt das Laufnetz geradewegs durch die Wange nach unten; dort blieben Bots hängen.
+        func rand(_ f: Feld, _ i: Int) -> Bool { let n = f.nachbar[i]; guard felder.indices.contains(n) else { return true }; let l = UT4Karte.lot(f.p); return abs(l.z) < 0.95 * simd_length(l) && ![f.p[i], f.p[(i + 1) % 3]].allSatisfy { e in felder[n].p.contains { simd_distance($0, e) < 1 } } }
+        for f in felder where !f.steil { for i in 0..<3 where rand(f, i) { let a = f.p[i], b = f.p[(i + 1) % 3], h = V3(0, 0, 120); if simd_distance(a, b) > 1 { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
 
         if himmel {   // unter freiem Himmel: ein Kasten um die Map, jede Ära zeigt darauf ihren eigenen
             let a = lo - 60, b = hi + 60, e = [V3(a.x, a.y, a.z), V3(b.x, a.y, a.z), V3(b.x, b.y, a.z), V3(a.x, b.y, a.z), V3(a.x, a.y, b.z), V3(b.x, a.y, b.z), V3(b.x, b.y, b.z), V3(a.x, b.y, b.z)]
@@ -135,12 +148,23 @@ struct TurokKarte {
                 spruenge.append((fuss, oben, Int(atan2(o.1.y, o.1.x) * 180 / .pi)))
             }
         }
+        // In die Gruben des Tempels fällt man hinein, ihre Wände sind zu steil. Dort liegt nichts, und ein Sprungfeld führt wieder hinaus.
+        func grube(_ i: Int) -> Set<Int>? { var weg = [i], schon: Set<Int> = [i], k = 0
+            while k < weg.count, k < 40 { for n in felder[weg[k]].nachbar where felder.indices.contains(n) && (!felder[n].steil || felder[n].klettern) && schon.insert(n).inserted { weg.append(n) }; k += 1 }
+            return weg.count < 5 ? schon : nil }   // shortcut: kleine Gruben, bei größeren über die Fläche rechnen
+        var gruben = Set<Set<Int>>(); for i in felder.indices where !felder[i].steil && felder[i].flaeche > 900 { if let g = grube(i) { gruben.insert(g) } }
+        for g in gruben.sorted(by: { $0.min()! < $1.min()! }) {
+            let fuss = g.map { felder[$0].mitte }.reduce(V3(), +) / Float(g.count), wand = Set(g.flatMap { felder[$0].nachbar }.filter { felder.indices.contains($0) && felder[$0].steil }), hoch = wand.union(wand.flatMap { felder[$0].nachbar }.filter { felder.indices.contains($0) && felder[$0].steil })
+            let rand = Set(hoch.flatMap { felder[$0].nachbar }).filter { felder.indices.contains($0) && !felder[$0].steil && felder[$0].mitte.z > fuss.z + 40 }.flatMap { felder[$0].nachbar }.filter { felder.indices.contains($0) && !felder[$0].steil && felder[$0].mitte.z > fuss.z + 40 }
+            let wege = rand.sorted().flatMap { r in [Float(84), 60, 120, 160].map { felder[r].mitte + V3(0, 0, $0) } }
+            if let w = wege.first(where: { z.bahnFrei(fuss + V3(0, 0, 27), $0 + V3(0, 0, 15)) }) { spruenge.append((fuss, w, nil)) }
+        }
         func insWasser(_ f: Int) -> Bool { felder[f].steil && felder[f].p.contains { p in becken.contains { p.z < $0.1.z && p.x > $0.0.x - 60 && p.x < $0.1.x + 60 && p.y > $0.0.y - 60 && p.y < $0.1.y + 60 } } }   // auch hier ein Zaun, sonst rutschen Bots dauernd hinein. Erst jetzt und etwas über der Kante, sonst steht er den Zielen der Teleporter im Weg
         for f in felder where !f.steil { for i in 0..<3 where felder.indices.contains(f.nachbar[i]) && insWasser(f.nachbar[i]) {
             var a = f.p[i], b = f.p[(i + 1) % 3], quer = V3(b.y - a.y, a.x - b.x, 0); let h = V3(0, 0, 120); if simd_length(quer) < 1 { continue }
             quer = simd_normalize(quer) * (simd_dot(quer, (a + b) / 2 - f.mitte) < 0 ? -12 : 12); a += quer; b += quer; do { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
         for s in spruenge {
-            let r: Float = 28, h = s.fuss.z + 1.5; stoffe["textures/tk/ring01_a"] = .init(voll: "Rok Match Levels.lsm|845", grund: "textures/tk/ring01", art: .licht, ecken: true); masse["textures/tk/ring01_a"] = SIMD3(2 * r, 2 * r, 1)
+            let r: Float = 28, h = s.fuss.z + 1.5; stoffe["textures/tk/ring01_a"] = .init(voll: "Rok Match Levels.lsm|845", grund: "textures/tk/ring01", art: .licht, ecken: true); masse["textures/tk/ring01_a"] = SIMD3(log(2 * r), log(2 * r), 1)
             var f = Q3Bau.Flaeche(shader: "textures/tk/ring01_a", normale: V3(0, 0, 1), punkte: [V3(-r, -r, 0), V3(-r, r, 0), V3(r, r, 0), V3(r, -r, 0)].map { V3(s.fuss.x, s.fuss.y, h) + $0 }, st: [SIMD2(0, 0), SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0)]); f.dreiecke = [0, 1, 2, 0, 2, 3]; f.farben = Array(repeating: V3(repeating: 128), count: 4); z.flaechen.append(f)
         }
         z.raumbaum(); z.gitterLicht = { licht($0, nil) }
@@ -158,7 +182,15 @@ struct TurokKarte {
             aus += Q3Bau.eintrag([("classname", s.blick == nil ? "target_position" : "misc_teleporter_dest"), ("targetname", "sprung\(i)"), ("origin", punkt(s.ziel)), ("angle", "\(s.blick ?? 0)")])
         }
         // Plätze: ebene, große Felder. Immer das, was am weitesten von allen vergebenen entfernt liegt
-        let eben = felder.filter { !$0.steil && $0.flaeche > 900 && $0.p.allSatisfy { $0.z > -80 } }.map(\.mitte), platz = eben.filter { m in spruenge.allSatisfy { simd_distance($0.fuss, m) > 70 } }
+        // Nur der größte zusammenhängende Teil des Netzes: Auf Dächern und Simsen ohne Aufgang käme niemand an die Waffen
+        var insel = [Int](repeating: -1, count: felder.count), groesse: [Float] = []
+        for i in felder.indices where insel[i] < 0 && !felder[i].steil {
+            var weg = [i], k = 0, summe: Float = 0; insel[i] = groesse.count
+            while k < weg.count { summe += felder[weg[k]].flaeche; for n in felder[weg[k]].nachbar where felder.indices.contains(n) && insel[n] < 0 && (!felder[n].steil || felder[n].klettern) { insel[n] = groesse.count; weg.append(n) }; k += 1 }
+            groesse.append(summe)
+        }
+        let haupt = groesse.indices.max { groesse[$0] < groesse[$1] }
+        let eben = felder.indices.filter { let f = felder[$0]; return !f.steil && insel[$0] == haupt && f.flaeche > 900 && f.p.allSatisfy { $0.z > -80 } && grube($0) == nil }.map { felder[$0].mitte }, platz = eben.filter { m in spruenge.allSatisfy { simd_distance($0.fuss, m) > 70 } }
         var flaggenplatz = ""; guard var letzter = platz.first else { throw ImportFehler(text: "Turok 2: the walk mesh is empty.") }
         let mitte = platz.reduce(V3(), +) / Float(platz.count); letzter = platz.max { simd_distance($0, mitte) < simd_distance($1, mitte) }!
         var vergeben: [V3] = [letzter]; func naechster(_ alle: [V3]) -> V3 { let n = alle.max { a, b in vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, a)) } < vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, b)) } }!; vergeben.append(n); return n }
@@ -177,7 +209,7 @@ struct TurokKarte {
         aus += Q3Bau.eintrag([("classname", "info_player_intermission"), ("origin", punkt(start[0] + V3(0, 0, 90))), ("angles", "15 \(Int(atan2(mitte.y - start[0].y, mitte.x - start[0].x) * 180 / .pi)) 0")])
         aus += flaggenplatz
         for (n, pause) in haelften.count == 1 ? Self.waren : Self.waren.filter({ $0.0 != "weapon_bfg" && $0.0 != "item_quad" }).flatMap({ [$0, $0] }).enumerated().filter({ $0.offset < 44 }).map(\.element) { let p = naechster(haelften[seite % haelften.count]); seite += 1; let f = z.frei(D3(p + V3(0, 0, 18))) { _ in true }; aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(V3(f))), ("wait", "\(pause)")]) }
-        z.objekte = aus; for (n, m) in masse where m.z > 0 { stoffe[n]?.mass = SIMD2(m.x, m.y) / m.z }
+        z.objekte = aus; for (n, m) in masse where m.z > 0 { stoffe[n]?.mass = SIMD2(exp(m.x / m.z), exp(m.y / m.z)) }
         return (z.datei(), stoffe)
     }
     /// Reihenfolge = Vergabe: Zuerst kommt, was weit auseinander liegen soll

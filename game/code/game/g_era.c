@@ -643,6 +643,9 @@ void Era_RunFrame( void ) {
 		}
 		break;
 	}
+#ifdef SPUR
+	{ void G_CheckMap( void ); G_CheckMap(); }
+#endif
 #ifdef SPUR	// tests/ctf.py: wo steht wer, einmal je Sekunde. make OUT=<Ordner> ZIEL="-arch arm64 -DSPUR"
 	if ( level.time / 1000 != level.previousTime / 1000 ) {
 		for ( i = 0 ; i < level.maxclients ; i++ ) {

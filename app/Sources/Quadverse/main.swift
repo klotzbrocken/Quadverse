@@ -113,6 +113,11 @@ if args.count == 2, args[1] == "--test" {
         let bl = try paket(.blood, "blood"); var gruen = Bytes(repeating: 0, count: 768), tafel = Bytes(0...255), b112 = Bild(2, 1); gruen.replaceSubrange(3..<6, with: [20, 160, 30]); gruen.replaceSubrange(6..<9, with: [128, 128, 128]); gruen.replaceSubrange(9..<12, with: [200, 10, 5]); tafel[1] = 3; b112.px = [3, 2]; b112.tafel = tafel
         pruef(bl.zahl == 1 && bl.datei(bl.hdFuer(b112, "112"), gruen).map { $0.1 == "tga" && Bytes($0.0[18...]) == [5, 10, 200, 255, 128, 128, 128, 128] } == true, "Blood's colour tables work on HD pictures as well")
         let kopf: Bytes = [0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 24, 0x20]; pruef(HDPaket.gekippt(kopf + [0x81, 1, 2, 3, 0, 7, 8, 9]).map { Bytes($0[17...]) } == [0, 7, 8, 9, 1, 2, 3, 1, 2, 3] && HDPaket.gekippt(kopf + [0x81, 1, 2]) == nil, "a TGA stored from the top is turned")
+        
+        #if canImport(ImageIO)
+        let st = TurokKarte.stufen([V3(0, 0, 0), V3(30, 0, 40), V3(30, 60, 40)]); pruef(st.count == 5 && st.allSatisfy { p in Set(p.map(\.z)).count == 1 } && st.last?.first?.z == 40, "steep Turok floors turn into steps")
+        var klein = Bild(1, 1); klein.px = [1]; let hh = h.helligkeit(h.hdFuer(klein, "models/paladin_0"), gruen) ?? 0; pruef(abs(hh - 115) < 8 && h.helligkeit(klein, gruen) == nil, "HD pictures are matched by their own brightness (\(hh))")
+        #endif
         pruef(HDPaket.png(Bytes(bild.dropLast(40))) == nil && (try? paket(.doom, "hexen/data1/models")) == nil && (try? HDPaket(.duke, o.path + "/duke/duke3d.def")) == nil, "a pack without pictures and damaged files are refused")
     } catch { pruef(false, "HD packs: \(error)") }
     pruef(Aerenwert.alle.count == Spiel.allCases.count && Aerenwert.alle.first?.aera == .doom && Aerenwert.alle.allSatisfy { $0.tempo > 0 && $0.schaden > 0 }, "the info tab knows speed and weapons of every era")
@@ -124,6 +129,8 @@ if args.count == 2, args[1] == "--test" {
     pruef(["g_gametype 4", "g_eraMode 1", "capturelimit 5", "fraglimit 0", "g_eraWorlds \(c.welten)"].allSatisfy { c.befehle.contains("set \($0)\n") } && c.befehle.contains("addbot Sarge 3 \"\" 0 Sarge "), "the game balances the teams")
     pruef(antwort(gut + "\\gametype\\4").map { $0.hindernis(c) == nil } == true, "Doom II can join a friend's Capture the Flag")
     c.spielart = .bleiben; pruef(c.map == "dm3" && c.zeitlimit == 10 && c.befehle.contains("set g_gametype 0\n"), "back in a deathmatch its maps return")
+    let marmor = V3(1.65, 1.45, 1.2), hell = UTKarte.gedeckelt(V3(150, 137, 98), marmor)
+    pruef(UTKarte.gedeckelt(V3(150, 137, 98), V3(0.43, 0.38, 0.31)) == V3(150, 137, 98) && (hell / 127.5 * marmor).max() < 0.86 && hell.x > hell.y && hell.y > hell.z, "bright stone in Unreal maps is not washed out, dark stone keeps its light")
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")

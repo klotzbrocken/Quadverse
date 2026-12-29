@@ -1010,16 +1010,19 @@ grabbing them easier
 */
 qboolean	BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, int atTime ) {
 	vec3_t		origin;
+	float		reach;	// from the importer, so that items on ledges and in slots of an enlarged map stay in reach
 
 	BG_EvaluateTrajectory( &item->pos, atTime, origin );
 
+	reach = item->origin2[2];
+
 	// we are ignoring ducked differences here
-	if ( ps->origin[0] - origin[0] > 44
-		|| ps->origin[0] - origin[0] < -50
-		|| ps->origin[1] - origin[1] > 36
-		|| ps->origin[1] - origin[1] < -36
-		|| ps->origin[2] - origin[2] > 36
-		|| ps->origin[2] - origin[2] < -36 ) {
+	if ( ps->origin[0] - origin[0] > 44 + reach / 2
+		|| ps->origin[0] - origin[0] < -50 - reach / 2
+		|| ps->origin[1] - origin[1] > 36 + reach / 2
+		|| ps->origin[1] - origin[1] < -36 - reach / 2
+		|| ps->origin[2] - origin[2] > 36 + reach / 2
+		|| ps->origin[2] - origin[2] < -36 - reach ) {
 		return qfalse;
 	}
 

@@ -357,6 +357,7 @@ typedef struct {
 
 	int			framenum;
 	int			time;					// in msec
+	float		mapScale;				// 0 or how much the importer enlarged the map
 	int			previousTime;			// so movers can back up when blocked
 
 	int			startTime;				// level.time the map was started

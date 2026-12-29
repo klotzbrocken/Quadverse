@@ -144,7 +144,8 @@ struct DoomKarte {
             if poly.count >= 3 {
                 z.flaechen.append(waagerecht(poly, k.boden, auf: true, k.bodenbild, k.licht)); bl.flaechen.append(z.flaechen.count - 1)
                 z.flaechen.append(waagerecht(poly, k.decke, auf: false, k.deckenbild, k.licht)); bl.flaechen.append(z.flaechen.count - 1)
-                fest = [z.brush(g + [hoch(k.boden), hoch(unten).gegen], Q3Bau.fest), z.brush(g + [hoch(oben), hoch(k.decke).gegen], Q3Bau.fest, flags: k.deckenbild == "F_SKY1" ? Q3Bau.himmel : 0)]
+                // Die Decke stößt eine Einheit höher an: In Doom passt die 56 hohe Figur durch 56 hohe Öffnungen, in Quake 3 bleibt sie darin hängen
+                fest = [z.brush(g + [hoch(k.boden), hoch(unten).gegen], Q3Bau.fest), z.brush(g + [hoch(oben), hoch(k.decke + 1).gegen], Q3Bau.fest, flags: k.deckenbild == "F_SKY1" ? Q3Bau.himmel : 0)]
                 if k.tuer { teilBrushes[s, default: []].append(g + [hoch(k.decke), hoch(k.boden).gegen]); teilFlaechen[s, default: []].append(waagerecht(poly, k.boden, auf: false, k.deckenbild, k.licht)) }
                 if let h = k.lift { teilBrushes[s, default: []].append(g + [hoch(h), hoch(k.boden).gegen]); teilFlaechen[s, default: []].append(waagerecht(poly, h, auf: true, k.bodenbild, k.licht)) }
             }

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(ImageIO)
+import ImageIO
+#endif
 
 /// Bilder in höherer Auflösung, die der Spieler selbst mitbringt: ein Ordner, eine .zip oder .pk3. Die Bilder wandern unverändert in den Import, Größe und Lage im Spiel
 /// kommen weiter vom Original. Was dem Paket fehlt, bleibt, wie es war. Gelesen werden die Anordnungen der üblichen Ports:
@@ -6,7 +9,7 @@ import Foundation
 final class HDPaket {
     private enum Quelle { case lose(URL), archiv(Wolf, String) }
     private var bilder: [String: (Quelle, String)] = [:], texte: [String: Quelle] = [:]   // Pfad klein geschrieben, bei Bildern ohne Endung (die steht dahinter)
-    private var namen: [String: String] = [:], genutzt = Set<String>()                    // Name im Spiel -> Pfad
+    private var namen: [String: String] = [:], genutzt = Set<String>(), hell: [String: Float] = [:]   // Name im Spiel -> Pfad
     let spiel: Spiel
     var zahl: Int { namen.count }
     var treffer: Int { genutzt.count }
@@ -120,6 +123,21 @@ final class HDPaket {
         if !b.tafel.isEmpty { guard e == "png", let z = Self.getauscht(d, pal, b.tafel) else { return nil }; genutzt.insert(p); return (z, "tga") }
         if e == "tga", d[17] & 0x20 != 0 { guard let z = Self.gekippt(d) else { return nil }; genutzt.insert(p); return (z, e) }
         genutzt.insert(p); return (d, e)
+    }
+    /// Mittlere Helligkeit des Ersatzbildes, gerechnet wie Bild.helligkeit. nil, wenn das Original gilt.
+    /// shortcut: nur mit ImageIO, unter Windows und im Browser zählt weiter das Original. Nachrüsten, wenn es dort einen Leser für JPEG gibt.
+    func helligkeit(_ b: Bild, _ pal: Bytes) -> Float? {
+        #if canImport(ImageIO)
+        guard let p = b.hd else { return nil }; if let h = hell[p] { return h }
+        guard let (d, _) = datei(b, pal), let q = CGImageSourceCreateWithData(Data(d) as CFData, nil),
+              let i = CGImageSourceCreateThumbnailAtIndex(q, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 64] as CFDictionary) else { return nil }
+        var px = Bytes(repeating: 0, count: 32 * 32 * 4)
+        guard px.withUnsafeMutableBytes({ z in CGContext(data: z.baseAddress, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 128, space: i.colorSpace?.model == .rgb ? i.colorSpace! : CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue).map { $0.draw(i, in: CGRect(x: 0, y: 0, width: 32, height: 32)) } }) != nil else { return nil }
+        var s: Float = 0, n: Float = 0; for i in stride(from: 0, to: px.count, by: 4) { s += 0.3 * Float(px[i]) + 0.59 * Float(px[i + 1]) + 0.11 * Float(px[i + 2]); n += Float(px[i + 3]) / 255 }
+        guard n > 0 else { return nil }; hell[p] = s / n; return s / n
+        #else
+        return nil
+        #endif
     }
     /// Die Engine liest TGA nur von unten nach oben. Was andersherum steht, wird entpackt und gewendet.
     static func gekippt(_ d: Bytes) -> Bytes? {

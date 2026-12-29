@@ -681,6 +681,37 @@ void Use_Item( gentity_t *ent, gentity_t *other, gentity_t *activator ) {
 
 /*
 ================
+G_FreePlace
+
+Things of other games may stand a little inside a wall or a pedestal, their boxes were smaller.
+Moves origin to the nearest free place, first up, then sideways, never through a wall.
+================
+*/
+static qboolean G_FreePlace( vec3_t origin, vec3_t mins, vec3_t maxs, int number ) {
+	trace_t		tr;
+	vec3_t		p;
+	int			i, k, r;
+
+	for ( r = 0; r <= 40; r += 8 ) {
+		for ( i = 0; i <= 40; i += 8 ) {
+			for ( k = 0; k < ( r ? 8 : 1 ); k++ ) {
+				VectorSet( p, origin[0] + r * cos( k * M_PI / 4 ), origin[1] + r * sin( k * M_PI / 4 ), origin[2] + i );
+				trap_Trace( &tr, p, mins, maxs, p, number, MASK_SOLID );
+				if ( tr.startsolid ) continue;
+				if ( r ) {
+					trap_Trace( &tr, p, NULL, NULL, origin, number, MASK_SOLID );
+					if ( tr.fraction < 1 && Distance( tr.endpos, origin ) > 24 ) continue;
+				}
+				VectorCopy( p, origin );
+				return qtrue;
+			}
+		}
+	}
+	return qfalse;
+}
+
+/*
+================
 FinishSpawningItem
 
 Traces down to find where an item should rest, instead of letting them
@@ -690,7 +721,6 @@ free fall from their spawn points
 void FinishSpawningItem( gentity_t *ent ) {
 	trace_t		tr;
 	vec3_t		dest;
-	int			i;
 
 	VectorSet( ent->r.mins, -ITEM_RADIUS, -ITEM_RADIUS, -ITEM_RADIUS );
 	VectorSet( ent->r.maxs, ITEM_RADIUS, ITEM_RADIUS, ITEM_RADIUS );
@@ -708,12 +738,12 @@ void FinishSpawningItem( gentity_t *ent ) {
 		// suspended
 		G_SetOrigin( ent, ent->s.origin );
 	} else {
+		G_FreePlace( ent->s.origin, ent->r.mins, ent->r.maxs, ent->s.number );
 		// drop to floor
 		VectorSet( dest, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] - 4096 );
-		trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
-		// items of other games may stand a little inside a pedestal
-		for ( i = 0; tr.startsolid && i < 5; i++ ) {
-			ent->s.origin[2] += 8;
+		// Gitter halten nur Spieler auf. Was daraufliegt, darf nicht durchfallen
+		trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID | CONTENTS_PLAYERCLIP );
+		if ( tr.startsolid ) {
 			trap_Trace( &tr, ent->s.origin, ent->r.mins, ent->r.maxs, dest, ent->s.number, MASK_SOLID );
 		}
 		if ( tr.startsolid ) {
@@ -727,6 +757,11 @@ void FinishSpawningItem( gentity_t *ent ) {
 
 		G_SetOrigin( ent, tr.endpos );
 	}
+
+	// the longer reach must also be found by G_TouchTriggers
+	ent->r.mins[0] = ent->r.mins[1] -= ent->s.origin2[2];
+	ent->r.maxs[0] = ent->r.maxs[1] += ent->s.origin2[2];
+	ent->r.mins[2] -= ent->s.origin2[2];
 
 	if ( g_rocketArena.integer ) {	// nothing to pick up, but bots still use the places as waypoints
 		ent->s.eFlags |= EF_NODRAW;
@@ -934,6 +969,7 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 	G_SpawnFloat( "random", "0", &ent->random );
 	G_SpawnFloat( "wait", "0", &ent->wait );
 	G_SpawnInt( "tier", "0", &ent->s.generic1 );	// armorTier_t, set by the importer
+	G_SpawnFloat( "reach", "0", &ent->s.origin2[2] );	// see BG_PlayerTouchesItem
 
 	RegisterItem( item );
 	if ( G_ItemDisabled(item) )

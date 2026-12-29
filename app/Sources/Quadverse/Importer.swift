@@ -66,7 +66,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 38; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 43; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // CTF-Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -527,7 +527,7 @@ final class Importer {
                     }
                     return try miptexWal(p2.lies("textures/\(q).wal"))
                 }
-                let b = try lade(quelle), hell = b.helligkeit(pal[e]!)
+                let b = try lade(quelle), hell = hd[e]?.helligkeit(b, pal[e]!) ?? b.helligkeit(pal[e]!)   // HD-Pakete sind oft heller als das Original
                 let f = art == "water" ? min(2, max(1, 60 / max(1, hell))) : angleich(ziel, hell), gleich = (Self.fein(e) || b.hd != nil) && art != "water" && art != "lava", stufe = gleich ? 1 : (f * 10).rounded() / 10   // große Bilder nur einmal und Dateien des Spielers unverändert schreiben, die Helligkeit macht der Shader
                 func datei(_ b: Bild, _ n: String) throws -> String {
                     let d = "gen/\(e)/tex/\(n)_\(Int(stufe * 10))"; if erledigt[d] == nil { erledigt[d] = d; try schreibBild(e, d, b, mal: Self.fein(e) ? 1 : 4, faktor: stufe) }; return d + ".tga"
