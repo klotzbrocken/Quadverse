@@ -50,7 +50,7 @@ typedef struct {
 
 typedef struct {
 	lerp_t		lerp;
-	int			deadTime;
+	int			deadTime, diedAt, teleport;	// diedAt: letzter Tod des Spielers. teleport: EF_TELEPORT_BIT der Leiche
 	vec3_t		trail;
 	int			trailTime;
 	int			loop;		// laufende Schleife der Waffe, Stelle in fireLoops + 1
@@ -1547,14 +1547,18 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 		trap_S_AddLoopingSound( num, cent->lerpOrigin, vec3_origin, Snd( "ut/snd/sawidle" ) );
 	}
 	FireLoop( cent, era, sinceFire, dead );
-	if ( num == cg.snap->ps.clientNum && !cg.renderingThirdPerson && FLAT( era ) ) {
-		return qtrue;	// Sprites kennen kein "nur im Spiegel"
+	if ( num >= MAX_CLIENTS && anims[num].teleport != ( es->eFlags & EF_TELEPORT_BIT ) ) {	// der Platz gehört jetzt einer anderen Leiche
+		anims[num].teleport = es->eFlags & EF_TELEPORT_BIT;
+		anims[num].deadTime = 0;
 	}
 	if ( !dead ) {
 		anims[num].deadTime = 0;
 	} else if ( !anims[num].deadTime ) {
-		// Leichen wandern beim Respawn in eine eigene Entity, die liegt dann schon
-		anims[num].deadTime = num >= MAX_CLIENTS ? cg.time - 5000 : cg.time;
+		// Leichen wandern beim Respawn in eine eigene Entity. Wer schnell zurückkommt, dessen Leiche fällt dort zu Ende
+		if ( num < MAX_CLIENTS ) {
+			anims[num].diedAt = cg.time;
+		}
+		anims[num].deadTime = num < MAX_CLIENTS ? cg.time : cg.time - anims[es->clientNum].diedAt < 3000 ? anims[es->clientNum].diedAt : cg.time - 5000;
 		if ( era == ERA_HEXEN && es->frame == 100 && num < MAX_CLIENTS ) {	// der Kopf fliegt davon
 			fx_t	*f = NewFx( cent->lerpOrigin, 1, 8000 );
 
@@ -1564,6 +1568,9 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 			VectorSet( f->velocity, crandom() * 120, crandom() * 120, 300 );
 			RandomAxis( f );
 		}
+	}
+	if ( num == cg.snap->ps.clientNum && !cg.renderingThirdPerson && FLAT( era ) ) {
+		return qtrue;	// Sprites kennen kein "nur im Spiegel"
 	}
 	sinceDeath = cg.time - anims[num].deadTime;
 	sincePain = cent->pe.painTime ? cg.time - cent->pe.painTime : 99999;

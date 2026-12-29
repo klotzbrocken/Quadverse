@@ -270,19 +270,83 @@ void GibEntity( gentity_t *self, int killer ) {
 	self->r.contents = 0;
 }
 
+// Zerreißt es den Getroffenen? Es zählt die Ära, in der er starb. corpse: er lag schon
+static qboolean Gibs( int era, int health, int damage, int mod, qboolean corpse ) {
+	const qboolean	bullet = mod == MOD_SHOTGUN || mod == MOD_MACHINEGUN || mod == MOD_RAILGUN;
+	const qboolean	blast = ( mod >= MOD_GRENADE && mod <= MOD_ROCKET_SPLASH ) || mod == MOD_PLASMA_SPLASH || mod == MOD_BFG || mod == MOD_BFG_SPLASH;
+
+	if ( !g_blood.integer ) {
+		return qfalse;
+	}
+	if ( mod != MOD_TELEFRAG && mod != MOD_CRUSH && mod != MOD_SUICIDE ) {
+		switch ( era ) {
+		case ERA_UT:
+		case ERA_U1:	// Kugeln nie, sonst unter -40 in sechs von zehn Fällen
+			return !bullet && ( health <= BG_EraGibHealth( era ) || ( health < -40 && random() < 0.6f ) );
+		case ERA_U4:	// beim Tod zählt nur die Wucht des letzten Treffers
+			if ( !corpse ) {
+				return damage > 50 + 120 * random();
+			}
+			break;
+		case ERA_DUKE:	// GAME.CON: RPG und Explosionen
+			return blast;
+		case ERA_BLOOD:	// kDamageExplode ab 9 Punkten
+			return blast && damage >= 9;
+		case ERA_HL:	// DMG_NEVERGIB
+			if ( bullet ) {
+				return qfalse;
+			}
+			break;
+		}
+	}
+	return health <= BG_EraGibHealth( era );
+}
+
+// Wie lange ein Toter warten muss, in ms. frame: welche Art zu sterben, siehe player_die
+static int RespawnWait( int era, int frame, qboolean gibbed ) {
+	static const short	wait[ERA_COUNT] = {
+		100,	// Doom: gar nicht, aber alle sollen den Tod noch gesehen haben
+		0,		// Quake: siehe unten
+		1000,	// Quake 2: player_die
+		1700,
+		1000,	// UT: bFrozen, PlayerPawn.Dying
+		833,	// Duke: PTHROWNBACK, 5 Bilder zu 5 Tics, 30 je Sekunde
+		1000,	// UT2004: bFrozen
+		1700,	// Turok 2: kein Beleg, wie Quake 3
+		1200,	// Hexen II: Ende des Sterbens, Länge geschätzt nach unseren Bildern
+		800,	// Enemy Territory: player_die. Die Wellen der Verstärkung bleiben weg
+		1000,	// Elite Force II: Player::Killed
+		933,	// Blood: SEQ 12033, 7 Bilder zu 16 Tics, 120 je Sekunde
+		900,	// Half-Life: Ende des Sterbens, 0,7 bis 1,2 s in player.mdl
+		1000	// Unreal wie UT
+	};
+
+	if ( gibbed && ( QUAKE1( era ) || era == ERA_HL ) ) {	// keine Figur, kein Sterben, auf das man warten müsste
+		return 100;
+	}
+	if ( gibbed && era == ERA_DUKE ) {	// PEXPLODE: 5 Bilder zu 3 Tics
+		return 500;
+	}
+	if ( era == ERA_Q1 ) {	// player.qc: bis zum letzten Bild, 10 je Sekunde. Reihenfolge wie q1death in cg_era.c
+		static const short	death[6] = { 1000, 800, 1400, 800, 800, 800 };
+		return frame == 100 ? 800 : death[frame % 6];
+	}
+	return wait[era];
+}
+
 /*
 ==================
 body_die
 ==================
 */
 void body_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int meansOfDeath ) {
-	if ( self->health > GIB_HEALTH ) {
+	const int	era = BG_Era( self->s.generic1 ), limit = BG_EraGibHealth( era );
+
+	if ( !Gibs( era, self->health, damage, meansOfDeath, qtrue ) ) {
+		self->health = MAX( self->health, limit + 1 );
 		return;
 	}
-	if ( !g_blood.integer ) {
-		self->health = GIB_HEALTH+1;
-		return;
-	}
+	self->health = MIN( self->health, limit );
 
 	GibEntity( self, 0 );
 }
@@ -447,6 +511,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	int			anim;
 	int			contents;
 	int			killer;
+	qboolean	gibbed;
 	int			i, worth;
 	qboolean	ownFault;
 	char		*killerName, *obit;
@@ -637,17 +702,21 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 	self->r.maxs[2] = DEAD_HEIGHT;
 
-	// don't allow respawn until the death anim is done
-	// g_forcerespawn may force spawning at some later time
-	self->client->respawnTime = level.time + 1700;
-
 	// remove powerups
 	memset( self->client->ps.powerups, 0, sizeof(self->client->ps.powerups) );
 
 	// never gib in a nodrop
 	contents = trap_PointContents( self->r.currentOrigin, -1 );
 
-	if ( (self->health <= GIB_HEALTH && !(contents & CONTENTS_NODROP) && g_blood.integer) || meansOfDeath == MOD_SUICIDE) {
+	gibbed = meansOfDeath == MOD_SUICIDE || ( !( contents & CONTENTS_NODROP ) && Gibs( i, self->health, damage, meansOfDeath, qfalse ) );
+	// the client only knows the health, so it has to be on the right side of the limit
+	self->health = gibbed ? MIN( self->health, BG_EraGibHealth( i ) ) : MAX( self->health, BG_EraGibHealth( i ) + 1 );
+
+	// don't allow respawn until the era of the dead allows it
+	// g_forcerespawn may force spawning at some later time
+	self->client->respawnTime = level.time + RespawnWait( i, self->s.frame, gibbed );
+
+	if ( gibbed ) {
 		// gib death
 		GibEntity( self, killer );
 	} else {
@@ -665,12 +734,6 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		default:
 			anim = BOTH_DEATH3;
 			break;
-		}
-
-		// for the no-blood option, we need to prevent the health
-		// from going to gib level
-		if ( self->health <= GIB_HEALTH ) {
-			self->health = GIB_HEALTH+1;
 		}
 
 		self->client->ps.legsAnim = 
@@ -990,7 +1053,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 #endif
 
 		// Enemy Territory: die ersten drei Sekunden nach dem Einstieg kann einem niemand etwas tun, in Elite Force II vier
-		if ( client && bg_arsenal == ORIGINAL && ( BG_Era( client->ps.generic1 ) == ERA_ET ? level.time < client->respawnTime + 3000 : BG_Era( client->ps.generic1 ) == ERA_EF && level.time < client->respawnTime + 4000 ) ) {
+		if ( client && targ->health > 0 && bg_arsenal == ORIGINAL && ( BG_Era( client->ps.generic1 ) == ERA_ET ? level.time < client->respawnTime + 3000 : BG_Era( client->ps.generic1 ) == ERA_EF && level.time < client->respawnTime + 4000 ) ) {
 			return;
 		}
 

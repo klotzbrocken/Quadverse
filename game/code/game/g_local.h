@@ -299,6 +299,8 @@ struct gclient_s {
 	vec3_t		toolDir, toolSaved;	// Zielrichtung eines Bots; was in grapplePoint stand, bevor der Haken es brauchte
 	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
 	struct { int era, weapon, weapons, rail, found, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
+	int			burst, burstKind, burstTime, aimWeapon;	// shots in a row, from which weapon, when the last one was. See EraSpread
+	float		aimSpread;			// Enemy Territory: 0 steady, 255 shaky
 	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
 
 	// timers
@@ -515,6 +517,7 @@ qboolean Era_Friends( gentity_t *a, gentity_t *b );
 int Era_OfHit( gentity_t *attacker );
 qboolean Era_Push( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, const vec3_t dir, int damage, int mod, vec3_t push );
 qboolean Era_RocketJump( int era );
+void Era_Aim( gentity_t *ent, const vec3_t before, int msec );	// g_weapon.c
 gentity_t *Era_Killer( gentity_t *self, gentity_t *attacker );
 int Era_Killed( gentity_t *self, gentity_t *attacker );
 const char *Era_ReplaceItem( const char *classname );
