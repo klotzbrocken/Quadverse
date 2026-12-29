@@ -8,7 +8,7 @@ import simd
 struct DukeKarte {
     private struct Flach { var z: Double, art: Int, bild: Int, neigung: Double, schatten: Int, farben: Int, dx: Int, dy: Int }
     private struct Sektor { let w0: Int, n: Int; var decke: Flach, boden: Flach; let marke: Int }
-    private struct Wand { let p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, farben: Int, rx: Int, ry: Int, dx: Int, dy: Int }
+    private struct Wand { var p: SIMD2<Double>, naechste: Int, hinten: Int; let art: Int, bild: Int, maske: Int, schatten: Int, farben: Int, rx: Int, ry: Int, dx: Int, dy: Int }
     struct Ding { let p: SIMD2<Double>, z: Double, art: Int, bild: Int, schatten: Int, farben: Int, rx: Int, ry: Int, sektor: Int, winkel: Double, marke: Int, nummer: Int }
     private var sektoren: [Sektor], waende: [Wand]; private(set) var dinge: [Ding]
     private let duke: Duke
@@ -33,6 +33,12 @@ struct DukeKarte {
         }
         // Beweglicher Boden (Marke 31) mit zwei Höhen: Hier steht er still. Ist die untere eine tiefe Grube, käme niemand mehr heraus, dann gilt die obere. Zwei Einheiten tiefer als ringsum, sonst wäre eine ebene Arena für die Bots eine einzige Fläche ohne Wege.
         for d in dinge where d.bild == 1 && d.marke == 31 && sektoren.indices.contains(d.sektor) && d.z - sektoren[d.sektor].boden.z > 200 { sektoren[d.sektor].boden.z = d.z - 2 }
+        // Schiebetüren (Marke 25): Das Türblatt ist ein Loch im Sektor, seine freien Ecken rücken zum Öffnen an die Zarge zurück. In E3L4 versperrten sie die Aufzüge.
+        for (i, s) in sektoren.enumerated() where s.marke & 0x3fff == 25 {
+            let w = Array(wandVon(i)); guard let a = w.first(where: { v in waende[v].hinten < 0 && w.contains { waende[$0].naechste == v && waende[$0].hinten >= 0 } }) else { continue }
+            var lauf = [a]; while waende[lauf.last!].hinten < 0, lauf.count <= w.count { lauf.append(waende[lauf.last!].naechste) }
+            for k in lauf.indices.dropFirst().dropLast() { waende[lauf[k]].p = waende[2 * k < lauf.count - 1 ? a : lauf.last!].p }
+        }
         // Türen sind Sektoren ohne Höhe. Offen heißt: so hoch wie der niedrigste Nachbar.
         for (i, s) in sektoren.enumerated() where s.decke.z - s.boden.z < 40 && (s.marke & 0x3fff != 0 || s.decke.z <= s.boden.z) && s.decke.art & 1 == 0 {
             let n = Set(wandVon(i).map { waende[$0].hinten }).filter { $0 >= 0 }.map { sektoren[$0] }.filter { $0.decke.z - $0.boden.z >= 40 }; guard let u = n.map(\.boden.z).max(), let o = n.map(\.decke.z).min(), o - u >= 56 else { continue }

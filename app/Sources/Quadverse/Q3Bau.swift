@@ -213,7 +213,8 @@ struct Q3Bau {
         }
         return z
     }
-    static func eintrag(_ e: [(String, String)]) -> String { "{\n" + e.map { "\"\($0.0)\" \"\($0.1)\"\n" }.joined() + "}\n" }
+    /// Namen von Zielen klein: Dem Spiel ist die Schreibweise gleich, bspc nicht, sonst fehlt den Bots das Warp-Tor in DmRadikus.
+    static func eintrag(_ e: [(String, String)]) -> String { "{\n" + e.map { "\"\($0.0)\" \"\(["target", "targetname"].contains($0.0) ? $0.1.lowercased() : $0.1)\"\n" }.joined() + "}\n" }
     /// Zerlegt die Objektliste einer Quake-Map.
     static func objekte(_ t: String) -> [[String: String]] {
         t.components(separatedBy: "}").compactMap { b in

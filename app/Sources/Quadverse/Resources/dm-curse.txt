@@ -42,3 +42,5 @@ textures/ut/utcrypt_rclfflr0	tile	lm	*	*	*	~FLAT1	azfloor1_1	e3u1/marble1_4	base
 textures/ut/utcrypt_distex4a	tile	lm	*	*	*	STONE6	wall14_5	e2u1/rocks17_2	gothic_block/blocks18c:128:52	-	748	BarrensArchitecture.bas07BA	2-stbrk	rtex165	egypt_walls_sd/roughbrick02:128:75	drull_ruins1_interior/dwall7:256:60	281	c1a3wall05	NaliCast.CasWAL	1:0:0.25:0.75
 textures/ut/utcrypt_utalanwal2b	tile	lm	*	*	*	BIGBRIK2	wall14_5	e1u1/c_met8_2	gothic_block/blocks18c:128:52	-	748	BarrensArchitecture.bas07BA	rune06	rtex001	cathedrale_wall/cathedrale_c09:128:55	drull_ruins1_interior/dwall7:256:60	281	c1a3wall05	NaliCast.wrcs	1:0:0.875:0.5
 textures/ut/utcrypt_nuwood	tile	lm	*	*	*	WOOD5	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1b_dark:128:60	-	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex174	egypt_wood_sd/wood1a:128:68	enterprise/btrim1:64:79	15	out_w6b	NaliCast.Wood2B	0.5:0.48:1:0
+textures/ut/himmel_dm-curse	sky	lm	*	*	*	RSKY1	sky4	space1	skies/tim_hell	-	89	dm-1on1-roughinery	sky	sky000	textures/skies_sd/sd_siwasky	dm_kirk	2500	himmel_desert	ShaneSky.STARS	*
+textures/ut/nalifx_torches3	keep	lm	*	*	*	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*

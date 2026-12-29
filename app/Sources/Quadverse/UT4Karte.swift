@@ -157,7 +157,7 @@ struct UT4Karte {
                         fl.dreiecke!.append(neu[k]!)
                     }
                     let e1 = pt[d.1] - pt[d.0], e2 = pt[d.2] - pt[d.0], a1 = SIMD2(f.st[d.1].0 - f.st[d.0].0, f.st[d.1].1 - f.st[d.0].1), a2 = SIMD2(f.st[d.2].0 - f.st[d.0].0, f.st[d.2].1 - f.st[d.0].1), det = a1.x * a2.y - a2.x * a1.y
-                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[st.name, default: .zero] += SIMD3(simd_length((e1 * a2.y - e2 * a1.y) / det), simd_length((e2 * a1.x - e1 * a2.x) / det), 1) * g }
+                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[st.name, default: .zero] += SIMD3(log(max(0.01, simd_length((e1 * a2.y - e2 * a1.y) / det))), log(max(0.01, simd_length((e2 * a1.x - e1 * a2.x) / det))), 1) * g }
                     let n = simd_cross(e1, e2) * (spiegel ? -1 : 1), g = simd_length(n); if g > 0, abs(n.z) / g > 0.7 { for k in [d.0, d.1, d.2] { merke(pt[k], farbe[k]) } }
                 }
                 ab()
@@ -223,7 +223,7 @@ struct UT4Karte {
                 var o = [("classname", name), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; schreib(o)
             }
         }
-        z.objekte = aus; for (n, m) in masse where m.z > 0 { bilder[n]?.mass = SIMD2(m.x, m.y) / m.z }
+        z.objekte = aus; for (n, m) in masse where m.z > 0 { bilder[n]?.mass = SIMD2(exp(m.x / m.z), exp(m.y / m.z)) }
         return (z.datei(), himmelZone == nil ? nil : himmel(hinten.map { ($0.a, $0.b, $0.c, $0.st, $0.farbe, $0.bild, $0.durch) }, ort(dinge.first { $0.art == "skyzoneinfo" }!.w)), bilder)
     }
     /// Name in Quake 3, Menge, Sekunden bis zur Wiederkehr

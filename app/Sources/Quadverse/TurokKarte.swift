@@ -27,6 +27,14 @@ struct TurokKarte {
             return Feld(p: e.map { p[$0] }, steil: f[0] & 8 != 0, klettern: f[0] & 16 != 0 && f[0] & 8 != 0, nachbar: (0..<3).map { f.u16(4 + 2 * $0) }) }
     }
 
+    /// Schneidet ein schräges Feld in waagerechte Stufen von 8 Einheiten Höhe
+    static func stufen(_ p: [V3]) -> [[V3]] {
+        let hoch = D3(0, 0, 1), oben = Double(p.map(\.z).max()!), k = Int((Double(p.map(\.z).min()!) / 8).rounded(.down))
+        return (k...max(k, Int((oben / 8).rounded(.up)) - 1)).map { i in let h = Double(i) * 8
+            return Q3Bau.schnitt(Q3Bau.schnitt(p.map { D3($0) }, Ebene(n: hoch, d: h + 8)), Ebene(n: -hoch, d: -h)).map { V3(Float($0.x), Float($0.y), Float(min(h + 8, oben))) }
+        }.filter { $0.count >= 3 }
+    }
+
     func alsQ3() throws -> (karte: Bytes, stoffe: [String: UT4Karte.Stoff]) {
         var z = Q3Bau(), stoffe: [String: UT4Karte.Stoff] = [:], masse: [String: SIMD3<Float>] = [:], lampen: [Lampe] = [], bekannt = Set<Bytes>()
         let raster = teile[0].f32(0), grund = V3(Float(teile[0][15]), Float(teile[0][14]), Float(teile[0][13])) / 255, felder = try netz()
@@ -67,7 +75,7 @@ struct TurokKarte {
                 for f in tri {
                     let e = f.map { ec[$0] }; if b.name.lowercased().hasPrefix("wter") { nass.append(e.map(\.p)) } else if art == .dicht || b.name.hasPrefix("ladder") { fest.append(e.map(\.p)) }
                     let e1 = e[1].p - e[0].p, e2 = e[2].p - e[0].p, a1 = e[1].st - e[0].st, a2 = e[2].st - e[0].st, det = a1.x * a2.y - a2.x * a1.y
-                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(simd_length((e1 * a2.y - e2 * a1.y) / det), simd_length((e2 * a1.x - e1 * a2.x) / det), 1) * g }
+                    if abs(det) > 1e-6 { let g = simd_length(simd_cross(e1, e2)); masse[name, default: .zero] += SIMD3(log(max(0.01, simd_length((e1 * a2.y - e2 * a1.y) / det))), log(max(0.01, simd_length((e2 * a1.x - e1 * a2.x) / det))), 1) * g }
                 }
                 // Lange Kanten halbieren, bis das Licht der Lampen genug Ecken findet. Beide Nachbarn teilen dieselbe Kante, es entstehen keine Lücken.
                 var mitte: [SIMD2<Int>: Int] = [:], alle = tri, lang = true
@@ -100,7 +108,10 @@ struct TurokKarte {
         for k in 0..<3 { for oben in [false, true] { var a = lo - 80, b = hi + 80; if oben { a[k] = hi[k] + 64 } else { b[k] = lo[k] - 64 }; _ = z.brush(UT4Karte.kiste(a, b), Q3Bau.fest) } }   // eine Hülle um alles
 
         // Die Wege der Bots folgen dem Laufnetz: ebene Felder sind Boden für alle, Steilwände und der Rand halten nur Bots auf. Die vielen schiefen Flächen der Höhlen würden bspc Minuten kosten.
-        for steil in [false, true] { for p in UT4Karte.vielecke(felder.filter { $0.steil == steil }.map(\.p)) { z.platte(p, klein: false, steil ? Q3Bau.nurBots : Q3Bau.fest) } }
+        // Turok läuft bis 60 Grad hinauf, Quake 3 rutscht ab 45 ab: Solche Felder werden zu Stufen, sonst kommt im Tempel niemand über die Treppen nach oben.
+        func jaeh(_ f: Feld) -> Bool { let n = UT4Karte.lot(f.p); return !f.steil && abs(n.z) < 0.72 * simd_length(n) }
+        for steil in [false, true] { for p in UT4Karte.vielecke(felder.filter { $0.steil == steil && !jaeh($0) }.map(\.p)) { z.platte(p, klein: false, steil ? Q3Bau.nurBots : Q3Bau.fest) } }
+        for f in felder where jaeh(f) { for p in Self.stufen(f.p) { z.platte(p, klein: false, Q3Bau.fest) } }
         for f in felder where !f.steil { for i in 0..<3 where !felder.indices.contains(f.nachbar[i]) { let a = f.p[i], b = f.p[(i + 1) % 3], h = V3(0, 0, 120); if simd_distance(a, b) > 1 { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
 
         if himmel {   // unter freiem Himmel: ein Kasten um die Map, jede Ära zeigt darauf ihren eigenen
@@ -140,7 +151,7 @@ struct TurokKarte {
             var a = f.p[i], b = f.p[(i + 1) % 3], quer = V3(b.y - a.y, a.x - b.x, 0); let h = V3(0, 0, 120); if simd_length(quer) < 1 { continue }
             quer = simd_normalize(quer) * (simd_dot(quer, (a + b) / 2 - f.mitte) < 0 ? -12 : 12); a += quer; b += quer; do { z.platte([a, b, b + h, a + h], klein: false, Q3Bau.nurBots) } } }
         for s in spruenge {
-            let r: Float = 28, h = s.fuss.z + 1.5; stoffe["textures/tk/ring01_a"] = .init(voll: "Rok Match Levels.lsm|845", grund: "textures/tk/ring01", art: .licht, ecken: true); masse["textures/tk/ring01_a"] = SIMD3(2 * r, 2 * r, 1)
+            let r: Float = 28, h = s.fuss.z + 1.5; stoffe["textures/tk/ring01_a"] = .init(voll: "Rok Match Levels.lsm|845", grund: "textures/tk/ring01", art: .licht, ecken: true); masse["textures/tk/ring01_a"] = SIMD3(log(2 * r), log(2 * r), 1)
             var f = Q3Bau.Flaeche(shader: "textures/tk/ring01_a", normale: V3(0, 0, 1), punkte: [V3(-r, -r, 0), V3(-r, r, 0), V3(r, r, 0), V3(r, -r, 0)].map { V3(s.fuss.x, s.fuss.y, h) + $0 }, st: [SIMD2(0, 0), SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0)]); f.dreiecke = [0, 1, 2, 0, 2, 3]; f.farben = Array(repeating: V3(repeating: 128), count: 4); z.flaechen.append(f)
         }
         z.raumbaum(); z.gitterLicht = { licht($0, nil) }
@@ -177,7 +188,7 @@ struct TurokKarte {
         aus += Q3Bau.eintrag([("classname", "info_player_intermission"), ("origin", punkt(start[0] + V3(0, 0, 90))), ("angles", "15 \(Int(atan2(mitte.y - start[0].y, mitte.x - start[0].x) * 180 / .pi)) 0")])
         aus += flaggenplatz
         for (n, pause) in haelften.count == 1 ? Self.waren : Self.waren.filter({ $0.0 != "weapon_bfg" && $0.0 != "item_quad" }).flatMap({ [$0, $0] }).enumerated().filter({ $0.offset < 44 }).map(\.element) { let p = naechster(haelften[seite % haelften.count]); seite += 1; let f = z.frei(D3(p + V3(0, 0, 18))) { _ in true }; aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(V3(f))), ("wait", "\(pause)")]) }
-        z.objekte = aus; for (n, m) in masse where m.z > 0 { stoffe[n]?.mass = SIMD2(m.x, m.y) / m.z }
+        z.objekte = aus; for (n, m) in masse where m.z > 0 { stoffe[n]?.mass = SIMD2(exp(m.x / m.z), exp(m.y / m.z)) }
         return (z.datei(), stoffe)
     }
     /// Reihenfolge = Vergabe: Zuerst kommt, was weit auseinander liegen soll

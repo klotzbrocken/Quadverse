@@ -1451,6 +1451,38 @@ void AAS_SetViewPortalsAsClusterPortals(void)
 	} //end for
 } //end of the function AAS_SetViewPortalsAsClusterPortals
 //===========================================================================
+// Quadverse: Neben einem Teleporter darf kein Portal liegen. Hinter ihm
+// führt der Weg nur in eine Richtung, der Router fand dann nicht mehr hin
+// (Q2CTF5) oder nicht mehr hinein (E3L4).
+//===========================================================================
+void AAS_RemovePortalsNearTeleporters(void)
+{
+	int i, j, k, areanum, numreach;
+	aas_reachability_t *reach;
+
+	for (i = 1; i < aasworld.numareas; i++)
+	{
+		numreach = aasworld.areasettings[i].numreachableareas;
+		reach = &aasworld.reachability[aasworld.areasettings[i].firstreachablearea];
+		for (j = 0; j < numreach; j++)
+		{
+			areanum = reach[j].areanum;
+			if (reach[j].traveltype == TRAVEL_TELEPORT) k = 0;
+			else
+			{
+				//does the reachable area teleport?
+				for (k = 0; k < aasworld.areasettings[areanum].numreachableareas; k++)
+				{
+					if (aasworld.reachability[aasworld.areasettings[areanum].firstreachablearea + k].traveltype == TRAVEL_TELEPORT) break;
+				} //end for
+				if (k >= aasworld.areasettings[areanum].numreachableareas) continue;
+			} //end else
+			aasworld.areasettings[i].contents &= ~AREACONTENTS_CLUSTERPORTAL;
+			aasworld.areasettings[areanum].contents &= ~AREACONTENTS_CLUSTERPORTAL;
+		} //end for
+	} //end for
+} //end of the function AAS_RemovePortalsNearTeleporters
+//===========================================================================
 //
 // Parameter:				-
 // Returns:					-
@@ -1479,6 +1511,7 @@ void AAS_InitClustering(void)
 	AAS_RemoveClusterAreas();
 	//find possible cluster portals
 	AAS_FindPossiblePortals();
+	AAS_RemovePortalsNearTeleporters();
 	//craete portals to for the bot view
 	AAS_CreateViewPortals();
 	//remove all portals that are not closing a cluster

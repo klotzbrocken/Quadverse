@@ -65,9 +65,17 @@ extension Q1Karte {
             let art: Bauteil = c == "func_ladder" ? .leiter : c == "func_water" ? .wasser : c == "func_illusionary" || c == "func_conveyor" && s & 2 != 0 ? .durchlaessig : c.hasPrefix("trigger_") || c == "func_tankcontrols" ? .unsichtbar : .fest
             var weg = V3(); if let h = hub(k, e, an) { weg.z = h }   // Quake 3 nennt die obere Lage
             if c == "func_train", let ziel = alle.first(where: { $0["classname"] == "path_corner" && $0["targetname"] == e["target"] }), let p = zahlen(ziel["origin"]), let (a, b) = k.grenzen(m) { weg = p - (a + b) / 2 }   // wartet am ersten Punkt
+            // Bit 1: beginnt offen, die Datei zeigt die geschlossene Lage. Was im Spiel nichts mehr schaltet, bleibt so stehen, sonst wäre etwa der Bunker in Crossfire für immer zu.
+            if c == "func_door", s & 1 != 0, let n = e["targetname"], !an.contains(n), let (a, b) = k.grenzen(m) {
+                let w = Float(e["angle"] ?? "") ?? 0, r = w == -1 ? V3(0, 0, 1) : w == -2 ? V3(0, 0, -1) : V3(cos(w * .pi / 180), sin(w * .pi / 180), 0); weg = r * (simd_dot(simd_abs(r), b - a) - (Float(e["lip"] ?? "") ?? 0))
+            }
             z[m] = (art, weg)
         }
         return z
+    }
+    /// Quake und Hexen II: Durch ein func_illusionary geht man hindurch, in RAVDM1 verdeckt eines den Teleporter.
+    static func schein(_ k: Q1Karte) -> [Int: (art: Bauteil, weg: V3)] {
+        Dictionary(k.eintraege().filter { $0["classname"] == "func_illusionary" }.compactMap { e in nummer(e).map { ($0, (art: Bauteil.durchlaessig, weg: V3())) } }) { a, _ in a }
     }
     static func halbeObjekte(_ k: Q1Karte, _ teile: [Int: (art: Bauteil, weg: V3)]) -> String {
         let ware: [String: (String, Int?)] = ["weapon_9mmar": ("weapon_machinegun", nil), "weapon_mp5": ("weapon_machinegun", nil), "weapon_357": ("weapon_machinegun", nil), "weapon_python": ("weapon_machinegun", nil), "weapon_shotgun": ("weapon_shotgun", nil), "weapon_crossbow": ("weapon_railgun", nil), "weapon_rpg": ("weapon_rocketlauncher", nil),
@@ -92,7 +100,7 @@ extension Q1Karte {
             case "func_door":
                 if let h = hub(k, e, an) { mit("func_plat", ["model", "speed"]); z.append(("height", "\(h)")); break }
                 let n = e["targetname"]; if let n, !an.contains(n) { mit("func_static", ["model"]); break }
-                mit(c, ["model", "angle", "lip", "targetname"]); z += [("speed", "\(max(100, Float(e["speed"] ?? "") ?? 100))"), ("wait", "\(max(2, Float(e["wait"] ?? "") ?? 3))"), ("dmg", "2")]
+                mit(c, ["model", "angle", "lip", "targetname"]); z += [("speed", "\(max(100, Float(e["speed"] ?? "") ?? 100))"), ("wait", "\(max(2, Float(e["wait"] ?? "") ?? 3))"), ("dmg", "2")]; if (Int(e["spawnflags"] ?? "") ?? 0) & 1 != 0 { z.append(("spawnflags", "1")) }
             case "func_rotating": mit(c, ["model", "origin", "speed"]); z.append(("dmg", "0"))
             case "func_healthcharger", "func_recharge":   // Wandspender: Davor liegt, was sie gaben
                 mit("func_static", ["model"]); guard let m = nummer(e), let (a, b) = k.grenzen(m) else { break }; let g = b - a, i = g.x < g.y ? 0 : 1; var ort: V3?

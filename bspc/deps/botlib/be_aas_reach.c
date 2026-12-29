@@ -1160,10 +1160,11 @@ int AAS_Reachability_Step_Barrier_WaterJump_WalkOffLedge(int area1num, int area2
 					VectorCopy(aasworld.vertexes[edge2->v[1]], v4);
 					//check the distance between the two points and the vertical plane
 					//through the edge of area1
+					//Quadverse: 0.5 statt 0.1. Auf den Rampen aus Turok 2 liegen gemeinsame Kanten bis 0.2 neben der Geraden, dort fehlte den Bots der Weg nach oben
 					diff = DotProduct(normal, v3) - dist;
-					if (diff < -0.1 || diff > 0.1) continue;
+					if (diff < -0.5 || diff > 0.5) continue;
 					diff = DotProduct(normal, v4) - dist;
-					if (diff < -0.1 || diff > 0.1) continue;
+					if (diff < -0.5 || diff > 0.5) continue;
 					//
 					//project the two ground edges into the step side plane
 					//and calculate the shortest distance between the two

@@ -29,7 +29,7 @@ struct Q1Karte {
         let tO = t[2].0, texturen: [(String, Int, Int)] = (0..<max(0, d.i32(tO))).map { i in let p = d.i32(tO + 4 + 4*i); return p < 0 ? ("", 64, 64) : (d.name(tO + p, 16).lowercased(), max(1, d.i32(tO + p + 16)), max(1, d.i32(tO + p + 20))) }
 
         // Flächen, Modell für Modell hintereinander
-        let bauteile = halb ? Self.bauteile(self) : [:], himmelsname = "textures/hl/himmel_" + (eintraege().first?["skyname"] ?? "desert").lowercased()
+        let bauteile = halb ? Self.bauteile(self) : Self.schein(self), himmelsname = "textures/hl/himmel_" + (eintraege().first?["skyname"] ?? "desert").lowercased()
         var neu = [Int](repeating: -1, count: n(7)), bereich: [Range<Int>] = []
         for m in 0..<n(14) {
             let p = try o(14, m), weg = bauteile[m]?.weg ?? V3(), erste = d.i32(p + 56 + mehr), anz = d.i32(p + 60 + mehr), start = z.flaechen.count
@@ -176,9 +176,11 @@ struct Q1Karte {
             case "func_door":
                 mit(k, ["model", "angle", "lip", "dmg"]); z += [("speed", e["speed"] ?? "100"), ("wait", e["wait"] ?? "3")]; if (Int(e["spawnflags"] ?? "") ?? 0) & 1 != 0 { z.append(("spawnflags", "1")) }   // 1: steht anfangs offen
                 let g = tueren.filter { gruppe[$0] == gruppe[nr] }; if g.count > 1 { z.append(("team", "tuer\(gruppe[nr]!)")) }
-                for f in ["targetname", "health"] { if let w = g.lazy.compactMap({ alle[$0][f] }).first { z.append((f, w)) } }
+                // RAVDM1: Unter der Falltür mit 10000 Leben liegt der einzige Ausgang der Grube, sie öffnet darum vor jedem, der hineingefallen ist
+                let falltuer = hexen && (Int(e["health"] ?? "") ?? 0) >= 1000 && e["targetname"] == nil
+                for f in ["targetname", "health"] where !falltuer { if let w = g.lazy.compactMap({ alle[$0][f] }).first { z.append((f, w)) } }
                 // Böden, die zur Seite aufgehen: Für die Bot-Wege stehen sie fest, sonst sähen Bots dort nur die Lava darunter. Das Spiel verwirft den Eintrag wegen des unbekannten Spieltyps.
-                if let m = maße(e), m.1.z - m.0.z <= 16, !["-1", "-2"].contains(e["angle"]), (Int(e["spawnflags"] ?? "") ?? 0) & 1 == 0 { aus += Q3Bau.eintrag([("classname", "func_static"), ("model", e["model"]!), ("gametype", "keiner")]) }
+                if !falltuer, let m = maße(e), m.1.z - m.0.z <= 16, !["-1", "-2"].contains(e["angle"]), (Int(e["spawnflags"] ?? "") ?? 0) & 1 == 0 { aus += Q3Bau.eintrag([("classname", "func_static"), ("model", e["model"]!), ("gametype", "keiner")]) }
             case "func_button": mit(k, ["model", "angle", "speed", "lip", "wait", "health", "target"])
             case "trigger_multiple": mit(k, ["model", "target"]); z.append(("wait", e["wait"] ?? "0.2"))
             case "func_train":   // Quake 1 setzt die Ecke des Zugs auf den Wegpunkt, Quake 3 seinen Ursprung. Darum bekommt jeder Zug eigene, verschobene Punkte.
