@@ -182,7 +182,15 @@ struct TurokKarte {
             aus += Q3Bau.eintrag([("classname", s.blick == nil ? "target_position" : "misc_teleporter_dest"), ("targetname", "sprung\(i)"), ("origin", punkt(s.ziel)), ("angle", "\(s.blick ?? 0)")])
         }
         // Plätze: ebene, große Felder. Immer das, was am weitesten von allen vergebenen entfernt liegt
-        let eben = felder.indices.filter { let f = felder[$0]; return !f.steil && f.flaeche > 900 && f.p.allSatisfy { $0.z > -80 } && grube($0) == nil }.map { felder[$0].mitte }, platz = eben.filter { m in spruenge.allSatisfy { simd_distance($0.fuss, m) > 70 } }
+        // Nur der größte zusammenhängende Teil des Netzes: Auf Dächern und Simsen ohne Aufgang käme niemand an die Waffen
+        var insel = [Int](repeating: -1, count: felder.count), groesse: [Float] = []
+        for i in felder.indices where insel[i] < 0 && !felder[i].steil {
+            var weg = [i], k = 0, summe: Float = 0; insel[i] = groesse.count
+            while k < weg.count { summe += felder[weg[k]].flaeche; for n in felder[weg[k]].nachbar where felder.indices.contains(n) && insel[n] < 0 && (!felder[n].steil || felder[n].klettern) { insel[n] = groesse.count; weg.append(n) }; k += 1 }
+            groesse.append(summe)
+        }
+        let haupt = groesse.indices.max { groesse[$0] < groesse[$1] }
+        let eben = felder.indices.filter { let f = felder[$0]; return !f.steil && insel[$0] == haupt && f.flaeche > 900 && f.p.allSatisfy { $0.z > -80 } && grube($0) == nil }.map { felder[$0].mitte }, platz = eben.filter { m in spruenge.allSatisfy { simd_distance($0.fuss, m) > 70 } }
         var flaggenplatz = ""; guard var letzter = platz.first else { throw ImportFehler(text: "Turok 2: the walk mesh is empty.") }
         let mitte = platz.reduce(V3(), +) / Float(platz.count); letzter = platz.max { simd_distance($0, mitte) < simd_distance($1, mitte) }!
         var vergeben: [V3] = [letzter]; func naechster(_ alle: [V3]) -> V3 { let n = alle.max { a, b in vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, a)) } < vergeben.reduce(Float(1e9)) { min($0, simd_distance($1, b)) } }!; vergeben.append(n); return n }
