@@ -139,6 +139,10 @@ extension Importer {
             return [o, o.deletingLastPathComponent().appending(path: "rerelease/\(o.lastPathComponent)"), o.deletingLastPathComponent()].flatMap { p in ["track\(z).ogg", "\(z).ogg"].map { p.appending(path: "music/\($0)") } }.first { fm.fileExists(atPath: $0.path) }
         }
         for s in Spiel.allCases where daten.spiele.contains(s) { for (i, k) in Einstellungen.maps.filter({ $0.heimat == s }).enumerated() {
+            if s == .turok, let t = turok2 as? TurokNeu {   // hier nach Welt gewählt, fremde Maps hören dieselben Stücke
+                let n = t.lied(i), z = "gen/tk/music/\(n.replacingOccurrences(of: " ", with: "_")).ogg"; guard let b = try? Data(contentsOf: t.musik(n)) else { lied[s.rawValue].append("- -"); continue }
+                if erledigt[z] == nil { erledigt[z] = z; try schreib(z, Bytes(b)) }; lied[s.rawValue].append("\(z) \(z)"); continue
+            }
             if ohne.contains(k.id) { lied[s.rawValue].append("- -"); continue }
             let e = Self.kuerzel[s.rawValue], n = "gen/\(e)/music/\(i)"; var noten: (() throws -> Lied)?
             switch s {

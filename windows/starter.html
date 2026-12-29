@@ -152,7 +152,10 @@ function setze(neu) { Object.assign(e, neu); meldung = ''; const t = JSON.string
 async function pruefe() {
   geprueft = false; fuss(); await sichern
   const z = paare(await ruf('pruefe')); fehler = {}; hdStand = {}
-  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i === 'ohne') ohne = new Set(t.split(' ')); else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
+  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i === 'ohne') {   // eine Map, die den Dateien fehlt, macht einer anderen Platz
+    ohne = new Set(t.split(' ')); const k = karteJetzt()
+    if (k && ohne.has(k.id)) { const frei = A.maps.filter(m => m.ctf === k.ctf && da(m.heimat) && !ohne.has(m.id)); setze({ map: (frei.find(m => m.heimat === k.heimat) ?? frei.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1' }) }
+  } else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
   geprueft = !z.some(x => x[0] === 'fehler'); fuss(); if ($('fenster').open) zeichneFenster()
 }
 async function waehle(i) {

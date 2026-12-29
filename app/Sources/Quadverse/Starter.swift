@@ -5,7 +5,7 @@ extension Spiel {
     var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1), Color(red: 1, green: 0.84, blue: 0.24), Color(red: 0.32, green: 0.84, blue: 0.82), Color(red: 0.98, green: 0.52, blue: 0.74), Color(red: 0.68, green: 0.76, blue: 0.88), Color(red: 0.80, green: 0.80, blue: 0.52), Color(red: 1, green: 0.62, blue: 0.30), Color(red: 0.90, green: 0.24, blue: 0.34), Color(red: 0.98, green: 0.72, blue: 0.14), Color(red: 0.44, green: 0.88, blue: 0.62)][rawValue] }
     var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "UT99", "Duke 3D", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force", "Blood", "Half-Life", "Unreal"][rawValue] }
     var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges", "Long leaps, heavy guns", "Quick feet, spells and staffs", "Sprints, real guns, hard hits", "Floaty jumps, phasers and beams", "Fast and grim, fire and dynamite", "Long jumps, lab guns and hornets", "Smooth runs, alien shards and flak"][rawValue] }
-    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso) or DATA1.CAB", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder", "game folder with Maps and Sounds"][rawValue] }
+    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso), DATA1.CAB or game.kpf", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder", "game folder with Maps and Sounds"][rawValue] }
 }
 
 @MainActor @Observable final class Lage {
@@ -13,7 +13,7 @@ extension Spiel {
     var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if e.daten != oldValue.daten { pruefe() }; if e.modus != oldValue.modus || e.internet != oldValue.internet { netz() } } } }
     var fehler: [Spiel: String] = [:]
     var geprueft = false
-    var ohne: Set<String> = []   // CTF-Maps, deren Dateien fehlen
+    var ohne: Set<String> = []   // Maps, deren Dateien fehlen
     var titel: [Spiel: NSImage] = [:]
     var eigenes: Set<Spiel> = []   // Kacheln mit eigenem Bild
     private func ladeTitel() { eigenes = []; titel = Spiel.allCases.reduce(into: [:]) { if let b = NSImage(contentsOf: start.cover($1)) { $0[$1] = b; eigenes.insert($1) } else { $0[$1] = NSImage(contentsOf: start.titelbild($1)) } } }
@@ -54,7 +54,7 @@ extension Spiel {
         Task {
             let f = await Task.detached { d.spiele.reduce(into: [Spiel: String]()) { $0[$1] = Spieldaten.pruefe($1, d[$1]) } }.value
             if d == e.daten { fehler = f; geprueft = true }
-            let o = await Task.detached { Importer.fehlende(d) }.value; if d == e.daten { ohne = o }
+            let o = await Task.detached { Importer.fehlende(d) }.value; if d == e.daten { ohne = o; if start.koffer == nil { e.meide(o) } }
             let h = await Task.detached { Spiel.allCases.reduce(into: [Spiel: String]()) { z, s in guard let k = s.hd, let p = d.hd[k] else { return }; do { z[s] = "\(try HDPaket(s, p).zahl) pictures found" } catch { z[s] = "!" + error.localizedDescription } } }.value
             if d == e.daten { hdStand = h }
         }
@@ -540,7 +540,7 @@ struct StarterView: View {
 
     private func waehle(_ s: Spiel) {
         let p = NSOpenPanel()
-        p.canChooseFiles = s.istDatei; p.canChooseDirectories = !p.canChooseFiles
+        p.canChooseFiles = s.istDatei; p.canChooseDirectories = !p.canChooseFiles || s == .turok   // der Ordner des Remasters geht auch
         p.message = "\(s.titel): choose \(s.datei)"; p.prompt = "Choose"
         if !l.e.daten[s].isEmpty { p.directoryURL = URL(filePath: l.e.daten[s]).deletingLastPathComponent() }
         if p.runModal() == .OK, let u = p.url { l.e.daten[s] = u.path }

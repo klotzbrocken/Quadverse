@@ -3,14 +3,18 @@ import Foundation
 import simd
 #endif
 
-/// Turok 2: Seeds of Evil, PC-Fassung von 1998. Gelesen wird nur das Archiv DATA1.CAB, direkt aus dem Abbild der CD.
-final class Turok {
+/// Turok 2: Seeds of Evil, PC-Fassung von 1998. Gelesen wird nur das Archiv DATA1.CAB, direkt aus dem Abbild der CD. Den Remaster liest TurokNeu.
+class Turok {
     private let cab: URL, grund: Int
     private var teile: [String: (art: Int, gross: Int, klein: Int, ort: Int)] = [:], offen: [String: Satz] = [:]
 
+    /// Für TurokNeu: ohne Archiv
+    init() { cab = URL(filePath: "/"); grund = 0 }
+    /// CD oder Remaster, je nachdem, was gewählt ist
+    static func offen(_ u: URL) throws -> Turok { try TurokNeu.paket(u).map { try TurokNeu(kpf: $0) } ?? Turok(u) }
     /// `u`: Abbild der CD (.iso) oder DATA1.CAB von der CD
     init(_ u: URL) throws {
-        let kaputt = ImportFehler(text: "This is not the CD image of Turok 2 (DATA1.CAB is missing)."); var kopf = Bytes()
+        let kaputt = ImportFehler(text: "This is neither the CD image of Turok 2 (DATA1.CAB is missing) nor its remaster (game.kpf is missing)."); var kopf = Bytes()
         if stueck(u, 0, 4) == Bytes("ISc(".utf8) {
             let ordner = u.deletingLastPathComponent(); cab = u; grund = 0
             guard let n = (try? FileManager.default.contentsOfDirectory(atPath: ordner.path))?.first(where: { $0.uppercased() == "DATA1.HDR" }) else { throw ImportFehler(text: "DATA1.HDR has to be next to DATA1.CAB.") }
@@ -74,11 +78,12 @@ final class Turok {
     struct Textur { let name: String, bilder: Int, leuchtet: Bool }
     func textur(_ s: Satz, _ i: Int) throws -> Textur { let q = try kopf(s, i); return Textur(name: name(q[3]), bilder: max(1, Self.kinder(q[1]).count), leuchtet: q[0][0] == 3) }
     /// Texturen nach Namen, für die Texturtabellen der Maps
-    private(set) lazy var stoffe: [String: String] = {
+    private(set) lazy var stoffe = namen()
+    func namen() -> [String: String] {
         var z: [String: String] = [:]
         for d in ["Rok Match Levels.lsm", "Arena Levels.lsm"] { if let s = try? satz(d) { for i in s.bilder.indices { if let t = try? textur(s, i), !t.leuchtet, z[t.name] == nil { z[t.name] = "\(d)|\(i)" } } } }
         return z
-    }()
+    }
     private func name(_ b: Bytes) -> String { b.name(0, b.count).lowercased().replacing(".gif", with: "") }
     private func kopf(_ s: Satz, _ i: Int) throws -> [Bytes] {
         guard s.bilder.indices.contains(i) else { throw ImportFehler(text: "Turok 2: texture \(i) is missing.") }
@@ -138,6 +143,10 @@ final class Turok {
     /// Eine Bewegung: Dauer in Sekunden und die Lage aller Knochen zu einer Zeit
     struct Folge {
         fileprivate var kanal: [(ort: Int, dreh: Int, ruhe: Pose)] = [], eltern: [Int] = [], ort: [[Kurve]] = [], dreh: [[Kurve]] = []
+        fileprivate var lagen: [[Pose]] = []   // Remaster: je Bild die Lage jedes Knochens am Elternknochen
+        /// Der Remaster hat die Kurven in gleich weite Bilder zerlegt, das erste am Anfang, das letzte am Ende
+        init(lagen: [[Pose]], eltern: [Int]) { self.lagen = lagen; self.eltern = eltern; kanal = (lagen.first ?? []).map { (-1, -1, $0) }; bilder = Float(max(1, lagen.count - 1)) }
+        fileprivate init() {}
         fileprivate(set) var bilder: Float = 0, takt: Float = 15; var dauer: Float { bilder / takt }
         fileprivate struct Kurve { var teile: [(Float, SIMD4<Float>)] = []
             func wert(_ zeit: Float) -> Float {
@@ -151,6 +160,7 @@ final class Turok {
             func welt(_ i: Int, _ tiefe: Int = 0) -> Pose {
                 if let p = fertig[i] { return p }
                 let k = kanal[i]; var p = k.ruhe
+                if !lagen.isEmpty { let j = min(lagen.count - 1, Int(max(0, t))), a = lagen[j][i], b = lagen[min(j + 1, lagen.count - 1)][i], u = t - Float(j); p = Pose(q: simd_slerp(a.q, b.q, u), t: a.t + (b.t - a.t) * u) }
                 if ort.indices.contains(k.ort) { let c = ort[k.ort]; p.t = V3(c[0].wert(t), c[1].wert(t), c[2].wert(t)) }
                 if dreh.indices.contains(k.dreh) { let c = dreh[k.dreh]; p.q = simd_quatf(ix: c[0].wert(t), iy: c[1].wert(t), iz: c[2].wert(t), r: c[3].wert(t)).normalized }
                 if eltern[i] >= 0, tiefe < 64 { p = welt(eltern[i], tiefe + 1) * p }; fertig[i] = p; return p

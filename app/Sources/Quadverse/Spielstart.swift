@@ -22,13 +22,18 @@ struct Einstellungen: Codable, Equatable {
         if let k = Self.maps.first(where: { $0.id == map }), k.ctf != ctf { map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1" }
         if zeitlimit == (ctf ? 10 : 15) { zeitlimit = ctf ? 15 : 10 }
     }
+    /// Fehlt die gewählte Map den Dateien, etwa nach dem Wechsel von der CD zum Remaster, kommt eine andere dran
+    mutating func meide(_ ohne: Set<String>) {
+        guard ohne.contains(map), let k = Self.maps.first(where: { $0.id == map }) else { return }; let da = Self.maps.filter { $0.ctf == k.ctf && daten.spiele.contains($0.heimat) && !ohne.contains($0.id) }
+        map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1"
+    }
     enum Waffen: Int, CaseIterable { case fair, arsenal, original, raketen }   // die ersten drei in der Reihenfolge von g_arsenal
     var waffen: Waffen { get { raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
     var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
 
-    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück
+    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false; var neu: Bool { datei.hasSuffix(".map") } }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück. neu: nur im Remaster von Turok 2
     static let maps = [Karte(id: "map01", titel: "Entryway", heimat: .doom, info: "MAP01, small, 2 to 4 players"), Karte(id: "map07", titel: "Dead Simple", heimat: .doom, info: "MAP07, medium, 3 to 8 players"), Karte(id: "map11", titel: "Circle of Death", heimat: .doom, info: "MAP11, large, 4 to 8 players"), Karte(id: "map16", titel: "Suburbs", heimat: .doom, info: "MAP16, large, 4 to 8 players"),
                        Karte(id: "dm3", titel: "The Abandoned Base", heimat: .q1, info: "DM3, large, 4 to 8 players"), Karte(id: "dm6", titel: "The Dark Zone", heimat: .q1, info: "DM6, medium, 2 to 6 players"), Karte(id: "dm4", titel: "The Bad Place", heimat: .q1, info: "DM4, medium, 2 to 6 players"), Karte(id: "dm2", titel: "Claustrophobopolis", heimat: .q1, info: "DM2, large, 4 to 8 players"),
                        Karte(id: "q2dm1", titel: "The Edge", heimat: .q2, info: "Q2DM1, large, 5 to 8 players"), Karte(id: "q2dm8", titel: "Warehouse", heimat: .q2, info: "Q2DM8, large, 4 to 8 players"), Karte(id: "q2dm3", titel: "The Frag Pipe", heimat: .q2, info: "Q2DM3, medium, 3 to 6 players"), Karte(id: "q2dm2", titel: "Tokay's Towers", heimat: .q2, info: "Q2DM2, medium, 3 to 6 players"),

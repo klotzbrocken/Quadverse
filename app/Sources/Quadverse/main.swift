@@ -3,6 +3,9 @@ import SwiftUI
 #else
 import Foundation
 #endif
+#if canImport(simd)
+import simd
+#endif
 
 let args = CommandLine.arguments
 if (8...17).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory, Elite Force II, Blood, Half-Life und Unreal
@@ -90,6 +93,12 @@ if args.count == 2, args[1] == "--test" {
     pruef(Importer.dukeLied(Bytes("music 0 a.mid\nmusic 1 one.mid two.mid\n  three.mid\nmusic 2 x.mid\n".utf8), "e1l3") == "THREE.MID" && Importer.dukeLied([], "e1l3") == "", "each Duke level finds its song")
     pruef(["drip1", "wind54", "afire1", "Stream3", "mach10", "hum5", "wpipes7"].map { Laut(name: "x." + $0, ort: V3(), laut: 1, weite: 1).art } == ["drip", "wind", "fire", "water", "machine", "hum", "water"], "ambient sounds are sorted by kind")
     pruef([Bytes(), Bytes("RNC".utf8), Bytes("RNC\u{1}".utf8) + Bytes(repeating: 1, count: 60), Bytes("RNC\u{2}".utf8) + [0, 0, 1, 0, 0, 0, 0, 40] + Bytes(repeating: 0xA5, count: 60)].allSatisfy { (try? rnc($0)) == nil }, "damaged Turok 2 data is refused")
+    do {   // Remaster von Turok 2: Bilder gleich weit verteilt, Kinder hängen an ihrem Knochen. CD und Remaster haben eigene Maps
+        func p(_ x: Float) -> Pose { Pose(q: simd_quatf(angle: 0, axis: V3(0, 0, 1)), t: V3(x, 0, 0)) }
+        let f = Turok.Folge(lagen: [[p(0), p(1)], [p(2), p(1)], [p(6), p(1)]], eltern: [-1, 0]); pruef(zip([0, 0.25, 0.5, 0.75, 1, 2], [1, 2, 3, 5, 7, 7] as [Float]).allSatisfy { abs(f.lage(f.dauer * $0)[1].t.x - $1) < 0.001 }, "animations of the Turok 2 remaster run from the first to the last picture")
+        var m = Einstellungen(); m.daten.q3 = "x"; m.daten.turok = "x"; m.map = "tkhive"; m.meide(["tkhive"]); let a = m.map; m.meide(Set(Einstellungen.maps.filter { $0.heimat == .turok }.map(\.id))); let b = m.map; m.map = "q3dm6"; m.meide(["tkhive"])
+        pruef(a.hasPrefix("tk") && a != "tkhive" && b.hasPrefix("q3") && m.map == "q3dm6", "a map missing from the files gives way to another one")
+    }
     // HD-Pakete: Anordnungen der Ports, dazu ein PNG mit 2 x 1 Bildpunkten (Dooms Grün, halb durchsichtiges Grau)
     do {
         let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-hd-\(UUID())"); defer { try? FileManager.default.removeItem(at: o) }

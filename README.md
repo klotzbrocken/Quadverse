@@ -113,7 +113,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Unreal Tournament | the game folder with `Maps`, `Sounds`, `System` and `Textures` |
    | Duke Nukem 3D | `DUKE3D.GRP` of the full version, with all three episodes |
    | Unreal Tournament 2004 | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
-   | Turok 2: Seeds of Evil | the image of the PC CD from 1998 (`.iso`), or `DATA1.CAB` from that CD |
+   | Turok 2: Seeds of Evil | the image of the PC CD from 1998 (`.iso`) or `DATA1.CAB` from that CD. Or the remaster from 2017: `game.kpf` in the folder of the installed game |
    | Hexen II | the `data1` folder with `pak0.pak` and `pak1.pak` |
    | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` (the game is a free download) |
    | Star Trek: Elite Force II | the image of one of the two CDs (`.iso`), with the other one in the same folder, or `pak0.pk3` in the `base` folder of the installed game |
@@ -121,7 +121,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
 
-   Quake and Quake II had their music on the CD. Quadverse plays it when files named `track02.ogg` and so on are in a `music` folder next to the game data. The current Steam versions have them; choose the `id1` or `baseq2` folder that has a `rerelease` folder beside it. Without them, these two eras have no music. Turok 2 works the same way, with the `music` folder next to the CD image. Its remaster from 2017 has different files and is not supported. For Unreal Tournament and UT2004, the `Music` folder of the game is enough.
+   Quake and Quake II had their music on the CD. Quadverse plays it when files named `track02.ogg` and so on are in a `music` folder next to the game data. The current Steam versions have them; choose the `id1` or `baseq2` folder that has a `rerelease` folder beside it. Without them, these two eras have no music. The CD of Turok 2 works the same way, with the `music` folder next to the CD image. The remaster brings its music along. For Unreal Tournament and UT2004, the `Music` folder of the game is enough.
 
    The Capture the Flag maps of Quake and Quake II came in a separate `ctf` folder. Quadverse finds it next to `id1` or `baseq2`, also in `rerelease`. Without it, these four maps are not offered.
 
