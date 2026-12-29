@@ -58,6 +58,7 @@ Quadverse is an early version. Play alone **against bots** or with friends **ove
 | The Marsh (arena level) | Turok 2 | large, 4 to 8 players |
 | The Cave (arena level) | Turok 2 | medium, 3 to 8 players |
 | Temple (Rok Match level) | Turok 2 | very large, 6 to 8 players |
+| City 4, City 5, Marshes 5 (only with the remaster of Turok 2) | Turok 2 | large, 4 to 8 players |
 | Tom Foolery (`RAVDM5`) | Hexen II | small, 2 to 4 players |
 | Reckless Abandon (`RAVDM3`) | Hexen II | medium, 2 to 6 players |
 | Total Carnage (`RAVDM2`) | Hexen II | large, 4 to 8 players |

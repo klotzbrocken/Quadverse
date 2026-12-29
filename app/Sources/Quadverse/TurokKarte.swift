@@ -76,6 +76,7 @@ struct TurokKarte {
             guard neu != nil else { return [p] }
             let m = p.reduce(V3(), +) / Float(p.count), tief = p.map(\.z).min()!, hoch = p.map(\.z).max()!, a = p.reduce(p[0]) { simd_min($0, $1) }, g = p.reduce(p[0]) { simd_max($0, $1) } - a
             func boden(_ q: V3) -> Float? {   // rundum Laufnetz, also kein Rand und keine Wand
+                if let e = neu!.eng, q.x > e.von.x, q.x < e.bis.x, q.y > e.von.y, q.y < e.bis.y { return hoch > e.von.z + 18 && tief < e.von.z + 59 ? e.von.z : nil }
                 guard let h = hoehe(q.x, q.y, tief + 1) ?? hoehe(q.x, q.y, min(hoch, tief + 60)), hoch > h + 18, tief < h + 59 else { return nil }
                 return [SIMD2<Float>(5, 0), SIMD2(-5, 0), SIMD2(0, 5), SIMD2(0, -5)].allSatisfy { hoehe(q.x + $0.x, q.y + $0.y, h + 20) != nil } ? h : nil
             }
