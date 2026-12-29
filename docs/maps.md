@@ -97,18 +97,19 @@ Anlass: Ein Spieler fand die Maps zu klein und manche Durchgänge zu eng. Die Fi
 | Unreal | 0,8 | 27,2 | +10 % | 62,4 | -10 % | 52,8 | -5 % | wie UT, vermutet |
 | UT2004 | 0,72 | 36 | -17 % | 63,4 | -12 % | 59 | -15 % | Quellcode |
 | Elite Force II | 0,65 | 28,6 | +5 % | 62,4 | -10 % | – | – | Quellcode |
-| Duke 3D | 1/16 | 20,5 | +46 % | 42 | +33 % | 38 | +32 % | Quellcode |
+| Duke 3D, vor Version 43 | 1/16 | 20,5 | +46 % | 42 | +33 % | 38 | +32 % | Quellcode |
+| Duke 3D, ab Version 43 | 1/16 × 1,4375 | 29,5 | +2 % | 60,4 | -7 % | 54,6 | -8 % | Quellcode |
 | Blood | 1/16 | 24 | +25 % | – | – | – | – | Quellcode, Höhe nicht geklärt |
 | Turok 2 | 0,52 | – | – | – | – | – | – | nicht geklärt |
 
 - Die sichtbaren Figuren sind so groß wie der Kasten (52 bis 62 hoch, Enemy Territory 72). Sie sind nicht der Grund.
-- Sprung im Standard-Modus überall 45,6. Im Original mal Faktor: Quake-Spiele 45,6, UT rund 44,5, UT2004 rund 43,8 und Doppelsprung, Elite Force II rund 42,9, Half-Life 45. Stufen: Doom 24, UT 20, Elite Force II 21,5, sonst 18; höhere Stufen übernimmt der Import je Map.
+- Sprung im Standard-Modus überall 45,6. Im Original mal Faktor: Quake-Spiele 45,6, UT rund 44,5, UT2004 rund 43,8 und Doppelsprung, Elite Force II rund 42,9, Half-Life 45. Stufen: Doom 24, UT 20, Elite Force II 21,5, sonst 18; höhere Stufen übernimmt der Import je Map. Auf den vergrößerten Duke-Maps sind Stufen bis 35 hoch und Sprünge 1,44-mal so hoch (65,6), siehe „Duke-Maps vergrößert“.
 
 ## Enge Stellen
 
 Ein Prüfprogramm läuft, springt, schwimmt und fährt mit der Spielphysik (Modus „Original“) von allen Starts aus jede Map ab und notiert, welche Gegenstände eine Figur von 30 × 56 berührt. Das ist strenger als die Botwege und unabhängig von ihnen.
 
-Vollständig gemessen sind 64 Maps mit 3832 Gegenständen (die übrigen vier siehe unten). Unerreichbar waren 111, davon 25 Waffen; nach den Korrekturen unter „Behoben“ sind es 96, davon 20 Waffen. Diese verteilen sich so:
+Vollständig gemessen sind 64 Maps mit 3832 Gegenständen (die übrigen vier siehe unten). Unerreichbar waren 111, davon 25 Waffen; nach den Korrekturen unter „Behoben“ sind es 96, davon 20 Waffen. Diese verteilen sich so (Stand Version 41, die Duke-Maps noch in alter Größe):
 
 | Ursache | Gegenstände | Waffen | Wo |
 |---|---|---|---|
@@ -165,11 +166,34 @@ Danach, bei der Prüfung der engen Stellen (Version 41, nur die genannten Maps �
 | `bb5` | 3 | 0 | durchdringen sich zwei Räume in der Höhe, lief man auf einer unsichtbaren Platte über dem Boden; auch in `bb8` und `e1l1` |
 | `dmtundra`, `dmradikus`, `dmelsinore` | nicht vergleichbar | siehe oben | Aufzüge und Türen galten als viel zu groß; der Auslöser des Aufzugs in Tundra reichte durch den ganzen Raum |
 
+## Zu helles Licht in UT99 und Unreal
+
+Version 42. Die Vorderseite des roten Turms in `ctf-face` war fast weiß: Die Engine zeigt Texturen bei vollem Licht doppelt so hell, und der Marmor dort ist schon hell. Das Licht einer Fläche richtet sich jetzt nach der mittleren Helligkeit ihrer Textur, dunkle Flächen bleiben gleich. In UT99 sank die Wand von (254, 254, 193) auf (211, 172, 101). Auf den anderen neun Maps aus UT99 und Unreal ändern sich einzelne helle Flächen, am deutlichsten das Eis in `dmtundra`, die rosa Mauern in `dmradikus` und die Holzkisten in `dm-turbine`; `dm-curse` ist unverändert. Alle zehn sind vorher und nachher angesehen, keine ist zu dunkel.
+
+## Duke-Maps vergrößert
+
+Version 43. Alle vier Maps sind 1,4375-mal so groß, Figur und Augenhöhe bleiben. Ab 1,34 stimmen Höhe und Augen, ab 1,40 passen die vielen 40 hohen Öffnungen, ab 1,46 stimmt die Breite. Von fünf gemessenen Größen blieben bei dieser die wenigsten Gegenstände unerreichbar. Stufen, Sprunghöhe (über schwächere Schwerkraft), Greifweite und die Wege der Bots wachsen mit.
+
+Vorher und nachher, Partien mit acht Bots über rund 16 Minuten Spielzeit:
+
+| Map | Unerreichbar, Original (Waffen) | Unerreichbar, Standard (Waffen) | Ohne Botweg | Kills | Sturztode |
+|---|---|---|---|---|---|
+| `e1l1` | 24 (11) → 12 (7) | 26 (12) → 15 (9) | 31 → 26 | 490 → 454 | 0 → 0 |
+| `e1l7` | 0 → 0 | 4 → 0 | 15 → 15 | 608 → 512 | 0 → 0 |
+| `e3l4` | 15 (2) → 9 (1) | 15 (2) → 9 (1) | 27 → 19 | 740 → 647 | 1 → 2 |
+| `e3l9` | 0 → 0 | 0 → 0 | 20 → 20 | 764 → 608 | 0 → 0 |
+
+Der Preis: Wege sind 44 % länger, es fallen 7 bis 20 % weniger Kills, und Sprünge dauern auf diesen Maps länger, in jeder Ära. In `e1l1` ist außerdem ein Loch über einer Zwischendecke geschlossen. Maps anderer Spiele ändern sich nicht.
+
 ## Offen
 
 - Ohne Weg für Bots: Start (1616, -528, -167) in `undertow`, zwei Aufzüge in `q2ctf2`, zwei Raketenpacks bei (438, -1440, 15) in `dmradikus`, die Megahealth in `bb7`.
 - `dm_quarterdeck`: Auf dem Tricorder-Bildschirm fehlt die Textur.
 - `ravdm1`: Der Raum mit der Presse ist für Bots eine Falle.
 - `e1l7`: Unter den beiden Pressen liegt je ein Medikit, dort sterben Bots regelmäßig (20 bis 46 Mal in 8 Minuten mit acht Bots, auch mit dem alten Stand).
-- Ducken fehlt. Mit einer geduckt 40 hohen Figur wären 22 der 31 Gegenstände aus der ersten Gruppe erreichbar, davon 5 Waffen, alle in `e1l1`.
+- Ducken fehlt. Seit die Duke-Maps größer sind, betrifft das vor allem `stalkyard`.
+- `e1l1` und `e3l4`: Zusammen 21 Gegenstände, davon 8 Waffen, bleiben unerreichbar. Sie liegen auf Dächern und hohen Simsen, im Original vermutlich mit Jetpack.
+- `e3l4`: Bei (3328, 3008, -832) bleibt ab und zu ein Bot stehen (in 2 von 4 Partien, 33 und 73 Sekunden).
+- `bspc` verschiebt fast senkrechte Flächen beim Berechnen der Botwege ein wenig. Behoben ist das nur für die Duke-Maps, damit die übrigen unverändert bleiben.
+- `bb7`: Das Ergebnis des Imports ist von Lauf zu Lauf nicht bytegleich, auch mit dem alten Stand.
 
