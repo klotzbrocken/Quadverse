@@ -109,7 +109,7 @@ struct StarterView: View {
             kopf
             VStack(alignment: .leading, spacing: 24) {
                 block("Your era", l.e.aera.gefuehl) { VStack(alignment: .leading, spacing: 7) {   // ab acht Spielen zwei Reihen
-                    let s = Spiel.allCases.filter { l.start.koffer == nil || !fehlt($0) }, n = s.count < 8 ? s.count : (s.count + 1) / 2
+                    let s = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }, n = s.count < 8 ? s.count : (s.count + 1) / 2
                     HStack(spacing: 7) { ForEach(s.prefix(n)) { karte($0) } }; if s.count > n { HStack(spacing: 7) { ForEach(s.dropFirst(n)) { karte($0) } } }
                 } }
                     .overlay(alignment: .topTrailing) {
@@ -241,7 +241,7 @@ struct StarterView: View {
     /// Je Spiel eine Zeile mit seinen vier Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
     private var arenen: some View {
         Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
-            ForEach(Spiel.allCases.filter { s in l.e.daten.spiele.contains(s) && Einstellungen.maps.contains { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) } }) { s in
+            ForEach(Spiel.nachJahr.filter { s in l.e.daten.spiele.contains(s) && Einstellungen.maps.contains { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) } }) { s in
                 GridRow {
                     Text(s.kurz).font(.callout).foregroundStyle(s.farbe).frame(width: 66, alignment: .leading)
                     ForEach(Einstellungen.maps.filter { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) && !l.ohne.contains($0.id) }) { arena($0) }
@@ -332,7 +332,7 @@ struct StarterView: View {
             Text(Einstellungen.botNamen[i]).frame(width: 60, alignment: .leading)
             Picker("Era of \(Einstellungen.botNamen[i])", selection: Binding { i < l.e.bots.count ? l.e.bots[i].aera : nil } set: { if i < l.e.bots.count { l.e.bots[i].aera = $0 } }) {
                 Text(i < l.e.bots.count && l.e.bots[i].aera == nil ? "Automatic (\(a.kurz))" : "Automatic").tag(Spiel?.none)
-                ForEach(Spiel.allCases.filter { l.e.daten.spiele.contains($0) || $0 == a }) { Text($0.titel).tag(Spiel?.some($0)) }
+                ForEach(Spiel.nachJahr.filter { l.e.daten.spiele.contains($0) || $0 == a }) { Text($0.titel).tag(Spiel?.some($0)) }
             }.frame(width: 190)
             Picker("Skill of \(Einstellungen.botNamen[i])", selection: Binding { i < l.e.bots.count ? l.e.bots[i].skill : 3 } set: { if i < l.e.bots.count { l.e.bots[i].skill = $0 } }) { ForEach(1...5, id: \.self) { Text(Einstellungen.staerken[$0 - 1]).tag($0) } }.frame(width: 112)
         }.labelsHidden()
@@ -417,7 +417,7 @@ struct StarterView: View {
             Picker("Settings", selection: Binding { offen ?? .allgemein } set: { offen = $0 }) { Text("General").tag(Teil.allgemein); Text("Games").tag(Teil.spiele); if l.start.koffer == nil { Text("HD packs").tag(Teil.hd) }; Text("Info").tag(Teil.info); Text("About").tag(Teil.ueber) }.pickerStyle(.segmented).labelsHidden().controlSize(.large)
             switch offen { case .spiele: daten; case .hd: pakete; case .info: info; case .ueber: UeberView(); default: sicht }
             HStack { Spacer(); Button("Done") { offen = nil }.keyboardShortcut(.defaultAction) }
-        }.padding(24).frame(width: 560)
+        }.padding(24).frame(width: offen == .spiele && l.start.koffer == nil ? 880 : 560)
     }
 
     /// Gilt nur für das eigene Bild, deshalb auch beim Beitreten wählbar.
@@ -462,10 +462,11 @@ struct StarterView: View {
         VStack(alignment: .leading, spacing: 16) {
             if l.start.koffer != nil {
                 Text("This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed app.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                ForEach(l.e.daten.spiele) { Label($0.titel, systemImage: "checkmark.circle.fill") }
+                ForEach(Spiel.nachJahr.filter(l.e.daten.spiele.contains)) { Label($0.titel, systemImage: "checkmark.circle.fill") }
             } else {
             Text("You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            ForEach(Spiel.allCases) { datei($0) }
+            let s = Spiel.nachJahr, n = (s.count + 1) / 2   // zwei Spalten: So bleiben alle Spiele ohne Rollen sichtbar
+            HStack(alignment: .top, spacing: 32) { ForEach([s.prefix(n), s.dropFirst(n)], id: \.first) { t in VStack(spacing: 16) { ForEach(t) { datei($0) } }.frame(maxWidth: .infinity) } }
             }
         }
     }
@@ -489,7 +490,7 @@ struct StarterView: View {
     private var pakete: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip, .pk3 or unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            ForEach(Spiel.allCases.filter { $0.hd != nil }) { paket($0) }
+            ForEach(Spiel.nachJahr.filter { $0.hd != nil }) { paket($0) }
             Text("The next start after a change converts the data again, which takes a few minutes. Skies and 3D models from packs are not used.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

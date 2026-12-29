@@ -67,6 +67,7 @@ if args.count == 2, args[1] == "--test" {
     }
     pruef(e.befehle.contains("set g_weaponStay 0\n"), "weapons are taken off the map by default"); e.waffenBleiben = true; pruef(e.befehle.contains("set g_weaponStay 1\n"), "weapon stay reaches the game"); e.waffenBleiben = false
     pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); pruef(e.befehle.contains("seta cg_hitSound 0\n") && { var x = e; x.trefferton = true; return x.befehle.contains("seta cg_hitSound 1\n") }(), "hits make no extra sound unless the player wants it"); e.spielart = .uebernahme; e.waffen = .fair
+    pruef(Spiel.nachJahr.count == Spiel.allCases.count && Set(Spiel.nachJahr) == Set(Spiel.allCases), "the lists by year show every game once")
     pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 2; return Einstellungen.figuren.allSatisfy { $0.count == 3 } && x.befehle.contains("setu fig 2\n") }(), "every era has three characters, and the choice reaches the game")
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
     #if canImport(SwiftUI)
@@ -171,7 +172,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
         }
         let regeln = [false, true].map { t in [false, true].map { k in [false, true].map { h in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.echterRueckstoss = k; r.echteHeilung = h; r.waffen = w; return Aerenwert.regeln(r) } } } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
-        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
+        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "nachJahr": Spiel.nachJahr.map(\.rawValue), "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info, "ctf": $0.ctf] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }
