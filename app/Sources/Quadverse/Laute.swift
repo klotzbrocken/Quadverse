@@ -96,13 +96,14 @@ extension Importer {
         case .blood: guard let g = blut else { return }; l = try DukeKarte(g, k.id.uppercased()).laute(g)
         case .hl: guard let h = halb else { return }; l = try h.karte(k.id).halbeLaute()
         case .ut, .unreal: guard let u = k.heimat == .ut ? unreal : unreal1 else { return }; l = u.laute(try u.paket(k.datei), UTKarte.welt, UTKarte.mass)
+        case .blood2: guard let g = blut2 else { return }; l = try Blood2Karte(g.lies("WORLDS/MULTI/\(k.datei).DAT"), g, k.id, k.titel).laute()
         case .ut4: guard let u = unreal4 else { return }; l = u.laute(try u.paket(k.datei), UT4Karte.welt, UT4Karte.mass)
         }
         let e = Self.kuerzel[k.heimat.rawValue]; var z = ""
         for x in l where x.weite > 40 && x.laut > 0 {
             let name = "a_" + (x.name.lowercased().split(whereSeparator: { "./".contains($0) }).last.map(String.init) ?? "") + (x.hoehe == 1 ? "" : "_\(Int(x.hoehe * 64))"), pfad = "gen/\(e)/snd/\(name)"
             if erledigt[pfad] == nil {
-                guard var w = try? k.heimat == .q1 || k.heimat == .hexen ? leseWav((k.heimat == .q1 ? p1 : hexen2!).lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .et ? leseWav(wolf!.lies(x.name + ".wav")) : k.heimat == .duke ? duke!.klang(x.name) : k.heimat == .blood ? blut!.blutKlang(x.name) : k.heimat == .hl ? halb!.klang(x.name) : (k.heimat == .ut ? unreal : k.heimat == .unreal ? unreal1 : unreal4)!.klang(x.name) else { continue }
+                guard var w = try? k.heimat == .q1 || k.heimat == .hexen ? leseWav((k.heimat == .q1 ? p1 : hexen2!).lies("sound/\(x.name).wav")) : k.heimat == .q2 ? leseWav(p2.lies("sound/\(x.name).wav")) : k.heimat == .et ? leseWav(wolf!.lies(x.name + ".wav")) : k.heimat == .duke ? duke!.klang(x.name) : k.heimat == .blood ? blut!.blutKlang(x.name) : k.heimat == .hl ? halb!.klang(x.name) : k.heimat == .blood2 ? blut2!.klang(x.name) : (k.heimat == .ut ? unreal : k.heimat == .unreal ? unreal1 : unreal4)!.klang(x.name) else { continue }
                 w.1 = Int(Float(w.1) * x.hoehe); try laut(pfad, w); erledigt[pfad] = pfad
             }
             z += "\(name) \(x.art) \(Int(x.ort.x)) \(Int(x.ort.y)) \(Int(x.ort.z)) \((x.laut * 100).rounded() / 100) \(Int(x.weite))\n"
@@ -124,7 +125,8 @@ extension Importer {
             ("ef", ["environment/roomtones/rmtn_lite02", "environment/machine/generator1", "environment/water/amb1", "environment/roomtones/rmtn_industrial3", "environment/fire/fire_med01", "environment/water/amb_drip1"], { try leseWav(self.trek!.lies("sound/\($0).wav")) }),
             ("bl", ["HUM", "TURBGEN2", "SEWAGE", "1WIND", "TORCH", "DRIP1"], { try self.blut!.klang($0) }),
             ("hl", ["ambience/techamb2", "ambience/industrial1", "ambience/waterfall1", "ambience/wind1", "ambience/burning1", "ambience/drips"], { try self.halb!.klang($0) }),
-            ("u1", ["AmbModern.hum5", "AmbModern.mach10", "AmbOutside.Stream3", "AmbOutside.wind02", "Ambancient.afire1", "Ambancient.drip01"], { try self.unreal1!.klang($0) })]
+            ("u1", ["AmbModern.hum5", "AmbModern.mach10", "AmbOutside.Stream3", "AmbOutside.wind02", "Ambancient.afire1", "Ambancient.drip01"], { try self.unreal1!.klang($0) }),
+            ("b2", ["METERHUM1A", "TURBINEMOTORLOOP1", "LARGEWATERLOOP1", "WINDLOOP1", "TORCHFIRELOOP1", "SEWERDRIPS1"], { try self.blut2!.klang("AMBIENT/" + $0) })]
         for (e, n, lies) in namen where pal[e] != nil { for (a, s) in zip(Laut.arten, n) { try laut("gen/\(e)/snd/amb_\(a)", (try? lies(s)) ?? ([Float](repeating: 0, count: 200), 22050)) } }
     }
 
@@ -156,10 +158,11 @@ extension Importer {
             case .hl:   // die CD hatte Musik, aber keine Deathmatch-Map nennt ein Stück. Bei Steam liegt sie als MP3 daneben
                 let u = URL(filePath: daten.hl).appending(path: "media"), alle = ((try? fm.contentsOfDirectory(atPath: u.path)) ?? []).filter { $0.lowercased().hasSuffix(".mp3") }.sorted()
                 guard alle.count > i, let b = try? Data(contentsOf: u.appending(path: alle[i])) else { lied[s.rawValue].append("- -"); continue }; try schreibMP3(n, Bytes(b)); lied[s.rawValue].append("\(n).wav \(n).wav")
+            case .blood2: break   // shortcut: Die Musik liegt als Noten für DirectMusic vor, einem Baukasten von Microsoft. Nötig ist ein eigenes Abspielprogramm dafür
             case .ut, .unreal:   // shortcut: Die Deathmatch-Maps von Unreal nennen kein Stück, darum vier feste aus dem Spiel. Ändern, sobald eine Map eines nennt
                 if let u = s == .ut ? unreal : unreal1, let o = try u.musik(s == .ut ? u.lied(u.paket(k.datei)) ?? "" : ["Kran32", "Starseek", "Journey", "Nali"][i % 4]), let d = try? Bytes(Data(contentsOf: o)), let a = d.firstRange(of: Bytes("IMPM".utf8))?.lowerBound { noten = { try spieleIT(Array(d[a...])) } }
             }
-            if let noten { rechnen.append((n, noten)); lied[s.rawValue].append(n) } else if [.doom, .duke, .blood, .ut, .unreal].contains(s) { lied[s.rawValue].append("- -") }
+            if let noten { rechnen.append((n, noten)); lied[s.rawValue].append(n) } else if [.doom, .duke, .blood, .ut, .unreal, .blood2].contains(s) { lied[s.rawValue].append("- -") }
         } }
         // Ein beschädigtes Stück kostet nur die Musik, nicht den Import
         var fertig = [[Bytes]](repeating: [], count: rechnen.count)
@@ -208,6 +211,7 @@ extension Importer {
         setze(.ut, (297, 25, 420)) { try utMenue(unreal!) }; setze(.unreal, (297, 25, 420)) { try utMenue(unreal1!) }
         setze(.duke, (62, 0, 216), try? duke?.titelfarben()) { try duke!.bild(2493) }
         setze(.blood, (52, 0, 216)) { try blut!.bild(2046) }
+        setze(.blood2, (150, 0, 340)) { try blut2!.pcx("SCREENS/TITLE.PCX", leer: nil) }
         setze(.hl, (104, 0, 216)) { try halb!.schirm("loading") }
         setze(.ut4, (0, 0, 600)) { try unreal4!.bild("2K4Menus.loadingscreen1", bis: 1024) }
         setze(.turok, (0, 0, 260)) { turok2!.ressource("T2SOE_TRY2")! }
@@ -242,7 +246,7 @@ extension Importer {
         try setze("duke", "load") { try duke!.bild(3281) }
         for c in Array(48...57) + Array(65...90) { try setze("duke", "titel\(c)") { try duke!.bild(c < 65 ? 2930 + c - 48 : 2940 + c - 65) } }   // die große rote Schrift
         try setze("ut", "load") { try utMenue(unreal!) }; try setze("u1", "load") { try utMenue(unreal1!) }
-        try setze("bl", "load") { try blut!.bild(2049) }; try setze("hl", "load") { try halb!.schirm("loading") }
+        try setze("bl", "load") { try blut!.bild(2049) }; try setze("hl", "load") { try halb!.schirm("loading") }; try setze("b2", "load") { try blut2!.pcx("INTERFACE/LOADSCREENS/LOADSCREEN.PCX", leer: nil) }
         try setze("h2", "load") { try lmp("castle", hexen2) }; try setze("h2", "loading") { try lmp("menu/loading", hexen2) }
         try setze("tk", "load") { turok2!.ressource("T2SOE_TRY2")! }
         for i in 0..<4 { try setze("u4", "load\(i)") { let b = try unreal4!.bild("2K4Menus.loadingscreen\(i + 1)", bis: 1024); var z = Bild(b.w, b.h * 3 / 4); z.px = Array(b.px[..<(z.w * z.h)]); return z } }

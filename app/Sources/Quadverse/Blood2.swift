@@ -22,6 +22,8 @@ struct Strom {
 final class Blut2 {
     private var ort: [String: (URL, Int, Int)] = [:]
     static let archive = ["BLOOD2.REZ", "SOUND.REZ", "BLOOD2P.REZ", "BLOOD2P2.REZ", "BLOOD2NM.REZ"]
+    /// Caleb ist im Original 80 Einheiten groß, hier 56 wie sein Treffkasten. So passen Türen und Gänge.
+    static let mass: Float = 0.7
     init(_ ordner: URL) throws {
         let da = try FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: nil)
         for a in Self.archive {
