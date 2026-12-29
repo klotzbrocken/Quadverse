@@ -5828,6 +5828,35 @@ static void BotMindFall(bot_state_t *bs) {
 
 /*
 ==================
+BotStepOffHead
+
+A bot that stands on another player's head on a lift keeps the lift from rising, and the lift crushes the one below: step down to the freer side
+==================
+*/
+static void BotStepOffHead(bot_state_t *bs) {
+	gentity_t *ent = &g_entities[bs->entitynum];
+	vec3_t end, dir, best;
+	trace_t tr;
+	float free = 0;
+	int i;
+
+	if (bs->cur_ps.pm_type != PM_NORMAL || bs->cur_ps.groundEntityNum >= MAX_CLIENTS) return;
+	for (i = 0; i < 8; i++) {
+		VectorSet(dir, cos(i * M_PI / 4), sin(i * M_PI / 4), 0);
+		VectorMA(g_entities[bs->cur_ps.groundEntityNum].r.currentOrigin, 48, dir, end);
+		end[2] = bs->origin[2];
+		trap_Trace(&tr, bs->origin, ent->r.mins, ent->r.maxs, end, bs->entitynum, MASK_PLAYERSOLID);
+		if (tr.fraction <= free) continue;
+		free = tr.fraction;
+		VectorSubtract(end, bs->origin, best);
+	}
+	if (!free) return;
+	VectorNormalize(best);
+	trap_EA_Move(bs->client, best, 400);
+}
+
+/*
+==================
 BotDeathmatchAI
 ==================
 */
@@ -5903,6 +5932,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 	if (bs->inuse && gametype == GT_CTF) BotWatchFlag(bs);
 	//if the bot removed itself :)
 	if (!bs->inuse) return;
+	BotStepOffHead(bs);
 	BotMindFall(bs);
 	//if the bot executed too many AI nodes
 	if (i >= MAX_NODESWITCHES) {
