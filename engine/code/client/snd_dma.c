@@ -40,7 +40,9 @@ static void S_Base_StopBackgroundTrack( void );
 static void S_memoryLoad( sfx_t *sfx );
 
 static snd_stream_t *s_backgroundStream = NULL;
+static char s_backgroundIntro[MAX_QPATH];
 static char s_backgroundLoop[MAX_QPATH];
+static int	s_musicStart;		// Quadverse: gemeinsamer Anfang aller Stücke einer Runde in ms, 0 = noch keiner
 
 static byte		buffer2[ 0x10000 ]; // for muted painting
 
@@ -475,6 +477,10 @@ static void S_Base_StartSound( const vec3_t origin, int entityNum, int entchanne
 		return;
 	}
 
+	if ( !sfxHandle && entchannel != CHAN_LOCAL_SOUND ) {
+		return;	// Quadverse: 0 heißt fehlender Klang, das wäre der schrille Trefferton
+	}
+
 	sfx = &s_knownSfx[ sfxHandle ];
 
 	if ( sfx->inMemory == qfalse ) {
@@ -665,6 +671,7 @@ static void S_Base_StopAllSounds( void ) {
 
 	// stop the background music
 	S_Base_StopBackgroundTrack();
+	s_musicStart = 0;
 
 	S_Base_ClearSoundBuffer();
 }
@@ -726,6 +733,10 @@ void S_Base_AddLoopingSound( int entityNum, const vec3_t origin, const vec3_t ve
 	if ( sfxHandle < 0 || sfxHandle >= s_numSfx ) {
 		Com_Printf( S_COLOR_YELLOW "S_AddLoopingSound: handle %i out of range\n", sfxHandle );
 		return;
+	}
+
+	if ( !sfxHandle ) {
+		return;	// siehe S_Base_StartSound
 	}
 
 	sfx = &s_knownSfx[ sfxHandle ];
@@ -794,6 +805,10 @@ void S_Base_AddRealLoopingSound( int entityNum, const vec3_t origin, const vec3_
 	if ( sfxHandle < 0 || sfxHandle >= s_numSfx ) {
 		Com_Printf( S_COLOR_YELLOW "S_AddRealLoopingSound: handle %i out of range\n", sfxHandle );
 		return;
+	}
+
+	if ( !sfxHandle ) {
+		return;	// siehe S_Base_StartSound
 	}
 
 	sfx = &s_knownSfx[ sfxHandle ];
@@ -1313,6 +1328,29 @@ static void S_OpenBackgroundStream( const char *filename ) {
 
 /*
 ======================
+S_SeekBackgroundTrack
+
+Quadverse: Alle Stücke laufen auf derselben Uhr. Setzt das neue dorthin, wo es stünde, wenn es von Anfang an mitgelaufen wäre
+======================
+*/
+static void S_SeekBackgroundTrack( int msec ) {
+	int64_t	sample = (int64_t)msec * s_backgroundStream->info.rate / 1000;
+
+	if ( sample >= s_backgroundStream->info.samples ) {	// der Vorspann ist vorbei
+		msec -= (int64_t)s_backgroundStream->info.samples * 1000 / s_backgroundStream->info.rate;
+		S_OpenBackgroundStream( s_backgroundLoop );
+		if ( !s_backgroundStream || s_backgroundStream->info.samples <= 0 ) {
+			return;
+		}
+		sample = (int64_t)msec * s_backgroundStream->info.rate / 1000 % s_backgroundStream->info.samples;
+	}
+	s_backgroundStream->codec->seek( s_backgroundStream, (int)sample );
+	Com_DPrintf( "music clock: sample %i of %i\n", (int)sample, s_backgroundStream->info.samples );
+}
+
+
+/*
+======================
 S_StartBackgroundTrack
 ======================
 */
@@ -1331,9 +1369,21 @@ static void S_Base_StartBackgroundTrack( const char *intro, const char *loop ){
 		return;
 	}
 
+	if ( s_backgroundStream && !strcmp( intro, s_backgroundIntro ) && !strcmp( loop, s_backgroundLoop ) ) {
+		return;	// läuft schon
+	}
+
+	Q_strncpyz( s_backgroundIntro, intro, sizeof( s_backgroundIntro ) );
 	Q_strncpyz( s_backgroundLoop, loop, sizeof( s_backgroundLoop ) );
 
 	S_OpenBackgroundStream( intro );
+
+	if ( !s_musicStart ) {
+		s_musicStart = Sys_Milliseconds() | 1;
+	} else if ( s_backgroundStream ) {
+		s_rawend = s_paintedtime;	// das alte Stück ist bis zu 0,7 s voraus gepuffert
+		S_SeekBackgroundTrack( Sys_Milliseconds() - s_musicStart );
+	}
 }
 
 

@@ -78,7 +78,7 @@ extern byte *dma_buffer2;
 
 #define START_SAMPLE_IMMEDIATE	0x7fffffff
 
-#define MAX_DOPPLER_SCALE 50.0f //arbitrary
+#define MAX_DOPPLER_SCALE 2.0f	// Quadverse: war 50, Geschosse dicht am Ohr kreischten
 
 typedef struct loopSound_s {
 	vec3_t		origin;

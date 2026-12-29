@@ -179,7 +179,7 @@ struct Spielstart {
     func argumente(_ e: Einstellungen) -> [String] {
         let feste = ["fs_basepath": daten.path, "fs_homepath": persoenlich.path, "fs_game": "quadverse", "sv_pure": "0", "vm_game": "0", "vm_cgame": "0", "vm_ui": "1",
                      "cl_renderer": "vulkan", "cl_launcher": "1", "r_fbo": "1", "r_bloom": "0", "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR", "r_ext_max_anisotropy": "16", "r_ext_multisample": "0", "r_vbo": "0", "r_maxpolys": "4096", "r_maxpolyverts": "16384",
-                     "com_introplayed": "1", "com_hunkMegs": "512", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
+                     "com_introplayed": "1", "com_hunkMegs": "512", "com_soundMegs": "32", "sv_fps": "60", "snaps": "60", "rate": "100000", "net_enabled": e.modus == .allein ? "0" : "1", "net_port": "\(Netz.port)", "cl_timeout": "30", "cl_motd": "0", "cg_lagometer": "0", "cl_allowDownload": "0", "sv_master1": "", "sv_master2": "", "sv_master3": "", "r_fullscreen": e.vollbild ? "1" : "0", "r_mode": e.vollbild ? "-2" : "-1", "r_customwidth": "1280", "r_customheight": "720"]
         return feste.sorted { $0.key < $1.key }.flatMap { ["+set", $0.key, $0.value] }
     }
 

@@ -54,6 +54,7 @@ typedef void *(*CODEC_LOAD)(const char *filename, snd_info_t *info);
 typedef snd_stream_t *(*CODEC_OPEN)(const char *filename);
 typedef int (*CODEC_READ)(snd_stream_t *stream, int bytes, void *buffer);
 typedef void (*CODEC_CLOSE)(snd_stream_t *stream);
+typedef void (*CODEC_SEEK)(snd_stream_t *stream, int sample);	// nur gleich nach dem Öffnen
 
 // Codec data structure
 struct snd_codec_s
@@ -63,6 +64,7 @@ struct snd_codec_s
 	CODEC_OPEN open;
 	CODEC_READ read;
 	CODEC_CLOSE close;
+	CODEC_SEEK seek;
 	snd_codec_t *next;
 };
 
@@ -84,6 +86,7 @@ void *S_WAV_CodecLoad(const char *filename, snd_info_t *info);
 snd_stream_t *S_WAV_CodecOpenStream(const char *filename);
 void S_WAV_CodecCloseStream(snd_stream_t *stream);
 int S_WAV_CodecReadStream(snd_stream_t *stream, int bytes, void *buffer);
+void S_WAV_CodecSeekStream(snd_stream_t *stream, int sample);
 
 // Ogg Vorbis codec
 #ifdef USE_OGG_VORBIS
@@ -92,6 +95,7 @@ void *S_OGG_CodecLoad(const char *filename, snd_info_t *info);
 snd_stream_t *S_OGG_CodecOpenStream(const char *filename);
 void S_OGG_CodecCloseStream(snd_stream_t *stream);
 int S_OGG_CodecReadStream(snd_stream_t *stream, int bytes, void *buffer);
+void S_OGG_CodecSeekStream(snd_stream_t *stream, int sample);
 #endif // USE_OGG_VORBIS
 
 #endif // !_SND_CODEC_H_

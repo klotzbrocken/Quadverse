@@ -51,7 +51,8 @@ sfxHandle_t	CG_CustomSound( int clientNum, const char *soundName ) {
 	int			i;
 
 	if ( soundName[0] != '*' ) {
-		return trap_S_RegisterSound( soundName, qfalse );
+		i = trap_S_RegisterSound( soundName, qfalse );
+		return i ? i : CG_EraMissingSound( soundName );
 	}
 	i = CG_EraCustomSound( clientNum, soundName );
 	if ( i ) {
