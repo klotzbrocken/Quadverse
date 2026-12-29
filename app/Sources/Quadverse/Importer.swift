@@ -59,6 +59,8 @@ struct Spieldaten: Codable, Equatable {
 }
 enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, ut4, turok, hexen, et, ef, blood, hl, unreal; var id: Int { rawValue }; var freiwillig: Bool { self != .q3 } }
 extension Spiel {
+    /// Nach Erscheinen auf dem PC, ältestes zuerst. Nur für die Anzeige: Die Nummern oben stecken in gespeicherten Einstellungen und importierten Daten
+    static let nachJahr: [Spiel] = [.doom, .duke, .q1, .blood, .hexen, .q2, .unreal, .hl, .turok, .ut, .q3, .et, .ef, .ut4]
     var istDatei: Bool { [.doom, .duke, .turok, .ef].contains(self) }
     var kachel: String { [.q3: "Quake 3", .ut: "UT 99", .duke: "Duke 3D", .ut4: "UT 2004", .et: "Wolf: ET", .ef: "Trek: EF2", .hl: "Half-Life"][self] ?? titel }
 }

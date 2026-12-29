@@ -77,6 +77,7 @@ dialog .kopfzeile { align-items: center; gap: 10px; margin: 12px 0; }
 dialog .kopfzeile > div { flex: 1; min-width: 0; }
 dialog .pfad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 dialog fieldset { margin: 6px 0; }
+#spalten { columns: 2 380px; column-gap: 32px; } #spalten > div { break-inside: avoid; margin: 0; padding: 6px 0; }
 .ende { text-align: right; margin-top: 18px; }
 </style>
 <body>
@@ -102,7 +103,7 @@ async function ruf(was, inhalt = '') {
 }
 const paare = t => t.split('\n').filter(z => z.includes('\t')).map(z => { const i = z.indexOf('\t'); return [z.slice(0, i), z.slice(i + 1)] })
 const windows = p => p.replace(/^\/([A-Z])\//, '$1:/').replaceAll('/', '\\')
-const spiel = i => A.spiele[i], daten = i => e.daten[spiel(i).id] || '', da = i => !spiel(i).freiwillig || !!daten(i)
+const spiel = i => A.spiele[i], nachJahr = tu => A.nachJahr.map(i => tu(spiel(i), i)), daten = i => e.daten[spiel(i).id] || '', da = i => !spiel(i).freiwillig || !!daten(i)
 const sauber = s => s.replace(/[^A-Za-z0-9 _.\-]/g, '').trim().slice(0, 20)
 
 // ---- dieselben Regeln wie Einstellungen.hindernis und botAeren in Spielstart.swift; vor dem Start prüft der Swift-Teil noch einmal
@@ -224,7 +225,7 @@ function zeichne() {
   document.querySelector('header').style.backgroundImage = `linear-gradient(90deg, #000b, #0002 50%, #0009), url(raum${e.aera}.png)`
   $('modus').replaceChildren(wahl('Match', 'modus', [['allein', 'Play alone'], ['gastgeber', 'Host'], ['gast', 'Join']], e.modus, w => { partien = null; setze({ modus: w }) }))
   $('mitte').replaceChildren(
-    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl), h('div', { style: 'float:right;margin-top:-6px' }, wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w })))), h('div', { id: 'aeren' }, A.spiele.map((s, i) => tragbar() && !da(i) ? '' : da(i) && (s.freiwillig || daten(i))
+    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl), h('div', { style: 'float:right;margin-top:-6px' }, wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w })))), h('div', { id: 'aeren' }, nachJahr((s, i) => tragbar() && !da(i) ? '' : da(i) && (s.freiwillig || daten(i))
       ? h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
         kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}`, title: s.gefuehl }, h('i', { style: `background-image:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel))),
         h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + s.titel, onclick: () => coverMenue(i) }, '✎'))
@@ -279,7 +280,7 @@ function fuss() {
 }
 
 // ---- Ein Fenster für alles, was sich hinter einer Kachel oder den Einstellungen verbirgt
-const TEILE = { arena: ['Arena', 940, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 640, allgemein], spiele: ['Settings', 640, spieleListe], hd: ['Settings', 640, hdPakete], info: ['Settings', 640, info], ueber: ['Settings', 640, ueber], cover: ['Cover', 400, coverFenster] }
+const TEILE = { arena: ['Arena', 940, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 640, allgemein], spiele: ['Settings', 900, spieleListe], hd: ['Settings', 640, hdPakete], info: ['Settings', 640, info], ueber: ['Settings', 640, ueber], cover: ['Cover', 400, coverFenster] }
 function oeffne(teil) { offen = teil; zeichneFenster() }
 function zeichneFenster() {
   const d = $('fenster'), fokus = d.open && document.activeElement?.id, [titel, breite, inhalt] = TEILE[offen], ein = titel === 'Settings'
@@ -290,7 +291,7 @@ function zeichneFenster() {
 }
 /// Je Spiel eine Zeile mit seinen vier Arenen. Ein Klick wählt und schließt.
 function arenen() {
-  return h('div', { id: 'arenen' }, A.spiele.map((s, i) => da(i) && A.maps.some(m => m.heimat === i && m.ctf === ctf()) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i && m.ctf === ctf() && !ohne.has(m.id)).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
+  return h('div', { id: 'arenen' }, nachJahr((s, i) => da(i) && A.maps.some(m => m.heimat === i && m.ctf === ctf()) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i && m.ctf === ctf() && !ohne.has(m.id)).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
 }
 function bots() {
   const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) })
@@ -299,7 +300,7 @@ function bots() {
     h('button', { id: 'botNeu', 'aria-label': 'Add a bot', disabled: n >= A.maxBots, onclick: () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }) }, '+'),
     n > 1 && liste('alle', 'Skill for all', [[0, 'Skill for all'], ...A.staerken.map((s, i) => [i + 1, s])], 0, w => w && setze({ bots: e.bots.map(b => ({ ...b, skill: w })) }))),
     ...e.bots.map((b, i) => h('div', { class: 'kopfzeile', style: 'margin:8px 0' }, h('span', { class: 'punkt', style: `background:${spiel(aeren[i]).farbe}` }), h('div', {}, A.botNamen[i]),
-      liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...A.spiele.map((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
+      liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...nachJahr((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
       liste('bSkill' + i, 'Skill of ' + A.botNamen[i], A.staerken.map((s, k) => [k + 1, s]), b.skill, w => tu(i, { skill: w }))))]
 }
 function regeln() {
@@ -323,19 +324,19 @@ function freunde() { return [h('p', {}, 'Press Play, then send your friends this
   h('p', { style: 'user-select:text' }, stand.ip ? ['On this network: ', h('b', {}, `${stand.ip}:${PORT}`)] : 'This PC is not connected to a network.'),
   h('div', { class: 'grau' }, `For friends over the Internet, forward UDP ${PORT} to this PC in your router. Anyone who knows the address can join.`)] }
 function spieleListe() {
-  if (tragbar()) return [h('p', { class: 'grau' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), ...A.spiele.map((s, i) => da(i) && h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': 'OK' }, '✓'), h('div', {}, s.titel))).filter(Boolean)]
+  if (tragbar()) return [h('p', { class: 'grau' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), ...nachJahr((s, i) => da(i) && h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': 'OK' }, '✓'), h('div', {}, s.titel))).filter(Boolean)]
   return [h('p', { class: 'grau' }, 'You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this PC.'),
-    ...A.spiele.map((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
+    h('div', { id: 'spalten' }, nachJahr((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': ohne ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking' }, ohne ? '○' : f ? '⚠' : geprueft ? '✓' : '…'),
         h('div', {}, s.titel, h('small', { class: f ? '' : 'pfad', title: windows(daten(i)) }, ohne ? 'Optional' : f || windows(daten(i)))),
         s.freiwillig && !ohne && h('button', { id: 'weg' + i, 'aria-label': 'Play without ' + s.titel, onclick: () => { setze({ daten: { ...e.daten, [s.id]: '' } }); pruefe() } }, 'Remove'),
-        h('button', { id: 'waehle' + i, 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei, onclick: () => waehle(i) }, 'Choose …')) })]
+        h('button', { id: 'waehle' + i, 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei, onclick: () => waehle(i) }, 'Choose …')) }))]
 }
 function hdPakete() {
   const setzeHd = (k, p) => { const hd = { ...e.daten.hd }; if (p) hd[k] = p; else delete hd[k]; setze({ daten: { ...e.daten, hd } }); pruefe() }
   const nimm = async (k, was) => { const p = await ruf(was); if (!p) return; if (p[0] === '!') { meldung = p.slice(1); fuss() } else setzeHd(k, p) }
   return [h('p', { class: 'grau' }, 'Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip or .pk3 file or its unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.'),
-    ...A.spiele.map((s, i) => { if (!s.hd) return null; const p = e.daten.hd?.[s.hd], t = hdStand[i] || 'Checking …', f = p && t[0] === '!'
+    ...nachJahr((s, i) => { if (!s.hd) return null; const p = e.daten.hd?.[s.hd], t = hdStand[i] || 'Checking …', f = p && t[0] === '!'
       return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': !p ? 'No pack' : f ? 'Problem' : 'OK' }, !p ? '○' : f ? '⚠' : '✓'),
         h('div', {}, s.titel, h('small', { title: p ? windows(p) : '' }, !p ? !da(i) ? 'Add the game first' : { doom: 'Packs for GZDoom, with a hires folder', duke: 'Packs for EDuke32, with .def files', hexen: 'Packs with a textures folder', blood: 'Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files' }[s.hd] : f ? t.slice(1) : t)),
         p && h('button', { id: 'hdWeg' + i, 'aria-label': 'Remove the HD pack for ' + s.titel, onclick: () => setzeHd(s.hd) }, 'Remove'),
