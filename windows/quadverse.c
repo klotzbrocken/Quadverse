@@ -178,27 +178,28 @@ static void importZeile( char *name, char *wert, void *mit ) {
 	if ( !strcmp( name, "fehler" ) ) snprintf( mit, 600, "%s", wert ); else fortschritt( atoi( name ) * 9 / 10, wert );
 }
 
-// bspc rechnet die Wege der Bots, alle Maps gleichzeitig. WebAssembly kann es nicht selbst starten.
-static BOOL botwege( const wchar_t *neu ) {
+// bspc rechnet die Wege der Bots. WebAssembly kann es nicht selbst starten. Jeder Lauf belegt 300 bis 400 MB, darum höchstens acht zugleich.
+static BOOL botwege( const wchar_t *neu, char *fehler, int lang ) {
 	WIN32_FIND_DATAW	d;
-	wchar_t				q[LANG], von[LANG], nach[LANG], z[LANG * 2], name[64][64];
-	HANDLE				h = FindFirstFileW( pfad( q, neu, L"aas-*" ), &d ), p[64];
-	int					n = 0;
+	SYSTEM_INFO			info;
+	wchar_t				q[LANG], von[LANG], nach[LANG], z[LANG * 2], name[128][64];
+	HANDLE				h = FindFirstFileW( pfad( q, neu, L"aas-*" ), &d ), p[128];
+	int					n = 0, los = 0, zugleich;
 	BOOL				ok = TRUE;
 	if ( h == INVALID_HANDLE_VALUE ) return TRUE;
-	do {
-		pfad( q, neu, d.cFileName );
-		_snwprintf( name[n], 64, L"%ls", d.cFileName + 4 );
-		_snwprintf( z, LANG * 2, L"\"%ls\\bspc.exe\" -forcesidesvisible -bsp2aas \"%ls.bsp\" -output .", app, name[n] );
-		if ( ( p[n] = starte( z, q, NULL, TRUE ) ) == NULL ) { ok = FALSE; break; }
-		n++;
-	} while ( n < 64 && FindNextFileW( h, &d ) );
+	do _snwprintf( name[n++], 64, L"%ls", d.cFileName + 4 ); while ( n < 128 && FindNextFileW( h, &d ) );
 	FindClose( h );
+	GetSystemInfo( &info ); zugleich = max( 1, min( 8, (int)info.dwNumberOfProcessors ) );
 	for ( int i = 0; i < n; i++ ) {
-		WaitForSingleObject( p[i], INFINITE ); CloseHandle( p[i] );
+		for ( ; los < n && los < i + zugleich; los++ ) {
+			_snwprintf( q, LANG, L"%ls\\aas-%ls", neu, name[los] );
+			_snwprintf( z, LANG * 2, L"\"%ls\\bspc.exe\" -forcesidesvisible -bsp2aas \"%ls.bsp\" -output .", app, name[los] );
+			p[los] = starte( z, q, NULL, TRUE );
+		}
+		if ( p[i] ) { WaitForSingleObject( p[i], INFINITE ); CloseHandle( p[i] ); }
 		_snwprintf( von, LANG, L"%ls\\aas-%ls\\%ls.aas", neu, name[i], name[i] );
 		_snwprintf( nach, LANG, L"%ls\\maps\\%ls.aas", neu, name[i] );
-		ok = MoveFileExW( von, nach, MOVEFILE_REPLACE_EXISTING ) && ok;
+		if ( !MoveFileExW( von, nach, MOVEFILE_REPLACE_EXISTING ) && ok ) { ok = FALSE; snprintf( fehler, lang, "The bot paths for %ls could not be computed.", name[i] ); }
 		_snwprintf( q, LANG, L"%ls\\aas-%ls", neu, name[i] ); loesche( q );
 		fortschritt( 90 + 9 * ( i + 1 ) / n, "Computing bot paths" );
 	}
@@ -310,7 +311,7 @@ static BOOL bereite( void ) {				// danach liegt in `ordner` alles, was das Spie
 		loesche( neu ); loesche( alt );
 		if ( !swift( "--umwandeln", importZeile, f ) || f[0] ) { loesche( neu ); melde( f[0] ? f : "Converting your game data failed. Is there enough memory (4 GB) and disk space (4 GB) free?" ); return FALSE; }
 		toene( neu );
-		if ( !botwege( neu ) ) { loesche( neu ); melde( "The bot paths could not be computed." ); return FALSE; }
+		if ( !botwege( neu, f, sizeof( f ) ) ) { loesche( neu ); melde( f ); return FALSE; }
 		MoveFileExW( fertig, alt, 0 );
 		if ( !MoveFileExW( neu, fertig, 0 ) ) { MoveFileExW( alt, fertig, 0 ); melde( "The converted data could not be saved. Is a file of Quadverse still open?" ); return FALSE; }
 		loesche( alt );

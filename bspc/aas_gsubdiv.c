@@ -415,15 +415,15 @@ int AAS_FindBestAreaSplitPlane(tmp_area_t *tmparea, vec3_t normal, float *dist)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-tmp_node_t *AAS_SubdivideArea_r(tmp_node_t *tmpnode)
+tmp_node_t *AAS_SubdivideArea_r(tmp_node_t *tmpnode, int depth)
 {
 	int planenum;
 	tmp_area_t *frontarea, *backarea;
 	tmp_node_t *tmpnode1, *tmpnode2;
 	vec3_t normal;
 	float dist;
-
-	if (AAS_FindBestAreaSplitPlane(tmpnode->tmparea, normal, &dist))
+	// rounding can make every split shave off a sliver, forever: normal maps stay below 50
+	if (depth < 200 && AAS_FindBestAreaSplitPlane(tmpnode->tmparea, normal, &dist))
 	{
 		qprintf("\r%6d", ++numgravitationalsubdivisions);
 		//
@@ -442,8 +442,8 @@ tmp_node_t *AAS_SubdivideArea_r(tmp_node_t *tmpnode)
 		tmpnode2->planenum = 0;
 		tmpnode2->tmparea = backarea;
 		//subdivide the areas created by splitting recursively
-		tmpnode->children[0] = AAS_SubdivideArea_r(tmpnode1);
-		tmpnode->children[1] = AAS_SubdivideArea_r(tmpnode2);
+		tmpnode->children[0] = AAS_SubdivideArea_r(tmpnode1, depth + 1);
+		tmpnode->children[1] = AAS_SubdivideArea_r(tmpnode2, depth + 1);
 	} //end if
 	return tmpnode;
 } //end of the function AAS_SubdivideArea_r
@@ -458,7 +458,7 @@ tmp_node_t *AAS_GravitationalSubdivision_r(tmp_node_t *tmpnode)
 	//if this is a solid leaf
 	if (!tmpnode) return NULL;
 	//negative so it's an area
-	if (tmpnode->tmparea) return AAS_SubdivideArea_r(tmpnode);
+	if (tmpnode->tmparea) return AAS_SubdivideArea_r(tmpnode, 0);
 	//do the children recursively
 	tmpnode->children[0] = AAS_GravitationalSubdivision_r(tmpnode->children[0]);
 	tmpnode->children[1] = AAS_GravitationalSubdivision_r(tmpnode->children[1]);
