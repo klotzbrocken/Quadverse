@@ -101,6 +101,8 @@ In den sechs Turok-Maps standen einzelne Startplätze (8 insgesamt) so dicht am 
 
 Neu dazu kamen drei Sprungfelder, weil man aus diesen Gruben nicht mehr herauskam: eins in `tktemple` bei (2450, 585, 0), zwei in `tkgraveyard` bei (-528, 1176, 104) und (632, 1176, 104). Wie das Original das löst, ist nicht geklärt.
 
+Hexen II ist nicht mehr überstrahlt: Nur noch 95 von 3276 Texturzuordnungen sind mehr als 1,4-mal so hell wie im Original, vorher rund die Hälfte.
+
 Dazu, auf Bildern geprüft: Himmel in `dm-curse` in allen Ären, Fels statt Rasen in `tkcave` (Hexen II), Boden in `tktemple` und `map01` (Hexen II). Die Treppen in `tktemple` sind in fremden Ären besser, aber weiter streifig.
 
 Keine Map wurde schlechter. In `ctf2` schwankt die Messung bei der Megahealth (2632, 432, -240) von Lauf zu Lauf, auch mit dem alten Stand; das Botnetz ist dort unverändert.
