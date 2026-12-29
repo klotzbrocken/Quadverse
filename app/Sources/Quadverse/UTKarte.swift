@@ -200,8 +200,9 @@ struct UTKarte {
             let r = w.dreh("Rotation") ?? SIMD3(), g = Float(r.y) * .pi / 32768, eben = simd_float3x3(columns: (V3(cos(g), sin(g), 0), V3(-sin(g), cos(g), 0), V3(0, 0, 1))), dreh = aera == "u1" ? simd_float3x3(columns: (Self.voll(r, V3(1, 0, 0)), Self.voll(r, V3(0, 1, 0)), Self.voll(r, V3(0, 0, 1)))) : eben
             let m = Self.welt * simd_float3x3(diagonal: skala("PostScale")) * dreh * simd_float3x3(diagonal: skala("MainScale")), weg = Self.welt * ((w.vektor("BasePos") ?? w.vektor("Location") ?? V3()) + hub) - m * (w.vektor("PrePivot") ?? V3())
             let mt = versetzt(try teil(x), m, weg), s = z.brushes.count, f = z.flaechen.count
-            _ = try flaechen(mt, i + 1); guard let e0 = mt.punkte.first else { return nil }
-            let lo = mt.punkte.reduce(e0) { simd_min($0, $1) }, hi = mt.punkte.reduce(e0) { simd_max($0, $1) }; _ = try gehe(mt, 0, -1, kiste(lo - 8, hi + 8), true, 0, false, false, 0)
+            _ = try flaechen(mt, i + 1); let ecken = mt.knoten.filter { $0.zahl > 0 }.flatMap { k in mt.verts[k.ecken..<(k.ecken + k.zahl)].map { mt.punkte[$0] } }   // unbenutzte Punkte der Liste machten Teile von 1998 viel zu groß, mit ihnen den Auslöser der Aufzüge
+            guard let e0 = ecken.first else { return nil }
+            let lo = ecken.reduce(e0) { simd_min($0, $1) }, hi = ecken.reduce(e0) { simd_max($0, $1) }; _ = try gehe(mt, 0, -1, kiste(lo - 8, hi + 8), true, 0, false, false, 0)
             z.teile.append(.init(min: lo, max: hi, flaechen: f..<z.flaechen.count, brushes: s..<z.brushes.count)); return (lo, hi)
         }
         // Warpzonen: Unreal zeigt durch das Tor den Raum dahinter. Hier ist es ein Teleporter mit dem Wurmloch, das im Original auf der Rückwand liegt.
