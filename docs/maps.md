@@ -42,7 +42,7 @@ Stand 29.12.2026, Ausgangspunkt `b38e2f6`, Importdaten Version 38. Der Abschnitt
 | `dm-compressed` Compressed | UT2004 | DM | ja | 17 (0) | 44 (0 / 3) | 80, 1 % | 234, 0 s | gering | 3 Gegenstände ohne Botweg [gemessen] |
 | `tkhive` The Hive | Turok 2 | DM | ja | 9 (0) | 33 (0 / 0) | 82, 0 % | 347, 17 s | gering | Rüstung ohne Rückweg für Bots [gemessen]; gleichmäßiges Licht ohne Schatten |
 | `tkmarsh` The Marsh | Turok 2 | DM | ja | 7 (0) | 33 (0 / 0) | 91, 0 % | 417, 0 s | – | keine Mängel gefunden; gleichmäßiges Licht ohne Schatten |
-| `tkcave` The Cave | Turok 2 | DM | ja; in Hexen II Gras statt Fels | 9 (1) | 33 (0 / 0) | 82, 0 % | 455, 0 s | mittel | Startplatz (724, 425, 303) steckt im Boden [gemessen]; in Hexen II ist die ganze Höhle Rasen [gesehen] |
+| `tkcave` The Cave | Turok 2 | DM | ja; in Hexen II Gras statt Fels | 9 (1) | 33 (0 / 0) | 82, 0 % | 455, 0 s | gering | in Hexen II ist die ganze Höhle Rasen [gesehen] |
 | `tktemple` Temple | Turok 2 | DM | ja; Treppen in fremden Ären verzerrt | 6 (3) | 33 (0 / 16) | 82, 0 % | 168, 972 s | hoch | Bots kommen aus dem Startraum nicht heraus: 972 s Stillstand, 28 Selbsttötungen; 16 Gegenstände und 3 Starts getrennt [gemessen]; Treppen in fremden Ären streifig [gesehen] |
 | `ravdm5` Tom Foolery | Hexen II | DM | ja | 16 (1) | 27 (0 / 1) | 76, 7 % | 379, 0 s | gering | 1 Gegenstand ohne Botweg, 1 Start getrennt [gemessen] |
 | `ravdm3` Reckless Abandon | Hexen II | DM | ja | 15 (0) | 47 (0 / 0) | 65, 9 % | 279, 0 s | – | keine Mängel gefunden, dunkel wie das Original |
@@ -66,7 +66,7 @@ Stand 29.12.2026, Ausgangspunkt `b38e2f6`, Importdaten Version 38. Der Abschnitt
 | `dmradikus` Radikus | Unreal | DM | ja | 7 (0) | 68 (2 / 14) | 101, 14 % | 122, 0 s | mittel | 2 Gegenstände verschwinden, 14 ohne Botweg; 14 % des Bodens fast ohne Licht [gemessen] |
 | `dmtundra` Tundra | Unreal | DM | ja | 6 (0) | 48 (3 / 8) | 165, 2 % | 238, 0 s | mittel | 3 Gegenstände verschwinden, 8 ohne Botweg [gemessen] |
 | `dmelsinore` Elsinore | Unreal | DM | ja | 4 (0) | 34 (4 / 2) | 111, 10 % | 195, 0 s | mittel | 4 Gegenstände verschwinden, 2 ohne Botweg [gemessen] |
-| `ctf2` McKinley Station | Quake | CTF | ja | 20 (2) | 108 (0 / 2) | 102, 1 % | 59, 0 s | mittel | 2 Startplätze stecken im Boden; Zellenmunition liegt in der Lava [gemessen] |
+| `ctf2` McKinley Station | Quake | CTF | ja | 20 (2) | 108 (0 / 2) | 102, 1 % | 59, 0 s | gering | Zellenmunition liegt in der Lava [gemessen] |
 | `ctf4` Gloom Castles | Quake | CTF | ja | 27 (0) | 110 (0 / 1) | 87, 0 % | 85, 0 s | gering | 1 Gegenstand ohne Botweg; 14 Knöpfe und Auslöser ohne Ziel [gemessen], schon im Original [vermutet] |
 | `q2ctf2` Stronghold Opposition | Quake II | CTF | ja | 15 (0) | 151 (0 / 0) | 93, 1 % | 72, 0 s | gering | 2 Aufzüge ohne Botweg [gemessen] |
 | `q2ctf5` Capture Showdown | Quake II | CTF | ja | 22 (0) | 156 (0 / 6) | 76, 4 % | 59, 0 s | mittel | 4 Teleporter fehlen im Spiel, 6 Gegenstände ohne Botweg [gemessen] |
@@ -74,10 +74,43 @@ Stand 29.12.2026, Ausgangspunkt `b38e2f6`, Importdaten Version 38. Der Abschnitt
 | `q3ctf4` Space CTF | Quake III | CTF | ja | 10 (0) | 23 (0 / 5) | 55, 1 % | 202, 0 s | – | Original. 5 Gegenstände ohne Botweg, wie vorgesehen |
 | `ctf-coret` Coret Facility | UT99 | CTF | ja | 15 (0) | 65 (0 / 4) | 182, 2 % | 42, 0 s | gering | 4 Gegenstände ohne Botweg [gemessen] |
 | `ctf-face` Facing Worlds | UT99 | CTF | ja | 19 (0) | 58 (0 / 6) | 132, 8 % | 82, 0 s | gering | 6 Gegenstände ohne Botweg (Turmspitzen, im Original über Teleporter) [gemessen, Ursache vermutet] |
-| `ctf-grendelkeep` Grendelkeep | UT2004 | CTF | ja | 43 (40) | 105 (0 / 0) | 80, 2 % | 84, 0 s | hoch | Botwege zerfallen in zwei Hälften, damit fehlt vielen Starts der Weg zur anderen Seite [gemessen] |
+| `ctf-grendelkeep` Grendelkeep | UT2004 | CTF | ja | 43 (40) | 105 (0 / 0) | 80, 2 % | 84, 0 s | gering | die Startbalkone beider Seiten führen nur hinunter, nicht zurück; Flaggen und Aufzüge sind von allen Starts erreichbar [gemessen] |
 | `ctf-geothermal` Geothermal | UT2004 | CTF | ja | 16 (0) | 51 (0 / 0) | 51, 6 % | 89, 0 s | – | keine Mängel gefunden |
 | `tkgraveyard` The Graveyard | Turok 2 | CTF | ja | 11 (0) | 46 (0 / 2) | 82, 0 % | 172, 69 s | gering | 2 Gegenstände ohne Botweg; Bots 69 s fest bei (64, 1216, 64) [gemessen]; in Hexen II überstrahlt [gesehen] |
 | `tkhivectf` The Hive CTF | Turok 2 | CTF | ja | 11 (0) | 46 (0 / 2) | 82, 0 % | 81, 67 s | hoch | Flaggen für 19 von 31 Starts ohne Rückweg; 2 Gegenstände ohne Botweg; Bots 67 s fest [gemessen] |
 | `dm_ctf_station` CTF Station | Elite Force II | CTF | ja | 98 (0) | 108 (0 / 0) | 164, 2 % | 52, 0 s | gering | 14 Startpaare enger als 64 Einheiten, 10 Gegenstände ohne Rückweg [gemessen] |
 | `dm_t2_new` Romulan CTF | Elite Force II | CTF | ja | 80 (0) | 147 (0 / 0) | 136, 2 % | 108, 0 s | gering | 27 Startpaare enger als 64 Einheiten [gemessen] |
+
+## Behoben
+
+Importdaten Version 39. Die Tabelle oben zeigt den Stand davor. Zahlen hier: Befunde der Messung (abgeschnittene Starts, verschwundene und für Bots unerreichbare Gegenstände, fehlende Objekte) vorher und nachher, gemessen mit demselben Prüfbau. Über alle 68 Maps sinken sie von 782 auf 608, 217 davon sind die Startbalkone in Grendelkeep und schaden nicht.
+
+| Map | vorher | nachher | Was falsch umgesetzt war |
+|---|---|---|---|
+| `crossfire` | 52 | 4 | Bunkertore beginnen im Original offen, hier waren sie für immer zu |
+| `undertow` | 23 | 2 | dasselbe bei den Fluttoren, beide Hälften waren getrennt |
+| `ravdm1` | 17 | 2 | Schein-Wände waren fest und versperrten zwei Teleporter; Falltür über dem einzigen Ausgang der Grube öffnet jetzt |
+| `tkhivectf` | 28 | 2 | auf den Rampen fehlte Bots der Weg nach oben, beide Flaggen hatten keinen Rückweg |
+| `tktemple` | 19 | 0 | Treppen über 45 Grad waren Rutschen, jetzt sind es Stufen; Bots traten neben den Treppen durch die Wange und hingen fest; Munition lag in einer Grube ohne Ausgang |
+| `e3l4` | 46 | 28 | Schiebetüren versperrten die Aufzüge |
+| `q2ctf5` | 12 | 8 | vier Teleporter fehlten ganz |
+| `dmtundra`, `dmelsinore`, `dmariza`, `dmradikus`, `etgarrison`, `etbank`, `map11`, `ravdm2`, `stalkyard`, `datacore`, `dm_quarterdeck` | 97 | 77 | Gegenstände, die in Wand oder Boden steckten, rücken an den nächsten freien Platz; in Radikus fanden drei Tore ihr Ziel nicht |
+| `map16` | 7 | 3 | Botnetz neben dem Teleporter |
+
+In den sechs Turok-Maps standen einzelne Startplätze (8 insgesamt) so dicht am Rand des Laufnetzes, dass Bots dort nicht loskamen, im Tempel jedes Mal rund 25 Sekunden. Bots starten jetzt daneben.
+
+Neu dazu kamen drei Sprungfelder, weil man aus diesen Gruben nicht mehr herauskam: eins in `tktemple` bei (2450, 585, 0), zwei in `tkgraveyard` bei (-528, 1176, 104) und (632, 1176, 104). Wie das Original das löst, ist nicht geklärt.
+
+Dazu, auf Bildern geprüft: Himmel in `dm-curse` in allen Ären, Fels statt Rasen in `tkcave` (Hexen II), Boden in `tktemple` und `map01` (Hexen II). Die Treppen in `tktemple` sind in fremden Ären besser, aber weiter streifig.
+
+Keine Map wurde schlechter. In `ctf2` schwankt die Messung bei der Megahealth (2632, 432, -240) von Lauf zu Lauf, auch mit dem alten Stand; das Botnetz ist dort unverändert.
+
+Fehlalarm der ersten Messung: Die „festen“ Startplätze in `tkcave` und `ctf2` verschiebt das Spiel beim Einstieg selbst.
+
+## Offen
+
+- Ohne Weg für Bots: Start (1616, -528, -167) in `undertow`, zwei Aufzüge in `q2ctf2`, der obere Ring in `dmradikus`, der obere Sims in `bb7`.
+- `dm_quarterdeck`: Auf dem Tricorder-Bildschirm fehlt die Textur.
+- `ravdm1`: Der Raum mit der Presse ist für Bots eine Falle.
+- `e1l7`: Unter den beiden Pressen liegt je ein Medikit, dort sterben Bots regelmäßig (20 bis 46 Mal in 8 Minuten mit acht Bots, auch mit dem alten Stand).
 

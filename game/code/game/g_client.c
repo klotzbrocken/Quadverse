@@ -263,9 +263,10 @@ gentity_t *SelectRandomFurthestSpawnPoint ( vec3_t avoidPoint, vec3_t origin, ve
 G_FreeSpot
 
 Starts of other games can touch a wall or a low ceiling, their players were smaller. Moves the point to the nearest free place.
+Bots also need room from the walls only they feel, or they stay stuck where they start.
 ============
 */
-static void G_FreeSpot( int number, vec3_t origin ) {
+static qboolean G_FreeSpot( int number, vec3_t origin, int mask ) {
 	static const int	up[] = { 0, -8, 16 };
 	trace_t	tr;
 	vec3_t	p;
@@ -274,13 +275,14 @@ static void G_FreeSpot( int number, vec3_t origin ) {
 	for ( r = 0; r <= 24; r += 8 ) {
 		for ( i = 0; i < 27; i++ ) {
 			VectorSet( p, origin[0] + ( i % 3 - 1 ) * r, origin[1] + ( i / 3 % 3 - 1 ) * r, origin[2] + up[i / 9] );
-			trap_Trace( &tr, p, playerMins, playerMaxs, p, number, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+			trap_Trace( &tr, p, playerMins, playerMaxs, p, number, mask );
 			if ( !tr.startsolid ) {
 				VectorCopy( p, origin );
-				return;
+				return qtrue;
 			}
 		}
 	}
+	return qfalse;
 }
 
 /*
@@ -1191,7 +1193,8 @@ void ClientSpawn(gentity_t *ent) {
 	// clear entity values
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 	client->ps.eFlags = flags;
-	G_FreeSpot( ent->s.number, spawn_origin );
+	if ( !( ent->r.svFlags & SVF_BOT ) || !G_FreeSpot( ent->s.number, spawn_origin, ( MASK_PLAYERSOLID & ~CONTENTS_BODY ) | CONTENTS_BOTCLIP ) )
+		G_FreeSpot( ent->s.number, spawn_origin, MASK_PLAYERSOLID & ~CONTENTS_BODY );
 	Era_Spawn( client, spawn_origin );
 	client->eraHurtTime = 0;
 
