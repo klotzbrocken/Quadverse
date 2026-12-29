@@ -70,7 +70,7 @@ struct Blood2Karte {
         func flaechen(_ t: Teil, _ hub: V3 = V3(), nur: String = "") throws -> [Int] {
             try t.vielecke.map { v in
                 let s = t.flaechen[v.flaeche], bild = t.bilder.indices.contains(s.bild) ? Self.stoff(t.bilder[s.bild]) : "", himmel = s.flags & 0x10 != 0
-                if s.flags & 4 != 0 || bild.isEmpty || bild.hasSuffix("/invisible") || !bild.contains(nur) || v.ecken.count < 3 { return -1 }
+                if s.flags & 4 != 0 || bild.isEmpty || bild.hasSuffix("/invisible") || !nur.isEmpty && !bild.contains(nur) || v.ecken.count < 3 { return -1 }
                 var roh = v.ecken.map { t.punkte[$0] }; let n = Self.richtung(t.ebenen[s.ebene].n), pt = roh.map(Self.ort); var kreuz = V3(); for i in 1..<(pt.count - 1) { kreuz += simd_cross(pt[i] - pt[0], pt[i + 1] - pt[0]) }
                 if simd_length(kreuz) < 0.01 { return -1 }; if simd_dot(kreuz, n) > 0 { roh.reverse() }   // Vorderseite läuft im Uhrzeigersinn
                 let m = himmel ? SIMD2<Float>(256, 256) : try groesse(bild, s.flags)
