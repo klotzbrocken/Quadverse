@@ -6,13 +6,13 @@ import simd
 /// Capture the Flag: Flaggen, rote und blaue Figuren, Zeichen und Klänge. Quake 3 bringt alles selbst mit. Doom, Duke, Hexen II, Enemy Territory und Half-Life kannten es nicht, ihre Flaggen entstehen aus dem, was ihre Dateien hergeben.
 /// Was in einer Ausgabe fehlt, ersetzt cg_era.c durch das aus Quake 3.
 extension Importer {
-    /// CTF-Maps, die in den gewählten Ordnern fehlen: Quake und Quake II brauchen das Paket dazu. Dieselbe Regel wie `da` beim Import
+    /// Maps, die in den gewählten Ordnern fehlen: Quake und Quake II brauchen für CTF das Paket dazu, bei Turok 2 haben CD und Remaster verschiedene. Dieselbe Regel wie `da` beim Import
     static func fehlende(_ d: Spieldaten) -> Set<String> {
         func paks(_ p: String, _ m: String) -> Bool { (try? Paks(URL(filePath: p)))?.hat("maps/\(m).bsp") == true || Paks.neben(p, "maps/\(m).bsp") != nil }
-        let ut = d.ut.isEmpty ? nil : Unreal(URL(filePath: d.ut)), u4 = d.ut4.isEmpty ? nil : Unreal(URL(filePath: d.ut4), ut4: true)
+        let ut = d.ut.isEmpty ? nil : Unreal(URL(filePath: d.ut)), u4 = d.ut4.isEmpty ? nil : Unreal(URL(filePath: d.ut4), ut4: true), neu = TurokNeu.paket(URL(filePath: d.turok)) != nil
         return Set(Einstellungen.maps.filter { k in
-            guard k.ctf, d.spiele.contains(k.heimat) else { return false }
-            switch k.heimat { case .q1: return !paks(d.q1, k.id); case .q2: return !paks(d.q2, k.id); case .ut: return ut?.hat(k.datei) != true; case .ut4: return u4?.hat(k.datei) != true; default: return false }
+            guard k.ctf || k.heimat == .turok, d.spiele.contains(k.heimat) else { return false }
+            switch k.heimat { case .q1: return !paks(d.q1, k.id); case .q2: return !paks(d.q2, k.id); case .ut: return ut?.hat(k.datei) != true; case .ut4: return u4?.hat(k.datei) != true; case .turok: return k.neu != neu; default: return false }
         }.map(\.id))
     }
     static let teams: [(kurz: String, ton: V3)] = [("r", V3(0.8, 0.27, 0.22)), ("b", V3(0.24, 0.38, 0.85))]
@@ -87,7 +87,10 @@ extension Importer {
                     let k = "gen/u4/" + n.lowercased().replacing(".", with: "_"); if let b = try? u.bild("\(n)_\(nr)", bis: 1024) { let z = "\(k)_\(t).tga"; try schreib(z, b.tga(Unreal.palette, mal: 1).0); teamhaut[k + ".tga", default: ["", ""]][nr] = z }
                 }
             }
-            if let k = turok2, let s = try Einstellungen.maps.first(where: { $0.id == "tkgraveyard" }).map({ try k.satz($0.datei.split(separator: "|").map(String.init)[0]) }), let i = s.bilder.indices.first(where: { (try? k.textur(s, $0))?.name == ["rbannr", "bbannr"][nr] }) {   // eine Flagge hatte Turok 2 nicht, aber Banner in den Farben der Teams
+            if let k = turok2 as? TurokNeu {   // dem Remaster fehlen die Banner. Hier trägt das Tuch das Auge aus dem Spiel in der Farbe des Teams
+                let s = try k.figuren; guard let i = k.stoffe["symbol3"].flatMap({ Int($0.split(separator: "|")[1]) }) else { throw ImportFehler(text: "Turok 2: texture symbol3 is missing.") }
+                let b = gefaerbt("tk", try k.bild(s, i)) { c in hell * min(1.2, (0.3 * c.x + 0.59 * c.y + 0.11 * c.z) / 150) }; try flagge("tk", t, tuch("gen/tk/flag" + t, "tk"), b); try tafel("tk", t, b)
+            } else if let k = turok2, let s = try Einstellungen.maps.first(where: { $0.id == "tkgraveyard" }).map({ try k.satz($0.datei.split(separator: "|").map(String.init)[0]) }), let i = s.bilder.indices.first(where: { (try? k.textur(s, $0))?.name == ["rbannr", "bbannr"][nr] }) {   // eine Flagge hatte Turok 2 nicht, aber Banner in den Farben der Teams
                 let b = try k.bild(s, i)
                 try flagge("tk", t, tuch("gen/tk/flag" + t, "tk"), b)
                 try tafel("tk", t, b)

@@ -24,7 +24,8 @@ struct Spieldaten: Codable, Equatable {
                 for n in ["Weapons", "NewWeapons2004", "HumanMaleA", "HumanFemaleA", "WeaponStaticMesh", "XPickups_rc", "WeaponSounds", "HudContent", "DM-Rankin", "DM-Deck17", "DM-1on1-Roughinery", "DM-Compressed"] where !p.hat(n) { return "\(n) is missing. Please choose the folder with Animations, Maps, Sounds, StaticMeshes, System and Textures." }
                 return nil
             case .turok:
-                let t = try Turok(u)
+                let t = try Turok.offen(u)
+                if t is TurokNeu { return try ["levels/mp/city-4.map", "levels/mp/city-5.map", "levels/mp/marshes-5.map", "sounds/waves/firestormemultimix01b.wav"].allSatisfy(t.hat) && t.folgen(t.figuren, 551).starts(with: [1, 20, 2010]) ? nil : "This is not the remaster of Turok 2, or a version that is not supported." }
                 for n in ["Rok Match Levels.lsm", "Arena Levels.lsm", "t2snd.11k"] where !t.hat(n) { return "\(n) is missing. Please choose the image of the 1998 CD." }
                 return try t.zahlDerKlaenge == 916 && t.folgen(t.figuren, 551).starts(with: [1, 20, 2010]) ? nil : "This version is not supported. Please choose the image of the 1998 PC CD."
             case .hexen: return try fehlt(Paks(u), ["models/paladin.mdl", "gfx/palette.lmp", "maps/ravdm5.bsp"], "Please choose the data1 folder of the full version.")
@@ -66,9 +67,9 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 43; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 44; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
-    var ohne: Set<String> = []   // CTF-Maps, die der Spieler nicht hat
+    var ohne: Set<String> = []   // Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
@@ -145,7 +146,7 @@ final class Importer {
         if !daten.ut.isEmpty { melde(0.55, "Unreal Tournament: models and sounds"); let p = Unreal(URL(filePath: daten.ut)); unreal = p; pal["ut"] = Unreal.palette; try ut(p) }
         if !daten.duke.isEmpty { melde(0.57, "Duke Nukem 3D: pictures and sounds"); let g = try Duke(Bytes(try Data(contentsOf: URL(filePath: daten.duke)))); duke = g; g.hd = hd["duke"]; pal["duke"] = g.palette; try schreib("gen/duke.pal", g.palette); try duke3d(g) }
         if !daten.ut4.isEmpty { melde(0.58, "Unreal Tournament 2004: models and sounds"); let p = Unreal(URL(filePath: daten.ut4), ut4: true); unreal4 = p; pal["u4"] = Unreal.palette; try ut2004(p) }
-        if !daten.turok.isEmpty { melde(0.6, "Turok 2: models and sounds"); let t = try Turok(URL(filePath: daten.turok)); turok2 = t; pal["tk"] = Unreal.palette; try turok(t) }
+        if !daten.turok.isEmpty { melde(0.6, "Turok 2: models and sounds"); let t = try Turok.offen(URL(filePath: daten.turok)); turok2 = t; pal["tk"] = Unreal.palette; try turok(t) }
         if !daten.hexen.isEmpty { melde(0.61, "Hexen II: models and sounds"); let p = try Paks(URL(filePath: daten.hexen)); hexen2 = p; pal["h2"] = try p.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/h2.pal", pal["h2"]!); try hexen(p) }
         if !daten.et.isEmpty { melde(0.62, "Enemy Territory: models and sounds"); let p = try Wolf(Wolf.pak(URL(filePath: daten.et))); wolf = p; pal["et"] = Unreal.palette; try enemyTerritory(p) }
         if !daten.ef.isEmpty { melde(0.63, "Elite Force II: models and sounds"); let p = try Wolf.eliteForce(URL(filePath: daten.ef)); trek = p; pal["ef"] = Unreal.palette; try eliteForce(p) }
@@ -153,9 +154,9 @@ final class Importer {
         if !daten.hl.isEmpty { melde(0.635, "Half-Life: models and sounds"); let h = try HalbesLeben(URL(filePath: daten.hl)); halb = h; pal["hl"] = Unreal.palette; try halfLife(h) }
         if !daten.unreal.isEmpty { melde(0.638, "Unreal: models and sounds"); let p = Unreal(URL(filePath: daten.unreal), erstes: true); unreal1 = p; pal["u1"] = Unreal.palette; try unreal98(p) }
         melde(0.64, "Capture the Flag: flags and teams"); try ctfTeile(wad, q1, q2)
-        // Eine CTF-Map darf fehlen, sie steht dann nicht zur Wahl
-        func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; default: true } }
-        ohne = Set(Einstellungen.maps.filter { $0.ctf && !da($0) }.map(\.id))
+        // Eine CTF-Map darf fehlen, sie steht dann nicht zur Wahl. Bei Turok 2 haben CD und Remaster verschiedene Maps
+        func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; case .turok: k.neu == (turok2 is TurokNeu); default: true } }
+        ohne = Set(Einstellungen.maps.filter { ($0.ctf || $0.heimat == .turok) && !da($0) }.map(\.id))
         let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && !ohne.contains($0.id) && Self.nur?.contains($0.id) ?? true }
         for (i, k) in maps.enumerated() {
             #if os(WASI)

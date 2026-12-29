@@ -3,6 +3,9 @@ import SwiftUI
 #else
 import Foundation
 #endif
+#if canImport(simd)
+import simd
+#endif
 
 let args = CommandLine.arguments
 if (8...17).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory, Elite Force II, Blood, Half-Life und Unreal
@@ -100,6 +103,12 @@ if args.count == 2, args[1] == "--test" {
         var b = Bild(426, 2); b.px = (0..<852).map { Int16($0 % 426) }; b.links = 53; b.oben = 3; b.hd = "x"; let z = b.auf320; var s = Bild(320, 2); s.links = 5
         pruef(z.w == 320 && z.h == 2 && z.weltW == 320 && z.px == (0..<640).map { Int16($0 % 320 + 53) } && z.links == 0 && z.oben == 3 && z.hd == "x" && s.auf320.links == 5 && s.auf320.px == s.px, "widescreen pictures of Doom II keep their middle")
     }
+    do {   // Remaster von Turok 2: Bilder gleich weit verteilt, Kinder hängen an ihrem Knochen. CD und Remaster haben eigene Maps
+        func p(_ x: Float) -> Pose { Pose(q: simd_quatf(angle: 0, axis: V3(0, 0, 1)), t: V3(x, 0, 0)) }
+        let f = Turok.Folge(lagen: [[p(0), p(1)], [p(2), p(1)], [p(6), p(1)]], eltern: [-1, 0]); pruef(zip([0, 0.25, 0.5, 0.75, 1, 2], [1, 2, 3, 5, 7, 7] as [Float]).allSatisfy { abs(f.lage(f.dauer * $0)[1].t.x - $1) < 0.001 }, "animations of the Turok 2 remaster run from the first to the last picture")
+        var m = Einstellungen(); m.daten.q3 = "x"; m.daten.turok = "x"; m.map = "tkhive"; m.meide(["tkhive"]); let a = m.map; m.meide(Set(Einstellungen.maps.filter { $0.heimat == .turok }.map(\.id))); let b = m.map; m.map = "q3dm6"; m.meide(["tkhive"])
+        pruef(a.hasPrefix("tk") && a != "tkhive" && b.hasPrefix("q3") && m.map == "q3dm6", "a map missing from the files gives way to another one")
+    }
     // HD-Pakete: Anordnungen der Ports, dazu ein PNG mit 2 x 1 Bildpunkten (Dooms Grün, halb durchsichtiges Grau)
     do {
         let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-hd-\(UUID())"); defer { try? FileManager.default.removeItem(at: o) }
@@ -137,6 +146,7 @@ if args.count == 2, args[1] == "--test" {
     pruef(UTKarte.gedeckelt(V3(150, 137, 98), V3(0.43, 0.38, 0.31)) == V3(150, 137, 98) && (hell / 127.5 * marmor).max() < 0.86 && hell.x > hell.y && hell.y > hell.z, "bright stone in Unreal maps is not washed out, dark stone keeps its light")
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
+    pruef(["tkhive", "TKCITY5"].allSatisfy { m in let p = antwort(gut.replacingOccurrences(of: "dm3", with: m))!; return p.hindernis(e) == nil && p.hindernis(e, ohne: [m.lowercased()])?.contains("does not have that map") == true }, "a match on a map missing here is refused")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
     exit(0)
 }
@@ -144,9 +154,9 @@ if (4...5).contains(args.count), args[1] == "--stoffe" {   // Texturen der Maps 
     let u = Unreal(URL(filePath: args[2]), ut4: true)
     var z = try Einstellungen.maps.filter { $0.heimat == .ut4 }.flatMap { k in Set(try UT4Karte(u.paket(k.datei), u, k.id).alsQ3().stoffe.values.filter { $0.art == .dicht || $0.grund.range(of: "anubis-water|magmastu", options: .regularExpression) != nil }.map { "\(k.id)\t\($0.grund)\t\($0.voll)\n" }).sorted() }
     if args.count > 4 {
-        let t = try Turok(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
+        let t = try Turok.offen(URL(filePath: args[4])), ort = Dictionary(t.stoffe.map { ($1, $0) }) { a, _ in a }
         func teile(_ v: String) -> (String, Int) { let w = v.split(separator: "|"); return (String(w[0]), Int(w[1])!) }
-        for k in Einstellungen.maps where k.heimat == .turok {
+        for k in Einstellungen.maps where k.heimat == .turok && k.neu == (t is TurokNeu) {
             z += Set(try TurokKarte(t, k.datei).alsQ3().stoffe.values.filter { $0.art == .dicht }.map { s in let (d, i) = teile(s.voll); return "\(k.id)\t\(s.grund)\t\(try ort[s.voll] ?? t.textur(t.satz(d), i).name)\n" }).sorted()
         }
         for (n, v) in t.stoffe.sorted(by: { $0.key < $1.key }) {   // Messwerte: Breite, Höhe, Mittel, Streuung der Helligkeit

@@ -10,11 +10,12 @@ struct Partie: Identifiable, Equatable {
     var name: String { let n = Einstellungen.sauber(werte["hostname"] ?? ""); return n.isEmpty ? "Unnamed game" : "\(n)'s game" }
     var karte: String { let m = werte["mapname"] ?? ""; return Einstellungen.maps.first { $0.id == m.lowercased() }?.titel ?? Einstellungen.sauber(m) }
     var spieler: String { "\(Int(werte["clients"] ?? "") ?? 0) of \(Int(werte["sv_maxclients"] ?? "") ?? 0) players" }
-    /// Grund, warum der Beitritt scheitern würde.
-    func hindernis(_ e: Einstellungen) -> String? {
+    /// Grund, warum der Beitritt scheitern würde. `ohne`: Maps, die den eigenen Spieldaten fehlen
+    func hindernis(_ e: Einstellungen, ohne: Set<String> = []) -> String? {
         if werte["game"] != "quadverse" { return "\(adresse) is not a Quadverse game." }
         if werte["qv"] != "\(Importer.version)" { return "The host runs a different version of Quadverse. You both need the same one." }
         if (Int(werte["worlds"] ?? "") ?? 0) & ~e.welten != 0 { return "This match uses a game that is not set up on your Mac." }
+        if let m = werte["mapname"]?.lowercased(), ohne.contains(m), let k = Einstellungen.maps.first(where: { $0.id == m }) { return "This match is on \(k.titel). Your copy of \(k.heimat.titel) does not have that map.\(k.heimat == .turok ? " The 1998 CD and the remaster come with different ones." : "")" }
         if let a = Int(werte["clients"] ?? ""), let b = Int(werte["sv_maxclients"] ?? ""), a >= b { return "This game is full." }
         return nil
     }

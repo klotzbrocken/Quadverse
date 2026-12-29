@@ -29,11 +29,16 @@ struct Einstellungen: Codable, Equatable {
     /// Knopf „Original“: Waffen und Tempo zusammen
     var wieOriginal: Bool { waffen == .original && echtesTempo }
     mutating func stelleOriginal() { waffen = .original; echtesTempo = true }
+    /// Fehlt die gewählte Map den Dateien, etwa nach dem Wechsel von der CD zum Remaster, kommt eine andere dran
+    mutating func meide(_ ohne: Set<String>) {
+        guard ohne.contains(map), let k = Self.maps.first(where: { $0.id == map }) else { return }; let da = Self.maps.filter { $0.ctf == k.ctf && daten.spiele.contains($0.heimat) && !ohne.contains($0.id) }
+        map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1"
+    }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
     var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
 
-    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück
+    struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false; var neu: Bool { datei.hasSuffix(".map") } }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück. neu: nur im Remaster von Turok 2
     static let maps = [Karte(id: "map01", titel: "Entryway", heimat: .doom, info: "MAP01, small, 2 to 4 players"), Karte(id: "map07", titel: "Dead Simple", heimat: .doom, info: "MAP07, medium, 3 to 8 players"), Karte(id: "map11", titel: "Circle of Death", heimat: .doom, info: "MAP11, large, 4 to 8 players"), Karte(id: "map16", titel: "Suburbs", heimat: .doom, info: "MAP16, large, 4 to 8 players"),
                        Karte(id: "dm3", titel: "The Abandoned Base", heimat: .q1, info: "DM3, large, 4 to 8 players"), Karte(id: "dm6", titel: "The Dark Zone", heimat: .q1, info: "DM6, medium, 2 to 6 players"), Karte(id: "dm4", titel: "The Bad Place", heimat: .q1, info: "DM4, medium, 2 to 6 players"), Karte(id: "dm2", titel: "Claustrophobopolis", heimat: .q1, info: "DM2, large, 4 to 8 players"),
                        Karte(id: "q2dm1", titel: "The Edge", heimat: .q2, info: "Q2DM1, large, 5 to 8 players"), Karte(id: "q2dm8", titel: "Warehouse", heimat: .q2, info: "Q2DM8, large, 4 to 8 players"), Karte(id: "q2dm3", titel: "The Frag Pipe", heimat: .q2, info: "Q2DM3, medium, 3 to 6 players"), Karte(id: "q2dm2", titel: "Tokay's Towers", heimat: .q2, info: "Q2DM2, medium, 3 to 6 players"),
@@ -54,7 +59,8 @@ struct Einstellungen: Codable, Equatable {
                        Karte(id: "ctf-coret", titel: "Coret Facility", heimat: .ut, info: "CTF-Coret, large, indoors", datei: "CTF-Coret", ctf: true), Karte(id: "ctf-face", titel: "Facing Worlds", heimat: .ut, info: "CTF-Face, two towers in space", datei: "CTF-Face", ctf: true),
                        Karte(id: "ctf-grendelkeep", titel: "Grendelkeep", heimat: .ut4, info: "CTF-Grendelkeep, large, castle halls", datei: "CTF-Grendelkeep", ctf: true), Karte(id: "ctf-geothermal", titel: "Geothermal", heimat: .ut4, info: "CTF-Geothermal, large, lava plant", datei: "CTF-Geothermal", ctf: true),
                        Karte(id: "tkgraveyard", titel: "The Graveyard", heimat: .turok, info: "The Graveyard, small, open field", datei: "CTF Levels.lsm|0", ctf: true), Karte(id: "tkhivectf", titel: "The Hive CTF", heimat: .turok, info: "The Hive, medium, winding caves", datei: "CTF Levels.lsm|2", ctf: true),
-                       Karte(id: "dm_ctf_station", titel: "CTF Station", heimat: .ef, info: "DM_CTF_Station, small, quick", datei: "dm_ctf_station", ctf: true), Karte(id: "dm_t2_new", titel: "Romulan CTF", heimat: .ef, info: "DM_T2_New, medium, romulan base", datei: "dm_t2_new", ctf: true)]
+                       Karte(id: "dm_ctf_station", titel: "CTF Station", heimat: .ef, info: "DM_CTF_Station, small, quick", datei: "dm_ctf_station", ctf: true), Karte(id: "dm_t2_new", titel: "Romulan CTF", heimat: .ef, info: "DM_T2_New, medium, romulan base", datei: "dm_t2_new", ctf: true),
+                       Karte(id: "tkcity5", titel: "City 5", heimat: .turok, info: "City 5, large, 4 to 8 players", datei: "levels/mp/city-5.map"), Karte(id: "tkcity4", titel: "City 4", heimat: .turok, info: "City 4, large, 4 to 8 players", datei: "levels/mp/city-4.map"), Karte(id: "tkmarshes5", titel: "Marshes 5", heimat: .turok, info: "Marshes 5, large, 4 to 8 players", datei: "levels/mp/marshes-5.map")]   // ganz hinten: Die Nummer einer Map steckt in den Namen ihrer Wände
     static let maxBots = 7
     static let staerken = ["Beginner", "Easy", "Medium", "Hard", "Nightmare"]
     static let figuren = [["Green marine", "Red marine", "Indigo marine"], ["Ranger", "Blue ranger", "Red ranger"], ["Grunt", "Athena", "Cyborg"], ["Sarge", "Xaero", "Major"], ["Blake", "Xan", "Ivana"], ["Duke", "Pig Cop", "Assault Trooper"], ["Malcolm", "Skaarj", "Lauren"], ["Turok", "Adon", "Fireborn"], ["Paladin", "Assassin", "Necromancer"], ["Allied soldier", "Axis soldier", "Covert op"], ["Munro", "Telsia", "Klingon"], ["Caleb", "Cultist", "Zombie"], ["Gordon", "Barney", "Grunt"], ["Dante", "Gina", "Skaarj Trooper"]]   // je Ära drei, Reihenfolge wie Spiel
