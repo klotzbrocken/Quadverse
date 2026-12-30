@@ -852,37 +852,43 @@ sfxHandle_t CG_EraSound( sfxHandle_t sfx, int num ) {
 	return sfx;
 }
 
-// Bilder und Schriften, zuerst von allem: Der Ladebildschirm braucht sie schon
+// Bilder und Schriften, zuerst von allem. Mit allen Spielen dauert das Sekunden, deshalb kommen die der eigenen Ära vorweg und mit ihnen der Ladebildschirm
 void CG_EraPics( void ) {
-	char	*p, *s;
-	int		i;
+	char	*p, *s, own[16];
+	int		i, c, pass;
 
-	numPics = 0;
-	p = ReadText( "gen/pics.txt", qtrue );
-	while ( numPics < MAX_GENPICS ) {
-		genPic_t *g = &pics[numPics];
-		Q_strncpyz( g->name, COM_Parse( &p ), sizeof( g->name ) );
-		if ( !g->name[0] ) {
-			break;
+	trap_Cvar_VariableStringBuffer( "era", own, sizeof( own ) );
+	Com_sprintf( own, sizeof( own ), "%s/", dirs[BG_Era( atoi( own ) )] );
+	for ( pass = 0 ; pass < 2 ; pass++ ) {
+		p = ReadText( "gen/pics.txt", qtrue );
+		for ( numPics = 0 ; numPics < MAX_GENPICS ; numPics++ ) {
+			genPic_t *g = &pics[numPics];
+			Q_strncpyz( g->name, COM_Parse( &p ), sizeof( g->name ) );
+			if ( !g->name[0] ) {
+				break;
+			}
+			s = COM_Parse( &p );
+			if ( pass || !strncmp( g->name, own, strlen( own ) ) ) {
+				g->shader = strstr( s, "/pic/" ) ? trap_R_RegisterShaderNoMip( s ) : trap_R_RegisterShader( s );
+			}
+			g->w = atoi( COM_Parse( &p ) );
+			g->h = atoi( COM_Parse( &p ) );
+			g->left = atoi( COM_Parse( &p ) );
+			g->top = atoi( COM_Parse( &p ) );
+			g->s = atof( COM_Parse( &p ) );
+			g->t = atof( COM_Parse( &p ) );
+			g->flip = atoi( COM_Parse( &p ) );
 		}
-		s = COM_Parse( &p );
-		g->shader = strstr( s, "/pic/" ) ? trap_R_RegisterShaderNoMip( s ) : trap_R_RegisterShader( s );
-		g->w = atoi( COM_Parse( &p ) );
-		g->h = atoi( COM_Parse( &p ) );
-		g->left = atoi( COM_Parse( &p ) );
-		g->top = atoi( COM_Parse( &p ) );
-		g->s = atof( COM_Parse( &p ) );
-		g->t = atof( COM_Parse( &p ) );
-		g->flip = atoi( COM_Parse( &p ) );
-		numPics++;
-	}
-	for ( i = 0 ; i < ERA_COUNT ; i++ ) {
-		int c;
-		for ( c = 0 ; c < 128 ; c++ ) {
-			glyphs[i][c] = Pic( va( "%s/f%i", dirs[i], c ) );
+		if ( !pass ) {
+			for ( i = 0 ; i < ERA_COUNT ; i++ ) {
+				for ( c = 0 ; c < 128 ; c++ ) {
+					glyphs[i][c] = Pic( va( "%s/f%i", dirs[i], c ) );
+				}
+			}
+			LoadMusic();
+			CG_LoadingString( "pictures" );
 		}
 	}
-	LoadMusic();
 }
 
 void CG_EraInit( void ) {
@@ -4556,6 +4562,9 @@ qboolean CG_EraLoading( void ) {
 		Write( era, title, mid, 400 * k, 1.5f * k, 1.5f * k, MIDDLE, colorWhite );
 		break;
 	}
+	case ERA_B2:	// rechts unten steht schon der Schriftzug
+		Write( era, va( "Loading %s", title ), cgs.glconfig.vidWidth / 2, 30 * k, 1.6f * k, 1.6f * k, MIDDLE, colorWhite );
+		break;
 	default:
 		Write( era, va( "Loading %s", title ), cgs.glconfig.vidWidth / 2 + 300 * k, 420 * k, 0.8f * k, 0.8f * k, RIGHT, colorWhite );
 	}
