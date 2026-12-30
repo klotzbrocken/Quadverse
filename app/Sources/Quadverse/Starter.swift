@@ -249,13 +249,15 @@ struct StarterView: View {
         return Button { if da { l.e.aera = s } else { geh(.spiele) } } label: {
             huelle(s, da).frame(maxWidth: .infinity).aspectRatio(104 / 142, contentMode: .fit).clipped()
                 .overlay(alignment: .bottomLeading) {
-                    Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 8).padding(.bottom, 8).padding(.top, 30)
-                        .frame(maxWidth: .infinity, alignment: .leading).background { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom) }
+                    if !da || !l.eigenes.contains(s) {   // auf einer eigenen Hülle steht der Name schon
+                        Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 8).padding(.bottom, 8).padding(.top, 30)
+                            .frame(maxWidth: .infinity, alignment: .leading).background { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom) }
+                    }
                 }
                 .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
                 .overlay { if !da { Label("Add", systemImage: "plus").font(.callout) } }
                 .contentShape(.rect)
-        }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help(s.gefuehl).accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
+        }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help("\(s.titel). \(s.gefuehl)").accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
             .overlay(alignment: .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
                 if da { Menu { coverWahl(s) } label: { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(.black.opacity(0.7), in: .circle) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().padding(4).opacity(zeigtAuf == s ? 1 : 0).help("Change the cover").accessibilityLabel("Change the cover of \(s.titel)") }
             }

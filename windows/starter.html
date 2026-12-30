@@ -51,6 +51,7 @@ fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .aera{padding:0;height:clamp(100px,calc(50vh - 240px),148px)}.aera i{position:absolute;inset:0;overflow:hidden}.aera i::before,.aera i::after{content:"";position:absolute;background-image:var(--bild);background-size:cover;background-position:center}
 .aera i::before{inset:-20px;filter:blur(14px) brightness(.85)}.aera i::after{inset:0 0 auto;aspect-ratio:328/304;mask:linear-gradient(#000 72%,#0000)}.aera i.hl::after{background-size:150%;background-position:right top}
 .aera i.voll::before{inset:0;filter:none}.aera i.voll::after{display:none}
+@media (height >= 660px){.aera:not(.fehlt) i.voll+b{display:none}}   /* auf einer eigenen Hülle steht der Name schon */
 .aera b{position:absolute;inset:auto 0 0;font-size:14px;padding:30px 8px 8px;white-space:nowrap;background:linear-gradient(#0000,#000c)}
 .aera.fehlt i{opacity:.3}.aera.fehlt b{color:var(--grau)}.rahmen{position:relative;display:grid}.rahmen .kachel{width:100%}
 .stift{position:absolute;left:5px;top:5px;width:24px;height:24px;min-height:0;padding:0;border-radius:12px;border:0;background:#000b;font-size:12px;opacity:0}.rahmen:hover .stift,.stift:focus-visible{opacity:1}
@@ -278,7 +279,7 @@ function zeichne(neu) {
 
 function start() {
   const eigen = i => h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
-    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: spiel(i).gefuehl }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
+    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: `${spiel(i).titel}. ${spiel(i).gefuehl}`, 'aria-label': `${spiel(i).titel}. ${spiel(i).gefuehl}` }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
     h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + spiel(i).titel, onclick: () => coverMenue(i) }, '✎'))
   return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
     h('div', { class: 'aeren', style: `--min:${Math.floor(915 / Math.max(8, Math.ceil(A.spiele.length / 2))) - 9}px` }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
