@@ -11,7 +11,7 @@ from PIL import Image
 from unreal import P
 from flaechen import flaechen,raster,lies,seiten
 G=sys.argv[1]; ZIEL=sys.argv[2]; NUR=sys.argv[3:]
-WELTEN=['d','q1','q2','q3','ut','duke','u4','tk','h2','et','ef','bl','hl','u1']
+WELTEN=['d','q1','q2','q3','ut','duke','u4','tk','h2','et','ef','bl','hl','u1','b2']
 MAPS={'b2bodies':'b2','b2midgard':'b2','b2area15':'b2','b2keep':'b2','tkcity5':'tk','tkcity4':'tk','tkmarshes5':'tk','dmariza':'u1','dmradikus':'u1','dmtundra':'u1','dmelsinore':'u1','map01':'d','map07':'d','map11':'d','map16':'d','dm3':'q1','dm4':'q1','dm6':'q1','dm2':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','e1l7':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4','q2dm2':'q2','q3dm13':'q3','dm-curse':'ut','dm-compressed':'u4','tkhive':'tk','tkmarsh':'tk','tkcave':'tk','tktemple':'tk','ravdm5':'h2','ravdm3':'h2','ravdm2':'h2','ravdm1':'h2','etbunker':'et','etoldtown':'et','etbank':'et','etgarrison':'et','dm_kirk':'ef','dm_quarterdeck':'ef','ctf2':'q1','ctf4':'q1','q2ctf2':'q2','q2ctf5':'q2','q3ctf1':'q3','q3ctf4':'q3','ctf-coret':'ut','ctf-face':'ut','ctf-grendelkeep':'u4','ctf-geothermal':'u4','tkgraveyard':'tk','tkhivectf':'tk','dm_ctf_station':'ef','dm_t2_new':'ef','bb3':'bl','bb5':'bl','bb7':'bl','bb8':'bl','crossfire':'hl','stalkyard':'hl','datacore':'hl','undertow':'hl'}
 UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus','dm-turbine':'DM-Turbine','dm-curse':'DM-Curse][','ctf-coret':'CTF-Coret','ctf-face':'CTF-Face','dmariza':'DmAriza','dmradikus':'DmRadikus','dmtundra':'DmTundra','dmelsinore':'DmElsinore'}
 
