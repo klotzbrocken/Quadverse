@@ -46,9 +46,9 @@ fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .kachel[aria-pressed=true]{border-color:var(--k,var(--farbe));box-shadow:inset 0 0 0 1px var(--k,var(--farbe));background:#ffffff21}
 .kachel[aria-pressed=true]:not(.modus)::after{content:"✓";position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:10px;background:var(--k,var(--farbe));color:#000;font:bold 13px/20px sans-serif;text-align:center}
 .kachel b{display:block;font-size:16px}.kachel span{display:block;font-size:14px;color:var(--grau)}
-.aeren{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min),1fr));gap:7px}
+.aeren{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(84px,calc((100% - (var(--n) - 1)*7px)/var(--n) - .1px)),1fr));gap:7px}
 /* Hochformat wie eine Spielehülle: Das fast quadratische Titelbild steht ungeschnitten oben und läuft unten in seine eigenen Farben aus. Ein eigenes Bild (voll) füllt die ganze Hülle. */
-.aera{padding:0;height:clamp(100px,calc(50vh - 240px),148px)}.aera i{position:absolute;inset:0;overflow:hidden}.aera i::before,.aera i::after{content:"";position:absolute;background-image:var(--bild);background-size:cover;background-position:center}
+.aera{padding:0;aspect-ratio:104/142;max-height:clamp(100px,calc(50vh - 240px),148px)}.aera i{position:absolute;inset:0;overflow:hidden}.aera i::before,.aera i::after{content:"";position:absolute;background-image:var(--bild);background-size:cover;background-position:center}
 .aera i::before{inset:-20px;filter:blur(14px) brightness(.85)}.aera i::after{inset:0 0 auto;aspect-ratio:328/304;mask:linear-gradient(#000 72%,#0000)}.aera i.hl::after{background-size:150%;background-position:right top}
 .aera i.voll::before{inset:0;filter:none}.aera i.voll::after{display:none}
 @media (height >= 660px){.aera:not(.fehlt) i.voll+b{display:none}}   /* auf einer eigenen Hülle steht der Name schon */
@@ -63,10 +63,10 @@ fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .punkt{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;flex:none}
 .zwei{display:grid;grid-template-columns:178px 1fr;gap:24px;align-items:start}
 .nav{position:sticky;top:0;display:grid;gap:2px}
-.nav button{display:flex;align-items:center;gap:2px;background:none;border-color:transparent;padding:3px 10px;min-height:33px;text-align:left;white-space:nowrap}
+.nav button{display:flex;align-items:center;gap:2px;background:none;border-color:transparent;padding:3px 10px;min-height:31px;text-align:left;white-space:nowrap}
 .nav button:hover{background:#ffffff1c}.nav button[aria-pressed=true]{background:#ffffff29;font-weight:600}.nav u{margin-left:auto;text-decoration:none;color:var(--grau);font-weight:400;padding-left:10px}
 .gruppe{margin-bottom:22px;scroll-margin-top:0}.gruppe .titel{margin-bottom:8px}.gruppe .titel i{width:64px;height:36px;border-radius:6px;background-size:cover;background-position:center}
-.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));gap:8px}
+.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));gap:8px}
 .karten .kachel{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;min-height:62px;padding-right:32px}
 .filter{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px}
 .schalt{display:inline-flex;gap:9px;align-items:center;min-height:36px;cursor:pointer}
@@ -92,7 +92,7 @@ button.wert{background:none;border-color:transparent;padding:3px 8px;min-height:
 @media (width < 860px){.modi{grid-template-columns:repeat(4,1fr)}.werte{grid-template-columns:1fr 270px;gap:16px}.wert{grid-template-columns:118px 1fr 1fr;gap:6px}body{--rand:20px}.felder{gap:8px}}
 @media (width < 680px){.zwei{grid-template-columns:1fr;gap:12px}.nav{position:static;display:flex;overflow-x:auto}.nav button{flex:none}.werte{grid-template-columns:1fr}.detail{position:static;order:-1}.felder{grid-auto-flow:row;grid-template-columns:1fr 1fr}.bot{grid-template-columns:100px 1fr}.bot fieldset{grid-column:1/-1}header .jetzt,header p{display:none}}
 @media (width < 480px){body{--rand:14px}header:not(.seite){flex-wrap:wrap;height:auto;padding-top:14px}header>div:first-child{flex-basis:100%}header h1{font-size:36px}footer{justify-content:space-between}fieldset label{padding:5px 9px;font-size:14px}.wert{--b:50%;grid-template-columns:94px 1fr 1fr}.wert.kopfz small{white-space:normal}.modi{gap:5px}.modus{font-size:13px}.karten{grid-template-columns:1fr}.zeile select{min-width:120px}}
-@media (height < 660px){header{height:84px;padding-bottom:12px}header.seite{height:58px}header:not(.seite) p{display:none}main{padding-block:14px;gap:15px}.aeren{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}.aera{height:38px}.aera i{right:auto;width:36px}.aera i::after{display:none}.aera i::before{inset:0;filter:none}.aera b{inset:0 0 0 36px;padding:9px 8px;background:none}.aera em{display:none}.kachel.aera[aria-pressed=true]::after{display:none}.feld{padding-block:7px}.modus{min-height:36px}footer{padding-block:8px}.detail>i{display:none}}
+@media (height < 660px){header{height:84px;padding-bottom:12px}header.seite{height:58px}header:not(.seite) p{display:none}main{padding-block:14px;gap:15px}.aeren{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}.aera{height:38px;aspect-ratio:auto}.aera i{right:auto;width:36px}.aera i::after{display:none}.aera i::before{inset:0;filter:none}.aera b{inset:0 0 0 36px;padding:9px 8px;background:none}.aera em{display:none}.kachel.aera[aria-pressed=true]::after{display:none}.feld{padding-block:7px}.modus{min-height:36px}footer{padding-block:8px}.detail>i{display:none}}
 </style>
 <body>
 <header id="kopf"></header>
@@ -284,7 +284,7 @@ function start() {
     kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: `${spiel(i).titel}. ${spiel(i).gefuehl}`, 'aria-label': `${spiel(i).titel}. ${spiel(i).gefuehl}` }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, openArena && spiel(i).id === 'q3' ? A.openArena.titel : spiel(i).kachel)),
     h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + spiel(i).titel, onclick: () => coverMenue(i) }, '✎'))
   return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', (openArena && spiel(e.aera).id === 'q3' ? A.openArena.figuren : A.figuren[e.aera]).map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
-    h('div', { class: 'aeren', style: `--min:${Math.floor(915 / Math.max(8, Math.ceil(A.spiele.length / 2))) - 9}px` }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
+    h('div', { class: 'aeren', style: `--n:${Math.max(10, Math.ceil(A.spiele.length / 2))}` }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
       : kachel('aera' + i, 'aera fehlt', e.aera === i, () => geh('spiele'), { 'aria-label': 'Add ' + s.titel }, h('i', { class: 'voll', style: `--bild:url(raum${i}.png)` }), h('em', {}, '+ Add'), h('b', {}, s.kachel))))),
   ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, titel('Game mode', MODI[e.spielart][1]), h('div', { class: 'modi' }, MODI.map(([t], i) => kachel('spielart' + i, 'modus', e.spielart === i, () => spielartWahl(i), {}, t)))), felder()])]
 }
@@ -352,7 +352,7 @@ function bots() {
       wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.')]
 }
 function regeln() {
-  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), stil = w0 === 2 && e.echtesTempo ? 1 : w0 === 0 && !e.echtesTempo ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))'
+  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), stil = w0 === 2 && e.echtesTempo ? 1 : w0 === 0 && !e.echtesTempo ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))'
   const stile = an => setze({ instagib: false, raketen: false, original: an, arsenal: false, echtesTempo: an }), grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
   return [
     h('section', {}, titel('Style', stil === 2 ? 'Your own mix. Pick one of these to start over.' : 'Sets weapons and speed in one go.'), h('div', { class: 'karten', style: breit },
