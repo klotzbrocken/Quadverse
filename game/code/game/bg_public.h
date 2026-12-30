@@ -184,11 +184,17 @@ typedef enum {
 	ERA_COUNT
 } era_t;
 
+// Der Marine aus Aliens versus Predator trägt andere Waffen als der Predator, sonst ist alles dieselbe Ära. Dieses Bit steht in generic1 neben der Ära:
+// BG_Era() streicht es, BG_EraArms() nennt die Zeile seiner Waffen in allen Tabellen, die danach unterscheiden
+#define MARINE			64
+#define IS_MARINE( g )	( ( g ) == ( ERA_AVP | MARINE ) )
+#define ARMS_COUNT		( ERA_COUNT + 1 )
+
 #define UNREAL( era )	( ( era ) == ERA_UT || ( era ) == ERA_U4 || ( era ) == ERA_U1 )
 #define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_HL || ( era ) == ERA_B2 || ( era ) == ERA_AVP )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
 #define BUILD( era )	( ( era ) == ERA_DUKE || ( era ) == ERA_BLOOD )	// Build-Engine: Figuren und Waffen sind Bilder
 #define SNIPER( era )	( ( era ) == ERA_UT || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_BLOOD || ( era ) == ERA_HL || ( era ) == ERA_U1 || ( era ) == ERA_B2 )	// die sechste Waffe schießt eine Kugel statt einer Schiene: schwächer, dafür öfter
-#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD || ( era ) == ERA_TUROK || ( era ) == ERA_B2 )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
+#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD || ( era ) == ERA_TUROK || ( era ) == ERA_B2 || ( era ) == ERA_AVP )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
 #define BLASTER( era )	( ( era ) == ERA_Q2 || ( era ) == ERA_U1 )		// die erste Waffe schießt, statt zuzuschlagen
 #define QUAKE1( era )	( ( era ) == ERA_Q1 || ( era ) == ERA_HEXEN )	// Hexen II läuft mit der Engine von Quake 1
 
@@ -211,6 +217,7 @@ typedef struct {
 #define	ZONE_TIME	180000		// Multiverse: nach so vielen ms liegt jeder Ort in einer anderen Ära
 int BG_ZoneBand( float at, int msec, int zones );
 int BG_Era( int era );
+int BG_EraArms( int era );		// ERA_COUNT für den Marine, sonst die Ära
 qboolean BG_EraPorter( int era );
 const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFireTime( int weapon, int era, int ssg );

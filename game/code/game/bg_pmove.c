@@ -2153,7 +2153,7 @@ static void PM_Weapon( void ) {
 	case WP_RAILGUN:
 	case WP_LIGHTNING:
 	case WP_GRENADE_LAUNCHER:
-		addTime = BG_EraFireTime( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->eraSSG ) + BG_EraPause( pm->ps->weapon, BG_Era( pm->ps->generic1 ), pm->ps->ammo[pool] );
+		addTime = BG_EraFireTime( pm->ps->weapon, pm->ps->generic1, pm->eraSSG ) + BG_EraPause( pm->ps->weapon, pm->ps->generic1, pm->ps->ammo[pool] );
 		break;
 	case WP_GRAPPLING_HOOK:
 		addTime = 400;

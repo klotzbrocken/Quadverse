@@ -122,6 +122,11 @@ static int ZoneEra( const vec3_t at, float inset ) {
 	return zones.eras[band % zones.numEras];
 }
 
+// Was in ps.generic1 steht: die Ära, bei Aliens versus Predator dazu, ob er den Marine spielt
+static int Generic( const gclient_t *client, int era ) {
+	return era == ERA_AVP && client->pers.figure == 1 ? era | MARINE : era;
+}
+
 // Ära, in der jemand an diesem Ort startet
 void Era_Spawn( gclient_t *client, const vec3_t origin ) {
 	int	era = ZoneEra( origin, 0 );
@@ -129,7 +134,7 @@ void Era_Spawn( gclient_t *client, const vec3_t origin ) {
 	if ( era >= 0 ) {
 		client->pers.era = era;
 	}
-	client->ps.generic1 = client->pers.era;
+	client->ps.generic1 = Generic( client, client->pers.era );
 }
 
 qboolean Era_WeaponsLocked( void ) {
@@ -490,7 +495,7 @@ static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 	for ( i = 0 ; i < 2 ; i++ ) {
 		gentity_t	*ent = i ? b : a, *other = i ? a : b;
 
-		ent->client->pers.era = ent->client->ps.generic1;
+		ent->client->pers.era = BG_Era( ent->client->ps.generic1 );	// der Marine tauscht auch seine Gestalt
 		Era_FitRail( ent->client );
 		ent->client->ps.stats[STAT_LOAD] = 0;
 		ent->client->ps.weaponstate = WEAPON_FIRING;
@@ -798,7 +803,8 @@ int Era_Best( const playerState_t *ps ) {
 static void EnterEra( gentity_t *ent, int era ) {
 	gclient_t	*client = ent->client;
 
-	client->pers.era = client->ps.generic1 = era;
+	client->pers.era = era;
+	client->ps.generic1 = Generic( client, era );
 	Era_FitRail( client );
 	if ( bg_arsenal ) {
 		GiveArsenal( client );
@@ -900,7 +906,8 @@ void Era_Exile( gentity_t *ent, gentity_t *by ) {
 	c->home.slipPools = c->slipPools;
 	memcpy( c->home.ammo, ps->ammo, sizeof( c->home.ammo ) );
 
-	c->pers.era = ps->generic1 = era;
+	c->pers.era = era;
+	ps->generic1 = Generic( c, era );
 	c->rail = c->found = c->slipPools = 0;
 	memset( ps->ammo, 0, sizeof( ps->ammo ) );
 	ps->ammo[WP_GAUNTLET] = -1;
@@ -935,7 +942,8 @@ static void ExileFrame( void ) {
 			continue;
 		}
 		c->exileEnd = ps->powerups[PW_EXILE] = 0;
-		c->pers.era = ps->generic1 = c->home.era;
+		c->pers.era = c->home.era;
+		ps->generic1 = Generic( c, c->home.era );
 		ps->weapon = c->home.weapon;
 		ps->stats[STAT_WEAPONS] = c->home.weapons;
 		c->rail = c->home.rail;

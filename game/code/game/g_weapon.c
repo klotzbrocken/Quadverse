@@ -81,7 +81,7 @@ static void EraMissile( gentity_t *ent, gentity_t *m, int weapon ) {
 	int era = BG_Era( ent->client->ps.generic1 );
 	const eraOrig_t	*o = Orig( ent );
 
-	m->s.generic1 = era;
+	m->s.generic1 = ent->client->ps.generic1;		// samt MARINE, daran erkennt der Client seine Rakete
 	m->s.weapon = weapon;
 	VectorScale( forward, BG_EraMissileSpeed( weapon, era, g_eraPhysics.integer ), m->s.pos.trDelta );
 	SnapVector( m->s.pos.trDelta );
@@ -1506,6 +1506,10 @@ static void FireAlt( gentity_t *ent ) {
 		FireAltEF( ent );
 		return;
 	}
+	if ( IS_MARINE( ent->client->ps.generic1 ) ) {	// Granate der Pulse Rifle
+		Shell( ent, forward, 800, Alt( 100, 70 ), 130, qfalse );
+		return;
+	}
 	if ( era == ERA_HL || era == ERA_BLOOD ) {
 		if ( ent->s.weapon == WP_SHOTGUN ) {	// beide Läufe
 			s_alt = 0;		// jeder mit dem Schaden des ersten Feuers
@@ -1710,7 +1714,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 	case WP_MACHINEGUN:
 		if ( ( g_eraPhysics.integer || bg_arsenal == ORIGINAL ) && QUAKE1( BG_Era( ent->client->ps.generic1 ) ) ) {
 			EraBolt( ent, WP_MACHINEGUN, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// Plasma Pistol: halb so oft wie ein Maschinengewehr, doppelter Schaden
+		} else if ( ent->client->ps.generic1 == ERA_AVP ) {	// Plasma Pistol, nicht die Pulse Rifle: halb so oft wie ein Maschinengewehr, doppelter Schaden
 			EraBolt( ent, WP_MACHINEGUN, 2 * ( g_gametype.integer != GT_TEAM ? MACHINEGUN_DAMAGE : MACHINEGUN_TEAM_DAMAGE ), MOD_MACHINEGUN );
 		} else if ( g_gametype.integer != GT_TEAM ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
@@ -1748,6 +1752,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Glock, Beretta
 			Bullet_Fire( ent, 100, 18, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// zwei Pistolen
+			Bullet_Fire( ent, 200, 25, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_BLOOD ) {	// Leuchtpistole
 			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_TUROK ) {	// Plasma Rifle: ein einzelner schneller Bolzen
@@ -1767,6 +1773,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_grenadelauncher_fire( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// MG 42
 			Bullet_Fire( ent, Alt( 500, 2500 ), 7, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// Minigun
+			Bullet_Fire( ent, 500, 7, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// .357 Magnum
 			Bullet_Fire( ent, 50, 40, MOD_MACHINEGUN );
 		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Death-Ray
@@ -1785,7 +1793,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		Weapon_RocketLauncher_Fire( ent );
 		break;
 	case WP_PLASMAGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// FG 42: Kugeln treffen sofort, dafür mit weniger Schaden
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || IS_MARINE( ent->client->ps.generic1 ) ) {	// FG 42 und Smartgun: Kugeln treffen sofort, dafür mit weniger Schaden
 			Bullet_Fire( ent, Alt( 300, 500 ), 13, MOD_PLASMA );
 			break;
 		}

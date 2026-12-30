@@ -31,6 +31,19 @@ int main( void ) {
 		printf( "%d\t%.0f\t%.0f\t%.0f\n", e, BG_EraPhysics( e, 0 )->speed, BG_EraPhysics( e, 1 )->speed, ( d[( n - 1 ) / 2] + d[n / 2] ) / 2 );
 		kraft[e] = BG_EraPhysics( e, 1 )->speed * ( d[( n - 1 ) / 2] + d[n / 2] ) / 2;
 	}
+	for ( bg_arsenal = 0; bg_arsenal <= ORIGINAL; bg_arsenal++ ) {	// der Marine: dieselbe Ära, aber eigene Waffen, und jede findet Munition
+		const int	m = ERA_AVP | MARINE, all = BG_EraWeapons( m );
+		int			found = 1 << WP_GAUNTLET | ( bg_arsenal == ORIGINAL ? BG_EraStart( m ) : 0 ), cost;
+
+		if ( BG_Era( m ) != ERA_AVP || BG_Era( -1 ) != ERA_Q3 || BG_EraArms( ERA_AVP ) != ERA_AVP || ( bg_arsenal && all == BG_EraWeapons( ERA_AVP ) ) ) printf( "Der Marine ist nicht vom Predator zu unterscheiden\n" );
+		for ( int i = 1; i < bg_numItems; i++ ) if ( bg_itemlist[i].giType == IT_WEAPON || bg_itemlist[i].giType == IT_AMMO ) {
+			const int w = BG_EraItemGun( bg_itemlist[i].giType, bg_itemlist[i].giTag, m, 0 );
+			found |= 1 << w;
+			if ( bg_arsenal == ORIGINAL && w && bg_itemlist[i].giTag != WP_GRAPPLING_HOOK && !( all & 1 << w ) ) printf( "Marine: %s gibt Waffe %d, die er nicht hat\n", bg_itemlist[i].classname, w );
+		}
+		if ( bg_arsenal == ORIGINAL && ( all & ~found ) ) printf( "Marine: Waffen %x liegen nirgends\n", all & ~found );
+		for ( int w = 1; w < WP_NUM_WEAPONS; w++ ) if ( all & 1 << w && ( !( all & 1 << BG_EraPool( w, m, &cost ) ) || BG_EraFireTime( w, m, 1 ) <= 0 ) ) printf( "Marine: Waffe %d ohne Munition oder Takt\n", w );
+	}
 	for ( int i = 1; i < ERA_COUNT; i++ ) if ( kraft[bg_eraWeakest[i]] < kraft[bg_eraWeakest[i - 1]] ) printf( "bg_eraWeakest stimmt nicht: Ära %d ist schwächer als %d\n", bg_eraWeakest[i], bg_eraWeakest[i - 1] );
 	return 0;
 }

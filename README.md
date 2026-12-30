@@ -126,7 +126,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
    | Blood II | the game folder with `BLOOD2.REZ` and `SOUND.REZ`, full version |
-   | Aliens versus Predator | the game folder with `avp_rifs`, `avp_huds` and `fastfile`, from the original of 1999, the Gold Edition or Classic 2000. It brings the Predator, his weapons and textures for every map, but no maps of its own |
+   | Aliens versus Predator | the game folder with `avp_rifs`, `avp_huds` and `fastfile`, from the original of 1999, the Gold Edition or Classic 2000. It brings the Predator and the Marine with their weapons and textures for every map, but no maps of its own |
 
    <a id="free-games"></a>**Free games:** these need no purchase. The launcher shows the same links as long as nothing is chosen, and downloads nothing by itself.
 
@@ -254,7 +254,8 @@ By default there are five weapon slots. Each era has its own look and sound for 
 | Half-Life | Crowbar | MP5 | SPAS-12 | Hivehand | RPG |
 | Unreal | Dispersion Pistol | Minigun | Flak Cannon | Stinger | Eightball Gun |
 | Blood II | Knife | M16 | Sawed-off Shotgun | Tesla Cannon | Napalm Cannon |
-| Aliens versus Predator | Wrist Blades | Plasma Pistol | Speargun | Plasma Caster | Smart Disc |
+| Aliens versus Predator, Predator | Wrist Blades | Plasma Pistol | Speargun | Plasma Caster | Smart Disc |
+| Aliens versus Predator, Marine | Cudgel | Pulse Rifle | Pistol | Smartgun | SADAR |
 
 There are two exceptions: Doom's super shotgun hits harder but fires more slowly, and Quake II's blaster and Unreal's Dispersion Pistol shoot across a distance for less damage than the melee weapons.
 
@@ -264,7 +265,7 @@ Grenade launchers and other weapons on the maps are replaced by one of the five.
 
 ### Full arsenal
 
-Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life, and AutoMag, ASMD, Razorjack, GES BioRifle and Rifle in Unreal, and Beretta, Flare Gun, Howitzer, Bug Spray, BMG Sniper Rifle, Death-Ray and Singularity Cannon in Blood II. The Predator only gets the Combistick on key `6`. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
+Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life, and AutoMag, ASMD, Razorjack, GES BioRifle and Rifle in Unreal, and Beretta, Flare Gun, Howitzer, Bug Spray, BMG Sniper Rifle, Death-Ray and Singularity Cannon in Blood II. The Predator only gets the Combistick on key `6`. The Marine gets a second Pistol, Flamethrower, Grenade Launcher, Minigun and Skeeter: Aliens versus Predator is the only era where your character decides your weapons. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
 
 A second set of weapons shares keys with the first. Press the key again to get to them:
 
@@ -353,6 +354,7 @@ And Aliens versus Predator:
 |---|---|
 | Wrist Blades | slower, harder blow |
 | Plasma Caster | charged shot that explodes |
+| Pulse Rifle (Marine) | grenade |
 
 In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fires both barrels and the Crossbow has its scope. In Blood, the Sawed-off fires both barrels.
 
@@ -360,9 +362,9 @@ In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fi
 
 **Like the originals** at the top of **Rules** sets weapons and speed to the originals in one go, **Balanced** next to it goes back. That is the way to get the dodge of Unreal Tournament and all the sniper scopes.
 
-Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal, knife and Beretta in Blood II, Wrist Blades and Plasma Pistol in Aliens versus Predator. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
+Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal, knife and Beretta in Blood II, Wrist Blades and Plasma Pistol for the Predator, Cudgel and Pistol for the Marine in Aliens versus Predator. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, in Aliens versus Predator all damage is halved because the Predators there had about twice the health, the energy does not recharge, the disc does not come back and there is no cloak and no thermal vision, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, in Aliens versus Predator all damage is halved because the Predators there had about twice the health, the energy does not recharge, the disc does not come back and there is no cloak and no thermal vision, the Smartgun does not aim by itself, the Minigun deals less than in the original because no weapon here fires 100 shots a second, the grenades of the Pulse Rifle cost bullets, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 Bullets also spread as in each game. In Doom II they stray only sideways, and the first shot of the pistol and the first two of the chaingun go exactly where you aim, so short bursts pay off. The AutoMag, the Enforcers and the UT2004 Assault Rifle get worse the longer you hold the button, in the case of the AutoMag and the Enforcers only with the secondary fire. In Enemy Territory turning quickly, firing and jumping spoil your aim, holding still and ducking bring it back. Quake III is unchanged, and Turok 2 uses the same spread because its real values are not known. The kick of Quake II's machine gun is left out.
 
@@ -439,7 +441,7 @@ Every era has three characters. Pick yours at the top right of **Your era**; bot
 | Half-Life | Gordon, Barney, Grunt |
 | Unreal | Dante, Gina, Skaarj Trooper |
 | Blood II | Caleb, Ophelia, Ishmael |
-| Aliens versus Predator | Predator in three colours |
+| Aliens versus Predator | Predator, Marine, Steel hunter (a blue Predator) |
 
 ### View options
 

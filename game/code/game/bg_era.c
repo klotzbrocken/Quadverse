@@ -45,7 +45,12 @@ static const eraPhysics_t bg_eraPhysics[2][ERA_COUNT] = {
 const char *const eraName[ERA_COUNT] = { "DOOM", "QUAKE", "QUAKE II", "QUAKE III", "UT99", "DUKE NUKEM", "UT2004", "TUROK 2", "HEXEN II", "ENEMY TERRITORY", "ELITE FORCE II", "BLOOD", "HALF-LIFE", "UNREAL", "BLOOD II", "ALIENS VS. PREDATOR" };
 
 int BG_Era( int era ) {
+	era = IS_MARINE( era ) ? ERA_AVP : era;
 	return era < 0 || era >= ERA_COUNT ? ERA_Q3 : era;
+}
+
+int BG_EraArms( int era ) {
+	return IS_MARINE( era ) ? ERA_COUNT : BG_Era( era );
 }
 
 // Capture the Flag: Wer warf im Original eine Scheibe und sprang ihr nach? Elite Force II bekommt sie als Transporter, alle anderen, auch das erste Unreal, haben den Haken
@@ -71,21 +76,22 @@ bomb_t BG_EraBomb( int weapon, int era ) {
 
 // Abstand der Schüsse in Millisekunden
 int BG_EraFireTime( int weapon, int era, int ssg ) {
-	static const short	late[ERA_COUNT][WP_NUM_WEAPONS] = {
+	static const short	late[ARMS_COUNT][WP_NUM_WEAPONS] = {
 		[ERA_DUKE] = { [WP_ERA_FOUR] = 500, [WP_ERA_FIVE] = 133, [WP_ERA_EXTRA] = 1000 }, [ERA_BLOOD] = { [WP_ERA_FOUR] = 900, [WP_ERA_FIVE] = 900 },
 		[ERA_HL] = { [WP_ERA_FOUR] = 700, [WP_ERA_FIVE] = 1000, [WP_ERA_SHOTGUN] = 500 }, [ERA_HEXEN] = { [WP_ERA_FOUR] = 500, [WP_ERA_FIVE] = 600 },
 		[ERA_UT] = { [WP_ERA_FOUR] = 150, [WP_ERA_FIVE] = 220 }, [ERA_U4] = { [WP_ERA_FOUR] = 90, [WP_ERA_FIVE] = 2500, [WP_ERA_SHOTGUN] = 900 },
 		[ERA_TUROK] = { [WP_ERA_FOUR] = 1000, [WP_ERA_SHOTGUN] = 900 }, [ERA_EF] = { [WP_ERA_FOUR] = 330, [WP_ERA_FIVE] = 300 },
 		[ERA_B2] = { [WP_ERA_SIDEARM] = 400, [WP_ERA_EXTRA] = 700, [WP_ERA_FOUR] = 900, [WP_ERA_FIVE] = 900 },
 		[ERA_AVP] = { [WP_MACHINEGUN] = 200, [WP_SHOTGUN] = 500, [WP_ERA_FIVE] = 700 },	// einzelne Bolzen und Speere: seltener, dafür stärker
+		[ERA_COUNT] = { [WP_SHOTGUN] = 500, [WP_ERA_SIDEARM] = 250, [WP_ERA_EXTRA] = 66 },	// der Marine: Pistole, zwei Pistolen, Minigun
 	};
 	const eraOrig_t	*o = BG_EraOrig( weapon, era );
 
 	if ( o && o->time ) {
 		return o->time;
 	}
-	if ( late[BG_Era( era )][weapon] ) {
-		return late[BG_Era( era )][weapon];
+	if ( late[BG_EraArms( era )][weapon] ) {
+		return late[BG_EraArms( era )][weapon];
 	}
 	if ( weapon == WP_MACHINEGUN && era == ERA_TUROK ) {
 		return 50;	// Mag 60: drei Schuss kurz hintereinander, siehe BG_EraPause
@@ -137,7 +143,7 @@ int BG_EraPause( int weapon, int era, int ammo ) {
 
 // Nur mit allen Waffen (g_arsenal). NULL: Die Waffe hat keines. Der Schaden je Sekunde steht in g_weapon.c und bleibt bei dem des ersten Feuers.
 const eraAlt_t *BG_EraAlt( int weapon, int era ) {
-	static const eraAlt_t	alt[11][WP_NUM_WEAPONS] = {
+	static const eraAlt_t	alt[13][WP_NUM_WEAPONS] = {
 		{	// Unreal Tournament
 			[WP_GAUNTLET] = { 250 }, [WP_ERA_SIDEARM] = { 250, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 900, 1 }, [WP_ERA_EXTRA] = { 800, 1 },
@@ -170,9 +176,15 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 			[WP_GAUNTLET] = { 950 }, [WP_PLASMAGUN] = { 1000, 8 }
 		}, {
 			[WP_GAUNTLET] = { 1200 }, [WP_PLASMAGUN] = { 1000, 25 }
+		}, {	// der Marine: Granate der Pulse Rifle. shortcut: Sie kostet Patronen wie bei der MP5, einen eigenen Vorrat hat sie nicht
+			[WP_MACHINEGUN] = { 1000, 15 }
+		}, {
+			[WP_MACHINEGUN] = { 1000, 20 }
 		}
 	};
 	static const eraAlt_t	barrels = { 916, 2 };	// im Original: ein Schuss und das Nachladen
+	const int				row = IS_MARINE( era ) ? 11 : 9;
+
 	era = BG_Era( era );
 	if ( era == ERA_EF ) {
 		return bg_arsenal && ( alt[2][weapon].time || weapon == WP_RAILGUN ) ? &alt[bg_arsenal == ORIGINAL ? 3 : 2][weapon] : NULL;
@@ -181,7 +193,7 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 		return bg_arsenal && ( alt[7][weapon].time || weapon == WP_RAILGUN ) ? &alt[bg_arsenal == ORIGINAL ? 8 : 7][weapon] : NULL;
 	}
 	if ( era == ERA_AVP ) {
-		return bg_arsenal && alt[9][weapon].time ? &alt[bg_arsenal == ORIGINAL ? 10 : 9][weapon] : NULL;
+		return bg_arsenal && alt[row][weapon].time ? &alt[row + ( bg_arsenal == ORIGINAL )][weapon] : NULL;
 	}
 	if ( era == ERA_HL || era == ERA_BLOOD ) {
 		if ( !bg_arsenal || !( alt[era == ERA_HL ? 4 : 5][weapon].time || ( era == ERA_HL && weapon == WP_RAILGUN ) ) ) {
@@ -276,7 +288,7 @@ int bg_eraHealth, bg_instagib;
 #define NEW		( B( ERA_FOUR ) | B( ERA_FIVE ) )
 
 int BG_EraWeapons( int era ) {
-	static const int all[ERA_COUNT] = {
+	static const int all[ARMS_COUNT] = {
 		FAIR | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( ERA_SHOTGUN ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
@@ -293,8 +305,9 @@ int BG_EraWeapons( int era ) {
 		FAIR | B( GRENADE_LAUNCHER ) | B( RAILGUN ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),
 		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( RAILGUN ) | B( BFG ) | B( ERA_SHOTGUN ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ) | NEW,	// Proximity und Remote Bomb
 		FAIR | B( ERA_FIVE ),	// Combistick
+		FAIR | B( GRENADE_LAUNCHER ) | B( LIGHTNING ) | B( BFG ) | B( ERA_SIDEARM ) | B( ERA_EXTRA ),	// der Marine: Flammenwerfer, Skeeter, zwei Pistolen, Minigun
 	};
-	return all[BG_Era( era )] & ( bg_arsenal ? -1 : FAIR | B( RAILGUN ) );	// die sechste Waffe liegt nur auf manchen Karten, siehe Era_FitRail
+	return all[BG_EraArms( era )] & ( bg_arsenal ? -1 : FAIR | B( RAILGUN ) );	// die sechste Waffe liegt nur auf manchen Karten, siehe Era_FitRail
 }
 
 // Hexen II kennt nur zwei Vorräte: blaues Mana (WP_PLASMAGUN) und grünes (WP_SHOTGUN). Manche Waffen kosten beides gleich viel, das ist ihr zweiter Vorrat.
@@ -316,10 +329,15 @@ int BG_EraPool( int weapon, int era, int *cost ) {
 		[ERA_EF] = { [WP_ERA_FOUR] = { WP_MACHINEGUN, 2 }, [WP_ERA_FIVE] = { WP_ERA_SHOTGUN, 2 } },
 	};
 
+	const qboolean	marine = IS_MARINE( era );
+
 	*cost = 1;
 	era = BG_Era( era );
 	if ( !bg_arsenal || era == ERA_Q3 || weapon == SLIP_GUN ) {
 		return weapon;
+	}
+	if ( marine ) {	// beide Pistolen aus einem Vorrat. Die Minigun hatte im Original eigene Patronen
+		return weapon == WP_ERA_SIDEARM ? WP_SHOTGUN : weapon == WP_ERA_EXTRA && bg_arsenal != ORIGINAL ? WP_MACHINEGUN : weapon;
 	}
 	if ( era == ERA_HEXEN ? weapon >= WP_ERA_FOUR : era == ERA_AVP ? weapon == WP_ERA_FIVE : era == ERA_UT && weapon == WP_ERA_FOUR ) {	// Nahkampf
 		return WP_GAUNTLET;
@@ -415,9 +433,14 @@ int BG_EraShots( const playerState_t *ps, int weapon ) {
 
 // Welche eigene Waffe steht für ein Fundstück aus Quake 3? Danach richten sich Aussehen und Munition.
 int BG_EraItemWeapon( int weapon, int era ) {
+	const qboolean	marine = IS_MARINE( era );
+
 	era = BG_Era( era );
 	if ( !bg_arsenal ) {	// Doom, Quake 1 und Duke kennen nichts wie die Railgun: Dort liegt ihr Raketenwerfer
 		return weapon == WP_RAILGUN && !( BG_EraWeapons( era ) & B( RAILGUN ) ) ? WP_ROCKET_LAUNCHER : weapon;
+	}
+	if ( marine ) {
+		return weapon == WP_RAILGUN ? WP_ERA_EXTRA : weapon;
 	}
 	if ( era == ERA_AVP ) {	// dort gibt es keine Flächenwaffe außer dem Disc und keine Schiene außer dem Speer
 		return weapon == WP_GRENADE_LAUNCHER || weapon == WP_BFG ? WP_ROCKET_LAUNCHER : weapon == WP_LIGHTNING ? WP_PLASMAGUN : weapon == WP_RAILGUN ? WP_SHOTGUN : weapon;
@@ -450,7 +473,7 @@ int BG_EraMaxAmmo( int pool, int era ) {
 #define X( v )	( (v) * 3 / 2 )		// UT99 spielt Deathmatch ab Werk „Hardcore“: jeder Schaden mal 1,5
 
 const eraOrig_t *BG_EraOrig( int weapon, int era ) {
-	static const eraOrig_t	orig[ERA_COUNT][WP_NUM_WEAPONS] = {
+	static const eraOrig_t	orig[ARMS_COUNT][WP_NUM_WEAPONS] = {
 		[ERA_DOOM] = {	// linuxdoom 1.10, altdeath
 			[WP_GAUNTLET] = { 2, 20, 2, 0, 0, 0, 486, .start = -1 }, [WP_ERA_EXTRA] = { 2, 20, 2, 0, 0, 0, 114 },
 			[WP_ERA_SIDEARM] = { 5, 15, 5, 0, 0, 0, 400, .limit = 200, .start = 50 }, [WP_MACHINEGUN] = { 5, 15, 5, 0, 0, 0, 114, 0, 0, 20, 50, 200 },
@@ -549,8 +572,14 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 		[ERA_AVP] = {
 			[WP_GAUNTLET] = { 35, 45, 1, 0, 0, 0, 500, .start = -1 }, [WP_MACHINEGUN] = { 25, 25, 1, 0, 0, 0, 500, 0, 0, 50, 50, 200, 100 }, [WP_SHOTGUN] = { 110, 110, 1, 0, 0, 0, 500, 0, 0, 30, 30, 99 },
 			[WP_PLASMAGUN] = { 60, 60, 1, 0, 0, 0, 500, 0, 0, 50, 50, 200 }, [WP_ROCKET_LAUNCHER] = { 150, 150, 1, 0, 60, 120, 500, 0, 0, 5, 5, 20 }, [WP_ERA_FIVE] = { 60, 60, 1, 0, 0, 0, 700 } },
+		// Der Marine, Schaden ebenso halbiert, Magazine und Nachladen aus equipmnt.c. Geschätzt: Takt der zwei Pistolen, Radius, Packungen, der Knüppel. shortcut: Smartgun (50 Schuss je Sekunde) und Minigun (100) schießen so oft, wie der Server es kann, mit entsprechend mehr und bei der Minigun insgesamt weniger Schaden
+		[ERA_COUNT] = {
+			[WP_GAUNTLET] = { 10, 10, 1, 0, 0, 0, 500, .start = -1 }, [WP_SHOTGUN] = { 10, 10, 1, 0, 0, 0, 200, 12, 1500, 12, 24, 99, 36 }, [WP_ERA_SIDEARM] = { 10, 10, 1, 0, 0, 0, 150, 24, 3000, 24, 24, 99 },
+			[WP_MACHINEGUN] = { 5, 5, 1, 0, 0, 0, 60, 99, 1000, 99, 99, 495 }, [WP_PLASMAGUN] = { 10, 10, 1, 0, 0, 0, 40, 0, 0, 100, 100, 500 }, [WP_LIGHTNING] = { 12, 13, 1, 0, 0, 0, 67, 0, 0, 100, 50, 300 },
+			[WP_ROCKET_LAUNCHER] = { 250, 250, 1, 0, 60, 200, 1667, 0, 0, 2, 2, 10 }, [WP_GRENADE_LAUNCHER] = { 58, 58, 1, 0, 58, 200, 1333, 6, 1333, 6, 6, 30 }, [WP_BFG] = { 250, 250, 1, 0, 100, 300, 3300, 0, 0, 1, 1, 5 },
+			[WP_ERA_EXTRA] = { 14, 14, 1, 0, 0, 0, 50, 0, 0, 200, 100, 800 } },
 	};
-	return bg_arsenal == ORIGINAL && weapon > WP_NONE && weapon < WP_NUM_WEAPONS ? &orig[BG_Era( era )][weapon] : NULL;
+	return bg_arsenal == ORIGINAL && weapon > WP_NONE && weapon < WP_NUM_WEAPONS ? &orig[BG_EraArms( era )][weapon] : NULL;
 }
 
 /*
@@ -767,13 +796,14 @@ Welche Waffe bekommt, wer diesen Gegenstand aufhebt? 0: keine, nur Munition. Waf
 liegen in der Regel „Original“ dort, wo die passende Munition liegt: Eine Kiste Patronen ist Dooms Chaingun, bis man sie hat.
 */
 int BG_EraItemGun( int type, int tag, int era, int owned ) {
-	static const byte	guns[ERA_COUNT][WP_BFG + 1] = {
+	static const byte	guns[ARMS_COUNT][WP_BFG + 1] = {
 		[ERA_DOOM] = { [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN, [WP_LIGHTNING] = WP_MACHINEGUN, [WP_RAILGUN] = WP_ERA_EXTRA },
 		[ERA_Q1] = { [WP_RAILGUN] = WP_MACHINEGUN, [WP_BFG] = WP_LIGHTNING }, [ERA_Q2] = { [WP_LIGHTNING] = WP_ERA_SIDEARM }, [ERA_UT] = { [WP_LIGHTNING] = WP_ERA_EXTRA },
 		[ERA_DUKE] = { [WP_LIGHTNING] = WP_PLASMAGUN, [WP_RAILGUN] = WP_BFG }, [ERA_U4] = { [WP_LIGHTNING] = WP_ERA_EXTRA }, [ERA_TUROK] = { [WP_LIGHTNING] = WP_ERA_SIDEARM },
 		[ERA_ET] = { [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN }, [ERA_EF] = { [WP_LIGHTNING] = WP_ERA_SHOTGUN }, [ERA_U1] = { [WP_LIGHTNING] = WP_ERA_EXTRA, [WP_BFG] = WP_ROCKET_LAUNCHER },
 		[ERA_AVP] = { [WP_GRENADE_LAUNCHER] = WP_ERA_FIVE, [WP_LIGHTNING] = WP_PLASMAGUN, [WP_RAILGUN] = WP_SHOTGUN, [WP_BFG] = WP_ROCKET_LAUNCHER },
-	}, boxes[ERA_COUNT][WP_BFG + 1] = {
+		[ERA_COUNT] = { [WP_RAILGUN] = WP_ERA_EXTRA },
+	}, boxes[ARMS_COUNT][WP_BFG + 1] = {
 		[ERA_DOOM] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_Q1] = { [WP_MACHINEGUN] = WP_MACHINEGUN }, [ERA_Q2] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_EXTRA },
 		[ERA_UT] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN, [WP_ROCKET_LAUNCHER] = WP_ERA_FOUR, [WP_PLASMAGUN] = WP_ERA_FIVE },
 		[ERA_DUKE] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_ROCKET_LAUNCHER] = WP_ERA_EXTRA, [WP_PLASMAGUN] = WP_ERA_FOUR, [WP_LIGHTNING] = WP_ERA_FIVE },
@@ -787,18 +817,19 @@ int BG_EraItemGun( int type, int tag, int era, int owned ) {
 		[ERA_U1] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM, [WP_GRENADE_LAUNCHER] = WP_ERA_SHOTGUN },
 		[ERA_B2] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SHOTGUN, [WP_PLASMAGUN] = WP_ERA_EXTRA, [WP_GRENADE_LAUNCHER] = WP_ERA_FOUR, [WP_ROCKET_LAUNCHER] = WP_ERA_FIVE },
 		[ERA_AVP] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_GRENADE_LAUNCHER] = WP_ERA_FIVE },
+		[ERA_COUNT] = { [WP_MACHINEGUN] = WP_MACHINEGUN, [WP_SHOTGUN] = WP_ERA_SIDEARM },
 	};
-	int	w;
+	const int	arms = BG_EraArms( era );
+	int			w;
 
-	era = BG_Era( era );
 	if ( tag < WP_GAUNTLET || tag > WP_BFG || ( type != IT_WEAPON && ( type != IT_AMMO || bg_arsenal != ORIGINAL ) ) ) {
 		return 0;
 	}
 	if ( type == IT_AMMO ) {
-		w = boxes[era][tag];
+		w = boxes[arms][tag];
 		return owned & ( 1 << w ) ? 0 : w;
 	}
-	return bg_arsenal == ORIGINAL ? guns[era][tag] ? guns[era][tag] : tag : BG_EraItemWeapon( tag, era );
+	return bg_arsenal == ORIGINAL ? guns[arms][tag] ? guns[arms][tag] : tag : BG_EraItemWeapon( tag, era );
 }
 
 // v(t+dt) = ziel + (v - ziel) * e^(-reibung dt), unabhängig von der Bildrate. Doom: 3,445

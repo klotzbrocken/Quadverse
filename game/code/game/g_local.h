@@ -240,6 +240,7 @@ typedef struct {
 	qboolean	predictItemPickup;	// based on cg_predictItems userinfo
 	int			startEra;			// gewünschte Ära, -1 = egal
 	int			era;				// aktuelle Ära, beim Tod schon die neue
+	int			figure;				// Figur der Ã„ra, 0 bis 2
 	int			bonusEra;			// Ära beim Rundenstart, -1 = kein Startbonus
 	int			duelTurn;			// g_eraDuel: the two lowest play
 	int			duelScore;			// kept here while waiting, ps is a copy of the player watched

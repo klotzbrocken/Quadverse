@@ -3400,10 +3400,10 @@ static float BotMissileSpeed(bot_state_t *bs) {
 	if (BG_EraBomb(weapon, era)) return 0;
 	switch (weapon) {
 		case WP_GAUNTLET: flies = BLASTER(era); break;
-		case WP_MACHINEGUN: flies = era == ERA_AVP || (QUAKE1(era) && (g_eraPhysics.integer || bg_arsenal == ORIGINAL)); break;
+		case WP_MACHINEGUN: flies = bs->cur_ps.generic1 == ERA_AVP || (QUAKE1(era) && (g_eraPhysics.integer || bg_arsenal == ORIGINAL)); break;
 		case WP_ROCKET_LAUNCHER:
 		case WP_GRENADE_LAUNCHER: flies = qtrue; break;
-		case WP_PLASMAGUN: flies = era != ERA_ET && era != ERA_EF && !(era == ERA_HL && bg_arsenal == ORIGINAL); break;
+		case WP_PLASMAGUN: flies = !IS_MARINE(bs->cur_ps.generic1) && era != ERA_ET && era != ERA_EF && !(era == ERA_HL && bg_arsenal == ORIGINAL); break;
 		case WP_BFG: flies = era != ERA_HL; break;
 		case WP_ERA_SHOTGUN: flies = era == ERA_UT || era == ERA_U1 || era == ERA_B2 || era == ERA_HEXEN || era == ERA_ET; break;
 		case WP_ERA_SIDEARM: flies = era == ERA_BLOOD || era == ERA_TUROK || era == ERA_HEXEN; break;
