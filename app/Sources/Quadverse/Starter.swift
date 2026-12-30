@@ -6,6 +6,26 @@ extension Spiel {
     var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "UT99", "Duke 3D", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force", "Blood", "Half-Life", "Unreal", "Blood II"][rawValue] }
     var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges", "Long leaps, heavy guns", "Quick feet, spells and staffs", "Sprints, real guns, hard hits", "Floaty jumps, phasers and beams", "Fast and grim, fire and dynamite", "Long jumps, lab guns and hornets", "Smooth runs, alien shards and flak", "Quick kills, tesla, napalm and bombs"][rawValue] }
     var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso), DATA1.CAB or game.kpf", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder", "game folder with Maps and Sounds", "folder with BLOOD2.REZ"][rawValue] }
+    /// Für die Seite „Eras and weapons“, Namen wie in README.md: eine je Art aus waffenArten, zuletzt was das volle Arsenal dazugibt
+    static let waffenArten = ["Start", "Bullets", "Shotgun", "Energy", "Rockets", "Sixth"]
+    var waffen: [String] { Self.waffenNamen[rawValue] }
+    private static let waffenNamen = [
+        ["Fist", "Chaingun", "Super shotgun", "Plasma rifle", "Rocket launcher", "", "Chainsaw, BFG 9000"],
+        ["Axe", "Nailgun", "Double-barrelled shotgun", "Super nailgun", "Rocket launcher", "", "Grenade launcher, Thunderbolt"],
+        ["Blaster", "Machine gun", "Super shotgun", "HyperBlaster", "Rocket launcher", "Railgun", "BFG10K"],
+        ["Gauntlet", "Machine gun", "Shotgun", "Plasma gun", "Rocket launcher", "Railgun", "Lightning gun"],
+        ["Impact Hammer", "Minigun", "Flak Cannon", "Pulse Gun", "Rocket Launcher", "Sniper Rifle", "Shock Rifle, Ripper, Redeemer, Chainsaw, double Enforcers"],
+        ["Mighty Foot", "Chaingun Cannon", "Shotgun", "Freezethrower", "RPG", "", "Pipe bombs, Devastator, Shrinker, Expander, Laser Tripbomb"],
+        ["Shield Gun", "Minigun", "Flak Cannon", "Link Gun", "Rocket Launcher", "Lightning Gun", "Shock Rifle, Bio-Rifle, Redeemer, dual Assault Rifles, classic Sniper Rifle, Ion Painter"],
+        ["War Blade", "Mag 60", "Shotgun", "Firestorm Cannon", "Scorpion Launcher", "Cerebral Bore", "Plasma Rifle, Razor Wind, Grenade Launcher, Nuke, Shredder, PFM Layer, Flamethrower"],
+        ["Gauntlets", "Purifier", "Bone Shards", "Magic Missile", "Meteor Staff", "Set Staff", "The weapons of all four classes, from the Crossbow to the Raven Staff"],
+        ["Knife", "Thompson or MP40", "Garand or K43", "FG42", "Panzerfaust", "Scoped rifle", "Flamethrower, mortar, rifle grenade, mobile MG42"],
+        ["Bat'leth", "Enhanced Compression Rifle", "Assault Rifle", "Compression Rifle", "Quantum Burst", "Scoped rifle", "Phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod, Radiation Disruptor, Drull Staff, Romulan Disruptor"],
+        ["Pitchfork", "Tommy Gun", "Sawed-off Shotgun", "Tesla Cannon", "Napalm Launcher", "Voodoo Doll", "Flare Gun, TNT, Spray Can, Life Leech, Proximity TNT, Remote TNT"],
+        ["Crowbar", "MP5", "SPAS-12", "Hivehand", "RPG", "Crossbow", "Glock, .357 Magnum, hand grenades, Gluon Gun, Tau Cannon, Satchel Charge, Tripmine, Snarks"],
+        ["Dispersion Pistol", "Minigun", "Flak Cannon", "Stinger", "Eightball Gun", "Rifle", "AutoMag, ASMD, Razorjack, GES BioRifle"],
+        ["Knife", "M16", "Sawed-off Shotgun", "Tesla Cannon", "Napalm Cannon", "BMG Sniper Rifle", "Beretta, Flare Gun, Howitzer, Bug Spray, Death-Ray, Singularity Cannon, Proximity Bomb, Remote Bomb"],
+    ]
 }
 
 @MainActor @Observable final class Lage {
@@ -95,107 +115,144 @@ extension Spiel {
     }
 }
 
-/// Sichtbar ist nur, was vor fast jedem Spiel neu entschieden wird: Ära, Modus, Spielen. Arena, Bots und Regeln stehen als Kachel mit der
-/// jetzigen Wahl da und öffnen sich beim Klick. Was man einmal einstellt, liegt in den Einstellungen.
+/// Die Startansicht zeigt, was vor fast jedem Spiel neu entschieden wird. Alles andere öffnet sich als Seite im selben Fenster und darf rollen,
+/// deshalb schrumpft nichts, wenn Spiele oder Regeln dazukommen. Zurück geht es mit Back oder Esc, Play steht auf jeder Seite.
 struct StarterView: View {
-    enum Teil: String { case arena, bots, regeln, freunde, allgemein, spiele, hd, info, ueber; static let einstellungen = [allgemein, spiele, hd, info, ueber] }
-    static let breite = 940, hoehe = 710   // dazu kommen 28 Punkte Titelleiste
+    enum Teil: String { case arena, bots, regeln, freunde, aeren, allgemein, spiele, hd, ueber
+        static let einstellungen = [allgemein, spiele, hd, ueber]
+        var titel: String { switch self { case .arena: "Arena"; case .bots: "Bots"; case .regeln: "Rules"; case .freunde: "Invite friends"; case .aeren: "Eras and weapons"; default: "Settings" } }
+    }
+    static let breite = 940, hoehe = 710, mindestens = (720, 572)   // dazu kommen 28 Punkte Titelleiste
     @State private var l: Lage
-    @State private var offen: Teil?; @State private var zeigtAuf: Spiel?
-    @MainActor init(lage: Lage? = nil, offen: Teil? = nil) { _l = State(initialValue: lage ?? Lage()); _offen = State(initialValue: offen) }
+    @State private var offen: Teil?; @State private var weg: [Teil?] = []; @State private var zeigtAuf: Spiel?   // weg: wohin Back führt
+    @State private var gross: CGSize
+    @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var blick: Spiel
+    @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); _gross = State(initialValue: gross); _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
+    private var niedrig: Bool { gross.height < 632 }
+    private var rand: CGFloat { gross.width < 860 ? 20 : 28 }
+
+    private func geh(_ t: Teil) {
+        if t == .aeren { blick = l.e.aera }
+        if let o = offen, Teil.einstellungen.contains(o), Teil.einstellungen.contains(t) { offen = t; return }   // nur ein anderer Bereich derselben Seite
+        if t != offen { if let k = weg.firstIndex(of: t) { weg = Array(weg.prefix(k)) } else { weg.append(offen) } }
+        offen = t
+    }
+    private func zurueck() { offen = weg.popLast() ?? nil }
 
     var body: some View {
         VStack(spacing: 0) {
             kopf
-            VStack(alignment: .leading, spacing: 24) {
-                block("Your era", l.e.aera.gefuehl) { VStack(alignment: .leading, spacing: 7) {   // ab acht Spielen zwei Reihen
-                    let s = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }, n = s.count < 8 ? s.count : (s.count + 1) / 2
-                    HStack(spacing: 7) { ForEach(s.prefix(n)) { karte($0) } }; if s.count > n { HStack(spacing: 7) { ForEach(s.dropFirst(n)) { karte($0) } } }
-                } }
-                    .overlay(alignment: .topTrailing) {
-                        Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character").offset(y: -4)
-                    }
-                if l.e.modus == .gast { beitritt } else {
-                    block("Game mode", ["The last era standing wins the round.", "Everyone keeps their era. The most frags win.", "Press Q and E to change your era while you play. The most frags win.", "Players suddenly swap era and gear. The most frags win.", "Invisible borders drift across the map. Cross one and your era changes. The most frags win.", "Every time you die you come back in another era. The most frags win.", "One hit with the Slipstream sends a player into exile. The most frags win.", "Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era."][l.e.spielart.rawValue]) {
-                        Picker("Game mode", selection: $l.e.spielart) { Text("Takeover").tag(Einstellungen.Spielart.uebernahme); Text("Stay in Era").tag(Einstellungen.Spielart.bleiben); Text("Slipstream").tag(Einstellungen.Spielart.slipstream); Text("Absolute Chaos").tag(Einstellungen.Spielart.chaos); Text("Multiverse").tag(Einstellungen.Spielart.multiverse); Text("Reborn").tag(Einstellungen.Spielart.reborn); Text("Exile").tag(Einstellungen.Spielart.exil); Text("CTF").tag(Einstellungen.Spielart.flaggen) }
-                            .pickerStyle(.segmented).labelsHidden().controlSize(.large)
-                    }
-                    kacheln
-                }
-            }.padding(.horizontal, 28).padding(.vertical, 20)
-            Spacer(minLength: 0)
-            fuss.padding(.horizontal, 28).padding(.vertical, 14).background(.black.opacity(0.35))
+            if let offen { inhalt(offen).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { rollend { startansicht } }
+            fuss.padding(.horizontal, rand).padding(.vertical, niedrig ? 10 : 14).background(.black.opacity(0.35))
         }
-        .frame(width: CGFloat(Self.breite), height: CGFloat(Self.hoehe))
+        .frame(minWidth: CGFloat(Self.mindestens.0), maxWidth: .infinity, minHeight: CGFloat(Self.mindestens.1), maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { gross = $0 }
         .background(Color(red: 0.085, green: 0.082, blue: 0.09))
         .tint(l.e.aera.farbe).preferredColorScheme(.dark)
         .disabled(l.fortschritt != nil || l.laeuft)
-        .sheet(isPresented: zeigt(Teil.einstellungen)) { einstellungen }
         .task {   // macOS markiert beim Öffnen das erste Textfeld, der erste Tastendruck würde es löschen. Auch dann, wenn das Fenster im Hintergrund aufgeht.
             for _ in 0..<40 {
                 if let w = NSApp.windows.first(where: { $0.firstResponder is NSText }) { w.makeFirstResponder(nil); break }
                 try? await Task.sleep(for: .milliseconds(25))
             }
         }
-        .onChange(of: l.geprueft) { if l.geprueft, !l.fehler.isEmpty { offen = .spiele } }   // ohne Spieldaten geht nichts, also gleich dorthin
+        .onChange(of: l.geprueft) { if l.geprueft, !l.fehler.isEmpty { geh(.spiele) } }   // ohne Spieldaten geht nichts, also gleich dorthin
+        .onChange(of: l.e.spielart == .flaggen) { filterSpiel = nil }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if !l.fehler.isEmpty { l.pruefe() } }  // Laufwerk inzwischen angesteckt?
     }
-    private func zeigt(_ t: [Teil]) -> Binding<Bool> { Binding { offen.map(t.contains) ?? false } set: { if !$0, offen.map(t.contains) ?? false { offen = nil } } }
 
-    /// Inhalt einer Kachel oder der Einstellungen, auch einzeln für die Testbilder
-    @ViewBuilder func inhalt(_ t: Teil) -> some View {
+    private func rollend(@ViewBuilder _ c: () -> some View) -> some View {
+        ScrollView { VStack(alignment: .leading, spacing: niedrig ? 15 : 22, content: c).padding(.horizontal, rand).padding(.vertical, niedrig ? 14 : 18).frame(maxWidth: .infinity, alignment: .leading) }.scrollBounceBehavior(.basedOnSize)
+    }
+    @ViewBuilder private func inhalt(_ t: Teil) -> some View {
         switch t {
         case .arena: arenen
-        case .bots: mitspieler
-        case .regeln: regeln
-        case .freunde: einladung
-        case .allgemein, .spiele, .hd, .info, .ueber: einstellungen
+        case .bots: rollend { mitspieler }
+        case .regeln: rollend { regeln }
+        case .freunde: rollend { einladung }
+        case .aeren: rollend { aeren }
+        case .allgemein, .spiele, .hd, .ueber: einstellungen
         }
     }
+    @ViewBuilder private var startansicht: some View {
+        block("Your era", l.e.aera.gefuehl) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: niedrig ? 122 : 98), spacing: 7)], spacing: 7) { ForEach(Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }) { karte($0) } }
+        } neben: {
+            Button("Weapons and speed") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline()
+            Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
+        }
+        if l.e.modus == .gast { beitritt } else {
+            block("Game mode", Self.modi[l.e.spielart.rawValue].1) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: gross.width < 860 ? 4 : 8), spacing: 7) {
+                    ForEach(Self.modi.indices, id: \.self) { i in let an = l.e.spielart.rawValue == i
+                        Button { l.e.spielart = .init(rawValue: i)! } label: { Text(Self.modi[i].0).font(.system(size: 13, weight: an ? .semibold : .regular)).multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 3).frame(maxWidth: .infinity).frame(height: niedrig ? 34 : 40).contentShape(.rect) }
+                            .buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe, voll: true)).accessibilityAddTraits(an ? .isSelected : [])
+                    }
+                }
+            }
+            kacheln
+        }
+    }
+    private static let modi = [("Takeover", "The last era standing wins the round."), ("Stay in Era", "Everyone keeps their era. The most frags win."), ("Slipstream", "Press Q and E to change your era while you play. The most frags win."), ("Absolute Chaos", "Players suddenly swap era and gear. The most frags win."), ("Multiverse", "Invisible borders drift across the map. Cross one and your era changes. The most frags win."), ("Reborn", "Every time you die you come back in another era. The most frags win."), ("Exile", "One hit with the Slipstream sends a player into exile. The most frags win."), ("CTF", "Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era.")]
 
-    private func block(_ titel: String, _ hinweis: String = "", @ViewBuilder _ inhalt: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) { Text(titel).font(.headline).accessibilityAddTraits(.isHeader); Text(hinweis).font(.callout).foregroundStyle(.secondary) }
+    private func block(_ titel: String, _ hinweis: String = "", @ViewBuilder _ inhalt: () -> some View, @ViewBuilder neben: () -> some View = { EmptyView() }) -> some View {
+        VStack(alignment: .leading, spacing: niedrig ? 8 : 10) {
+            HStack(spacing: 10) { Text(titel).font(.system(size: 15, weight: .bold)).fixedSize().accessibilityAddTraits(.isHeader); Text(hinweis).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(2); Spacer(minLength: 0); neben() }.frame(minHeight: 22)
             inhalt()
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var kopf: some View {
-        ZStack(alignment: .bottomLeading) {
-            HStack(alignment: .bottom) {
+        let h: CGFloat = offen != nil ? (niedrig ? 50 : 60) : niedrig ? 70 : 128
+        return HStack(alignment: offen == nil ? .bottom : .center, spacing: 16) {
+            if let offen {
+                Button { zurueck() } label: { Label("Back", systemImage: "chevron.left").font(.system(size: 14, weight: .semibold)).padding(.horizontal, 12).frame(height: 36).background(.black.opacity(0.6), in: .rect(cornerRadius: 8)).overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.2)) }.contentShape(.rect) }
+                    .buttonStyle(.plain).keyboardShortcut(.cancelAction).help("Back (Esc)")
+                Text(offen.titel).font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if let (a, b) = jetzt(offen) { VStack(alignment: .trailing, spacing: 1) { Text(a).font(.system(size: 14, weight: .semibold)); Text(b).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)) }.lineLimit(1) }
+            } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(spielname).font(.system(size: 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
-                    Text("One arena, a different era for everyone.").font(.title3).foregroundStyle(.white.opacity(0.85))
-                }.shadow(color: .black, radius: 6)
+                    Text(spielname).font(.system(size: niedrig ? 38 : 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
+                    if !niedrig { Text("One arena, a different era for everyone.").font(.title3).foregroundStyle(.white.opacity(0.85)) }
+                }
                 Spacer()
                 Picker("Match", selection: $l.e.modus) { Text("Play alone").tag(Einstellungen.Modus.allein); Text("Host").tag(Einstellungen.Modus.gastgeber); Text("Join").tag(Einstellungen.Modus.gast) }
                     .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize()
-            }.padding(.horizontal, 28).padding(.bottom, 18)
+            }
         }
-        .frame(width: CGFloat(Self.breite), height: 148, alignment: .bottom)
-        .background(alignment: .bottom) {   // 28 Punkte höher als der Kopf, damit das Bild unter die Titelleiste reicht
-            ZStack {
-                RaumBild(spiel: l.e.aera, breite: Self.breite, hoehe: 176).id(l.e.aera).transition(.opacity)
-                LinearGradient(colors: [.black.opacity(0.75), .black.opacity(0.1), .black.opacity(0.55)], startPoint: .leading, endPoint: .trailing)
-            }.frame(height: 176)
+        .shadow(color: .black, radius: 6)
+        .padding(.horizontal, rand).padding(.bottom, offen == nil ? 14 : 8).frame(height: h, alignment: offen == nil ? .bottom : .center)
+        .background {   // reicht unter die Titelleiste
+            Color.black.overlay { Image(decorative: Raum.bild(l.e.aera, breite: Self.breite * 2, hoehe: 352), scale: 1).resizable().interpolation(l.e.aera == .q3 ? .high : .none).scaledToFill().id(l.e.aera).transition(.opacity) }
+                .overlay { LinearGradient(colors: [.black.opacity(0.75), .black.opacity(0.1), .black.opacity(0.6)], startPoint: .leading, endPoint: .trailing) }.clipped().ignoresSafeArea(edges: .top)
         }.animation(.easeOut(duration: 0.25), value: l.e.aera)
+    }
+    private func jetzt(_ t: Teil) -> (String, String)? {
+        switch t {
+        case .arena: Einstellungen.maps.first { $0.id == l.e.map }.map { ($0.titel, $0.heimat.titel) }
+        case .regeln: (Einstellungen.Waffen.namen[l.e.waffen.rawValue], Self.modi[l.e.spielart.rawValue].0)
+        case .aeren: (l.e.aera.titel, "Your era")
+        default: nil
+        }
     }
 
     /// Ein Spiel, das noch nicht eingerichtet ist, führt gleich zu seinen Dateien statt zu einer Fehlermeldung.
     private func karte(_ s: Spiel) -> some View {
         let an = l.e.aera == s, da = !fehlt(s)
-        return Button { if da { l.e.aera = s } else { offen = .spiele } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Group {
-                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().frame(width: 104, height: 66).clipped().accessibilityHidden(true) }
-                    else { RaumBild(spiel: s, breite: 104, hoehe: 66).opacity(da ? 1 : 0.3) }
-                }
-                    .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
-                    .overlay { if !da { Label("Add", systemImage: "plus").font(.callout) } }
-                Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).frame(height: 17).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 6).padding(.vertical, 9)
-            }.frame(width: 104)   // acht passen gerade in die Breite des Fensters
+        return Button { if da { l.e.aera = s } else { geh(.spiele) } } label: {
+            let form = niedrig ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            form {
+                Color.clear.overlay {
+                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().accessibilityHidden(true) }
+                    else { RaumBild(spiel: s, breite: 160, hoehe: 100).opacity(da ? 1 : 0.3) }
+                }.frame(width: niedrig ? 34 : nil, height: niedrig ? 34 : 64).clipped()
+                    .overlay(alignment: .topTrailing) { if an, !niedrig { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
+                    .overlay { if !da { Label("Add", systemImage: "plus").font(.callout).labelStyle(NurZeichen(nur: niedrig)) } }
+                Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 7).frame(maxWidth: .infinity, alignment: .leading).frame(height: 34)
+            }.contentShape(.rect)
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help(s.gefuehl).accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
-            .overlay(alignment: .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
+            .overlay(alignment: niedrig ? .trailing : .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
                 if da { Menu { coverWahl(s) } label: { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(.black.opacity(0.7), in: .circle) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().padding(4).opacity(zeigtAuf == s ? 1 : 0).help("Change the cover").accessibilityLabel("Change the cover of \(s.titel)") }
             }
             .onHover { if $0 { zeigtAuf = s } else if zeigtAuf == s { zeigtAuf = nil } }
@@ -214,7 +271,7 @@ struct StarterView: View {
         let m = Einstellungen.maps.first { $0.id == l.e.map }, n = l.e.bots.count, staerken = Set(l.e.bots.map(\.skill)), frei = Einstellungen.maxBots - n
         let zeit = l.e.zeitlimit == 0 ? "no time limit" : "\(l.e.zeitlimit) min\(l.e.spielart == .uebernahme ? " each" : "utes")", ende = l.e.spielart == .uebernahme ? "\(duell ? 15 : l.e.runden) rounds" : l.e.spielart == .flaggen ? l.e.eroberungen == 0 ? "no capture limit" : "\(l.e.eroberungen) captures" : l.e.fraggrenze == 0 ? "no frag limit" : "\(l.e.fraggrenze) frags"
         return HStack(spacing: 10) {
-            feld(.arena, "Arena", m?.titel ?? "", m.map { fehlt($0.heimat) ? "Needs \($0.heimat.titel)" : "\($0.heimat.kurz), \($0.info.split(separator: ", ", maxSplits: 1).last ?? "")" } ?? "")
+            feld(.arena, "Arena", m?.titel ?? "", m.map { fehlt($0.heimat) ? "Needs \($0.heimat.titel)" : "\($0.heimat.kurz), \(art($0))" } ?? "")
             feld(.bots, "Bots", n == 0 ? "None" : n == 1 ? "1 bot" : "\(n) bots", l.e.modus == .gastgeber ? (frei == 1 ? "1 seat for friends" : "\(frei) seats for friends") : n == 0 ? "You are on your own" : staerken.count == 1 ? Einstellungen.staerken[staerken.first! - 1] : "Mixed skill")
             feld(.regeln, "Rules", Einstellungen.Waffen.namen[l.e.waffen.rawValue] + (l.e.duell ? " 1 vs 1" : ""), "\(ende), \(zeit)")
             if l.e.modus == .gastgeber { feld(.freunde, "Invite friends", heim ?? "No network", l.e.internet ? "Open to the Internet" : "On this network") }
@@ -222,7 +279,7 @@ struct StarterView: View {
     }
     private func fehlt(_ s: Spiel) -> Bool { !l.e.daten.spiele.contains(s) || l.e.daten[s].isEmpty }
     private func feld(_ t: Teil, _ titel: String, _ wert: String, _ detail: String) -> some View {
-        Button { offen = t } label: {
+        Button { geh(t) } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(titel).font(.callout).foregroundStyle(.secondary)
@@ -232,34 +289,55 @@ struct StarterView: View {
                         Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8).padding(.leading, t == .bots && !l.e.bots.isEmpty ? 3 : 0)
                     }.frame(height: 16)
                 }
-                Spacer(minLength: 0); Image(systemName: "chevron.down").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
-            }.padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: 84).contentShape(.rect)
-        }.buttonStyle(Kachel(an: offen == t, farbe: l.e.aera.farbe)).accessibilityLabel("\(titel): \(wert), \(detail)").accessibilityHint("Opens the choices")
-            .popover(isPresented: zeigt([t]), arrowEdge: .top) { inhalt(t) }
+                Spacer(minLength: 0); Image(systemName: "chevron.right").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+            }.padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: niedrig ? 70 : 84).contentShape(.rect)
+        }.buttonStyle(Kachel(an: false, farbe: l.e.aera.farbe)).accessibilityLabel("\(titel): \(wert), \(detail)").accessibilityHint("Opens the choices")
     }
 
-    /// Je Spiel eine Zeile mit seinen vier Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
+    private func art(_ m: Einstellungen.Karte) -> String { m.info.split(separator: ", ", maxSplits: 1).last.map(String.init) ?? "" }
+    /// Nach Spielen gruppiert, links springt man zu einem Spiel. Ein Klick wählt, Play steht daneben.
     private var arenen: some View {
-        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {   // 15 Zeilen passen noch über den Knopf, höher schneidet das Popover ab
-            ForEach(Spiel.nachJahr.filter { s in l.e.daten.spiele.contains(s) && Einstellungen.maps.contains { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) } }) { s in
-                GridRow {
-                    Text(s.kurz).font(.callout).foregroundStyle(s.farbe).frame(width: 66, alignment: .leading)
-                    ForEach(Einstellungen.maps.filter { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) && !l.ohne.contains($0.id) }) { arena($0) }
-                }
+        let ctf = l.e.spielart == .flaggen, spieler = l.e.bots.count + 1, alle = Einstellungen.maps.filter { $0.ctf == ctf && !fehlt($0.heimat) && !l.ohne.contains($0.id) }
+        let sicht = alle.filter { m in guard passend, let z = m.info.firstMatch(of: #/(\d+) to (\d+) players/#) else { return true }; return Int(z.1)! <= spieler && Int(z.2)! >= spieler }
+        let spiele = Spiel.nachJahr.filter { s in alle.contains { $0.heimat == s } }, nur = filterSpiel.flatMap { spiele.contains($0) ? $0 : nil }, gezeigt = spiele.filter { s in (nur == nil || nur == s) && sicht.contains { $0.heimat == s } }
+        return HStack(alignment: .top, spacing: 0) {
+            leiste {
+                nav("All games", nil, "\(sicht.count)", nur == nil) { filterSpiel = nil }
+                ForEach(spiele) { s in nav(s.kurz, s.farbe, "\(sicht.filter { $0.heimat == s }.count)", nur == s) { filterSpiel = s } }
             }
-        }.padding(16)
+            ScrollViewReader { roller in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if !ctf { HStack(spacing: 10) { Toggle("Only arenas that fit \(spieler == 1 ? "1 player" : "\(spieler) players")", isOn: $passend).toggleStyle(.switch); Text("You and your bots").foregroundStyle(.secondary) }.font(.system(size: 14)) }
+                        ForEach(gezeigt) { s in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: 12) { RaumBild(spiel: s, breite: 64, hoehe: 36).clipShape(.rect(cornerRadius: 6)); Text(s.titel).font(.system(size: 16, weight: .bold)).foregroundStyle(s.farbe).accessibilityAddTraits(.isHeader) }
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 236), spacing: 8)], spacing: 8) { ForEach(sicht.filter { $0.heimat == s }) { m in wahlkarte(m.titel, art(m), l.e.map == m.id) { l.e.map = m.id }.help(m.info) } }
+                            }.id(s)
+                        }
+                        if gezeigt.isEmpty { Text("No arena fits. Switch the filter off to see all.").foregroundStyle(.secondary) }
+                    }.padding(.leading, 4).padding(.trailing, rand).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+                }.id(nur)   // ein anderes Spiel beginnt oben
+                    .onAppear { if nur == nil, let s = Einstellungen.maps.first(where: { $0.id == l.e.map })?.heimat, s != gezeigt.first { roller.scrollTo(s, anchor: .init(x: 0, y: 0.04)) } }   // die gewählte Arena ist gleich zu sehen
+            }
+        }
     }
-    private func arena(_ m: Einstellungen.Karte) -> some View {
-        let an = l.e.map == m.id
-        return Button { l.e.map = m.id; offen = nil } label: {
-            HStack(spacing: 6) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(m.titel).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(m.info.split(separator: ", ", maxSplits: 1).last.map(String.init) ?? "").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer(minLength: 0); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(l.e.aera.farbe) }
-            }.padding(.horizontal, 10).frame(width: 206, height: 30).contentShape(.rect)
-        }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).help(m.info).accessibilityAddTraits(an ? .isSelected : [])
+    /// Liste links neben Arenen und Einstellungen
+    private func leiste(@ViewBuilder _ c: () -> some View) -> some View { ScrollView { VStack(spacing: 2, content: c).padding(.vertical, 14) }.scrollBounceBehavior(.basedOnSize).frame(width: 178).padding(.leading, rand - 8).padding(.trailing, 16) }
+    private func nav(_ t: String, _ farbe: Color?, _ zahl: String, _ an: Bool, _ tu: @escaping () -> Void) -> some View {
+        Button(action: tu) {
+            HStack(spacing: 8) { if let farbe { Circle().fill(farbe).frame(width: 10, height: 10) }; Text(t).fontWeight(an ? .semibold : .regular); Spacer(minLength: 0); Text(zahl).foregroundStyle(.secondary).monospacedDigit() }
+                .font(.system(size: 14)).padding(.horizontal, 10).frame(height: 32).background(.white.opacity(an ? 0.16 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityAddTraits(an ? .isSelected : [])
+    }
+    /// Karte mit Titel und Erklärung, mit Haken, wenn sie gewählt ist
+    private func wahlkarte(_ t: String, _ hilfe: String, _ an: Bool, _ tu: @escaping () -> Void) -> some View {
+        Button(action: tu) {
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) { Text(t).font(.system(size: 15, weight: .semibold)); Text(hilfe).font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }.multilineTextAlignment(.leading)
+                Spacer(minLength: 0); Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, l.e.aera.farbe).opacity(an ? 1 : 0).accessibilityHidden(true)
+            }.padding(.horizontal, 13).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .topLeading).contentShape(.rect)
+        }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).accessibilityAddTraits(an ? .isSelected : [])
     }
 
     // MARK: Beitreten
@@ -268,7 +346,7 @@ struct StarterView: View {
         HStack(alignment: .top, spacing: 28) {
             block("Games on this network") {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let p = l.partien, !p.isEmpty { ScrollView { VStack(spacing: 6) { ForEach(p) { partie($0) } } }.frame(maxHeight: 250) }
+                    if let p = l.partien, !p.isEmpty { ScrollView { VStack(spacing: 6) { ForEach(p) { partie($0) } } }.frame(maxHeight: max(250, gross.height - 420)) }
                     else {
                         HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Looking for games …") }
                         if l.partien != nil { Text("Your friend has to press Play first. If nothing shows up, allow Quadverse in System Settings, Privacy & Security, Local Network, or enter the address.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -306,64 +384,85 @@ struct StarterView: View {
                 case .nein: Text("The router did not open the port. Forward UDP \(String(Netz.port)) to this Mac by hand, or play on one network.").fixedSize(horizontal: false, vertical: true)
                 }
             }
-        }.padding(16).frame(width: 340, alignment: .leading)
+        }.font(.system(size: 14)).frame(maxWidth: 560, alignment: .leading)
     }
     private func adresse(_ wo: String, _ a: String) -> some View {
         HStack(spacing: 6) {
-            Text(wo); Text(a).monospaced().foregroundStyle(.primary).textSelection(.enabled)
+            Text(wo); Text(a).font(.system(size: 20, weight: .semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled)
             Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(a, forType: .string) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless).help("Copy the address").accessibilityLabel("Copy address \(a)")
         }
     }
 
     private var mitspieler: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 24) {
-                Stepper(value: Binding { l.e.bots.count } set: { n in while l.e.bots.count > n { l.e.bots.removeLast() }; while l.e.bots.count < n { l.e.bots.append(.init(skill: l.e.bots.last?.skill ?? 3)) } }, in: 0...Einstellungen.maxBots) { Text("Number of bots: \(l.e.bots.count)").monospacedDigit() }
+        let n = l.e.bots.count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Button { l.e.bots.removeLast() } label: { Image(systemName: "minus").frame(width: 24, height: 20) }.disabled(n == 0).accessibilityLabel("Remove a bot")
+                Text(n == 1 ? "1 bot" : "\(n) bots").font(.system(size: 18, weight: .bold)).monospacedDigit().frame(width: 70)
+                Button { l.e.bots.append(.init(skill: l.e.bots.last?.skill ?? 3)) } label: { Image(systemName: "plus").frame(width: 24, height: 20) }.disabled(n >= Einstellungen.maxBots).accessibilityLabel("Add a bot")
                 Spacer(minLength: 0)
-                if l.e.bots.count > 1 { Menu("Skill for all") { ForEach(1...5, id: \.self) { n in Button(Einstellungen.staerken[n - 1]) { for i in l.e.bots.indices { l.e.bots[i].skill = n } } } }.fixedSize() }
-            }
-            if !l.e.bots.isEmpty { Divider() }
-            ForEach(Array(zip(l.e.bots.indices, l.e.botAeren)), id: \.0) { i, a in bot(i, a) }
-        }.padding(16).frame(width: 440)
+                if n > 1 {
+                    Text("Skill for all").font(.system(size: 14))
+                    staerke("Skill for all", Binding { Set(l.e.bots.map(\.skill)).count == 1 ? l.e.bots[0].skill : 0 } set: { w in for i in l.e.bots.indices { l.e.bots[i].skill = w } })
+                }
+            }.controlSize(.large)
+            if n == 0 { Text("You are on your own.").foregroundStyle(.secondary) }
+            ForEach(Array(zip(l.e.bots.indices, l.e.botAeren)), id: \.0) { i, a in Divider(); bot(i, a) }
+        }
     }
+    private func staerke(_ t: String, _ w: Binding<Int>) -> some View { Picker(t, selection: w) { ForEach(1...5, id: \.self) { Text(Einstellungen.staerken[$0 - 1]).tag($0) } }.pickerStyle(.segmented).labelsHidden().controlSize(gross.width < 860 ? .regular : .large).fixedSize() }
     private func bot(_ i: Int, _ a: Spiel) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(a.farbe).frame(width: 9, height: 9).accessibilityHidden(true)
-            Text(Einstellungen.botNamen[i]).frame(width: 60, alignment: .leading)
+        HStack(spacing: 10) {
+            Circle().fill(a.farbe).frame(width: 10, height: 10).accessibilityHidden(true)
+            Text(Einstellungen.botNamen[i]).font(.system(size: 15, weight: .semibold)).frame(width: 72, alignment: .leading)
             Picker("Era of \(Einstellungen.botNamen[i])", selection: Binding { i < l.e.bots.count ? l.e.bots[i].aera : nil } set: { if i < l.e.bots.count { l.e.bots[i].aera = $0 } }) {
                 Text(i < l.e.bots.count && l.e.bots[i].aera == nil ? "Automatic (\(a.kurz))" : "Automatic").tag(Spiel?.none)
                 ForEach(Spiel.nachJahr.filter { l.e.daten.spiele.contains($0) || $0 == a }) { Text($0.titel).tag(Spiel?.some($0)) }
-            }.frame(width: 190)
-            Picker("Skill of \(Einstellungen.botNamen[i])", selection: Binding { i < l.e.bots.count ? l.e.bots[i].skill : 3 } set: { if i < l.e.bots.count { l.e.bots[i].skill = $0 } }) { ForEach(1...5, id: \.self) { Text(Einstellungen.staerken[$0 - 1]).tag($0) } }.frame(width: 112)
-        }.labelsHidden()
+            }.labelsHidden().controlSize(.large).frame(minWidth: 150, maxWidth: 320)
+            Spacer(minLength: 0)
+            staerke("Skill of \(Einstellungen.botNamen[i])", Binding { i < l.e.bots.count ? l.e.bots[i].skill : 3 } set: { if i < l.e.bots.count { l.e.bots[i].skill = $0 } })
+        }
     }
 
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
-    private var regeln: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            regel("Like the originals", l.e.wieOriginal ? "Weapons and speed are set to Original. Switch it off to go back to five fair weapons and balanced speed." : "Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.") {
-                Toggle("Like the originals", isOn: $l.e.wieOriginal).toggleStyle(.switch)
+    private var breit: [GridItem] { [GridItem(.adaptive(minimum: 300), spacing: 32, alignment: .top)] }
+    @ViewBuilder private var regeln: some View {
+        let fair = l.e.waffen == .fair && !l.e.echtesTempo, karten = [GridItem(.adaptive(minimum: 240), spacing: 8)]
+        block("Style", fair || l.e.wieOriginal ? "Sets weapons and speed in one go." : "Your own mix. Pick one of these to start over.") {
+            HStack(spacing: 8) {
+                wahlkarte("Balanced", "Five fair weapons, and all eras are about equally fast.", fair) { l.e.wieOriginal = false }
+                wahlkarte("Like the originals", "Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.", l.e.wieOriginal) { l.e.wieOriginal = true }
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+        block("Weapons") {
+            LazyVGrid(columns: karten, spacing: 8) {
+                ForEach(Einstellungen.Waffen.allCases.filter { l.e.spielart != .exil && l.e.spielart != .flaggen || $0 != .raketen && $0 != .instagib }, id: \.self) { w in
+                    wahlkarte(Einstellungen.Waffen.namen[w.rawValue], ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, both Bloods and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups.", "One rifle for everyone, one hit kills. No pickups."][w.rawValue], l.e.waffen == w) { l.e.waffen = w }
+                }
             }
-            Divider()
-            regel("Weapons", ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, both Bloods and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups.", "One rifle for everyone, one hit kills. No pickups."][l.e.waffen.rawValue]) {
-                Picker("Weapons", selection: $l.e.waffen) { Text("Fair five").tag(Einstellungen.Waffen.fair); Text("Full arsenal").tag(Einstellungen.Waffen.arsenal); Text("Original").tag(Einstellungen.Waffen.original); if l.e.spielart != .exil, l.e.spielart != .flaggen { Text("Rocket Arena").tag(Einstellungen.Waffen.raketen); Text("Instagib").tag(Einstellungen.Waffen.instagib) } }
+        } neben: { Button("Compare the eras") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline() }
+        block("Match") { LazyVGrid(columns: breit, alignment: .leading, spacing: 14) { partieregeln } }
+        block("Balanced or original") { LazyVGrid(columns: breit, alignment: .leading, spacing: 14) { ausgleich } }
+    }
+    @ViewBuilder private var ausgleich: some View {
+            regel("Speed", l.e.echtesTempo ? "Every era moves as in the original." : "All eras are about equally fast.") {
+                Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented)
             }
+            regel("Knockback", l.e.echterRueckstoss ? "Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump." : "Every hit pushes as in Quake III.") {
+                Picker("Knockback", selection: $l.e.echterRueckstoss) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented)
+            }
+            if l.e.waffen != .raketen, l.e.waffen != .instagib {   // dort haben alle dasselbe
+                regel("Health and armour", l.e.echteHeilung ? "Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100." : "Quake III rules for everyone. You start with 125 health.") {
+                    Picker("Health and armour", selection: $l.e.echteHeilung) { Text("Balanced").tag(false); Text("Original").tag(true) }.pickerStyle(.segmented)
+                }
+            }
+    }
+    @ViewBuilder private var partieregeln: some View {
             if l.e.waffen == .raketen {
                 regel("One on one", l.e.duell || l.e.spielart == .bleiben ? "Two play, the others watch and wait. The winner stays." : "Two play, the others watch and wait. The winner stays. Changes the game mode to Stay in Era.") { Toggle("One on one", isOn: $l.e.duell).toggleStyle(.switch) }
             }
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
                 regel("Weapon stay", l.e.waffenBleiben ? "Weapons stay on the map. You can take each one once per life, ammo lies elsewhere." : "A weapon you take is gone for a few seconds.") { Toggle("Weapon stay", isOn: $l.e.waffenBleiben).toggleStyle(.switch) }
-            }
-            regel("Speed", l.e.echtesTempo ? "Every era moves as in the original." : "All eras are about equally fast.") {
-                Picker("Speed", selection: $l.e.echtesTempo) { Text("Balanced").tag(false); Text("Original").tag(true) }
-            }
-            regel("Knockback", l.e.echterRueckstoss ? "Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump." : "Every hit pushes as in Quake III.") {
-                Picker("Knockback", selection: $l.e.echterRueckstoss) { Text("Balanced").tag(false); Text("Original").tag(true) }
-            }
-            if l.e.waffen != .raketen, l.e.waffen != .instagib {   // dort haben alle dasselbe
-                regel("Health and armour", l.e.echteHeilung ? "Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100." : "Quake III rules for everyone. You start with 125 health.") {
-                    Picker("Health and armour", selection: $l.e.echteHeilung) { Text("Balanced").tag(false); Text("Original").tag(true) }
-                }
             }
             if l.e.spielart == .multiverse {
                 regel("Eras at a time", l.e.zonen == 0 ? "Two eras at a time, three in the largest arenas." : "Every place moves on to another era after about three minutes.") {
@@ -387,50 +486,54 @@ struct StarterView: View {
                 Picker("Time", selection: $l.e.zeitlimit) { ForEach([5, 10, 15, 20], id: \.self) { Text("\($0) minutes").tag($0) }; Text("No limit").tag(0) }
             }
             if l.e.spielart == .uebernahme { regel("Allies", "Players in the same era cannot hurt each other.") { Toggle("Allies", isOn: $l.e.verbuendet).toggleStyle(.switch) } }
-        }.padding(16).frame(width: 400)
     }
     private func regel(_ titel: String, _ hilfe: String, @ViewBuilder _ feld: () -> some View) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) { Text(titel); Text(hilfe).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            Spacer(minLength: 12); feld().labelsHidden().fixedSize()
+        VStack(spacing: 12) {
+            Divider()
+            HStack {
+                VStack(alignment: .leading, spacing: 2) { Text(titel).font(.system(size: 14, weight: .semibold)); Text(hilfe).font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                Spacer(minLength: 12); feld().labelsHidden().controlSize(.large).fixedSize()
+            }
         }
     }
 
     private var fuss: some View {
         HStack(spacing: 14) {
-            Button { offen = .allgemein } label: { Label("Settings", systemImage: "gearshape") }.controlSize(.large).help("Your name, display and game files")
+            Button { geh(.allgemein) } label: { Label("Settings", systemImage: "gearshape") }.controlSize(.large).disabled(offen.map(Teil.einstellungen.contains) ?? false).help("Your name, display and game files")
             // Nur melden, was den Start verhindert oder verzögert
             if let (a, t) = l.fortschritt { ProgressView(value: a) { Text(t).font(.callout) }.frame(maxWidth: 340) }
             else if let m = l.meldung { warnung(m) }
             else if l.laeuft { Text("The game is running.").foregroundStyle(.secondary) }
             else if !l.geprueft { Text("Checking your games …").font(.callout).foregroundStyle(.secondary) }
-            else if let s = Spiel.allCases.first(where: { l.fehler[$0] != nil }), !l.e.daten[s].isEmpty { warnung("The files of \(s.titel) were not found."); Button("Show games") { offen = .spiele } }
+            else if let s = Spiel.allCases.first(where: { l.fehler[$0] != nil }), !l.e.daten[s].isEmpty { warnung("The files of \(s.titel) were not found."); if offen != .spiele { Button("Show games") { geh(.spiele) } } }
             else if let m = l.e.hindernis {
                 let karte = Einstellungen.maps.first { $0.id == l.e.map }, spieleFehlen = fehlt(.q3) || l.e.daten.spiele.count < 2 || fehlt(l.e.aera)
-                if !spieleFehlen, l.e.modus != .gast, let k = karte, fehlt(k.heimat) { hinweis("\(k.titel) needs \(k.heimat.titel)."); Button("Change arena") { offen = .arena } }
-                else { hinweis(m); if spieleFehlen { Button("Choose games") { offen = .spiele } } else if l.e.modus != .gast, l.e.bots.contains(where: { $0.aera.map(fehlt) ?? false }) { Button("Change bots") { offen = .bots } } }
+                if !spieleFehlen, l.e.modus != .gast, let k = karte, fehlt(k.heimat) { hinweis("\(k.titel) needs \(k.heimat.titel)."); if offen != .arena { Button("Change arena") { geh(.arena) } } }
+                else { hinweis(m); if spieleFehlen { if offen != .spiele { Button("Choose games") { geh(.spiele) } } } else if l.e.modus != .gast, l.e.bots.contains(where: { $0.aera.map(fehlt) ?? false }) { if offen != .bots { Button("Change bots") { geh(.bots) } } } }
             }
             else if l.start.importNoetig(l.e.daten) { Text("The next start converts the data once. This takes a few minutes.").font(.callout).foregroundStyle(.secondary) }
             Spacer()
             Button { l.spiele() } label: { Text(l.e.modus == .gast ? "Join" : "Play").font(.system(size: 17, weight: .bold)).foregroundStyle(l.bereit ? .black : .white.opacity(0.6)).frame(width: 150, height: 40).background(l.bereit ? AnyShapeStyle(l.e.aera.farbe) : AnyShapeStyle(.white.opacity(0.12)), in: .rect(cornerRadius: 9)) }
-                .buttonStyle(.plain).keyboardShortcut(.defaultAction).disabled(!l.bereit)
+                .buttonStyle(.plain).keyboardShortcut(offen == nil ? .defaultAction : nil).disabled(!l.bereit)
         }.frame(minHeight: 40)
     }
     private func hinweis(_ t: String) -> some View { Label(t, systemImage: "info.circle").font(.callout).lineLimit(3) }
     private func warnung(_ t: String) -> some View { Label(t, systemImage: "exclamationmark.triangle.fill").font(.callout).lineLimit(3).textSelection(.enabled) }
 
     private var einstellungen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Picker("Settings", selection: Binding { offen ?? .allgemein } set: { offen = $0 }) { Text("General").tag(Teil.allgemein); Text("Games").tag(Teil.spiele); if l.start.koffer == nil { Text("HD packs").tag(Teil.hd) }; Text("Info").tag(Teil.info); Text("About").tag(Teil.ueber) }.pickerStyle(.segmented).labelsHidden().controlSize(.large)
-            switch offen { case .spiele: daten; case .hd: pakete; case .info: info; case .ueber: UeberView(); default: sicht }
-            HStack { Spacer(); Button("Done") { offen = nil }.keyboardShortcut(.defaultAction) }
-        }.padding(24).frame(width: offen == .spiele && l.start.koffer == nil ? 880 : 560)
+        HStack(alignment: .top, spacing: 0) {
+            leiste { ForEach(Teil.einstellungen.filter { $0 != .hd || l.start.koffer == nil }, id: \.self) { t in nav([.allgemein: "General", .spiele: "Games", .hd: "HD packs"][t] ?? "About", nil, "", offen == t) { geh(t) } } }
+            ScrollView {
+                Group { switch offen { case .spiele: daten; case .hd: pakete; case .ueber: UeberView(); default: sicht } }.padding(.leading, 4).padding(.trailing, rand).padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading)
+            }.scrollBounceBehavior(.basedOnSize).id(offen)
+        }
     }
 
     /// Gilt nur für das eigene Bild, deshalb auch beim Beitreten wählbar.
     private var sicht: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .bottom) { VStack(alignment: .leading, spacing: 6) { Text("Your name").font(.headline); name.frame(width: 240) }; Spacer(); Toggle("Full screen", isOn: $l.e.vollbild) }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 32, alignment: .top)], alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) { Text("Your name").font(.headline); name }
+            VStack(alignment: .leading, spacing: 6) { Text("Full screen").font(.headline); Toggle("Full screen", isOn: $l.e.vollbild).toggleStyle(.switch).labelsHidden().controlSize(.large) }.frame(maxWidth: .infinity, alignment: .leading)
             wahl("Crosshair", l.e.fadenkreuzDerAera ? "Each era shows its own. Doom had none and gets a thin red plus." : "The Quake III crosshair in every era.") {
                 Picker("Crosshair", selection: $l.e.fadenkreuzDerAera) { Text("From the era").tag(true); Text("Standard").tag(false) }
             }
@@ -450,12 +553,11 @@ struct StarterView: View {
                 Picker("Hit sound", selection: $l.e.trefferton) { Text("On").tag(true); Text("Off").tag(false) }
             }
             if l.start.koffer == nil {
-                HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 6) { Text("Portable copy").font(.headline); Text("One app with everything inside, for example for a USB stick. It takes about 4 GB and runs on any Mac with Apple silicon. It contains parts of your games, so keep it to yourself.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-                    Spacer(minLength: 0)
                     Button("Make portable …") {
                         let p = NSSavePanel(); p.allowedContentTypes = [.applicationBundle]; p.nameFieldStringValue = "Quadverse Portable.app"; p.message = "Where should the portable copy go?"; p.prompt = "Make portable"
-                        if p.runModal() == .OK, let u = p.url { offen = nil; l.packe(nach: u) }
+                        if p.runModal() == .OK, let u = p.url { l.packe(nach: u) }
                     }.disabled(!l.bereit).help(l.bereit ? "" : "First set everything up so that you can press Play")
                 }
             }
@@ -475,8 +577,7 @@ struct StarterView: View {
                 ForEach(Spiel.nachJahr.filter(l.e.daten.spiele.contains)) { Label($0.titel, systemImage: "checkmark.circle.fill") }
             } else {
             Text("You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            let s = Spiel.nachJahr, n = (s.count + 1) / 2   // zwei Spalten: So bleiben alle Spiele ohne Rollen sichtbar
-            HStack(alignment: .top, spacing: 32) { ForEach([s.prefix(n), s.dropFirst(n)], id: \.first) { t in VStack(spacing: 16) { ForEach(t) { datei($0) } }.frame(maxWidth: .infinity) } }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 32)], spacing: 16) { ForEach(Spiel.nachJahr) { datei($0) } }
             }
         }
     }
@@ -488,7 +589,7 @@ struct StarterView: View {
                 .accessibilityLabel(ohne ? "Optional" : f != nil ? "Problem" : l.geprueft ? "OK" : "Checking")
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titel)
-                Text(ohne ? "Optional" : f ?? l.e.daten[s]).font(.caption).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
+                Text(ohne ? "Optional" : f ?? l.e.daten[s]).font(.system(size: 13)).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
             }
             Spacer()
             if s.freiwillig, !ohne { Button("Remove") { l.e.daten[s] = "" }.accessibilityLabel("Play without \(s.titel)") }
@@ -511,7 +612,7 @@ struct StarterView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titel)
                 Text(p == nil ? (fehlt(s) ? "Add the game first" : ["doom": "Packs for GZDoom, with a hires folder", "duke": "Packs for EDuke32, with .def files", "hexen": "Packs with a textures folder", "blood": "Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files"][s.hd!]!) : f ? String(stand.dropFirst()) : l.start.hdTreffer(s, l.e.daten).map { "\(stand), \($0) in use" } ?? stand)
-                    .font(.caption).foregroundStyle(f && p != nil ? .primary : .secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true).help(p ?? "")
+                    .font(.system(size: 13)).foregroundStyle(f && p != nil ? .primary : .secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true).help(p ?? "")
             }
             Spacer()
             if p != nil { Button("Remove") { l.e.daten.hd[s.hd!] = nil }.accessibilityLabel("Remove the HD pack for \(s.titel)") }
@@ -522,31 +623,53 @@ struct StarterView: View {
         }
     }
 
-    /// Wie ungleich sind die Ären? Zwei Größen mit eigenem Maßstab, stärkste Ära oben. Farbig ist nur das unfairste Paar.
-    private var info: some View {
+    /// Wie ungleich sind die Ären? Zwei Größen mit eigenem Maßstab, stärkste Ära oben. Rechts die Waffen der angeklickten.
+    @ViewBuilder private var aeren: some View {
         let w = Aerenwert.alle, a = w.first!, b = w.last!, tempo = CGFloat(w.map(\.tempo).max()!), schaden = CGFloat(w.map(\.schaden).max()!)
-        func mal(_ x: Int, _ y: Int) -> String { String(format: "%.1f", locale: Locale(identifier: "en_US"), Double(x) / Double(y)) }
-        func balken(_ v: Int, _ voll: CGFloat, _ farbe: Color) -> some View {
-            HStack(spacing: 6) { UnevenRoundedRectangle(bottomTrailingRadius: 4, topTrailingRadius: 4).fill(farbe).frame(width: 118 * CGFloat(v) / voll, height: 10); Text("\(v)").font(.callout).monospacedDigit() }.frame(width: 160, alignment: .leading)
-        }
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Most unfair match-up").font(.callout).foregroundStyle(.secondary)
-                HStack(spacing: 8) { Circle().fill(a.aera.farbe).frame(width: 10, height: 10); Text(a.aera.titel); Text("against").foregroundStyle(.secondary); Circle().fill(b.aera.farbe).frame(width: 10, height: 10); Text(b.aera.titel) }.font(.system(size: 20, weight: .bold))
-                Text("\(a.aera.titel) runs \(mal(a.tempo, b.tempo)) times as fast and deals \(mal(a.schaden, b.schaden)) times the damage, if both play with original weapons and original speed.").fixedSize(horizontal: false, vertical: true)
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
-                GridRow { Text(""); Text("Running speed"); Text("Weapons") }.font(.headline)
-                GridRow { Text(""); Text("units per second"); Text("damage per second") }.font(.caption).foregroundStyle(.secondary)
+        let rechts: CGFloat = gross.width < 860 ? 250 : 310, spalte = max(90, (gross.width - 2 * rand - rechts - 24 - 16 - 122) / 2)
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .bottom, spacing: 0) {
+                    Text("Era").frame(width: 122, alignment: .leading)
+                    ForEach([("Running speed", "units per second"), ("Weapons", "damage per second")], id: \.0) { t in VStack(alignment: .leading, spacing: 0) { Text(t.0); Text(t.1).font(.system(size: 12)).foregroundStyle(.secondary) }.frame(width: spalte, alignment: .leading) }
+                }.font(.system(size: 14, weight: .semibold)).padding(.horizontal, 8).padding(.bottom, 5)
                 ForEach(w, id: \.aera) { z in
-                    let farbe = z.aera == a.aera || z.aera == b.aera ? z.aera.farbe : .white.opacity(0.32)
-                    GridRow { HStack(spacing: 7) { Circle().fill(z.aera.farbe).frame(width: 8, height: 8); Text(z.aera.titel).lineLimit(1) }.frame(width: 172, alignment: .leading); balken(z.tempo, tempo, farbe); balken(z.schaden, schaden, farbe) }
-                        .accessibilityElement(children: .ignore).accessibilityLabel("\(z.aera.titel): speed \(z.tempo), damage per second \(z.schaden)")
+                    Button { blick = z.aera } label: {
+                        HStack(spacing: 0) {
+                            HStack(spacing: 7) { Circle().fill(z.aera.farbe).frame(width: 10, height: 10); Text(z.aera.kurz).lineLimit(1) }.frame(width: 122, alignment: .leading)
+                            balken(z.tempo, tempo, spalte, z.aera); balken(z.schaden, schaden, spalte, z.aera)
+                        }.font(.system(size: 14)).padding(.horizontal, 8).frame(height: 31).background(.white.opacity(blick == z.aera ? 0.16 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
+                    }.buttonStyle(.plain).accessibilityLabel("\(z.aera.titel): speed \(z.tempo), damage per second \(z.schaden)").accessibilityAddTraits(blick == z.aera ? .isSelected : [])
                 }
             }
-            Text("Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 4) { Text("With your rules").font(.headline); Text(Aerenwert.regeln(l.e)).fixedSize(horizontal: false, vertical: true) }
+            waffen(blick).frame(width: rechts)
         }
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Most unfair match-up").foregroundStyle(.secondary)
+            Text("\(a.aera.titel) against \(b.aera.titel)").font(.system(size: 18, weight: .bold))
+            Text("\(a.aera.titel) runs \(mal(a.tempo, b.tempo)) times as fast and deals \(mal(a.schaden, b.schaden)) times the damage, if both play with original weapons and original speed.").fixedSize(horizontal: false, vertical: true)
+        }.font(.system(size: 14)).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
+        VStack(alignment: .leading, spacing: 6) {
+            Text("With your rules").font(.headline); Text(Aerenwert.regeln(l.e)).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+            Text("Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).").font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+    private func mal(_ x: Int, _ y: Int) -> String { String(format: "%.1f", locale: Locale(identifier: "en_US"), Double(x) / Double(y)) }
+    private func balken(_ v: Int, _ voll: CGFloat, _ spalte: CGFloat, _ s: Spiel) -> some View {
+        HStack(spacing: 6) { UnevenRoundedRectangle(bottomTrailingRadius: 4, topTrailingRadius: 4).fill(s == blick ? s.farbe : .white.opacity(0.32)).frame(width: (spalte - 44) * CGFloat(v) / voll, height: 11); Text("\(v)").monospacedDigit() }.frame(width: spalte, alignment: .leading)
+    }
+    private func waffen(_ s: Spiel) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !niedrig { Color.clear.frame(height: 88).overlay { RaumBild(spiel: s, breite: 310, hoehe: 88) }.clipped() }
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) { Text(s.titel).font(.system(size: 19, weight: .bold)).foregroundStyle(s.farbe); Text(s.gefuehl).foregroundStyle(.secondary) }
+                Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 5) {
+                    ForEach(Array(zip(Spiel.waffenArten, s.waffen)).filter { !$0.1.isEmpty }, id: \.0) { t in GridRow { Text(t.0).foregroundStyle(.secondary); Text(t.1).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true) } }
+                }
+                VStack(alignment: .leading, spacing: 2) { Text("With the full arsenal also").foregroundStyle(.secondary); Text(s.waffen.last!).fixedSize(horizontal: false, vertical: true) }
+                Button { l.e.aera = s } label: { Text(l.e.aera == s ? "This is your era" : fehlt(s) ? "Not set up" : "Play as \(s.kurz)").frame(maxWidth: .infinity) }.controlSize(.large).disabled(l.e.aera == s || fehlt(s))
+            }.font(.system(size: 14)).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        }.background(.white.opacity(0.06)).clipShape(.rect(cornerRadius: 12))
     }
 
     private func waehle(_ s: Spiel) {
@@ -558,29 +681,30 @@ struct StarterView: View {
     }
 }
 
-/// Auswählbare Kachel: Rahmen in der Farbe der Ära, sichtbar auch ohne Farbe durch den Haken.
+/// Auswählbare Kachel: Rahmen in der Farbe der Ära, sichtbar auch ohne Farbe durch den Haken. voll: gefüllt statt gerahmt.
 struct Kachel: ButtonStyle {
-    let an: Bool, farbe: Color
+    let an: Bool, farbe: Color; var voll = false
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.background(.white.opacity(an ? 0.12 : c.isPressed ? 0.1 : 0.05)).clipShape(.rect(cornerRadius: 10))
+        c.label.foregroundStyle(voll && an ? .black : .primary).background(voll && an ? farbe : .white.opacity(an ? 0.12 : c.isPressed ? 0.1 : 0.05)).clipShape(.rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(an ? farbe : .white.opacity(0.12), lineWidth: an ? 2 : 1) }
     }
 }
+struct NurZeichen: LabelStyle { let nur: Bool; func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 4) { c.icon; if !nur { c.title } } } }
 
 let spielname = "Quadverse"
 struct StarterApp: App {
     var body: some Scene {
-        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
+        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentMinSize).defaultSize(width: CGFloat(StarterView.breite), height: CGFloat(StarterView.hoehe + 28)).windowStyle(.hiddenTitleBar)
             .commands { CommandGroup(after: .appInfo) { if let d = Updates.da.dienst { Button("Check for Updates …") { d.checkForUpdates(nil) } } } }
     }
 }
 
-/// Bild des Fensters ohne Bildschirmaufnahme (für Tests): `--bild <Ordner> <Ziel.png> [Teil]`. Ein Teil ist der Inhalt einer Kachel.
-@MainActor func starterBild(_ start: Spielstart, _ ziel: URL, teil: StarterView.Teil?) throws {
-    let s = StarterView(lage: Lage(start: start), offen: teil), v = teil.map { NSHostingView(rootView: AnyView(s.inhalt($0).preferredColorScheme(.dark).background(Color(white: 0.16)))) } ?? NSHostingView(rootView: AnyView(s))
-    let g = teil == nil ? NSSize(width: StarterView.breite, height: StarterView.hoehe + 28) : v.fittingSize
-    let f = NSWindow(contentRect: .init(origin: .zero, size: g), styleMask: teil == nil ? [.titled, .fullSizeContentView] : [.borderless], backing: .buffered, defer: false)
+/// Bild des Fensters ohne Bildschirmaufnahme (für Tests): `--bild <Ordner> <Ziel.png> [Seite oder -] [BreitexHöhe]`, Höhe mit Titelleiste
+@MainActor func starterBild(_ start: Spielstart, _ ziel: URL, teil: StarterView.Teil?, gross: String?) throws {
+    let m = gross?.split(separator: "x").compactMap { Double($0) } ?? [], g = m.count == 2 ? NSSize(width: m[0], height: m[1]) : NSSize(width: StarterView.breite, height: StarterView.hoehe + 28)
+    let v = NSHostingView(rootView: StarterView(lage: Lage(start: start), offen: teil, gross: .init(width: g.width, height: g.height - 28)))
+    let f = NSWindow(contentRect: .init(origin: .zero, size: g), styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
     f.appearance = NSAppearance(named: .darkAqua); f.contentView = v; f.setContentSize(g); f.setFrameOrigin(.init(x: -5000, y: 0)); f.orderFront(nil); RunLoop.main.run(until: .now + 2); f.makeFirstResponder(nil); v.layoutSubtreeIfNeeded()
-    let z = f.attachedSheet?.contentView ?? v, b = z.bitmapImageRepForCachingDisplay(in: z.bounds)!; z.cacheDisplay(in: z.bounds, to: b); try b.representation(using: .png, properties: [:])!.write(to: ziel)
+    let b = v.bitmapImageRepForCachingDisplay(in: v.bounds)!; v.cacheDisplay(in: v.bounds, to: b); try b.representation(using: .png, properties: [:])!.write(to: ziel)
 }
 #endif

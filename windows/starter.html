@@ -6,98 +6,105 @@
 <link rel="icon" href="icon.png">
 <!-- Starter für Windows, dieselbe Oberfläche wie app/Sources/Quadverse/Starter.swift. Spiele, Maps und Vorgaben stehen in angaben.js, das der Bau aus dem Swift-Code erzeugt. -->
 <style>
-:root { color-scheme: dark; --farbe: #fff; --grau: #a9a7ae; font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #161517; color: #f2f1f4; user-select: none; }
-h1 { font: 900 46px/1 "Bahnschrift Condensed", Bahnschrift, "Arial Narrow", sans-serif; font-stretch: condensed; margin: 0 0 4px; }
-h2 { font-size: 15px; margin: 0 0 10px; }
-button, select, input { font: inherit; color: inherit; }
-button { background: #ffffff1a; border: 1px solid #ffffff26; border-radius: 6px; padding: 6px 12px; }
-button:hover:enabled { background: #ffffff2b; }
-button:disabled { opacity: .55; }
-select, input[type=text], input[type=number] { background: #2a292c; border: 1px solid #ffffff33; border-radius: 6px; padding: 5px 8px; min-height: 32px; }
-:focus-visible { outline: 2px solid var(--farbe); outline-offset: 2px; }
-a.link { display: inline-block; margin-right: 10px; color: inherit; text-decoration: none; background: #ffffff1a; border: 1px solid #ffffff26; border-radius: 6px; padding: 6px 12px; } a.link:hover { background: #ffffff2b; }
-small, .grau { color: var(--grau); }
-small { font-size: 12px; display: block; }
-header { height: 172px; display: flex; align-items: flex-end; gap: 18px; padding: 0 28px 18px; background-size: cover; background-position: center; text-shadow: 0 0 8px #000, 0 0 3px #000; }
-header > div:first-child { flex: 1; font-size: 17px; }
-main { flex: 1; padding: 18px 28px; display: grid; gap: 22px; align-content: start; }
-.reihe { display: grid; gap: 28px; }
-h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10px; }
-#aeren { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; }
-.kachel { display: flex; flex-direction: column; justify-content: flex-start; border-radius: 10px; border: 1px solid #ffffff1f; background: #ffffff0d; padding: 0; text-align: left; overflow: hidden; position: relative; }
-.kachel[aria-pressed=true] { border-color: var(--k, var(--farbe)); box-shadow: inset 0 0 0 1px var(--k, var(--farbe)); background: #ffffff1f; }
-.kachel[aria-pressed=true]::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 9px; background: var(--k, var(--farbe)); color: #000; font: bold 12px/18px sans-serif; text-align: center; }
-.kachel i { display: block; height: 76px; background-size: cover; background-position: center; }
-.rahmen { position: relative; display: grid; }
-.stift { position: absolute; left: 5px; top: 5px; width: 24px; height: 24px; padding: 0; border-radius: 12px; border: 0; background: #000b; font-size: 12px; opacity: 0; }
-.rahmen:hover .stift, .stift:focus-visible { opacity: 1; }
-#werte { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 2px 14px; margin: 10px 0; align-items: center; }
-#werte > div { display: flex; align-items: center; gap: 6px; }
-#werte s { height: 10px; border-radius: 0 4px 4px 0; background: #ffffff52; }
-.karte { background: #ffffff0f; border-radius: 10px; padding: 14px; margin: 14px 0; }
-.karte b { font-size: 20px; }
-.kachel span { display: block; padding: 8px; }
-.kachel b { display: block; white-space: nowrap; }
-.zeile { display: block; width: 100%; padding: 6px 14px; margin-bottom: 6px; }
-.zeile[aria-pressed=true]::after { top: calc(50% - 9px); }
-#aeren b { font-size: 12px; letter-spacing: -.2px; }
-.fehlt i { opacity: .3; }
-.fehlt b { color: var(--grau); }
-.fehlt em { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 13px; }
-#felder { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-.feld { min-height: 84px; justify-content: center; padding: 0 30px 0 14px; }
-.feld b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
-.feld small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.feld::after { content: "⌄"; position: absolute; right: 14px; top: calc(50% - 15px); font-size: 18px; color: var(--grau); }
-.punkt { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; flex: none; }
-#arenen { display: grid; grid-template-columns: 66px repeat(4, 1fr); gap: 4px 6px; align-items: center; }   /* 15 Spiele ohne Rollen */
-#arenen .zeile { margin: 0; padding: 2px 10px; min-height: 0; min-width: 0; line-height: 1.25; font-size: 13px; }
-#arenen .zeile small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#arenen > span { white-space: nowrap; font-size: 12px; }
-#arenen > span { grid-column: 1; }
-.kopfzeile { display: flex; justify-content: space-between; align-items: start; }
-fieldset { border: 0; margin: 0; padding: 0; display: inline-flex; background: #ffffff1a; border-radius: 7px; text-shadow: none; }
-fieldset label { position: relative; padding: 6px 13px; border-radius: 6px; font-size: 14px; }
-fieldset label:has(:checked) { background: var(--farbe); color: #000; font-weight: 600; }
-fieldset label:has(:focus-visible) { outline: 2px solid #fff; }
-.breit { display: flex; }
-.breit label { flex: 1; text-align: center; }
-fieldset input { position: absolute; inset: 0; opacity: 0; margin: 0; }
-.haken { display: block; white-space: nowrap; }
-input[type=checkbox] { accent-color: var(--farbe); width: 16px; height: 16px; vertical-align: -3px; }
-footer { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: #0009; min-height: 68px; }
-#auskunft { flex: 1; user-select: text; }
-#auskunft progress { width: 100%; max-width: 340px; display: block; accent-color: var(--farbe); }
-#los { width: 150px; height: 40px; font-size: 17px; font-weight: 700; border: 0; border-radius: 9px; flex: none; }
-#los:enabled { background: var(--farbe); color: #000; }
-dialog { background: #232225; color: inherit; border: 1px solid #ffffff2e; border-radius: 12px; padding: 24px; width: 580px; max-width: 94vw; }
-dialog::backdrop { background: #000a; }
-dialog h2 { font-size: 20px; }
-dialog .kopfzeile { align-items: center; gap: 10px; margin: 12px 0; }
-dialog .kopfzeile > div { flex: 1; min-width: 0; }
-dialog .pfad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-dialog fieldset { margin: 6px 0; }
-#spalten { columns: 2 380px; column-gap: 32px; } #spalten > div { break-inside: avoid; margin: 0; padding: 6px 0; }
-.ende { text-align: right; margin-top: 18px; }
+/* Alles außer der Startansicht ist eine Seite im selben Fenster und darf rollen. Deshalb schrumpft nichts, wenn Spiele oder Regeln dazukommen. */
+:root{color-scheme:dark;--farbe:#fff;--grau:#b3b0b9}
+*{box-sizing:border-box;min-width:0}
+body{--rand:28px;margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;background:#161517;color:#f2f1f4;font:15px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+button,select,input{font:inherit}
+a.link{display:inline-block;margin:0 10px 6px 0;color:inherit;text-decoration:none;background:#ffffff1a;border:1px solid #ffffff2b;border-radius:8px;padding:7px 14px}a.link:hover{background:#ffffff2e}
+dialog{background:#232225;color:inherit;border:1px solid #ffffff2e;border-radius:12px;padding:24px}dialog::backdrop{background:#000a}
+button,select,input{font:inherit;color:inherit}
+button{background:#ffffff1a;border:1px solid #ffffff2b;border-radius:8px;padding:6px 14px;min-height:36px;cursor:pointer}
+button:hover:enabled{background:#ffffff2e}button:disabled{opacity:.5;cursor:default}
+select,input[type=text]{background:#2a292c;border:1px solid #ffffff38;border-radius:8px;padding:6px 10px;min-height:38px;width:100%}
+:focus-visible{outline:2px solid var(--farbe);outline-offset:2px}
+h2{font-size:17px;margin:0}h1{margin:0}p{margin:0}
+.g{color:var(--grau)}
+header{flex:none;height:136px;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:18px;padding:0 var(--rand) 16px;background-size:cover;background-position:center;text-shadow:0 0 8px #000,0 0 3px #000}
+header>div:first-child{flex:1}
+header h1{font:900 46px/1 "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed}
+header p{font-size:17px}
+header.seite{height:68px;align-items:center;padding-bottom:0}
+header.seite h1{font-family:inherit;font-weight:700;font-size:24px;line-height:1.1;font-stretch:normal;flex:1;outline:0}
+.zurueck{background:#000a;font-weight:600;min-height:44px;text-shadow:none}
+header .jetzt{text-align:right;font-size:14px}header .jetzt b{display:block;font-size:16px}
+main{flex:1;overflow:auto;padding:18px var(--rand);display:flex;flex-direction:column;gap:20px;scrollbar-color:#ffffff44 transparent}
+footer{flex:none;display:flex;align-items:center;gap:14px;padding:12px var(--rand);background:#0b0a0c}
+#auskunft{flex:1;user-select:text}
+#auskunft progress{width:100%;max-width:340px;display:block;accent-color:var(--farbe)}
+#los{width:150px;min-height:44px;font-size:18px;font-weight:700;border:0;background:var(--farbe);color:#000}
+#los:disabled{background:#ffffff1f;color:#fff}
+.titel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}.titel>.g{flex:1 1 200px}
+.link{background:none;border:0;padding:0 2px;min-height:32px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#ffffff66}
+fieldset{border:0;margin:0;padding:3px;display:inline-flex;flex-wrap:wrap;gap:2px;background:#ffffff1a;border-radius:9px;text-shadow:none}
+fieldset label{position:relative;padding:5px 13px;border-radius:7px;font-size:15px;text-align:center;flex:1 0 auto;cursor:pointer}
+fieldset label:has(:checked){background:var(--farbe);color:#000;font-weight:600}
+fieldset label:has(:focus-visible){outline:2px solid #fff}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.kachel{position:relative;text-align:left;border-radius:10px;background:#ffffff0d;border-color:#ffffff24;padding:10px 14px;overflow:hidden}
+.kachel:hover:enabled{background:#ffffff1c}
+.kachel[aria-pressed=true]{border-color:var(--k,var(--farbe));box-shadow:inset 0 0 0 1px var(--k,var(--farbe));background:#ffffff21}
+.kachel[aria-pressed=true]:not(.modus)::after{content:"✓";position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:10px;background:var(--k,var(--farbe));color:#000;font:bold 13px/20px sans-serif;text-align:center}
+.kachel b{display:block;font-size:16px}.kachel span{display:block;font-size:14px;color:var(--grau)}
+.aeren{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.aera{padding:0}.aera i{display:block;height:64px;background-size:cover;background-position:center}.aera b{font-size:14px;padding:7px 8px;white-space:nowrap}
+.aera.fehlt i{opacity:.3}.aera.fehlt b{color:var(--grau)}.rahmen{position:relative;display:grid}.rahmen .kachel{width:100%}
+.stift{position:absolute;left:5px;top:5px;width:24px;height:24px;min-height:0;padding:0;border-radius:12px;border:0;background:#000b;font-size:12px;opacity:0}.rahmen:hover .stift,.stift:focus-visible{opacity:1}
+.aera em{position:absolute;top:22px;left:0;right:0;text-align:center;font-style:normal}
+.modi{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}.modus{padding:4px;text-align:center;min-height:42px;font-size:14px}.modus[aria-pressed=true]{background:var(--farbe);color:#000;font-weight:600}
+.felder{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.feld{padding:12px 34px 12px 14px}.feld b,.feld span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feld::before{content:"";position:absolute;right:16px;top:calc(50% - 5px);width:9px;height:9px;border:solid #b3b0b9;border-width:2px 2px 0 0;rotate:45deg}
+.punkt{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;flex:none}
+.zwei{display:grid;grid-template-columns:178px 1fr;gap:24px;align-items:start}
+.nav{position:sticky;top:0;display:grid;gap:2px}
+.nav button{display:flex;align-items:center;gap:2px;background:none;border-color:transparent;padding:3px 10px;min-height:33px;text-align:left;white-space:nowrap}
+.nav button:hover{background:#ffffff1c}.nav button[aria-pressed=true]{background:#ffffff29;font-weight:600}.nav u{margin-left:auto;text-decoration:none;color:var(--grau);font-weight:400;padding-left:10px}
+.gruppe{margin-bottom:22px;scroll-margin-top:0}.gruppe .titel{margin-bottom:8px}.gruppe .titel i{width:64px;height:36px;border-radius:6px;background-size:cover;background-position:center}
+.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));gap:8px}
+.karten .kachel{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;min-height:62px;padding-right:32px}
+.filter{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px}
+.schalt{display:inline-flex;gap:9px;align-items:center;min-height:36px;cursor:pointer}
+input[type=checkbox]{appearance:none;width:42px;height:25px;border-radius:13px;background:#ffffff33;margin:0;position:relative;flex:none;cursor:pointer}
+input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:10px;background:#fff}
+input[type=checkbox]:checked{background:var(--farbe)}input[type=checkbox]:checked::before{left:20px;background:#000}
+.regeln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:0 36px}
+.zeile{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;padding:13px 0;border-top:1px solid #ffffff1f}
+.zeile b{display:block}.zeile p{font-size:14px;color:var(--grau)}.zeile select{min-width:142px}
+.bot{display:grid;grid-template-columns:110px minmax(150px,1fr) auto;gap:8px 18px;align-items:center;padding:10px 0;border-top:1px solid #ffffff1f}
+.bot>b{display:flex;align-items:center}
+.werte{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.wert{display:grid;grid-template-columns:148px 1fr 1fr;gap:12px;align-items:center;width:100%}
+button.wert{background:none;border-color:transparent;padding:3px 8px;min-height:33px;text-align:left}button.wert:hover{background:#ffffff1c}button.wert[aria-pressed=true]{background:#ffffff29}
+.wert>span{display:flex;align-items:center;white-space:nowrap}.wert s{height:11px;border-radius:0 4px 4px 0;background:#ffffff57;margin-right:7px;flex:none}
+.wert.kopfz{padding:0 9px 6px;font-weight:600;align-items:end}.wert.kopfz small{display:block;font-weight:400;font-size:13px;color:var(--grau)}.wert.kopfz>span{display:block}
+.detail{position:sticky;top:0;background:#ffffff0f;border-radius:12px;overflow:hidden}.detail>i{display:block;height:92px;background-size:cover;background-position:center}.detail>div{padding:14px 16px 16px}
+.detail h2{font-size:21px}.detail dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:12px 0}.detail dt{color:var(--grau)}.detail dd{margin:0;font-weight:600}
+.paar{background:#ffffff0f;border-radius:12px;padding:12px 16px}.paar b{font-size:18px}
+.sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 32px}
+.sp fieldset{display:flex;margin:6px 0}
+.datei{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff1f}.datei>div{flex:1}.partie{display:block;width:100%;margin-bottom:6px}.datei small.ganz{white-space:normal}.datei small{display:block;font-size:13px;color:var(--grau);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (width < 860px){.modi{grid-template-columns:repeat(4,1fr)}.werte{grid-template-columns:1fr 270px;gap:16px}.wert{grid-template-columns:118px 1fr 1fr;gap:6px}body{--rand:20px}.felder{gap:8px}}
+@media (width < 680px){.zwei{grid-template-columns:1fr;gap:12px}.nav{position:static;display:flex;overflow-x:auto}.nav button{flex:none}.werte{grid-template-columns:1fr}.detail{position:static;order:-1}.felder{grid-auto-flow:row;grid-template-columns:1fr 1fr}.bot{grid-template-columns:100px 1fr}.bot fieldset{grid-column:1/-1}header .jetzt,header p{display:none}}
+@media (width < 480px){body{--rand:14px}header:not(.seite){flex-wrap:wrap;height:auto;padding-top:14px}header>div:first-child{flex-basis:100%}header h1{font-size:36px}footer{justify-content:space-between}fieldset label{padding:5px 9px;font-size:14px}.wert{--b:50%;grid-template-columns:94px 1fr 1fr}.wert.kopfz small{white-space:normal}.modi{gap:5px}.modus{font-size:13px}.karten{grid-template-columns:1fr}.zeile select{min-width:120px}}
+@media (height < 660px){header{height:84px;padding-bottom:12px}header.seite{height:58px}header:not(.seite) p{display:none}main{padding-block:14px;gap:15px}.aeren{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}.aera{display:flex;align-items:center;min-height:36px}.aera i{width:34px;height:36px;flex:none}.aera em{display:none}.kachel.aera[aria-pressed=true]::after{display:none}.feld{padding-block:7px}.modus{min-height:36px}footer{padding-block:8px}.detail>i{display:none}}
 </style>
 <body>
-<header><div><h1>Quadverse</h1><span>One arena, a different era for everyone.</span></div><div id="modus"></div></header>
+<header id="kopf"></header>
 <main id="mitte"></main>
-<footer><button id="kEin" title="Your name, display and game files">⚙ Settings</button><div id="auskunft" role="status"></div><button id="los"></button></footer>
-<dialog id="fenster"></dialog>
+<footer><button id="kEin" title="Your name, display and game files">Settings</button><div id="auskunft" role="status"></div><button id="los"></button></footer>
+<dialog id="fenster" aria-label="Cover"></dialog>
 <script src="angaben.js"></script>
 <script>
 'use strict'
 const A = ANGABEN, $ = i => document.getElementById(i), PORT = 27960, token = new URLSearchParams(location.search).get('t')
-let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), ohne = new Set(), coverZahl = 0, meldung = '', wartet = false, offen = ''
+let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), ohne = new Set(), coverZahl = 0, meldung = '', wartet = false, seite = 'start', teil = 'allgemein', weg = [], filterSpiel = null, passend = false, blick = 0
 
 // Text landet nur über textContent im Dokument: Spielnamen kommen aus dem Netz
 function h(art, eig = {}, ...kinder) {
   const n = document.createElement(art)
   for (const [k, w] of Object.entries(eig)) if (k.startsWith('on')) n[k] = w; else if (k === 'style') n.style.cssText = w; else if (w === true) n.setAttribute(k, ''); else if (w !== false && w != null) n.setAttribute(k, w)
-  n.append(...kinder.flat().filter(k => k != null && k !== false)); return n
+  n.append(...kinder.flat(Infinity).filter(k => k != null && k !== false)); return n
 }
 async function ruf(was, inhalt = '') {
   const a = await fetch('/' + was, { method: 'POST', headers: { 'X-Token': token }, body: inhalt })
@@ -117,6 +124,7 @@ function spielartWahl(w) {
     const k = karteJetzt(), da2 = A.maps.filter(m => m.ctf === an && da(m.heimat) && !ohne.has(m.id))
     if (k && k.ctf !== an) neu.map = (da2.find(m => m.heimat === k.heimat) ?? da2.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1'
     if (e.zeitlimit === (an ? 10 : 15)) neu.zeitlimit = an ? 15 : 10
+    filterSpiel = null
   }
   setze(neu)
 }
@@ -161,7 +169,7 @@ async function pruefe() {
     ohne = new Set(t.split(' ')); const k = karteJetzt()
     if (k && ohne.has(k.id)) { const frei = A.maps.filter(m => m.ctf === k.ctf && da(m.heimat) && !ohne.has(m.id)); setze({ map: (frei.find(m => m.heimat === k.heimat) ?? frei.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1' }) }
   } else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
-  geprueft = !z.some(x => x[0] === 'fehler'); fuss(); if ($('fenster').open) zeichneFenster()
+  geprueft = !z.some(x => x[0] === 'fehler'); if (seite === 'start') fuss(); else zeichne()
 }
 async function waehle(i) {
   const p = await ruf(spiel(i).istDatei ? 'datei' : 'ordner'); if (!p) return
@@ -185,10 +193,10 @@ async function leseCovers() { covers = new Set(paare(await ruf('covers')).map(x 
 function coverMenue(i) {   // mit eigenem Bild erst fragen: neu wählen oder zurück zum Original
   const waehleBild = () => { const f = h('input', { type: 'file', accept: 'image/*', onchange: () => f.files[0] && cover(i, f.files[0]) }); f.click() }
   if (!covers.has(i)) return waehleBild()
-  coverSpiel = i; oeffne('cover'); coverWahl = waehleBild
+  const d = $('fenster'), zu = tu => () => { d.close(); tu() }
+  d.replaceChildren(h('div', { style: 'display:flex;gap:10px' }, h('button', { id: 'coverNeu', onclick: zu(waehleBild) }, 'Choose a cover …'), h('button', { id: 'coverAlt', onclick: zu(() => cover(i, null)) }, 'Use the original cover')))
+  d.showModal()
 }
-let coverSpiel = 0, coverWahl = null
-const coverFenster = () => h('div', { style: 'display:flex;gap:10px' }, h('button', { id: 'coverNeu', onclick: () => { $('fenster').close(); coverWahl() } }, 'Choose a cover …'), h('button', { id: 'coverAlt', onclick: () => { $('fenster').close(); cover(coverSpiel, null) } }, 'Use the original cover'))
 async function spiele() {
   wartet = true; meldung = ''; zeichne()
   try {
@@ -218,181 +226,215 @@ const tragbar = () => stand.tragbar === '1'   // die Spiele stecken schon im Ord
 const belegt = () => wartet || !!+stand.arbeitet || !!+stand.laeuft
 
 // ---- Bausteine
-const wahl = (titel, name, werte, jetzt, tu, breit) => h('fieldset', { 'aria-label': titel, class: breit && 'breit' }, werte.map(([w, t]) => h('label', {}, h('input', { type: 'radio', name, id: name + w, checked: w === jetzt, onchange: () => tu(w) }), t)))
+const wahl = (titel, name, werte, jetzt, tu) => h('fieldset', { 'aria-label': titel }, werte.map(([w, t]) => h('label', {}, h('input', { type: 'radio', name, id: name + w, checked: w === jetzt, onchange: () => tu(w) }), t)))
 const liste = (id, titel, werte, jetzt, tu) => h('select', { id, 'aria-label': titel, onchange: x => tu(werte[x.target.selectedIndex][0]) }, werte.map(([w, t]) => h('option', { selected: w === jetzt }, t)))
-const haken = (id, titel, an, tu) => h('label', { class: 'haken' }, h('input', { type: 'checkbox', id, checked: an, onchange: x => tu(x.target.checked) }), ' ', titel)
-const kachel = (id, an, tu, eig, ...k) => h('button', { id, class: 'kachel ' + (eig.class || ''), style: eig.style, 'aria-pressed': String(an), disabled: eig.disabled, onclick: tu }, ...k)
-const fertig = () => h('div', { class: 'ende' }, h('button', { id: 'fertig', onclick: () => $('fenster').close() }, 'Done'))
-const zeile = (titel, hilfe, feld) => h('div', { class: 'kopfzeile' }, h('div', {}, h('label', { for: feld.id }, titel), h('small', {}, hilfe)), feld)
-const nameFeld = () => h('input', { type: 'text', id: 'name', 'aria-label': 'Your name', maxlength: 20, spellcheck: 'false', value: e.name, style: 'width:100%', oninput: x => { e.name = x.target.value; fuss() }, onchange: x => setze({ name: x.target.value }) })
-
-function zeichne() {
-  const fokus = document.activeElement?.id, a = spiel(e.aera)
-  document.documentElement.style.setProperty('--farbe', a.farbe)
-  document.querySelector('header').style.backgroundImage = `linear-gradient(90deg, #000b, #0002 50%, #0009), url(raum${e.aera}.png)`
-  $('modus').replaceChildren(wahl('Match', 'modus', [['allein', 'Play alone'], ['gastgeber', 'Host'], ['gast', 'Join']], e.modus, w => { partien = null; setze({ modus: w }) }))
-  $('mitte').replaceChildren(
-    h('section', {}, h('h2', {}, 'Your era', h('span', {}, a.gefuehl), h('div', { style: 'float:right;margin-top:-6px' }, wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w })))), h('div', { id: 'aeren' }, nachJahr((s, i) => tragbar() && !da(i) ? '' : da(i) && (s.freiwillig || daten(i))
-      ? h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
-        kachel('aera' + i, e.aera === i, () => setze({ aera: i }), { style: `--k:${s.farbe}`, title: s.gefuehl }, h('i', { style: `background-image:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('span', {}, h('b', {}, s.kachel))),
-        h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + s.titel, onclick: () => coverMenue(i) }, '✎'))
-      : kachel('aera' + i, e.aera === i, () => oeffne('spiele'), { class: 'fehlt', 'aria-label': 'Add ' + s.titel }, h('i', { style: `background-image:url(raum${i}.png)` }), h('em', {}, '+ Add game'), h('span', {}, h('b', {}, s.kachel)))))),
-    ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, h('h2', {}, 'Game mode', h('span', {}, ['The last era standing wins the round.', 'Everyone keeps their era. The most frags win.', 'Press Q and E to change your era while you play. The most frags win.', 'Players suddenly swap era and gear. The most frags win.', 'Invisible borders drift across the map. Cross one and your era changes. The most frags win.', 'Every time you die you come back in another era. The most frags win.', 'One hit with the Slipstream sends a player into exile. The most frags win.', 'Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era.'][e.spielart])),
-      wahl('Game mode', 'spielart', [[0, 'Takeover'], [1, 'Stay in Era'], [2, 'Slipstream'], [3, 'Absolute Chaos'], [4, 'Multiverse'], [5, 'Reborn'], [6, 'Exile'], [7, 'CTF']], e.spielart, spielartWahl, true)), felder()]))
-  $('mitte').inert = document.querySelector('header').inert = belegt()
-  if (e.modus === 'gast') partienListe()
-  fuss(); if ($('fenster').open) zeichneFenster(); else if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true })
-}
+const schalter = (id, titel, an, tu) => h('input', { type: 'checkbox', role: 'switch', id, 'aria-label': titel, checked: an, onchange: x => tu(x.target.checked) })
+const knopf = (id, text, tu, eig = {}) => h('button', { id, onclick: tu, ...eig }, text)
+const kachel = (id, klasse, an, tu, eig, ...k) => h('button', { id, class: 'kachel ' + klasse, 'aria-pressed': an == null ? null : String(an), onclick: tu, ...eig }, ...k)
+const titel = (t, hinweis, ...mehr) => h('div', { class: 'titel' }, h('h2', {}, t), h('span', { class: 'g' }, hinweis), ...mehr)
+const zeile = (t, hilfe, feld) => h('div', { class: 'zeile' }, h('div', {}, h('b', {}, t), h('p', {}, hilfe)), feld)
+const punkt = i => h('i', { class: 'punkt', style: 'background:' + spiel(i).farbe }), raum = i => `background-image:url(raum${i}.png)`
+const nameFeld = () => h('input', { type: 'text', id: 'name', 'aria-label': 'Your name', maxlength: 20, spellcheck: 'false', value: e.name, oninput: x => { e.name = x.target.value; fuss() }, onchange: x => setze({ name: x.target.value }) })
 const karteJetzt = () => A.maps.find(m => m.id === e.map), art = m => m.info.replace(/^[^,]*, /, '')
 const waffen = () => e.instagib ? 4 : e.raketen ? 3 : e.original ? 2 : e.arsenal ? 1 : 0, einsGegenEins = () => e.einzeln && e.raketen && e.spielart === 1   // wie Einstellungen.waffen und duell
 const duell = () => e.bots.length === 1 && e.modus === 'allein'
+const MODI = [['Takeover', 'The last era standing wins the round.'], ['Stay in Era', 'Everyone keeps their era. The most frags win.'], ['Slipstream', 'Press Q and E to change your era while you play. The most frags win.'], ['Absolute Chaos', 'Players suddenly swap era and gear. The most frags win.'], ['Multiverse', 'Invisible borders drift across the map. Cross one and your era changes. The most frags win.'], ['Reborn', 'Every time you die you come back in another era. The most frags win.'], ['Exile', 'One hit with the Slipstream sends a player into exile. The most frags win.'], ['CTF', 'Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era.']]
+const WAFFEN = [['Fair five', 'Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.'], ['Full arsenal', 'Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, both Bloods and Half-Life. Not balanced.'], ['Original', 'Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.'], ['Rocket Arena', 'Rockets only, no pickups.'], ['Instagib', 'One rifle for everyone, one hit kills. No pickups.']]
+
+// ---- Seiten: weg merkt sich, wohin Back führt
+const EINSTELLUNGEN = { allgemein: ['General', allgemein], spiele: ['Games', spieleListe], hd: ['HD packs', hdPakete], ueber: ['About', ueber] }
+const SEITEN = { start: ['Quadverse', start], arena: ['Arena', arenen], bots: ['Bots', bots], regeln: ['Rules', regeln], freunde: ['Invite friends', freunde], aeren: ['Eras and weapons', aeren], einstellungen: ['Settings', einstellungen] }
+function geh(wohin) {
+  if (wohin in EINSTELLUNGEN) { teil = wohin; wohin = 'einstellungen' }
+  if (wohin === 'aeren') blick = e.aera
+  if (wohin !== seite) { const k = weg.indexOf(wohin); weg = k < 0 ? [...weg, seite] : weg.slice(0, k) }
+  seite = wohin; zeichne(true)
+}
+function zurueck() {
+  const von = seite; seite = weg.pop() ?? 'start'; zeichne(true)
+  $({ aeren: seite === 'regeln' ? 'zuAeren2' : 'zuAeren', einstellungen: 'kEin' }[von] ?? 'feld-' + von)?.focus({ preventScroll: true })
+}
+
+function zeichne(neu) {
+  const fokus = document.activeElement?.id, mitte = $('mitte'), oben = mitte.scrollTop, seitlich = mitte.querySelector('.nav')?.scrollLeft, m = karteJetzt(), a = spiel(e.aera), start = seite === 'start'
+  document.documentElement.style.setProperty('--farbe', a.farbe)
+  const kopf = $('kopf'), jetzt = { arena: m && [m.titel, spiel(m.heimat).titel], regeln: [WAFFEN[waffen()][0], MODI[e.spielart][0]], aeren: [a.titel, 'Your era'] }[seite]
+  kopf.style.backgroundImage = `linear-gradient(90deg, #000c, #0003 55%, #000a), url(raum${e.aera}.png)`; kopf.className = start ? '' : 'seite'
+  kopf.replaceChildren(...(start ? [h('div', {}, h('h1', {}, 'Quadverse'), h('p', {}, 'One arena, a different era for everyone.')), wahl('Match', 'modus', [['allein', 'Play alone'], ['gastgeber', 'Host'], ['gast', 'Join']], e.modus, w => { partien = null; setze({ modus: w }) })]
+    : [h('button', { id: 'zurueck', class: 'zurueck', title: 'Back (Esc)', onclick: zurueck }, '‹ Back'), h('h1', { id: 'seitentitel', tabindex: -1 }, SEITEN[seite][0]), ...(jetzt ? [h('div', { class: 'jetzt' }, h('b', {}, jetzt[0]), jetzt[1])] : [])]))
+  mitte.replaceChildren(...[SEITEN[seite][1]()].flat(3).filter(Boolean))
+  mitte.inert = kopf.inert = belegt()
+  if (start && e.modus === 'gast') partienListe()
+  fuss()
+  if (neu) {
+    mitte.scrollTop = 0; $('seitentitel')?.focus()
+    const k = seite === 'arena' && $('map-' + e.map); if (k) mitte.scrollTop = k.getBoundingClientRect().top - mitte.getBoundingClientRect().top - 90   // die gewählte Arena ist gleich zu sehen
+  } else { mitte.scrollTop = oben; if (seitlich) mitte.querySelector('.nav').scrollLeft = seitlich; if (fokus && document.activeElement?.id !== fokus) $(fokus)?.focus({ preventScroll: true }) }
+}
+
+function start() {
+  const eigen = i => h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
+    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: spiel(i).gefuehl }, h('i', { style: `background-image:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
+    h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + spiel(i).titel, onclick: () => coverMenue(i) }, '✎'))
+  return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
+    h('div', { class: 'aeren' }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
+      : kachel('aera' + i, 'aera fehlt', e.aera === i, () => geh('spiele'), { 'aria-label': 'Add ' + s.titel }, h('i', { style: raum(i) }), h('em', {}, '+ Add'), h('b', {}, s.kachel))))),
+  ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, titel('Game mode', MODI[e.spielart][1]), h('div', { class: 'modi' }, MODI.map(([t], i) => kachel('spielart' + i, 'modus', e.spielart === i, () => spielartWahl(i), {}, t)))), felder()])]
+}
 function felder() {
   const m = karteJetzt(), n = e.bots.length, frei = A.maxBots - n, gleich = new Set(e.bots.map(b => b.skill)).size === 1, ueb = e.spielart === 0
-  const feld = (id, titel, wert, ...detail) => kachel('feld-' + id, false, () => oeffne(id), { class: 'feld' }, h('small', {}, titel), h('b', {}, wert), h('small', {}, ...detail))
+  const feld = (id, t, wert, ...detail) => kachel('feld-' + id, 'feld', null, () => geh(id), {}, h('span', {}, t), h('b', {}, wert), h('span', {}, ...detail))
   const ende = ueb ? `${duell() ? 15 : e.runden} rounds` : ctf() ? (e.eroberungen ? e.eroberungen + ' captures' : 'no capture limit') : e.fraggrenze ? `${e.fraggrenze} frags` : 'no frag limit'
-  return h('div', { id: 'felder' },
+  return h('div', { class: 'felder' },
     feld('arena', 'Arena', m?.titel ?? '', !m ? '' : da(m.heimat) ? (e.modus === 'gastgeber' ? '' : spiel(m.heimat).kurz + ', ') + art(m) : 'Needs ' + spiel(m.heimat).titel),
-    feld('bots', 'Bots', n === 0 ? 'None' : n === 1 ? '1 bot' : n + ' bots', botAeren().map(a => h('i', { class: 'punkt', style: `background:${spiel(a).farbe};height:8px;display:inline-block` })),
+    feld('bots', 'Bots', n === 0 ? 'None' : n === 1 ? '1 bot' : n + ' bots', botAeren().map(punkt),
       e.modus === 'gastgeber' ? (frei === 1 ? '1 seat for friends' : frei + ' seats for friends') : n === 0 ? 'You are on your own' : gleich ? A.staerken[e.bots[0].skill - 1] : 'Mixed skill'),
-    feld('regeln', 'Rules', ['Fair five', 'Full arsenal', 'Original', 'Rocket Arena', 'Instagib'][waffen()] + (einsGegenEins() ? ' 1 vs 1' : ''), `${ende}, ${e.zeitlimit ? e.zeitlimit + (ueb ? ' min each' : ' minutes') : 'no time limit'}`),
+    feld('regeln', 'Rules', WAFFEN[waffen()][0] + (einsGegenEins() ? ' 1 vs 1' : ''), `${ende}, ${e.zeitlimit ? e.zeitlimit + (ueb ? ' min each' : ' minutes') : 'no time limit'}`),
     e.modus === 'gastgeber' && feld('freunde', 'Invite friends', stand.ip ? `${stand.ip}:${PORT}` : 'No network', 'On this network'))
 }
-const beitritt = () => h('section', { class: 'reihe', style: 'grid-template-columns: 1fr 300px' }, h('div', {}, h('h2', {}, 'Games on this network'), h('div', { id: 'partien' })),
-  h('div', {}, h('h2', {}, 'Address'), h('input', { type: 'text', id: 'adresse', 'aria-label': 'Address', placeholder: '192.168.1.20', style: 'width:100%', value: e.adresse, oninput: x => { e.adresse = x.target.value; fuss() }, onchange: x => setze({ adresse: x.target.value.trim() }) }),
-    h('small', { style: 'margin-top:8px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.'), h('h2', { style: 'margin-top:20px' }, 'Your name'), nameFeld()))
+const beitritt = () => h('section', { class: 'sp' }, h('div', {}, titel('Games on this network', ''), h('div', { id: 'partien' })),
+  h('div', {}, titel('Address', ''), h('input', { type: 'text', id: 'adresse', 'aria-label': 'Address', placeholder: '192.168.1.20', value: e.adresse, oninput: x => { e.adresse = x.target.value; fuss() }, onchange: x => setze({ adresse: x.target.value.trim() }) }),
+    h('p', { class: 'g', style: 'margin:8px 0 18px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.'), titel('Your name', ''), nameFeld()))
 function partienListe() {
   const z = $('partien'); if (!z) return
   const fokus = document.activeElement?.id
   z.replaceChildren(...(partien?.length ? partien.map((p, i) => {
     const w = p.werte, x = partieHindernis(p), n = sauber(w.hostname || '')
-    return kachel('partie' + i, e.adresse === p.adresse, () => setze({ adresse: p.adresse }), { class: 'zeile', disabled: !!x }, h('b', {}, n ? n + "'s game" : 'Unnamed game'),
-      h('small', {}, x || `${A.maps.find(m => m.id === (w.mapname || '').toLowerCase())?.titel ?? sauber(w.mapname || '')}, ${parseInt(w.clients) || 0} of ${parseInt(w.sv_maxclients) || 0} players`))
-  }) : [h('p', { style: 'margin-top:0' }, 'Looking for games …'), partien && h('small', {}, 'Your friend has to press Play first. If nothing shows up, allow Quadverse in Windows Firewall, or enter the address.')].filter(Boolean)))
+    return kachel('partie' + i, 'partie', e.adresse === p.adresse, () => setze({ adresse: p.adresse }), { disabled: !!x }, h('b', {}, n ? n + "'s game" : 'Unnamed game'),
+      h('span', {}, x || `${A.maps.find(m => m.id === (w.mapname || '').toLowerCase())?.titel ?? sauber(w.mapname || '')}, ${parseInt(w.clients) || 0} of ${parseInt(w.sv_maxclients) || 0} players`))
+  }) : [h('p', {}, 'Looking for games …'), partien && h('p', { class: 'g', style: 'margin-top:6px' }, 'Your friend has to press Play first. If nothing shows up, allow Quadverse in Windows Firewall, or enter the address.')].filter(Boolean)))
   if (fokus?.startsWith('partie')) $(fokus)?.focus()
 }
 function fuss() {
   const kaputt = A.spiele.findIndex((_, i) => fehler[i] && daten(i)), x = hindernis(), gast = e.modus === 'gast', m = karteJetzt()
-  const zu = (text, teil) => h('button', { id: 'hilfe', onclick: () => oeffne(teil) }, text)
+  const zu = (text, wohin) => seite === wohin || seite === 'einstellungen' && teil === wohin ? '' : h('button', { id: 'hilfe', onclick: () => geh(wohin) }, text)
   const spieleFehlen = !daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2 || !da(e.aera)
-  $('kEin').disabled = belegt()
+  $('kEin').disabled = belegt() || seite === 'einstellungen'
   // Nur melden, was den Start verhindert oder verzögert
   $('auskunft').replaceChildren(...(+stand.arbeitet || wartet ? [h('label', {}, stand.text || 'Preparing', h('progress', { max: 100, value: +stand.prozent || 0 }))]
-    : +stand.laeuft ? [h('span', { class: 'grau' }, 'The game is running.')] : meldung ? ['⚠ ' + meldung]
-    : !geprueft ? [h('span', { class: 'grau' }, 'Checking your games …')]
+    : +stand.laeuft ? [h('span', { class: 'g' }, 'The game is running.')] : meldung ? ['⚠ ' + meldung]
+    : !geprueft ? [h('span', { class: 'g' }, 'Checking your games …')]
     : kaputt >= 0 ? [`⚠ The files of ${spiel(kaputt).titel} were not found. `, zu('Show games', 'spiele')]
     : x ? (spieleFehlen ? [x + ' ', zu('Choose games', 'spiele')] : !gast && m && !da(m.heimat) ? [`${m.titel} needs ${spiel(m.heimat).titel}. `, zu('Change arena', 'arena')]
       : !gast && e.bots.some(b => b.aera != null && !da(b.aera)) ? [x + ' ', zu('Change bots', 'bots')] : [x])
-    : importNoetig ? [h('small', {}, 'The next start converts the data once. This takes a few minutes.')] : []))
+    : importNoetig ? [h('span', { class: 'g' }, 'The next start converts the data once. This takes a few minutes.')] : []))
   $('los').textContent = gast ? 'Join' : 'Play'; $('los').disabled = !geprueft || Object.keys(fehler).length > 0 || !!x || belegt()
+  const k = $('koffer'); if (k) { k.disabled = $('los').disabled; k.title = k.disabled ? 'First set everything up so that you can press Play' : '' }
 }
 
-// ---- Ein Fenster für alles, was sich hinter einer Kachel oder den Einstellungen verbirgt
-const TEILE = { arena: ['Arena', 940, arenen], bots: ['Bots', 520, bots], regeln: ['Rules', 480, regeln], freunde: ['Invite friends', 480, freunde], allgemein: ['Settings', 640, allgemein], spiele: ['Settings', 900, spieleListe], hd: ['Settings', 640, hdPakete], info: ['Settings', 640, info], ueber: ['Settings', 640, ueber], cover: ['Cover', 400, coverFenster] }
-function oeffne(teil) { offen = teil; zeichneFenster() }
-function zeichneFenster() {
-  const d = $('fenster'), fokus = d.open && document.activeElement?.id, [titel, breite, inhalt] = TEILE[offen], ein = titel === 'Settings'
-  d.style.width = breite + 'px'; d.setAttribute('aria-label', titel)
-  d.replaceChildren(ein ? wahl('Settings', 'reiter', [['allgemein', 'General'], ['spiele', 'Games'], ...(tragbar() ? [] : [['hd', 'HD packs']]), ['info', 'Info'], ['ueber', 'About']], offen, oeffne, true) : h('h2', {}, titel), ...[inhalt()].flat(), fertig())
-  if (!d.open) d.showModal()
-  ;($(fokus) || $('fertig')).focus()
-}
-/// Je Spiel eine Zeile mit seinen vier Arenen. Ein Klick wählt und schließt.
+/// Nach Spielen gruppiert, links springt man zu einem Spiel. Ein Klick wählt, Play steht daneben.
 function arenen() {
-  return h('div', { id: 'arenen' }, nachJahr((s, i) => da(i) && A.maps.some(m => m.heimat === i && m.ctf === ctf()) ? [h('span', { style: `color:${s.farbe}` }, s.kurz), A.maps.filter(m => m.heimat === i && m.ctf === ctf() && !ohne.has(m.id)).map(m => kachel('map-' + m.id, e.map === m.id, () => { $('fenster').close(); setze({ map: m.id }) }, { class: 'zeile', title: m.info }, h('b', {}, m.titel), h('small', {}, art(m))))] : []).flat(2))
+  const spieler = e.bots.length + 1, alle = A.maps.filter(m => m.ctf === ctf() && da(m.heimat) && !ohne.has(m.id)), zahl = m => art(m).match(/(\d+) to (\d+) players/)
+  if (!alle.some(m => m.heimat === filterSpiel)) filterSpiel = null
+  const sicht = alle.filter(m => { const z = zahl(m); return !passend || !z || +z[1] <= spieler && +z[2] >= spieler }), n = i => sicht.filter(m => m.heimat === i).length
+  const nav = (id, i, ...k) => h('button', { id, 'aria-pressed': String(filterSpiel === i), onclick: () => { filterSpiel = i; $('mitte').scrollTop = 0; zeichne() } }, ...k)
+  return h('div', { class: 'zwei' }, h('nav', { class: 'nav', 'aria-label': 'Games' }, nav('navAlle', null, 'All games', h('u', {}, sicht.length)), nachJahr((s, i) => alle.some(m => m.heimat === i) && nav('nav' + i, i, punkt(i), s.kurz, h('u', {}, n(i))))),
+    h('div', {}, !ctf() && h('div', { class: 'filter' }, h('label', { class: 'schalt' }, schalter('passend', 'Only arenas that fit', passend, w => { passend = w; zeichne() }), `Only arenas that fit ${spieler === 1 ? '1 player' : spieler + ' players'}`), h('span', { class: 'g' }, 'You and your bots')),
+      nachJahr((s, i) => (filterSpiel == null || filterSpiel === i) && n(i) > 0 && h('section', { class: 'gruppe' }, h('div', { class: 'titel' }, h('i', { style: raum(i) }), h('h2', { style: 'color:' + s.farbe }, s.titel)),
+        h('div', { class: 'karten' }, sicht.filter(m => m.heimat === i).map(m => kachel('map-' + m.id, '', e.map === m.id, () => setze({ map: m.id }), { title: m.info }, h('b', {}, m.titel), h('span', {}, art(m))))))),
+      (filterSpiel == null ? !sicht.length : !n(filterSpiel)) && h('p', { class: 'g' }, 'No arena fits. Switch the filter off to see all.')))
 }
 function bots() {
-  const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) })
-  return [h('div', { class: 'kopfzeile' }, h('div', {}, 'Number of bots: ' + n),
-    h('button', { id: 'botWeg', 'aria-label': 'Remove a bot', disabled: n === 0, onclick: () => setze({ bots: e.bots.slice(0, -1) }) }, '−'),
-    h('button', { id: 'botNeu', 'aria-label': 'Add a bot', disabled: n >= A.maxBots, onclick: () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }) }, '+'),
-    n > 1 && liste('alle', 'Skill for all', [[0, 'Skill for all'], ...A.staerken.map((s, i) => [i + 1, s])], 0, w => w && setze({ bots: e.bots.map(b => ({ ...b, skill: w })) }))),
-    ...e.bots.map((b, i) => h('div', { class: 'kopfzeile', style: 'margin:8px 0' }, h('span', { class: 'punkt', style: `background:${spiel(aeren[i]).farbe}` }), h('div', {}, A.botNamen[i]),
+  const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) }), st = A.staerken.map((s, i) => [i + 1, s]), dick = 'font-size:22px;width:48px;padding:0'
+  return [h('div', { class: 'filter', style: 'margin:0' },
+      knopf('botWeg', '−', () => setze({ bots: e.bots.slice(0, -1) }), { 'aria-label': 'Remove a bot', disabled: n === 0, style: dick }), h('b', { style: 'font-size:20px;min-width:74px;text-align:center' }, n === 1 ? '1 bot' : n + ' bots'),
+      knopf('botNeu', '+', () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }), { 'aria-label': 'Add a bot', disabled: n >= A.maxBots, style: dick }),
+      n > 1 && h('span', { style: 'margin-left:auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center' }, 'Skill for all', wahl('Skill for all', 'alle', st, e.bots.every(b => b.skill === e.bots[0].skill) ? e.bots[0].skill : 0, w => setze({ bots: e.bots.map(b => ({ ...b, skill: w })) })))),
+    n ? h('div', {}, e.bots.map((b, i) => h('div', { class: 'bot' }, h('b', {}, punkt(aeren[i]), A.botNamen[i]),
       liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...nachJahr((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
-      liste('bSkill' + i, 'Skill of ' + A.botNamen[i], A.staerken.map((s, k) => [k + 1, s]), b.skill, w => tu(i, { skill: w }))))]
+      wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.')]
 }
 function regeln() {
-  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins()
+  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), stil = w0 === 2 && e.echtesTempo ? 1 : w0 === 0 && !e.echtesTempo ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))'
+  const stile = an => setze({ instagib: false, raketen: false, original: an, arsenal: false, echtesTempo: an }), grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
   return [
-    zeile('Like the originals', w0 === 2 && e.echtesTempo ? 'Weapons and speed are set to Original. Switch it off to go back to five fair weapons and balanced speed.' : 'Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.', h('input', { type: 'checkbox', id: 'wieOriginal', 'aria-label': 'Like the originals', checked: w0 === 2 && e.echtesTempo, onchange: x => setze({ instagib: false, raketen: false, original: x.target.checked, arsenal: false, echtesTempo: x.target.checked }) })),
-    zeile('Weapons', ['Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.', 'Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, both Bloods and Half-Life. Not balanced.', 'Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.', 'Rockets only, no pickups.', 'One rifle for everyone, one hit kills. No pickups.'][w0], liste('waffen', 'Weapons', [[0, 'Fair five'], [1, 'Full arsenal'], [2, 'Original'], ...(e.spielart >= 6 ? [] : [[3, 'Rocket Arena'], [4, 'Instagib']])], w0, w => setze({ instagib: w === 4, raketen: w === 3, original: w === 2, arsenal: w === 1 }))),
-    w0 === 3 && zeile('One on one', 'Two play, the others watch and wait. The winner stays.' + (e.spielart === 1 ? '' : ' Changes the game mode to Stay in Era.'), h('input', { type: 'checkbox', id: 'einzeln', checked: eins, onchange: x => { if (x.target.checked) spielartWahl(1); setze({ einzeln: x.target.checked }) } })),
-    (w0 === 0 || w0 === 2) && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', h('input', { type: 'checkbox', id: 'bleiben', 'aria-label': 'Weapon stay', checked: e.waffenBleiben, onchange: x => setze({ waffenBleiben: x.target.checked }) })),
-    zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', liste('tempo', 'Speed', [[false, 'Balanced'], [true, 'Original']], e.echtesTempo, w => setze({ echtesTempo: w }))),
-    zeile('Knockback', e.echterRueckstoss ? 'Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump.' : 'Every hit pushes as in Quake III.', liste('stoss', 'Knockback', [[false, 'Balanced'], [true, 'Original']], e.echterRueckstoss, w => setze({ echterRueckstoss: w }))),
-    w0 < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', liste('heilung', 'Health and armour', [[false, 'Balanced'], [true, 'Original']], e.echteHeilung, w => setze({ echteHeilung: w }))),
-    e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
-    ctf() ? zeile('Capture limit', 'The first team to get there wins.', liste('tore', 'Capture limit', [...[3, 5, 8, 10].map(n => [n, n + ' captures']), [0, 'No limit']], e.eroberungen, w => setze({ eroberungen: w })))
-      : !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', liste('frags', 'Frag limit', [...[10, 20, 30, 50].map(n => [n, n + ' frags']), [0, 'No limit']], e.fraggrenze, w => setze({ fraggrenze: w })))
-      : zeile('Rounds', duell() ? 'Always 15 in a duel.' : 'The highest score at the end wins.', h('input', { id: 'runden', type: 'number', min: 1, max: 15, value: duell() ? 15 : e.runden, disabled: duell(), onchange: x => setze({ runden: Math.min(15, Math.max(1, Math.round(+x.target.value) || 5)) }) })),
-    zeile(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins.' : ctf() ? 'Then the most captures win.' : 'Then the most frags win.', liste('zeit', 'Time', [...[5, 10, 15, 20].map(n => [n, n + ' minutes']), [0, 'No limit']], e.zeitlimit, w => setze({ zeitlimit: w }))),
-    ueb && zeile('Allies', 'Players in the same era cannot hurt each other.', h('input', { type: 'checkbox', id: 'bund', checked: e.verbuendet, onchange: x => setze({ verbuendet: x.target.checked }) }))].filter(Boolean)
+    h('section', {}, titel('Style', stil === 2 ? 'Your own mix. Pick one of these to start over.' : 'Sets weapons and speed in one go.'), h('div', { class: 'karten', style: breit },
+      kachel('stilFair', '', stil === 0, () => stile(false), {}, h('b', {}, 'Balanced'), h('span', {}, 'Five fair weapons, and all eras are about equally fast.')),
+      kachel('wieOriginal', '', stil === 1, () => stile(true), {}, h('b', {}, 'Like the originals'), h('span', {}, 'Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.')))),
+    h('section', {}, titel('Weapons', '', knopf('zuAeren2', 'Compare the eras', () => geh('aeren'), { class: 'link' })), h('div', { class: 'karten', style: breit }, WAFFEN.map(([t, d], w) => (w < 3 || e.spielart < 6) && kachel('waffen' + w, '', w0 === w, () => setze({ instagib: w === 4, raketen: w === 3, original: w === 2, arsenal: w === 1 }), {}, h('b', {}, t), h('span', {}, d))))),
+    h('section', {}, titel('Match', ''), h('div', { class: 'regeln' },
+      ctf() ? zeile('Capture limit', 'The first team to get there wins.', grenze('tore', 'Capture limit', [3, 5, 8, 10], 'captures', e.eroberungen, w => setze({ eroberungen: w })))
+        : !ueb ? zeile('Frag limit', 'Whoever gets there first wins.', grenze('frags', 'Frag limit', [10, 20, 30, 50], 'frags', e.fraggrenze, w => setze({ fraggrenze: w })))
+        : duell() ? zeile('Rounds', 'Always 15 in a duel.', h('b', {}, '15')) : zeile('Rounds', 'The highest score at the end wins.', liste('runden', 'Rounds', Array.from({ length: 15 }, (_, i) => [i + 1, i ? i + 1 + ' rounds' : '1 round']), e.runden, w => setze({ runden: w }))),
+      zeile(ueb ? 'Time per round' : 'Time limit', ueb ? 'Then the largest era wins.' : ctf() ? 'Then the most captures win.' : 'Then the most frags win.', grenze('zeit', 'Time', [5, 10, 15, 20], 'minutes', e.zeitlimit, w => setze({ zeitlimit: w }))),
+      ueb && zeile('Allies', 'Players in the same era cannot hurt each other.', schalter('bund', 'Allies', e.verbuendet, w => setze({ verbuendet: w }))),
+      e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
+      w0 === 3 && zeile('One on one', 'Two play, the others watch and wait. The winner stays.' + (e.spielart === 1 ? '' : ' Changes the game mode to Stay in Era.'), schalter('einzeln', 'One on one', eins, w => { if (w) spielartWahl(1); setze({ einzeln: w }) })),
+      (w0 === 0 || w0 === 2) && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', schalter('bleiben', 'Weapon stay', e.waffenBleiben, w => setze({ waffenBleiben: w }))))),
+    h('section', {}, titel('Balanced or original', ''), h('div', { class: 'regeln' },
+      zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', wahl('Speed', 'tempo', bo, e.echtesTempo, w => setze({ echtesTempo: w }))),
+      zeile('Knockback', e.echterRueckstoss ? 'Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump.' : 'Every hit pushes as in Quake III.', wahl('Knockback', 'stoss', bo, e.echterRueckstoss, w => setze({ echterRueckstoss: w }))),
+      w0 < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', wahl('Health and armour', 'heilung', bo, e.echteHeilung, w => setze({ echteHeilung: w })))))]
 }
-function freunde() { return [h('p', {}, 'Press Play, then send your friends this address.'),
-  h('p', { style: 'user-select:text' }, stand.ip ? ['On this network: ', h('b', {}, `${stand.ip}:${PORT}`)] : 'This PC is not connected to a network.'),
-  h('div', { class: 'grau' }, `For friends over the Internet, forward UDP ${PORT} to this PC in your router. Anyone who knows the address can join.`)] }
+function freunde() { return h('div', { style: 'max-width:640px;display:grid;gap:16px' }, h('p', {}, 'Press Play, then send your friends this address.'),
+  stand.ip ? h('p', {}, h('span', { class: 'g' }, 'On this network'), h('b', { style: 'display:block;font-size:26px;user-select:text' }, `${stand.ip}:${PORT}`)) : h('p', {}, 'This PC is not connected to a network.'),
+  h('p', { class: 'g' }, `For friends over the Internet, forward UDP ${PORT} to this PC in your router. Anyone who knows the address can join.`)) }
+/// Wie ungleich sind die Ären? Zwei Größen mit eigenem Maßstab, stärkste Ära oben. Rechts die Waffen der angeklickten.
+function aeren() {
+  const w = A.werte, a = w[0], b = w.at(-1), mal = (x, y) => (x / y).toFixed(1), s = spiel(blick), waffe = s.waffen
+  const balken = (z, k) => h('span', {}, h('s', { style: `width:calc(${z[k] / Math.max(...w.map(x => x[k]))} * var(--b, 72%))${z.aera === blick ? ';background:' + spiel(z.aera).farbe : ''}` }), z[k])
+  return [h('div', { class: 'werte' },
+      h('div', {}, h('div', { class: 'wert kopfz' }, h('span', {}, 'Era'), h('span', {}, 'Running speed', h('small', {}, 'units per second')), h('span', {}, 'Weapons', h('small', {}, 'damage per second'))),
+        w.map(z => h('button', { class: 'wert', id: 'wert' + z.aera, 'aria-pressed': String(z.aera === blick), 'aria-label': `${spiel(z.aera).titel}: speed ${z.tempo}, damage per second ${z.schaden}`, onclick: () => { blick = z.aera; zeichne() } }, h('span', {}, punkt(z.aera), spiel(z.aera).kurz), balken(z, 'tempo'), balken(z, 'schaden')))),
+      h('aside', { class: 'detail' }, h('i', { style: raum(blick) }), h('div', {}, h('h2', { style: 'color:' + s.farbe }, s.titel), h('p', { class: 'g' }, s.gefuehl),
+        h('dl', {}, A.waffenArten.map((t, i) => waffe[i] ? [h('dt', {}, t), h('dd', {}, waffe[i])] : [])), h('p', { class: 'g' }, 'With the full arsenal also'), h('p', {}, waffe[6]),
+        knopf('nimmAera', e.aera === blick ? 'This is your era' : da(blick) ? 'Play as ' + s.kurz : 'Not set up', () => setze({ aera: blick }), { style: 'margin-top:14px;width:100%', disabled: e.aera === blick || !da(blick) })))),
+    h('div', { class: 'paar' }, h('p', { class: 'g' }, 'Most unfair match-up'), h('b', {}, `${spiel(a.aera).titel} against ${spiel(b.aera).titel}`),
+      h('p', {}, `${spiel(a.aera).titel} runs ${mal(a.tempo, b.tempo)} times as fast and deals ${mal(a.schaden, b.schaden)} times the damage, if both play with original weapons and original speed.`)),
+    h('div', {}, h('h2', {}, 'With your rules'), h('p', { style: 'margin:6px 0 12px' }, A.regeln[+e.echtesTempo][+e.echterRueckstoss][+e.echteHeilung][waffen()]),
+      h('p', { class: 'g', style: 'font-size:14px' }, 'Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).'))]
+}
+function einstellungen() {
+  return h('div', { class: 'zwei' }, h('nav', { class: 'nav', 'aria-label': 'Settings' }, Object.entries(EINSTELLUNGEN).map(([k, [n]]) => (k !== 'hd' || !tragbar()) && h('button', { id: 'teil-' + k, 'aria-pressed': String(teil === k), onclick: () => { teil = k; $('mitte').scrollTop = 0; zeichne() } }, n))), h('div', {}, EINSTELLUNGEN[teil][1]()))
+}
+const datei = (zeichen, sinn, name, unter, ...k) => h('div', { class: 'datei' }, h('span', { role: 'img', 'aria-label': sinn }, zeichen), h('div', {}, name, unter), ...k)
 function spieleListe() {
-  if (tragbar()) return [h('p', { class: 'grau' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), ...nachJahr((s, i) => da(i) && h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': 'OK' }, '✓'), h('div', {}, s.titel))).filter(Boolean)]
-  return [h('p', { class: 'grau' }, 'You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this PC.'),
-    h('div', { id: 'spalten' }, nachJahr((s, i) => { const f = fehler[i], ohne = s.freiwillig && !daten(i)
-      return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': ohne ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking' }, ohne ? '○' : f ? '⚠' : geprueft ? '✓' : '…'),
-        h('div', {}, s.titel, h('small', { class: f ? '' : 'pfad', title: windows(daten(i)) }, ohne ? 'Optional' : f || windows(daten(i)))),
-        s.freiwillig && !ohne && h('button', { id: 'weg' + i, 'aria-label': 'Play without ' + s.titel, onclick: () => { setze({ daten: { ...e.daten, [s.id]: '' } }); pruefe() } }, 'Remove'),
-        h('button', { id: 'waehle' + i, 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei, onclick: () => waehle(i) }, 'Choose …')) }))]
+  if (tragbar()) return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), nachJahr((s, i) => da(i) && datei('✓', 'OK', s.titel))]
+  return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this PC.'),
+    h('div', { class: 'regeln', style: 'grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))' }, nachJahr((s, i) => { const f = fehler[i], leer = s.freiwillig && !daten(i)
+      return datei(leer ? '○' : f ? '⚠' : geprueft ? '✓' : '…', leer ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking', s.titel, h('small', { class: f && !leer ? 'ganz' : '', title: windows(daten(i)) }, leer ? 'Optional: ' + s.datei : f || windows(daten(i))),
+        s.freiwillig && !leer && knopf('weg' + i, 'Remove', () => { setze({ daten: { ...e.daten, [s.id]: '' } }); pruefe() }, { 'aria-label': 'Play without ' + s.titel }),
+        knopf('waehle' + i, 'Choose …', () => waehle(i), { 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei })) }))]
 }
 function hdPakete() {
   const setzeHd = (k, p) => { const hd = { ...e.daten.hd }; if (p) hd[k] = p; else delete hd[k]; setze({ daten: { ...e.daten, hd } }); pruefe() }
   const nimm = async (k, was) => { const p = await ruf(was); if (!p) return; if (p[0] === '!') { meldung = p.slice(1); fuss() } else setzeHd(k, p) }
-  return [h('p', { class: 'grau' }, 'Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip or .pk3 file or its unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.'),
-    ...nachJahr((s, i) => { if (!s.hd) return null; const p = e.daten.hd?.[s.hd], t = hdStand[i] || 'Checking …', f = p && t[0] === '!'
-      return h('div', { class: 'kopfzeile' }, h('span', { role: 'img', 'aria-label': !p ? 'No pack' : f ? 'Problem' : 'OK' }, !p ? '○' : f ? '⚠' : '✓'),
-        h('div', {}, s.titel, h('small', { title: p ? windows(p) : '' }, !p ? !da(i) ? 'Add the game first' : { doom: 'Packs for GZDoom, with a hires folder', duke: 'Packs for EDuke32, with .def files', hexen: 'Packs with a textures folder', blood: 'Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files' }[s.hd] : f ? t.slice(1) : t)),
-        p && h('button', { id: 'hdWeg' + i, 'aria-label': 'Remove the HD pack for ' + s.titel, onclick: () => setzeHd(s.hd) }, 'Remove'),
-        h('button', { id: 'hdDatei' + i, disabled: !da(i), 'aria-label': `${s.titel}: choose a pack file`, onclick: () => nimm(s.hd, 'datei') }, 'File …'), h('button', { id: 'hdOrdner' + i, disabled: !da(i), 'aria-label': `${s.titel}: choose a pack folder`, onclick: () => nimm(s.hd, 'ordner') }, 'Folder …')) }).filter(Boolean),
-    h('p', { class: 'grau' }, 'The next start after a change converts the data again, which takes a few minutes. Skies and 3D models from packs are not used.')]
-}
-/// Wie ungleich sind die Ären? Zwei Größen mit eigenem Maßstab, stärkste Ära oben. Farbig ist nur das unfairste Paar.
-function info() {
-  const w = A.werte, a = w[0], b = w.at(-1), mal = (x, y) => (x / y).toFixed(1), punkt = i => h('span', { class: 'punkt', style: `background:${spiel(i).farbe}` })
-  const balken = (z, k) => h('div', {}, h('s', { style: `width:${z[k] / Math.max(...w.map(x => x[k])) * 72}%${z === a || z === b ? ';background:' + spiel(z.aera).farbe : ''}` }), z[k])
-  return [h('div', { class: 'karte' }, h('small', {}, 'Most unfair match-up'), h('b', {}, punkt(a.aera), ' ', spiel(a.aera).titel, h('span', { class: 'grau' }, ' against '), punkt(b.aera), ' ', spiel(b.aera).titel),
-      h('div', {}, `${spiel(a.aera).titel} runs ${mal(a.tempo, b.tempo)} times as fast and deals ${mal(a.schaden, b.schaden)} times the damage, if both play with original weapons and original speed.`)),
-    h('div', { id: 'werte' }, h('span'), h('span', {}, h('strong', {}, 'Running speed'), h('small', {}, 'units per second')), h('span', {}, h('strong', {}, 'Weapons'), h('small', {}, 'damage per second')),
-      w.map(z => [h('div', {}, punkt(z.aera), spiel(z.aera).titel), balken(z, 'tempo'), balken(z, 'schaden')])
-        .flat()),
-    h('small', {}, 'Original values, strongest era first. Weapons: the middle one of all guns, if every shot hits. Aim, range, splash and head shots are not counted, nor is the sprint in Enemy Territory (352).'),
-    h('p', {}, h('strong', { style: 'display:block' }, 'With your rules'), A.regeln[+e.echtesTempo][+e.echterRueckstoss][+e.echteHeilung][waffen()])]
+  return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'Doom II, Duke Nukem 3D, Hexen II and Blood have the coarsest pictures. If you own an HD texture pack for one of them, choose its .zip or .pk3 file or its unpacked folder. Whatever is missing in the pack keeps its original picture. Only you see the change, so friends can join without it.'),
+    nachJahr((s, i) => { if (!s.hd) return null; const p = e.daten.hd?.[s.hd], t = hdStand[i] || 'Checking …', f = p && t[0] === '!'
+      return datei(!p ? '○' : f ? '⚠' : '✓', !p ? 'No pack' : f ? 'Problem' : 'OK', s.titel, h('small', { class: 'ganz', title: p ? windows(p) : '' }, !p ? !da(i) ? 'Add the game first' : { doom: 'Packs for GZDoom, with a hires folder', duke: 'Packs for EDuke32, with .def files', hexen: 'Packs with a textures folder', blood: 'Packs for NBlood or Raze, with .def files. Unpack a pack that contains further .zip files' }[s.hd] : f ? t.slice(1) : t),
+        p && knopf('hdWeg' + i, 'Remove', () => setzeHd(s.hd), { 'aria-label': 'Remove the HD pack for ' + s.titel }),
+        knopf('hdDatei' + i, 'File …', () => nimm(s.hd, 'datei'), { disabled: !da(i), 'aria-label': `${s.titel}: choose a pack file` }), knopf('hdOrdner' + i, 'Folder …', () => nimm(s.hd, 'ordner'), { disabled: !da(i), 'aria-label': `${s.titel}: choose a pack folder` })) }),
+    h('p', { class: 'g', style: 'margin-top:12px' }, 'The next start after a change converts the data again, which takes a few minutes. Skies and 3D models from packs are not used.')]
 }
 function ueber() {
   const link = (text, url) => h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, text)
-  return [h('p', {}, h('b', { style: 'display:block;font-size:20px' }, 'Quadverse'), h('span', { class: 'grau' }, 'Version __VERSION__')), h('p', {}, 'One arena, a different era for everyone.'),
-    h('p', { class: 'grau' }, 'Free and open source, made by Maik Klotz. Quadverse contains no original game data. All games and their names belong to their owners.'),
+  return h('div', { style: 'display:grid;gap:14px' }, h('p', {}, h('b', { style: 'display:block;font-size:22px' }, 'Quadverse'), h('span', { class: 'g' }, 'Version __VERSION__')), h('p', {}, 'One arena, a different era for everyone.'),
+    h('p', { class: 'g' }, 'Free and open source, made by Maik Klotz. Quadverse contains no original game data. All games and their names belong to their owners.'),
     h('p', {}, link('quadverse.org', 'https://quadverse.org'), link('GitHub', 'https://github.com/klotzbrocken/Quadverse'), link('Buy me a coffee', 'https://ko-fi.com/N4N11K1NC')),
-    h('p', {}, h('b', { style: 'display:block;margin-bottom:6px' }, 'Updates'), link('Look for a new version', 'https://github.com/klotzbrocken/Quadverse/releases/latest'))]
+    h('p', {}, h('b', { style: 'display:block;margin-bottom:6px' }, 'Updates'), link('Look for a new version', 'https://github.com/klotzbrocken/Quadverse/releases/latest')))
 }
 function allgemein() {
-  const t = (titel, hilfe, feld) => h('div', { style: 'margin-top:16px' }, h('b', { style: 'display:block' }, titel), feld, h('div', { class: 'grau' }, hilfe))
-  return [h('div', { class: 'kopfzeile', style: 'align-items:end' }, h('div', { style: 'flex:none;width:240px' }, h('b', { style: 'display:block;margin-bottom:6px' }, 'Your name'), nameFeld()), haken('voll', 'Full screen', e.vollbild, w => setze({ vollbild: w }))),
-    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none and gets a thin red plus.' : 'The Quake III crosshair in every era.', wahl('Crosshair', 'kreuz', [[true, 'From the era'], [false, 'Standard']], e.fadenkreuzDerAera, w => setze({ fadenkreuzDerAera: w }), true)),
-    t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', wahl('Weapon hand', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], e.hand, w => setze({ hand: w }), true)),
-    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', wahl('Bobbing while running', 'wackeln', [[true, 'On'], [false, 'Off']], e.wackeln, w => setze({ wackeln: w }), true)),
-    t('Switch weapon on pickup', e.waffenwechsel ? 'A weapon you pick up is drawn at once.' : 'You keep your weapon until you change it. An empty one still changes by itself.', wahl('Switch weapon on pickup', 'wechsel', [[true, 'On'], [false, 'Off']], e.waffenwechsel, w => setze({ waffenwechsel: w }), true)),
-    t('Music', e.musik ? 'The music of the originals plays during the match.' : 'No music. All other sounds stay.', wahl('Music', 'musik', [[true, 'On'], [false, 'Off']], e.musik, w => setze({ musik: w }), true)),
-    t('Hit sound', e.trefferton ? 'A short beep tells you that you hit someone.' : 'No beep when you hit someone, as in most of the originals.', wahl('Hit sound', 'trefferton', [[true, 'On'], [false, 'Off']], e.trefferton, w => setze({ trefferton: w }), true)),
-    !tragbar() && h('div', { class: 'kopfzeile', style: 'margin-top:16px;align-items:start' }, h('div', {}, h('b', { style: 'display:block' }, 'Portable copy'), h('div', { class: 'grau' }, 'One folder with everything inside, for example for a USB stick. It takes about 4 GB and runs on any PC with Windows 10 or 11. It contains parts of your games, so keep it to yourself.')),
-      h('button', { id: 'koffer', disabled: $('los').disabled, title: $('los').disabled ? 'First set everything up so that you can press Play' : '', onclick: koffer }, 'Make portable …'))].filter(Boolean)
+  const an = [[true, 'On'], [false, 'Off']], t = (n, hilfe, name, werte, k) => h('div', {}, h('h2', {}, n), wahl(n, name, werte, e[k], w => setze({ [k]: w })), h('p', { class: 'g', style: 'font-size:14px' }, hilfe))
+  return h('div', { class: 'sp' }, h('div', {}, h('h2', { style: 'margin-bottom:6px' }, 'Your name'), nameFeld()), h('div', {}, h('h2', { style: 'margin-bottom:12px' }, 'Full screen'), schalter('voll', 'Full screen', e.vollbild, w => setze({ vollbild: w }))),
+    t('Crosshair', e.fadenkreuzDerAera ? 'Each era shows its own. Doom had none and gets a thin red plus.' : 'The Quake III crosshair in every era.', 'kreuz', [[true, 'From the era'], [false, 'Standard']], 'fadenkreuzDerAera'),
+    t('Weapon hand', 'Left and centre work where the originals had them: Quake II and Unreal. Centre hides the weapon in Quake II, as it did then.', 'hand', [[2, 'Left'], [1, 'Centre'], [0, 'Right'], [3, 'Hidden']], 'hand'),
+    t('Bobbing while running', e.wackeln ? 'View and weapon sway as in each original.' : 'View and weapon stay still.', 'wackeln', an, 'wackeln'),
+    t('Switch weapon on pickup', e.waffenwechsel ? 'A weapon you pick up is drawn at once.' : 'You keep your weapon until you change it. An empty one still changes by itself.', 'wechsel', an, 'waffenwechsel'),
+    t('Music', e.musik ? 'The music of the originals plays during the match.' : 'No music. All other sounds stay.', 'musik', an, 'musik'),
+    t('Hit sound', e.trefferton ? 'A short beep tells you that you hit someone.' : 'No beep when you hit someone, as in most of the originals.', 'trefferton', an, 'trefferton'),
+    !tragbar() && h('div', {}, h('h2', {}, 'Portable copy'), h('p', { class: 'g', style: 'font-size:14px;margin:4px 0 8px' }, 'One folder with everything inside, for example for a USB stick. It takes about 4 GB and runs on any PC with Windows 10 or 11. It contains parts of your games, so keep it to yourself.'), knopf('koffer', 'Make portable …', koffer)))
 }
 async function koffer() {
   try {
     const p = await ruf('ordner'); if (!p) return
     if (p[0] === '!') { meldung = p.slice(1); fuss(); return }
-    $('fenster').close(); meldung = ''; await sichern; await ruf('koffer', p); await frageStand()
+    meldung = ''; await sichern; await ruf('koffer', p); await frageStand()
   } catch { meldung = 'The launcher does not answer. Please close this window and start Quadverse again.'; fuss() }
 }
 
-$('kEin').onclick = () => oeffne('allgemein'); $('los').onclick = spiele
-$('fenster').onclose = () => { if (!$('fenster').open) offen = ''; zeichne() }   // kommt erst nach dem Schließen an
+$('kEin').onclick = () => geh('allgemein'); $('los').onclick = spiele
 $('fenster').onclick = x => { const r = $('fenster').getBoundingClientRect(); if (x.target === $('fenster') && (x.clientX < r.left || x.clientX > r.right || x.clientY < r.top || x.clientY > r.bottom)) $('fenster').close() }   // Klick daneben schließt
-document.addEventListener('keydown', x => { if (x.key === 'Enter' && !/BUTTON|SELECT/.test(x.target.tagName) && !document.querySelector('dialog[open]')) { x.target.blur?.(); if (!$('los').disabled) spiele() } })
+document.addEventListener('keydown', x => { if (document.querySelector('dialog[open]')) return; if (x.key === 'Escape' && seite !== 'start' && !belegt()) zurueck(); else if (x.key === 'Enter' && seite === 'start' && !/BUTTON|SELECT/.test(x.target.tagName)) { x.target.blur?.(); if (!$('los').disabled) spiele() } })
 window.addEventListener('focus', () => { if (geprueft && Object.keys(fehler).length) pruefe() })   // Laufwerk inzwischen angesteckt?
 for (const art of ['contextmenu', 'dragover', 'drop']) document.addEventListener(art, x => x.preventDefault())   // ein Bild neben der Kachel soll das Fenster nicht ersetzen
 ;(async () => {
@@ -401,6 +443,6 @@ for (const art of ['contextmenu', 'dragover', 'drop']) document.addEventListener
   try { await leseCovers() } catch { }
   try { await frageStand() } catch { }
   zeichne(); immer(frageStand, 700); immer(suche, 3000)
-  await pruefe(); if (Object.keys(fehler).length) oeffne('spiele')   // ohne Spieldaten geht nichts, also gleich dorthin
+  await pruefe(); if (Object.keys(fehler).length) geh('spiele')   // ohne Spieldaten geht nichts, also gleich dorthin
 })()
 </script>

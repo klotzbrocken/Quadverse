@@ -201,18 +201,18 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
         let spiele = Spiel.allCases.map { s -> [String: Any] in
             let c = NSColor(s.farbe).usingColorSpace(.sRGB)!
             return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,
-                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? ""]
+                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? "", "waffen": s.waffen]
         }
         let regeln = [false, true].map { t in [false, true].map { k in [false, true].map { h in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.echterRueckstoss = k; r.echteHeilung = h; r.waffen = w; return Aerenwert.regeln(r) } } } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
-        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "figuren": Einstellungen.figuren, "spiele": spiele, "nachJahr": Spiel.nachJahr.map(\.rawValue), "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
+        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "waffenArten": Spiel.waffenArten, "figuren": Einstellungen.figuren, "spiele": spiele, "nachJahr": Spiel.nachJahr.map(\.rawValue), "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info, "ctf": $0.ctf] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }
     exit(0)
 }
 if args.count == 3, args[1] == "--icon" { try MainActor.assumeIsolated { try symbol(URL(filePath: args[2])) }; exit(0) }
-if (4...5).contains(args.count), args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(args[2] == "-" ? .standard : Spielstart(ordner: URL(filePath: args[2])), URL(filePath: args[3]), teil: args.count > 4 ? .init(rawValue: args[4]) : nil) }; exit(0) }
+if (4...6).contains(args.count), args[1] == "--bild" { _ = NSApplication.shared; try MainActor.assumeIsolated { try starterBild(args[2] == "-" ? .standard : Spielstart(ordner: URL(filePath: args[2])), URL(filePath: args[3]), teil: args.count > 4 ? .init(rawValue: args[4]) : nil, gross: args.count > 5 ? args[5] : nil) }; exit(0) }
 if args.count == 2, args[1] == "--suche" { for p in Netz.frage(nil) { print(p.adresse, p.name, p.karte, p.spieler, separator: " | ") }; exit(0) }   // Spiele im Heimnetz
 if args.count == 4, args[1] == "--koffer" {   // derselbe Weg wie „Make portable“, für Tests
     let s = Spielstart(ordner: URL(filePath: args[2])); var alt = -1
