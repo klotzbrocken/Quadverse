@@ -122,12 +122,12 @@ struct StarterView: View {
         static let einstellungen = [allgemein, spiele, hd, ueber]
         var titel: String { switch self { case .arena: "Arena"; case .bots: "Bots"; case .regeln: "Rules"; case .freunde: "Invite friends"; case .aeren: "Eras and weapons"; default: "Settings" } }
     }
-    static let breite = 940, hoehe = 710, mindestens = (720, 572)   // dazu kommen 28 Punkte Titelleiste
+    static let breite = 940, hoehe = 710   // dazu kommen 28 Punkte Titelleiste
     @State private var l: Lage
     @State private var offen: Teil?; @State private var weg: [Teil?] = []; @State private var zeigtAuf: Spiel?   // weg: wohin Back führt
-    @State private var gross: CGSize
+    private let gross: CGSize   // andere Größen nur für Tests
     @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var blick: Spiel
-    @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); _gross = State(initialValue: gross); _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
+    @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); self.gross = gross; _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
     private var niedrig: Bool { gross.height < 632 }
     private var rand: CGFloat { gross.width < 860 ? 20 : 28 }
 
@@ -145,8 +145,7 @@ struct StarterView: View {
             if let offen { inhalt(offen).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { rollend { startansicht } }
             fuss.padding(.horizontal, rand).padding(.vertical, niedrig ? 10 : 14).background(.black.opacity(0.35))
         }
-        .frame(minWidth: CGFloat(Self.mindestens.0), maxWidth: .infinity, minHeight: CGFloat(Self.mindestens.1), maxHeight: .infinity)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { gross = $0 }
+        .frame(width: gross.width, height: gross.height)   // auf jeder Seite gleich groß
         .background(Color(red: 0.085, green: 0.082, blue: 0.09))
         .tint(l.e.aera.farbe).preferredColorScheme(.dark)
         .disabled(l.fortschritt != nil || l.laeuft)
@@ -694,7 +693,7 @@ struct NurZeichen: LabelStyle { let nur: Bool; func makeBody(configuration c: Co
 let spielname = "Quadverse"
 struct StarterApp: App {
     var body: some Scene {
-        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentMinSize).defaultSize(width: CGFloat(StarterView.breite), height: CGFloat(StarterView.hoehe + 28)).windowStyle(.hiddenTitleBar)
+        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
             .commands { CommandGroup(after: .appInfo) { if let d = Updates.da.dienst { Button("Check for Updates …") { d.checkForUpdates(nil) } } } }
     }
 }
