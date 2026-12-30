@@ -132,7 +132,7 @@ struct StarterView: View {
         static let einstellungen = [allgemein, spiele, hd, ueber]
         var titel: String { switch self { case .arena: "Arena"; case .bots: "Bots"; case .regeln: "Rules"; case .freunde: "Invite friends"; case .aeren: "Eras and weapons"; default: "Settings" } }
     }
-    static let breite = 940, hoehe = 710   // dazu kommen 28 Punkte Titelleiste
+    static let breite = 1160, hoehe = 710   // dazu kommen 28 Punkte Titelleiste. Breiter statt höher: Eine dritte Reihe Hüllen passt nicht auf ein MacBook Air (833 Punkte nutzbar).
     @State private var l: Lage
     @State private var offen: Teil?; @State private var weg: [Teil?] = []; @State private var zeigtAuf: Spiel?   // weg: wohin Back führt
     private let gross: CGSize   // andere Größen nur für Tests
@@ -184,8 +184,8 @@ struct StarterView: View {
     }
     @ViewBuilder private var startansicht: some View {
         block("Your era", l.e.aera.gefuehl) {
-            let spiele = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }   // immer zwei Reihen, mehr Spiele machen die Hüllen schmaler
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: max(8, (spiele.count + 1) / 2)), spacing: 7) { ForEach(spiele) { karte($0) } }
+            let spiele = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }   // immer zwei Reihen: bis 20 Spiele in voller Größe, danach werden die Hüllen schmaler
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: max(10, (spiele.count + 1) / 2)), spacing: 7) { ForEach(spiele) { karte($0) } }
         } neben: {
             Button("Weapons and speed") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline()
             Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren(l.e.aera, openArena: l.openArena)[$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
@@ -335,7 +335,7 @@ struct StarterView: View {
                         ForEach(gezeigt) { s in
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(spacing: 12) { RaumBild(spiel: s, breite: 64, hoehe: 36).clipShape(.rect(cornerRadius: 6)); Text(s.titel).font(.system(size: 16, weight: .bold)).foregroundStyle(s.farbe).accessibilityAddTraits(.isHeader) }
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 236), spacing: 8)], spacing: 8) { ForEach(sicht.filter { $0.heimat == s }) { m in wahlkarte(m.titel, art(m), l.e.map == m.id) { l.e.map = m.id }.help(m.info) } }
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 8)], spacing: 8) { ForEach(sicht.filter { $0.heimat == s }) { m in wahlkarte(m.titel, art(m), l.e.map == m.id) { l.e.map = m.id }.help(m.info) } }
                             }.id(s)
                         }
                         if gezeigt.isEmpty { Text("No arena fits. Switch the filter off to see all.").foregroundStyle(.secondary) }
@@ -346,11 +346,11 @@ struct StarterView: View {
         }
     }
     /// Liste links neben Arenen und Einstellungen
-    private func leiste(@ViewBuilder _ c: () -> some View) -> some View { ScrollView { VStack(spacing: 2, content: c).padding(.vertical, 14) }.scrollBounceBehavior(.basedOnSize).frame(width: 178).padding(.leading, rand - 8).padding(.trailing, 16) }
+    private func leiste(@ViewBuilder _ c: () -> some View) -> some View { ScrollView { VStack(spacing: 1, content: c).padding(.vertical, 14) }.scrollBounceBehavior(.basedOnSize).frame(width: 178).padding(.leading, rand - 8).padding(.trailing, 16) }
     private func nav(_ t: String, _ farbe: Color?, _ zahl: String, _ an: Bool, _ tu: @escaping () -> Void) -> some View {
         Button(action: tu) {
             HStack(spacing: 8) { if let farbe { Circle().fill(farbe).frame(width: 10, height: 10) }; Text(t).fontWeight(an ? .semibold : .regular); Spacer(minLength: 0); Text(zahl).foregroundStyle(.secondary).monospacedDigit() }
-                .font(.system(size: 14)).padding(.horizontal, 10).frame(height: 32).background(.white.opacity(an ? 0.16 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
+                .font(.system(size: 14)).padding(.horizontal, 10).frame(height: 29).background(.white.opacity(an ? 0.16 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
         }.buttonStyle(.plain).accessibilityAddTraits(an ? .isSelected : [])
     }
     /// Karte mit Titel und Erklärung, mit Haken, wenn sie gewählt ist
@@ -450,7 +450,7 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var breit: [GridItem] { [GridItem(.adaptive(minimum: 300), spacing: 32, alignment: .top)] }
     @ViewBuilder private var regeln: some View {
-        let fair = l.e.waffen == .fair && !l.e.echtesTempo, karten = [GridItem(.adaptive(minimum: 240), spacing: 8)]
+        let fair = l.e.waffen == .fair && !l.e.echtesTempo, karten = [GridItem(.adaptive(minimum: 205), spacing: 8)]
         block("Style", fair || l.e.wieOriginal ? "Sets weapons and speed in one go." : "Your own mix. Pick one of these to start over.") {
             HStack(spacing: 8) {
                 wahlkarte("Balanced", "Five fair weapons, and all eras are about equally fast.", fair) { l.e.wieOriginal = false }
