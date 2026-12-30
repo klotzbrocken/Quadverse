@@ -443,6 +443,9 @@ struct StarterView: View {
             wahl("Switch weapon on pickup", l.e.waffenwechsel ? "A weapon you pick up is drawn at once." : "You keep your weapon until you change it. An empty one still changes by itself.") {
                 Picker("Switch weapon on pickup", selection: $l.e.waffenwechsel) { Text("On").tag(true); Text("Off").tag(false) }
             }
+            wahl("Music", l.e.musik ? "The music of the originals plays during the match." : "No music. All other sounds stay.") {
+                Picker("Music", selection: $l.e.musik) { Text("On").tag(true); Text("Off").tag(false) }
+            }
             wahl("Hit sound", l.e.trefferton ? "A short beep tells you that you hit someone." : "No beep when you hit someone, as in most of the originals.") {
                 Picker("Hit sound", selection: $l.e.trefferton) { Text("On").tag(true); Text("Off").tag(false) }
             }

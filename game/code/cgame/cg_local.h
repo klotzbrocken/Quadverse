@@ -1091,6 +1091,7 @@ extern	vmCvar_t		cg_runroll;
 extern	vmCvar_t		cg_bobup;
 extern	vmCvar_t		cg_eraBob;
 extern	vmCvar_t		cg_hitSound;
+extern	vmCvar_t		cg_eraMusic;
 extern	vmCvar_t		cg_eraHand;
 extern	vmCvar_t		cg_eraCross;
 extern	vmCvar_t		cg_bobpitch;

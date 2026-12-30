@@ -816,6 +816,10 @@ static void LoadMusic( void ) {
 qboolean CG_EraMusic( void ) {
 	const char	*intro, *loop;
 
+	if ( !cg_eraMusic.integer ) {	// eigener Schalter, damit s_musicVolume bleibt, wie es im Spiel gestellt ist
+		trap_S_StartBackgroundTrack( "", "" );
+		return qtrue;
+	}
 	if ( !songs[0][0][0] ) {
 		return qfalse;
 	}

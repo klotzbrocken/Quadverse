@@ -96,6 +96,7 @@ vmCvar_t	cg_runroll;
 vmCvar_t	cg_bobup;
 vmCvar_t	cg_eraBob;
 vmCvar_t	cg_hitSound;
+vmCvar_t	cg_eraMusic;
 vmCvar_t	cg_eraHand;
 vmCvar_t	cg_eraCross;
 vmCvar_t	cg_bobpitch;
@@ -248,6 +249,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_bobup , "cg_bobup", "0.005", CVAR_CHEAT },
 	{ &cg_eraBob, "cg_eraBob", "1", CVAR_ARCHIVE },
 	{ &cg_hitSound, "cg_hitSound", "0", CVAR_ARCHIVE },
+	{ &cg_eraMusic, "cg_eraMusic", "1", CVAR_ARCHIVE },
 	{ &cg_eraHand, "cg_eraHand", "0", CVAR_ARCHIVE },
 	{ &cg_eraCross, "cg_eraCross", "1", CVAR_ARCHIVE },
 	{ &cg_bobpitch, "cg_bobpitch", "0.002", CVAR_ARCHIVE },

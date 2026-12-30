@@ -34,7 +34,7 @@ struct Einstellungen: Codable, Equatable {
         map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1"
     }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
-    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, figur = 0   // 0 bis 2, siehe figuren
+    var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, musik = true, figur = 0   // 0 bis 2, siehe figuren
     var bots = [Bot(), Bot(), Bot()]
 
     struct Karte: Identifiable { let id: String, titel: String, heimat: Spiel, info: String; var datei = "", ctf = false; var neu: Bool { datei.hasSuffix(".map") } }   // datei: Name bei Unreal, wenn er anders lautet. Bei Blood das Musikstück. neu: nur im Remaster von Turok 2
@@ -100,7 +100,7 @@ struct Einstellungen: Codable, Equatable {
 
     /// Konsolenbefehle für den Start. `addbot` braucht eine geladene Map.
     var befehle: String {
-        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "seta cg_autoswitch \(waffenwechsel ? 1 : 0)", "seta cg_hitSound \(trefferton ? 1 : 0)", "setu fig \(figur)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
+        let ich = ["seta name \"\(Self.sauber(name))\"", "setu era \(aera.rawValue)", "setu qv \(Importer.version)", "setu worlds \(welten)", "seta cg_eraBob \(wackeln ? 1 : 0)", "seta cg_eraHand \(hand == .aus ? 0 : hand.rawValue)", "seta cg_drawGun \(hand == .aus ? 0 : 1)", "seta cg_eraCross \(fadenkreuzDerAera ? 1 : 0)", "seta cg_autoswitch \(waffenwechsel ? 1 : 0)", "seta cg_hitSound \(trefferton ? 1 : 0)", "seta cg_eraMusic \(musik ? 1 : 0)", "setu fig \(figur)", "bind 4 \"weapon 4\"", "bind 0 \"weapon 10\"", "bind q \"slip\"", "bind e \"slip -1\""]   // welche Waffe auf welcher Taste liegt, entscheidet im Spiel die Welt
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         let ctf = spielart == .flaggen
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype \(ctf ? 4 : 0)", "set capturelimit \(eroberungen)", "set g_teamAutoJoin 1", "set g_friendlyFire 0", "set fraglimit \(spielart == .uebernahme || ctf ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
