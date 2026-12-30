@@ -82,6 +82,9 @@ extension Importer {
                 try flagge("b2", t, m.modell("gen/b2/flag" + t, (0..<Self.flaggenBilder).map { try m.lage("flapping", d * Float($0) / Float(Self.flaggenBilder)).punkte.map(Abc.quake) }), b); try tafel("b2", t, b)
                 for (n, q) in [("caleb1", "CAL"), ("ophelia", "OPH"), ("ishmael", "ISH")] { let z = "gen/b2/\(n)_\(t).tga"; try schreib(z, g.dtx("SKINS/CHARACTERS/\(q)TEAM_\(["R", "B"][nr]).DTX").tga(Unreal.palette, mal: 1).0); teamhaut["gen/b2/\(n).tga", default: ["", ""]][nr] = z }
             }
+            if let g = avp1 {   // Im Original gibt es keine Fahnen: Das Tuch trägt die Schriftzeichen aus dem Tempel der Predatoren
+                let b = gefaerbt("av", try g.rim("envrnmts/statue/heiroglf")) { c in hell * min(1.2, (0.3 * c.x + 0.59 * c.y + 0.11 * c.z) / 110) }; try flagge("av", t, tuch("gen/av/flag" + t, "av"), b); try tafel("av", t, b)
+            }
             if let u = unreal4 {
                 let sh = "gen/u4/flag" + t; if let m = try? flaggenNetz(u, sh) { try flagge("u4", t, m, u.bild("XGameShaders.\(["Red", "Blue"][nr])Flag", bis: 512, maske: true)) }
                 let tafel = try u.bild("HudContent.Generic.HUD", bis: 512, weich: true)
@@ -218,7 +221,7 @@ extension Importer {
     func mannschaften() throws {
         var platz: [String: String] = [:], name = "", rumpf = ""
         for z in shader.split(separator: "\n", omittingEmptySubsequences: false) { if z == "{" { rumpf = "" } else if z == "}" { if platz[name] == nil { platz[name] = rumpf } } else if z.first == " " { rumpf += z + "\n" } else { name = String(z) } }
-        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl", "u1", "b2"] { for figur in ["", "2", "3"] {
+        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl", "u1", "b2", "av"] { for figur in ["", "2", "3"] {
             guard let roh = try? Data(contentsOf: ziel.appending(path: "gen/\(e)/player\(figur).md3")) else { continue }
             let d = Bytes(roh); var o = d.i32(100), sh: [String] = []; for _ in 0..<d.i32(84) { sh.append(d.name(o + d.i32(o + 92), 64)); o += d.i32(o + 104) }
             let eigen = sh.contains { s in teamhaut.keys.contains { platz[s]?.contains($0) == true } }
