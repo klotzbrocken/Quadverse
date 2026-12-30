@@ -25,7 +25,7 @@ extension Spiel {
         ["Crowbar", "MP5", "SPAS-12", "Hivehand", "RPG", "Crossbow", "Glock, .357 Magnum, hand grenades, Gluon Gun, Tau Cannon, Satchel Charge, Tripmine, Snarks"],
         ["Dispersion Pistol", "Minigun", "Flak Cannon", "Stinger", "Eightball Gun", "Rifle", "AutoMag, ASMD, Razorjack, GES BioRifle"],
         ["Knife", "M16", "Sawed-off Shotgun", "Tesla Cannon", "Napalm Cannon", "BMG Sniper Rifle", "Beretta, Flare Gun, Howitzer, Bug Spray, Death-Ray, Singularity Cannon, Proximity Bomb, Remote Bomb"],
-        ["Wrist Blades", "Plasma Pistol", "Speargun", "Plasma Caster", "Smart Disc", "", "Combistick"],
+        ["Wrist Blades", "Plasma Pistol", "Speargun", "Plasma Caster", "Smart Disc", "", "Combistick. The Marine has a Cudgel, Pulse Rifle, Pistol, Smartgun, SADAR, Two Pistols, Flamethrower, Grenade Launcher, Minigun and Skeeter"],
         ["Fists", "Assault Rifle", "Shotgun", "Pulse Rifle", "Rocket Launcher", "Sniper Rifle", "Magnum, HV Gun, HV grenades, Speargun, Spider Mines, Quantum Destabilizer"],
     ]
 }

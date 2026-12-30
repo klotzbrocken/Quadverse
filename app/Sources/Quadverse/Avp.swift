@@ -156,7 +156,7 @@ struct Rif {
 }
 
 extension Importer {
-    /// Der Predator, seine Waffen, Waren, Anzeige und Klänge aus Aliens versus Predator. Die Dateien heißen wie bei UT2004.
+    /// Predator und Marine, ihre Waffen, Waren, Anzeige und Klänge aus Aliens versus Predator. Die Dateien heißen wie bei UT2004.
     func avp(_ g: Avp) throws {
         // Der Sternenhimmel aus dem Menü, ohne die Nebel: So sieht man an den Kanten des Himmels keine Naht
         let nacht = try g.rim("menus/starfield"); var himmel = Bild(360, 360)
@@ -170,7 +170,7 @@ extension Importer {
             try modell(e, name, m, m.flaechen.compactMap { f in try bilder.first { haut($0) + art == f.shader }.map { b in var h = try g.rim(b); if let t = ton { h.px = h.px.map { c in let c = Int(c); return Unreal.farbe(min(255, Int(Float((c >> 10) << 3) * t.x)), min(255, Int(Float((c >> 5 & 31) << 3) * t.y)), min(255, Int(Float((c & 31) << 3) * t.z))) } }; return (f.shader, h) } })
         }
 
-        // Figur: Alle drei sind Predatoren, sie unterscheiden sich in der Farbe. Reihenfolge und Anzahl der Bilder stehen in Importer.figur
+        // Figur: Die erste und die dritte sind Predatoren, sie unterscheiden sich in der Farbe. Die zweite ist der Marine, siehe avpMarine. Reihenfolge und Anzahl der Bilder stehen in Importer.figur
         let r = try g.rif("hnpcpredator"), basis = "pred + pistol", waffenteil = { (n: String) in n.lowercased().hasPrefix("pistol") || n == "dum flash" }, koerper = r.eltern(basis).map(\.0).filter { !waffenteil($0) }
         var lagen: [[String: Pose]] = []; let stand = try r.lagen(basis, 13, 0, 0)
         func rund(_ a: Int, _ f: Int, _ n: Int, zurueck: Bool = false) throws { for i in 0..<n { lagen.append(try r.lagen(basis, a, f, Float(zurueck ? n - i : i) / Float(n), kreis: true)) } }
@@ -179,7 +179,7 @@ extension Importer {
         try einmal(basis, 13, 1, 13); try einmal("Template", 13, 14, 12); try einmal("Template", 13, 15, 13)
         let hoehen = r.modell(koerper, [stand], haut: haut, Rif.quake).flaechen.flatMap { $0.bilder[0].map(\.z) }; guard let hoch = hoehen.max(), let tief = hoehen.min(), hoch > tief else { throw ImportFehler(text: "Aliens versus Predator: the Predator is missing.") }
         let k = 56.5 / (hoch - tief), weg = V3(0, 0, -24 - tief * k), mensch = { (p: V3) in Rif.quake(p) * k + weg }, kopf = koerper.filter { $0 == "head" || $0.hasPrefix("hair") }
-        for (z, ton) in [("", nil), ("2", V3(1.25, 0.95, 0.7)), ("3", V3(0.75, 0.95, 1.3))] as [(String, V3?)] {
+        for (z, ton) in [("", nil), ("3", V3(0.75, 0.95, 1.3))] as [(String, V3?)] {
             let h = { haut($0) + z }; try dazu("player" + z, r.modell(koerper, lagen, haut: h, mensch), r, art: z, ton: ton)
             var m = r.modell(kopf, [stand], haut: h) { Rif.quake($0) * k }; m.zentriere(); for i in m.flaechen.indices { m.flaechen[i].bilder[0] = m.flaechen[i].bilder[0].map { $0 - V3(0, 0, 5) } }; try dazu("head" + z, m, r, art: z, ton: ton)
         }
@@ -208,6 +208,8 @@ extension Importer {
             for i in 0..<5 { try dazuBild(2, Float(i) / 4) }; for i in 0..<5 { try dazuBild(3, Float(i) / 4) }; for i in 0..<Self.spiel { try dazuBild(0, Float(i) / Float(Self.spiel), kreis: true) }
             try dazu("v_" + n, v.modell(teile, bilder, haut: haut, auge), v)
         }
+
+        try avpMarine(g, haut: haut) { try dazu($0, $1, $2, art: $3, ton: $4) }
 
         // Waren liegen als Dinge in den Maps, der Rest stammt von der Ausrüstung des Predators
         let lager = try g.rif("als-dm")
@@ -239,17 +241,69 @@ extension Importer {
         let spitzen = [SIMD2<Float>(32, 10), SIMD2(10, 48), SIMD2(54, 48)]
         for i in 0..<4096 { let p = SIMD2(Float(i % 64) + 0.5, Float(i / 64) + 0.5), nah = (0..<3).map { k -> Float in let a = spitzen[k], b = spitzen[(k + 1) % 3], r = b - a, t = min(1, max(0, ((p - a) * r).sum() / (r * r).sum())), d = p - a - r * t; return (t < 0.34 || t > 0.66 ? 0 : 9) + (d * d).sum().squareRoot() }.min()!; ziel.px[i] = Unreal.farbe(255, 40, 30); ziel.deck[i] = UInt8(max(0, min(1, 2 - nah)) * 255) }
         try bild(e, "cross", ziel, welt: false)
+        var kreuz = Bild(64, 64); kreuz.deck = Bytes(repeating: 0, count: 4096)   // der Marine zielt mit einem einfachen Kreuz
+        for i in 0..<4096 { let x = abs(i % 64 - 32), y = abs(i / 64 - 32); kreuz.px[i] = Unreal.farbe(90, 255, 110); if min(x, y) < 2, 7..<22 ~= max(x, y) { kreuz.deck[i] = 230 } }
+        try bild(e, "cross2", kreuz, welt: false)
 
-        for (n, q) in [("hammer", "npc/predator/wil_pred_staff_whip_01"), ("hammeralt", "npc/predalien/wil_alien_tailcrack"), ("mini", "Pred_pistol_fire"), ("flak", "wil_pred_speargun_fire"), ("pulse", "Ed_Skeeter_PlasmaFire"), ("pulsealt", "Ed_Skeeter_Charge"), ("eight", "wil_pred_disk_throw"), ("five", "npc/predator/wil_pred_staff_whip_02")] { try klang(e, n, g.klang(q.contains("/") ? q : q.lowercased()), schuss: true) }
+        for (n, q) in [("hammer", "npc/predator/wil_pred_staff_whip_01"), ("hammeralt", "npc/predalien/wil_alien_tailcrack"), ("mini", "Pred_pistol_fire"), ("flak", "wil_pred_speargun_fire"), ("pulse", "Ed_Skeeter_PlasmaFire"), ("pulsealt", "Ed_Skeeter_Charge"), ("eight", "wil_pred_disk_throw"), ("five", "npc/predator/wil_pred_staff_whip_02"),
+                       ("mhammer", "pulse_swipe01"), ("mmini", "pulsesrt"), ("mminirun", "pulsemid"), ("mminidown", "pulseend"), ("mminialt", "Ed_PulseGrenade_Launch"), ("mflak", "shotgun2"), ("mpulse", "Ed_Smart_Fire_1"), ("meight", "launcher"), ("mbio", "Ed_Grenade_Launch"), ("msun", "incinsrt"), ("msunrun", "incinmid"), ("msundown", "incinend"), ("mwar", "Ed_SkeeterLaunch"), ("mshock", "Ed_Minigun_Fire"), ("mshockdown", "Ed_Minigun_End")] { try klang(e, n, g.klang(q.contains("/") ? q : q.lowercased()), schuss: true) }
         var laute = [("boom", "Ed_sadar_explosion01"), ("plasmahit", "Ed_Skeeter_Disk_HitWall"), ("plasmaboom", "explo1"), ("pistolhit", "Pred_pistol_explosion"), ("spearhit", "wil_pred_speargun_hit_wall"), ("dischit", "wil_pred_disk_hit_wall"), ("discflesh", "wil_pred_disk_hit_target"), ("discfly", "wil_pred_disk_inflight_lp"), ("bounce", "Ed_Grenade_Bounce"), ("fist", "npc/predalien/alien_swipe2"), ("fistwall", "Grapple_Hit_Wall"),
                      ("tele", "Image"), ("w_pkup", "Ed_MarinePickUp_Weapon"), ("am_pkup", "wil_pickup_predator_fieldcharge"), ("ar_pkup", "Ed_MarinePickUp_Armour"), ("health", "Ed_MarinePickUp_Health"), ("bighealth", "hud/predator/pred_injection"), ("amp", "PowerUp"), ("ampout", "PowerDn"), ("quad", "Pred_CloakingOn"), ("respawn", "visionon"), ("flagtk", "wil_console_activates"), ("flagcap", "npc/predator/predlaugh02"), ("flagret", "wil_console_deactivates"),
                      ("gib", "edfrag"), ("gasp", "npc/predatorvoice/pred_clicks_01"), ("land", "Pred_SmallLanding"), ("change", "hud/predator/predpistolinf"), ("empty", "wil_pred_plasma_empty"), ("lock", "Ed_Pred_Plasma_RedTriangles"), ("taunt", "npc/predatorvoice/pred_taunt_01"),
-                     ("door", "doorstat"), ("doorend", "doorend"), ("lift", "doormid"), ("liftend", "doorend"), ("button", "wil_console_activates"), ("pad", "Ed_JetPack_Start"), ("splash", "splash1"), ("waterin", "splash2"), ("waterout", "splash3"), ("jump", "npc/predatorvoice/pred_jump_01"), ("jumpb", "npc/predatorvoice/pred_jump_02"), ("jumpc", "npc/predatorvoice/pred_jump_03")]
+                     ("door", "doorstat"), ("doorend", "doorend"), ("lift", "doormid"), ("liftend", "doorend"), ("button", "wil_console_activates"), ("pad", "Ed_JetPack_Start"), ("splash", "splash1"), ("waterin", "splash2"), ("waterout", "splash3"), ("jump", "npc/predatorvoice/pred_jump_01"), ("jumpb", "npc/marinevoice/voice00_jump01"), ("jumpc", "npc/predatorvoice/pred_jump_03")]
         for i in 1...4 {
             laute += [("ric\(i)", "wil_bullet_ricochet_0\(i)"), ("step\(i)", i % 2 == 1 ? "npc/predator/marstep2-11u" : "npc/predator/marstep4-11u"), ("metal\(i)", i % 2 == 1 ? "npc/predalien/alienstep1" : "npc/predalien/alienstep2")]
-            for (j, b) in ["", "b", "c"].enumerated() { laute += [("death\(i)" + b, "npc/predatorvoice/pred_pc_onfire_0\((i + j - 1) % 5 + 1)"), ("pain\(i)" + b, "npc/predatorvoice/pred_pain_0\((i + j - 1) % 3 + 1)")] }
+            laute += [("death\(i)b", "npc/marinevoice/voice00_deathscream0\([1, 2, 5, 1][i - 1])"), ("pain\(i)b", "npc/marinevoice/voice00_mediumpain0\(i)")]
+            for (j, b) in ["", "c"].enumerated() { laute += [("death\(i)" + b, "npc/predatorvoice/pred_pc_onfire_0\((i + j - 1) % 5 + 1)"), ("pain\(i)" + b, "npc/predatorvoice/pred_pain_0\((i + j - 1) % 3 + 1)")] }
         }
         for (n, q) in laute { try beiwerk(e, n, g.klang(q.contains("/") ? q : q.lowercased())) }
+    }
+}
+extension Importer {
+    /// Der Marine: seine Gestalt, zehn Waffen in der Hand, vor dem Auge und am Boden, Magazine. Seine Dateien tragen ein m vor dem Namen.
+    private func avpMarine(_ g: Avp, haut: @escaping (String) -> String, dazu: (String, Modell, Rif, String, V3?) throws -> Void) throws {
+        let r = try g.rif("hnpcmarine"), basis = "marine with pulse rifle"
+        func ast(_ q: Rif, _ figur: String, _ wurzel: String) -> [String] { q.eltern(figur).reduce(into: []) { if $1.0 == wurzel || $0.contains($1.1) { $0.append($1.0) } } }
+        let gewehr = ast(r, basis, "pulse rifle"), koerper = r.eltern(basis).map(\.0).filter { !gewehr.contains($0) }, stand = try r.lagen(basis, 7, 0, 0); var lagen: [[String: Pose]] = []
+        func rund(_ a: Int, _ f: Int, _ n: Int, zurueck: Bool = false) throws { for i in 0..<n { lagen.append(try r.lagen(basis, a, f, Float(zurueck ? n - i : i) / Float(n), kreis: true)) } }
+        func einmal(_ figur: String, _ f: Int, _ n: Int) throws { for i in 0..<n { lagen.append(stand.merging(try r.lagen(figur, 7, f, Float(i) / Float(n - 1))) { _, neu in neu }) } }
+        try rund(7, 0, 7); try rund(5, 0, 6); try rund(5, 3, 6); try rund(7, 3, 3); lagen.append(try r.lagen(basis, 7, 2, 0.4)); lagen.append(try r.lagen(basis, 7, 16, 0.4)); try rund(5, 0, 6, zurueck: true); try rund(5, 0, 6); try rund(5, 0, 6); try rund(6, 0, 6); lagen.append(try r.lagen(basis, 8, 0, 0))
+        try einmal(basis, 1, 13); try einmal("Template", 9, 12); try einmal("Template", 10, 13)
+        let hoehen = r.modell(koerper, [stand], haut: haut, Rif.quake).flaechen.flatMap { $0.bilder[0].map(\.z) }; guard let hoch = hoehen.max(), let tief = hoehen.min(), hoch > tief else { throw ImportFehler(text: "Aliens versus Predator: the marine is missing.") }
+        let k = 56.5 / (hoch - tief), weg = V3(0, 0, -24 - tief * k), mensch = { (p: V3) in Rif.quake(p) * k + weg }
+        try dazu("player2", r.modell(koerper, lagen, haut: haut, mensch), r, "", nil)
+        var m = r.modell(["head", "helm", "neck guard"], [stand], haut: haut) { Rif.quake($0) * k }; m.zentriere(); for i in m.flaechen.indices { m.flaechen[i].bilder[0] = m.flaechen[i].bilder[0].map { $0 - V3(0, 0, 5) } }; try dazu("head2", m, r, "", nil)
+
+        // In der Hand: Die Waffe zeigt in der Ruhe dahin, wohin sie an ihrem eigenen Gerippe zeigt, und folgt dann der Hand
+        for (n, figur, wurzel) in [("hammer", "Cudgel", "pulse rifle"), ("mini", basis, "pulse rifle"), ("flak", "PISTOL", "pistol"), ("pulse", "marine with smart gun", "smart gun"), ("eight", "marine with SADAR", "SADAR"), ("bio", "marine + grenade launcher", "gren stock"), ("sun", "marine with flame thrower", "flamer"), ("war", "skeeter", "Skeeter"), ("enforcer", "Two Pistol", "pistol"), ("shock", "Marine with Mini Gun", "mini gun")] {
+            let da = try r.lagen(figur, 7, n == "pulse" || n == "shock" ? 3 : 0, 0), links = n == "enforcer" ? ast(r, figur, "pistol L") : [], teile = ast(r, figur, wurzel) + links; guard let w0 = da[wurzel] else { throw ImportFehler(text: "Aliens versus Predator: weapon \(wurzel) is missing.") }
+            func fest(_ hand: String) -> [String: Pose] { guard let eigen = da[hand], let h = stand[hand] else { return [:] }; return da.mapValues { h.gegen * Pose(q: $0.q, t: $0.t - eigen.t + h.t) } }
+            let rechts = fest("Rpalm"), linke = fest("Lpalm")
+            try dazu("w_m" + n, r.modell(teile, lagen.prefix(Self.lebend).map { l in Dictionary(uniqueKeysWithValues: teile.compactMap { t in let s = links.contains(t); return (s ? linke : rechts)[t].flatMap { p in l[s ? "Lpalm" : "Rpalm"].map { (t, $0 * p) } } }) }, haut: haut, mensch), r, "", nil)
+            if n != "hammer" { var m = r.modell(ast(r, figur, wurzel), [da.mapValues { w0.gegen * $0 }], haut: haut) { Rif.quake($0) * Avp.mass * (wurzel == "pistol" ? 1.6 : 1) }; m.legeHin(); m.zentriere(); try dazu("g_m" + n, m, r, "", nil) }
+        }
+
+        // Vor dem Auge wie beim Predator. Die Folgen heißen hier 0 Ruhe, 2 Schuss, 3 Ziehen, 4 Wegstecken. Die Minigun hat keine zum Ziehen, sie fährt von unten hoch
+        let v = try g.rif("marwep")
+        for (n, figur, wurzel, folgen, schuss) in [("hammer", "Cudgel", "Root", [2], 12), ("mini", "Pulse Rifle", "Root", [2], 4), ("flak", "Pistol", "Root", [2], 15), ("pulse", "Smart Gun", "Root", [2], 4), ("eight", "Rocket Launcher", "Root", [2], 16), ("bio", "Grenade Launcher", "Root", [2], 20), ("sun", "Flamethrower", "Root", [2], 4), ("war", "SD", "Root", [2, 6], 20), ("enforcer", "Two pistol", "R Pistol", [2], 12), ("enforcer2", "Two pistol", "L Pistol", [6], 12), ("shock", "Minigun", "Root", [2], 6)] {
+            var bilder: [[String: Pose]] = []
+            func dazuBild(_ f: Int, _ t: Float, kreis: Bool = false, tief: Float = 0, stoss: Float = 0) throws { let l = try v.lagen(figur, 10, f, t, kreis: kreis); guard let kamera = l["Camera Root"] else { throw ImportFehler(text: "Aliens versus Predator: the first person view of the \(figur) is missing.") }; bilder.append(l.mapValues { Pose(q: $0.q, t: $0.t - kamera.t + V3(0, tief, -stoss)) }) }
+            let dauer = n == "mini" || n == "pulse" || n == "shock", je = schuss / folgen.count, starr = n == "shock"   // Dauerfeuer rüttelt, die Smartgun hat im Original dafür nur ein Bild
+            for i in 0..<schuss { try dazuBild(folgen[i / je], Float(i % je) / Float(je), kreis: starr, stoss: dauer ? [22, 14, 7, 2][i % (starr ? 2 : 4)] : 0) }; try dazuBild(0, 0)
+            for i in 0..<5 { try dazuBild(starr ? 0 : 3, Float(i) / 4, tief: starr ? 130 * Float(4 - i) : 0) }; for i in 0..<5 { try dazuBild(starr ? 0 : 4, Float(i) / 4, tief: starr ? 130 * Float(i) : 0) }; for i in 0..<Self.spiel { try dazuBild(0, Float(i) / Float(Self.spiel), kreis: true) }
+            try dazu("v_m" + n, v.modell(ast(v, figur, wurzel), bilder, haut: haut) { Rif.quake($0) / 20 }, v, "", nil)
+        }
+
+        // Geschosse: die Patrone aus der Trommel des Werfers, für die Rakete größer, und die Scheibe des Skeeters
+        let scheibe = try g.rif("mdisk")
+        for (n, q, d, mal) in [("mgrenade", v, "bulletA", 1.6), ("mrocket", v, "bulletA", 3), ("mdisk", scheibe, "Mdisk", 1.4)] as [(String, Rif, String, Float)] {
+            var m = q.modell([d], [[d: Pose()]], haut: haut) { Rif.quake($0) * Avp.mass * mal }; m.legeHin(); m.zentriere(); try dazu(n, m, q, "", nil)
+        }
+
+        // Magazine zum Aufsammeln, dazu die Teile, in die er zerfällt
+        for (n, d, mal) in [("a_mmini", "pulse mag", 3.2), ("a_mflak", "pistol bolt", 2.5), ("a_mpulse", "smart mag", 2.4), ("a_mrocket", "SADAR Tube", 0.8), ("a_msniper", "mini mag", 3.2), ("a_mshock", "flamer mag", 1.5), ("a_mwar", "Skeeter Tube", 1), ("a_mbio", "gren mag", 2.4), ("mgib1", "Lforearm", 1), ("mgib2", "Rthigh", 0.8), ("mgib4", "Lpalm", 1.4)] as [(String, String, Float)] {
+            var m = r.modell([d], [[d: Pose()]], haut: haut) { Rif.quake($0) * Avp.mass * mal }; m.legeHin(); m.zentriere(); try dazu(n, m, r, "", nil)
+        }
     }
 }
 extension Modell {

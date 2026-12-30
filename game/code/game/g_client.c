@@ -881,18 +881,19 @@ void ClientUserinfoChanged( int clientNum ) {
 	
 	// send over a subset of the userinfo keys so other clients can
 	// print scoreboards, display models, and play custom sounds
+	client->pers.figure = ent->r.svFlags & SVF_BOT ? clientNum % 3 : (int)Com_Clamp( 0, 2, atoi( Info_ValueForKey( userinfo, "fig" ) ) );	// second or third figure of the era
 	if (ent->r.svFlags & SVF_BOT)
 	{
 		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\fig\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
 			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader, clientNum % 3 );
+			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader, client->pers.figure );
 	}
 	else
 	{
 		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\fig\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader, (int)Com_Clamp( 0, 2, atoi( Info_ValueForKey( userinfo, "fig" ) ) ) );	// second or third figure of the era
+			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader, client->pers.figure );
 	}
 
 	trap_SetConfigstring( CS_PLAYERS+clientNum, s );

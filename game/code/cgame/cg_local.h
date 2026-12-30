@@ -1493,6 +1493,8 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon );
 void CG_EraTracer( const vec3_t from, const vec3_t to, int num );
 #define	SHRUNK_SIZE	0.4f		// so groß ist, wen der Shrinker traf
 extern int cg_eraLook;
+extern qboolean cg_eraMarine;
+qboolean CG_EraMarineShot( const entityState_t *es );
 extern qboolean cg_eraBeamHit;
 void CG_EraChunk( const vec3_t start, const trace_t *hit );
 qboolean CG_EraBounce( int num );
