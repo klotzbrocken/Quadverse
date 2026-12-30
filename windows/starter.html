@@ -103,7 +103,7 @@ button.wert{background:none;border-color:transparent;padding:3px 8px;min-height:
 <script>
 'use strict'
 const A = ANGABEN, $ = i => document.getElementById(i), PORT = 27960, token = new URLSearchParams(location.search).get('t')
-let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), ohne = new Set(), coverZahl = 0, meldung = '', wartet = false, seite = 'start', teil = 'allgemein', weg = [], filterSpiel = null, passend = false, blick = 0
+let e = structuredClone(A.vorgabe), fehler = {}, geprueft = false, importNoetig = false, partien = null, stand = {}, hdStand = {}, covers = new Set(), ohne = new Set(), openArena = false, coverZahl = 0, meldung = '', wartet = false, seite = 'start', teil = 'allgemein', weg = [], filterSpiel = null, passend = false, blick = 0
 
 // Text landet nur über textContent im Dokument: Spielnamen kommen aus dem Netz
 function h(art, eig = {}, ...kinder) {
@@ -117,7 +117,7 @@ async function ruf(was, inhalt = '') {
 }
 const paare = t => t.split('\n').filter(z => z.includes('\t')).map(z => { const i = z.indexOf('\t'); return [z.slice(0, i), z.slice(i + 1)] })
 const windows = p => p.replace(/^\/([A-Z])\//, '$1:/').replaceAll('/', '\\')
-const spiel = i => A.spiele[i], nachJahr = tu => A.nachJahr.map(i => tu(spiel(i), i)), daten = i => e.daten[spiel(i).id] || '', da = i => !spiel(i).freiwillig || !!daten(i)
+const spiel = i => A.spiele[i], nachJahr = tu => A.nachJahr.map(i => tu(spiel(i), i)), daten = i => e.daten[spiel(i).id] || '', name = i => openArena && spiel(i).id === 'q3' ? A.openArena.titel : spiel(i).titel, da = i => !spiel(i).freiwillig || !!daten(i)
 const sauber = s => s.replace(/[^A-Za-z0-9 _.\-]/g, '').trim().slice(0, 20)
 
 // ---- dieselben Regeln wie Einstellungen.hindernis und botAeren in Spielstart.swift; vor dem Start prüft der Swift-Teil noch einmal
@@ -127,18 +127,19 @@ function spielartWahl(w) {
   const neu = { spielart: w, ...(w === 3 && { raketen: false, instagib: false, original: false, arsenal: false }), ...(w >= 6 && { raketen: false, instagib: false }) }, an = w === 7
   if (an !== ctf()) {
     const k = karteJetzt(), da2 = A.maps.filter(m => m.ctf === an && da(m.heimat) && !ohne.has(m.id))
-    if (k && k.ctf !== an) neu.map = (da2.find(m => m.heimat === k.heimat) ?? da2.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1'
+    if (k && k.ctf !== an) neu.map = (da2.find(m => m.heimat === k.heimat) ?? da2.find(m => spiel(m.heimat).id === 'q3') ?? da2[0])?.id ?? A.maps.find(m => m.ctf === an).id
     if (e.zeitlimit === (an ? 10 : 15)) neu.zeitlimit = an ? 15 : 10
     filterSpiel = null
   }
   setze(neu)
 }
 function hindernis() {
-  if (!daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2) return 'Please choose Quake III Arena and at least one more game.'
+  if (!daten(A.spiele.findIndex(s => !s.freiwillig)) || A.spiele.filter((_, i) => da(i)).length < 2) return 'Please choose Quake III Arena or OpenArena, and at least one more game.'
   const heimat = A.maps.find(m => m.id === e.map)?.heimat
   const s = A.spiele.findIndex((_, i) => !da(i) && (e.aera === i || e.modus !== 'gast' && (heimat === i || e.bots.some(b => b.aera === i))))
   if (s >= 0) return `Please choose your ${spiel(s).titel} ${spiel(s).istDatei ? 'file' : 'folder'} first.`
   if (!/[A-Za-z0-9_.\-äöüÄÖÜß]/.test(e.name)) return 'Please enter a name (letters and digits).'
+  if (e.modus !== 'gast' && ohne.has(e.map)) return 'None of your games has a map for this mode. Pick another mode or add a game.'   // wie Einstellungen.hindernis(ohne:)
   if (e.modus === 'gast') return !e.adresse ? 'Pick a game from the list or enter an address.' : adresseGut(e.adresse) ? '' : 'Please enter the address like 192.168.1.20 or 192.168.1.20:27960.'
   if (e.modus === 'gastgeber' && e.bots.length >= A.maxBots) return 'No seat is left for your friends. Remove a bot.'
   if (e.modus === 'gastgeber') return ''
@@ -156,6 +157,7 @@ function partieHindernis(p) {
   if (w.qv !== String(A.version)) return 'The host runs a different version of Quadverse. You both need the same one.'
   if ((parseInt(w.worlds) || 0) & ~welten) return 'This match uses a game that is not set up on your PC.'
   const k = A.maps.find(m => m.id === (w.mapname || '').toLowerCase())
+  if (k && ohne.has(k.id) && spiel(k.heimat).id === 'q3') return `This match is on ${k.titel}. Only Quake III Arena has that map, OpenArena does not.`
   if (k && ohne.has(k.id)) return `This match is on ${k.titel}. Your copy of ${spiel(k.heimat).titel} does not have that map.${spiel(k.heimat).id === 'turok' ? ' The 1998 CD and the remaster come with different ones.' : ''}`
   if (+w.clients >= +w.sv_maxclients) return 'This game is full.'
   return ''
@@ -168,13 +170,13 @@ async function frage(ziel) {
 let sichern = Promise.resolve()
 function setze(neu) { Object.assign(e, neu); meldung = ''; const t = JSON.stringify(e); sichern = sichern.then(() => ruf('sichere', t)).catch(() => { meldung = 'Your settings could not be saved.'; fuss() }); zeichne() }
 async function pruefe() {
-  geprueft = false; fuss(); await sichern
+  const vorher = openArena; geprueft = false; fuss(); await sichern
   const z = paare(await ruf('pruefe')); fehler = {}; hdStand = {}
-  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i === 'ohne') {   // eine Map, die den Dateien fehlt, macht einer anderen Platz
+  for (const [i, t] of z) if (i === 'fehler') meldung = t; else if (i === 'import') importNoetig = t === '1'; else if (i === 'oa') openArena = t === '1'; else if (i === 'ohne') {   // eine Map, die den Dateien fehlt, macht einer anderen Platz
     ohne = new Set(t.split(' ')); const k = karteJetzt()
-    if (k && ohne.has(k.id)) { const frei = A.maps.filter(m => m.ctf === k.ctf && da(m.heimat) && !ohne.has(m.id)); setze({ map: (frei.find(m => m.heimat === k.heimat) ?? frei.find(m => spiel(m.heimat).id === 'q3'))?.id ?? 'q3dm1' }) }
+    if (k && ohne.has(k.id)) { const frei = A.maps.filter(m => m.ctf === k.ctf && da(m.heimat) && !ohne.has(m.id)); setze({ map: (frei.find(m => m.heimat === k.heimat) ?? frei.find(m => spiel(m.heimat).id === 'q3') ?? frei[0])?.id ?? k.id }) }
   } else if (i.startsWith('hd')) hdStand[i.slice(2)] = t; else if (t) fehler[i] = t
-  geprueft = !z.some(x => x[0] === 'fehler'); if (seite === 'start') fuss(); else zeichne()
+  geprueft = !z.some(x => x[0] === 'fehler'); if (seite === 'start' && openArena === vorher) fuss(); else zeichne()
 }
 async function waehle(i) {
   const p = await ruf(spiel(i).istDatei ? 'datei' : 'ordner'); if (!p) return
@@ -279,9 +281,9 @@ function zeichne(neu) {
 
 function start() {
   const eigen = i => h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
-    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: `${spiel(i).titel}. ${spiel(i).gefuehl}`, 'aria-label': `${spiel(i).titel}. ${spiel(i).gefuehl}` }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
+    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: `${spiel(i).titel}. ${spiel(i).gefuehl}`, 'aria-label': `${spiel(i).titel}. ${spiel(i).gefuehl}` }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, openArena && spiel(i).id === 'q3' ? A.openArena.titel : spiel(i).kachel)),
     h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + spiel(i).titel, onclick: () => coverMenue(i) }, '✎'))
-  return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
+  return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', (openArena && spiel(e.aera).id === 'q3' ? A.openArena.figuren : A.figuren[e.aera]).map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
     h('div', { class: 'aeren', style: `--min:${Math.floor(915 / Math.max(8, Math.ceil(A.spiele.length / 2))) - 9}px` }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
       : kachel('aera' + i, 'aera fehlt', e.aera === i, () => geh('spiele'), { 'aria-label': 'Add ' + s.titel }, h('i', { class: 'voll', style: `--bild:url(raum${i}.png)` }), h('em', {}, '+ Add'), h('b', {}, s.kachel))))),
   ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, titel('Game mode', MODI[e.spielart][1]), h('div', { class: 'modi' }, MODI.map(([t], i) => kachel('spielart' + i, 'modus', e.spielart === i, () => spielartWahl(i), {}, t)))), felder()])]
@@ -393,11 +395,16 @@ function einstellungen() {
   return h('div', { class: 'zwei' }, h('nav', { class: 'nav', 'aria-label': 'Settings' }, Object.entries(EINSTELLUNGEN).map(([k, [n]]) => (k !== 'hd' || !tragbar()) && h('button', { id: 'teil-' + k, 'aria-pressed': String(teil === k), onclick: () => { teil = k; $('mitte').scrollTop = 0; zeichne() } }, n))), h('div', {}, EINSTELLUNGEN[teil][1]()))
 }
 const datei = (zeichen, sinn, name, unter, ...k) => h('div', { class: 'datei' }, h('span', { role: 'img', 'aria-label': sinn }, zeichen), h('div', {}, name, unter), ...k)
+/// Wo es ein Spiel umsonst gibt, solange keins gewählt ist
+function gratis(i) {
+  const s = spiel(i), g = s.id === 'q3' ? { url: A.openArena.url } : s.gratis; if (daten(i) || !g.url) return null
+  return h('small', { class: 'ganz' }, h('a', { style: 'color:inherit', href: g.url, target: '_blank', rel: 'noopener', 'aria-label': g.ordner ? `Get ${s.titel} free` : null }, g.ordner ? 'Get it free' : 'No Quake III? OpenArena is free'), g.ordner ? `. Install it, then choose ${g.ordner}.` : '. Unpack it, then choose its baseoa folder.')
+}
 function spieleListe() {
-  if (tragbar()) return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), nachJahr((s, i) => da(i) && datei('✓', 'OK', s.titel))]
-  return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this PC.'),
+  if (tragbar()) return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed version.'), nachJahr((s, i) => da(i) && datei('✓', 'OK', name(i)))]
+  return [h('p', { class: 'g', style: 'margin-bottom:12px' }, 'You need Quake III Arena or OpenArena, and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this PC.'),
     h('div', { class: 'regeln', style: 'grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))' }, nachJahr((s, i) => { const f = fehler[i], leer = s.freiwillig && !daten(i)
-      return datei(leer ? '○' : f ? '⚠' : geprueft ? '✓' : '…', leer ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking', s.titel, h('small', { class: f && !leer ? 'ganz' : '', title: windows(daten(i)) }, leer ? 'Optional: ' + s.datei : f || windows(daten(i))),
+      return datei(leer ? '○' : f ? '⚠' : geprueft ? '✓' : '…', leer ? 'Optional' : f ? 'Problem' : geprueft ? 'OK' : 'Checking', name(i), [h('small', { class: f && !leer ? 'ganz' : '', title: windows(daten(i)) }, leer ? 'Optional: ' + s.datei : f || windows(daten(i))), gratis(i)],
         s.freiwillig && !leer && knopf('weg' + i, 'Remove', () => { setze({ daten: { ...e.daten, [s.id]: '' } }); pruefe() }, { 'aria-label': 'Play without ' + s.titel }),
         knopf('waehle' + i, 'Choose …', () => waehle(i), { 'aria-label': `${s.titel}: choose ${s.datei}`, title: s.datei })) }))]
 }
@@ -414,7 +421,7 @@ function hdPakete() {
 function ueber() {
   const link = (text, url) => h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, text)
   return h('div', { style: 'display:grid;gap:14px' }, h('p', {}, h('b', { style: 'display:block;font-size:22px' }, 'Quadverse'), h('span', { class: 'g' }, 'Version __VERSION__')), h('p', {}, 'One arena, a different era for everyone.'),
-    h('p', { class: 'g' }, 'Free and open source, made by Maik Klotz. Quadverse contains no original game data. All games and their names belong to their owners.'),
+    h('p', { class: 'g' }, 'Free and open source, made by Maik Klotz. Quadverse contains no original game data. It needs your own Quake III Arena or the free OpenArena, and at least one more game. All games and their names belong to their owners.'),
     h('p', {}, link('quadverse.org', 'https://quadverse.org'), link('GitHub', 'https://github.com/klotzbrocken/Quadverse'), link('Buy me a coffee', 'https://ko-fi.com/N4N11K1NC')),
     h('p', {}, h('b', { style: 'display:block;margin-bottom:6px' }, 'Updates'), link('Look for a new version', 'https://github.com/klotzbrocken/Quadverse/releases/latest')))
 }

@@ -156,7 +156,7 @@ static BOOL swift( const char *schritt, zeile_t tu, void *mit ) {
 
 // ---- Spielen
 
-typedef struct { int import; char fehler[600]; wchar_t q3[LANG], zeile[16384]; } plan_t;
+typedef struct { int import, paks; char fehler[600], pak[9][40]; wchar_t q3[LANG], zeile[16384]; } plan_t;
 
 static void planZeile( char *name, char *wert, void *mit ) {
 	plan_t	*p = mit;
@@ -164,6 +164,7 @@ static void planZeile( char *name, char *wert, void *mit ) {
 	if ( !strcmp( name, "fehler" ) ) snprintf( p->fehler, sizeof( p->fehler ), "%s", wert );
 	else if ( !strcmp( name, "import" ) ) p->import = atoi( wert );
 	else if ( !strcmp( name, "q3" ) ) heraus( wert, p->q3, LANG );
+	else if ( !strcmp( name, "pak" ) && p->paks < 9 ) snprintf( p->pak[p->paks++], 40, "%s", wert );
 	else if ( !strcmp( name, "arg" ) ) {
 		heraus( wert, w, LANG );
 		for ( wchar_t *c = w; *c; c++ ) if ( *c > 126 ) {	// die Engine liest ihre Pfade nicht als Unicode
@@ -316,13 +317,24 @@ static BOOL bereite( void ) {				// danach liegt in `ordner` alles, was das Spie
 		if ( !MoveFileExW( neu, fertig, 0 ) ) { MoveFileExW( alt, fertig, 0 ); melde( "The converted data could not be saved. Is a file of Quadverse still open?" ); return FALSE; }
 		loesche( alt );
 	}
-	// Nur die neun Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern.
-	for ( int i = 0; i < 9 && !tragbar; i++ ) {
-		WIN32_FILE_ATTRIBUTE_DATA q, z;
-		_snwprintf( a, LANG, L"%ls\\pak%d.pk3", p.q3, i ); _snwprintf( b, LANG, L"%ls\\data\\baseq3\\pak%d.pk3", ordner, i );
-		if ( GetFileAttributesExW( a, 0, &q ) && GetFileAttributesExW( b, 0, &z ) && q.nFileSizeLow == z.nFileSizeLow && !CompareFileTime( &q.ftLastWriteTime, &z.ftLastWriteTime ) ) continue;
-		DeleteFileW( b );
-		if ( !CreateHardLinkW( b, a, NULL ) ) { fortschritt( 99, "Copying Quake III data" ); if ( !CopyFileW( a, b, FALSE ) ) { melde( "The Quake III data could not be copied. Is the disk full?" ); return FALSE; } }
+	// Nur die Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern. Die von OpenArena heißen hier oa-…, denn eine
+	// fremde Datei namens pak0 bis pak8 lehnt die Engine ab. Siehe OpenArena.swift, von dort kommt auch die Liste.
+	if ( !tragbar ) {
+		BOOL				oa = p.paks != 9;
+		WIN32_FIND_DATAW	d;
+		HANDLE				h;
+		for ( int i = 0; i < 9 && oa; i++ ) { _snwprintf( b, LANG, L"%ls\\data\\baseq3\\pak%d.pk3", ordner, i ); DeleteFileW( b ); }	// die des anderen Spiels
+		if ( !oa && ( h = FindFirstFileW( pfad( b, ordner, L"data\\baseq3\\oa-*.pk3" ), &d ) ) != INVALID_HANDLE_VALUE ) {
+			do { _snwprintf( b, LANG, L"%ls\\data\\baseq3\\%ls", ordner, d.cFileName ); DeleteFileW( b ); } while ( FindNextFileW( h, &d ) );
+			FindClose( h );
+		}
+		for ( int i = 0; i < p.paks; i++ ) {
+			WIN32_FILE_ATTRIBUTE_DATA q, z;
+			_snwprintf( a, LANG, L"%ls\\%hs", p.q3, p.pak[i] ); _snwprintf( b, LANG, L"%ls\\data\\baseq3\\%ls%hs", ordner, oa ? L"oa-" : L"", p.pak[i] );
+			if ( GetFileAttributesExW( a, 0, &q ) && GetFileAttributesExW( b, 0, &z ) && q.nFileSizeLow == z.nFileSizeLow && !CompareFileTime( &q.ftLastWriteTime, &z.ftLastWriteTime ) ) continue;
+			DeleteFileW( b );
+			if ( !CreateHardLinkW( b, a, NULL ) ) { fortschritt( 99, "Copying the game data" ); if ( !CopyFileW( a, b, FALSE ) ) { melde( "The game data could not be copied. Is the disk full?" ); return FALSE; } }
+		}
 	}
 	for ( int i = 0; i < 3; i++ ) {
 		static const wchar_t *teile[] = { L"qagamex86_64.dll", L"cgamex86_64.dll", L"slipstream.pk3" };

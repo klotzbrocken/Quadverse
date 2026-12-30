@@ -18,7 +18,7 @@ The launcher:
 
 ![The Quadverse launcher](docs/launcher.png)
 
-> **You need your own copies of two games: Quake III Arena and at least one of the others.** Which one is up to you. Every game you add brings its era and its maps, four each and two from Elite Force II. Quadverse contains no original game data. It reads your files, converts them on your own computer and never changes or uploads them. Where a game has no fitting crate or wall panel, Quadverse draws the shape itself and fills it with metal, stone or wood from your copy of that game. Only the drawing code is included, never the finished picture.
+> **You need your own copies of two games: Quake III Arena or the free [OpenArena](https://sourceforge.net/projects/oarena/files/), and at least one of the others.** Which one is up to you, and [some of them are free](#free-games) too. Every game you add brings its era and its maps, four each and two from Elite Force II. Quadverse contains no original game data. It reads your files, converts them on your own computer and never changes or uploads them. Where a game has no fitting crate or wall panel, Quadverse draws the shape itself and fills it with metal, stone or wood from your copy of that game. Only the drawing code is included, never the finished picture.
 
 ## Status
 
@@ -107,11 +107,11 @@ Capture the Flag has its own maps, two from each game that had this mode:
 Requires a Mac with Apple silicon and macOS 14 or later.
 
 1. Download the DMG from [Releases](https://github.com/klotzbrocken/Quadverse/releases) and drag Quadverse to Applications. It is signed and notarized by Apple.
-2. Open Quadverse and choose the files of Quake III Arena and at least one more game:
+2. Open Quadverse and choose the files of Quake III Arena or OpenArena and at least one more game:
 
    | Game | Choose |
    |---|---|
-   | Quake III Arena (required) | the `baseq3` folder with `pak0.pk3` to `pak8.pk3` |
+   | Quake III Arena or OpenArena (required) | the `baseq3` folder with `pak0.pk3` to `pak8.pk3`, or the `baseoa` folder of OpenArena 0.8.8 |
    | Doom II | `DOOM2.WAD` |
    | Quake | the `id1` folder of the full version |
    | Quake II | the `baseq2` folder, including its `players` subfolder |
@@ -120,13 +120,23 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Unreal Tournament 2004 | the game folder with `Animations`, `Maps`, `Sounds`, `StaticMeshes` and `Textures` |
    | Turok 2: Seeds of Evil | the image of the PC CD from 1998 (`.iso`) or `DATA1.CAB` from that CD. Or the remaster from 2017: `game.kpf` in the folder of the installed game. The CD brings The Hive, The Marsh, The Cave, Temple and the two flag maps, the remaster brings City 4, City 5 and Marshes 5 |
    | Hexen II | the `data1` folder with `pak0.pak` and `pak1.pak` |
-   | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` (the game is a free download) |
+   | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` |
    | Star Trek: Elite Force II | the image of one of the two CDs (`.iso`), with the other one in the same folder, or `pak0.pk3` in the `base` folder of the installed game |
    | Blood | the game folder with `BLOOD.RFF` and `SOUNDS.RFF`, full version, 1.00 or later including One Unit Whole Blood |
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
    | Blood II | the game folder with `BLOOD2.REZ` and `SOUND.REZ`, full version |
    | Aliens versus Predator | the game folder with `avp_rifs`, `avp_huds` and `fastfile`, from the original of 1999, the Gold Edition or Classic 2000. It brings the Predator, his weapons and textures for every map, but no maps of its own |
+
+   <a id="free-games"></a>**Free games:** these need no purchase. The launcher shows the same links as long as nothing is chosen, and downloads nothing by itself.
+
+   | Game | Where |
+   |---|---|
+   | Unreal, Unreal Tournament, Unreal Tournament 2004 | the [installers of OldUnreal](https://github.com/OldUnreal/FullGameInstallers/releases) |
+   | Wolfenstein: Enemy Territory | [Splash Damage](https://www.splashdamage.com/games/wolfenstein-enemy-territory/) |
+   | OpenArena, instead of Quake III Arena | [SourceForge](https://sourceforge.net/projects/oarena/files/), version 0.8.8 |
+
+   With OpenArena, the Quake III era shows the weapons, items and characters of OpenArena, with Assassin in place of Xaero. The six maps of Quake III are not offered. Everything else works the same, and you can play with owners of Quake III on all other maps.
 
    Doom II Enhanced, the newer version for Windows, works too: after installing it, choose `DOOM II_Data/StreamingAssets/doom2.wad` in its game folder.
 
@@ -417,7 +427,7 @@ Every era has three characters. Pick yours at the top right of **Your era**; bot
 | Doom II | green marine, red marine, indigo marine |
 | Quake | Ranger, blue Ranger, red Ranger |
 | Quake II | Grunt, Athena, Cyborg |
-| Quake III | Sarge, Xaero, Major |
+| Quake III | Sarge, Xaero, Major (with OpenArena: Sarge, Assassin, Major) |
 | Unreal Tournament | Blake, Xan, Ivana |
 | Duke Nukem 3D | Duke, Pig Cop, Assault Trooper |
 | Unreal Tournament 2004 | Malcolm, Skaarj, Lauren |

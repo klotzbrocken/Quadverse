@@ -5,7 +5,7 @@ extension Spiel {
     var farbe: Color { [Color(red: 0.96, green: 0.42, blue: 0.34), Color(red: 0.86, green: 0.67, blue: 0.36), Color(red: 0.52, green: 0.80, blue: 0.42), Color(red: 0.46, green: 0.72, blue: 1), Color(red: 0.74, green: 0.58, blue: 1), Color(red: 1, green: 0.84, blue: 0.24), Color(red: 0.32, green: 0.84, blue: 0.82), Color(red: 0.98, green: 0.52, blue: 0.74), Color(red: 0.68, green: 0.76, blue: 0.88), Color(red: 0.80, green: 0.80, blue: 0.52), Color(red: 1, green: 0.62, blue: 0.30), Color(red: 0.90, green: 0.24, blue: 0.34), Color(red: 0.98, green: 0.72, blue: 0.14), Color(red: 0.44, green: 0.88, blue: 0.62), Color(red: 0.80, green: 0.46, blue: 0.40), Color(red: 0.62, green: 0.92, blue: 0.30)][rawValue] }
     var kurz: String { ["Doom", "Quake 1", "Quake 2", "Quake III", "UT99", "Duke 3D", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force", "Blood", "Half-Life", "Unreal", "Blood II", "AvP"][rawValue] }
     var gefuehl: String { ["Fast, with a long slide", "Steers in mid-air", "Direct and a bit heavier", "Precise and balanced", "Nimble, wild weapons", "High jumps, big boots", "Double jumps and dodges", "Long leaps, heavy guns", "Quick feet, spells and staffs", "Sprints, real guns, hard hits", "Floaty jumps, phasers and beams", "Fast and grim, fire and dynamite", "Long jumps, lab guns and hornets", "Smooth runs, alien shards and flak", "Quick kills, tesla, napalm and bombs", "Huge leaps, blades, spears and plasma"][rawValue] }
-    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso), DATA1.CAB or game.kpf", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder", "game folder with Maps and Sounds", "folder with BLOOD2.REZ", "folder with avp_rifs"][rawValue] }
+    var datei: String { ["DOOM2.WAD", "id1 folder", "baseq2 folder", "baseq3 folder, or baseoa of OpenArena", "game folder with Maps and System", "DUKE3D.GRP", "game folder with Animations and Maps", "CD image (.iso), DATA1.CAB or game.kpf", "data1 folder", "etmain folder", "CD image (.iso) or pak0.pk3", "folder with BLOOD.RFF", "valve folder", "game folder with Maps and Sounds", "folder with BLOOD2.REZ", "folder with avp_rifs"][rawValue] }
     /// Für die Seite „Eras and weapons“, Namen wie in README.md: eine je Art aus waffenArten, zuletzt was das volle Arsenal dazugibt
     static let waffenArten = ["Start", "Bullets", "Shotgun", "Energy", "Rockets", "Sixth"]
     var waffen: [String] { Self.waffenNamen[rawValue] }
@@ -31,10 +31,11 @@ extension Spiel {
 
 @MainActor @Observable final class Lage {
     let start: Spielstart
-    var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if e.daten != oldValue.daten { pruefe() }; if e.modus != oldValue.modus || e.internet != oldValue.internet { netz() } } } }
+    var e: Einstellungen { didSet { if e != oldValue { try? start.sichere(e); if ohne.contains(e.map) { e.meide(ohne) }; if e.daten != oldValue.daten { pruefe() }; if e.modus != oldValue.modus || e.internet != oldValue.internet { netz() } } } }
     var fehler: [Spiel: String] = [:]
     var geprueft = false
     var ohne: Set<String> = []   // Maps, deren Dateien fehlen
+    var openArena = false        // steht für Quake III
     var titel: [Spiel: NSImage] = [:]
     var eigenes: Set<Spiel> = []   // Kacheln mit eigenem Bild
     var weich: [Spiel: NSImage] = [:]   // dasselbe Bild über 5 x 5 Punkte: ein weicher Verlauf in seinen Farben
@@ -77,17 +78,17 @@ extension Spiel {
     init(start: Spielstart = .standard) { self.start = start; e = start.lade(); if Einstellungen.sauber(e.name).isEmpty { e.name = Einstellungen().name }; ladeTitel(); pruefe(); netz() }
 
     func pruefe() {
-        if start.koffer != nil { geprueft = true; return }   // die Originale sind nicht dabei
-        let d = e.daten; geprueft = false
+        if start.koffer != nil { geprueft = true; openArena = start.openArena(e.daten); ohne = start.fehlende(e.daten); e.meide(ohne); return }   // die Originale sind nicht dabei
+        let d = e.daten, start = start; geprueft = false
         Task {
             let f = await Task.detached { d.spiele.reduce(into: [Spiel: String]()) { $0[$1] = Spieldaten.pruefe($1, d[$1]) } }.value
-            if d == e.daten { fehler = f; geprueft = true }
-            let o = await Task.detached { Importer.fehlende(d) }.value; if d == e.daten { ohne = o; if start.koffer == nil { e.meide(o) } }
+            let oa = await Task.detached { start.openArena(d) }.value; if d == e.daten { openArena = oa; fehler = f; geprueft = true }
+            let o = await Task.detached { start.fehlende(d) }.value; if d == e.daten { ohne = o; e.meide(o) }
             let h = await Task.detached { Spiel.allCases.reduce(into: [Spiel: String]()) { z, s in guard let k = s.hd, let p = d.hd[k] else { return }; do { z[s] = "\(try HDPaket(s, p).zahl) pictures found" } catch { z[s] = "!" + error.localizedDescription } } }.value
             if d == e.daten { hdStand = h }
         }
     }
-    var bereit: Bool { geprueft && fehler.isEmpty && e.hindernis == nil && fortschritt == nil && !laeuft }
+    var bereit: Bool { geprueft && fehler.isEmpty && e.hindernis(ohne: ohne) == nil && fortschritt == nil && !laeuft }
 
     /// Alles in eine App, danach zeigt der Finder sie
     func packe(nach ziel: URL) {
@@ -107,7 +108,7 @@ extension Spiel {
             do {
                 if e.modus == .gast {   // erst fragen, dann laden: So kommt die Absage hier an und nicht als Text im Spiel
                     guard let p = await Task.detached(operation: { Netz.frage(e.adresse, frist: 3).first }).value else { throw ImportFehler(text: "No game answers at \(e.adresse). Is it running, and is the address right?") }
-                    if let h = p.hindernis(e, ohne: await Task.detached { Importer.fehlende(e.daten) }.value) { throw ImportFehler(text: h) }
+                    if let h = p.hindernis(e, ohne: await Task.detached { start.fehlende(e.daten) }.value) { throw ImportFehler(text: h) }
                 }
                 let p = try await Task.detached { try start.bereite(e) { a, t in Task { @MainActor in if self.fortschritt != nil { self.fortschritt = (a, t) } } } }.value
                 p.terminationHandler = { p in
@@ -186,7 +187,7 @@ struct StarterView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: max(8, (spiele.count + 1) / 2)), spacing: 7) { ForEach(spiele) { karte($0) } }
         } neben: {
             Button("Weapons and speed") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline()
-            Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
+            Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren(l.e.aera, openArena: l.openArena)[$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
         }
         if l.e.modus == .gast { beitritt } else {
             block("Game mode", Self.modi[l.e.spielart.rawValue].1) {
@@ -251,7 +252,7 @@ struct StarterView: View {
             huelle(s, da).frame(maxWidth: .infinity).aspectRatio(104 / 142, contentMode: .fit).clipped()
                 .overlay(alignment: .bottomLeading) {
                     if !da || !l.eigenes.contains(s) {   // auf einer eigenen Hülle steht der Name schon
-                        Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 8).padding(.bottom, 8).padding(.top, 30)
+                        Text(s == .q3 && l.openArena ? OpenArena.titel : s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 8).padding(.bottom, 8).padding(.top, 30)
                             .frame(maxWidth: .infinity, alignment: .leading).background { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom) }
                     }
                 }
@@ -527,7 +528,7 @@ struct StarterView: View {
             else if l.laeuft { Text("The game is running.").foregroundStyle(.secondary) }
             else if !l.geprueft { Text("Checking your games …").font(.callout).foregroundStyle(.secondary) }
             else if let s = Spiel.allCases.first(where: { l.fehler[$0] != nil }), !l.e.daten[s].isEmpty { warnung("The files of \(s.titel) were not found."); if offen != .spiele { Button("Show games") { geh(.spiele) } } }
-            else if let m = l.e.hindernis {
+            else if let m = l.e.hindernis(ohne: l.ohne) {
                 let karte = Einstellungen.maps.first { $0.id == l.e.map }, spieleFehlen = fehlt(.q3) || l.e.daten.spiele.count < 2 || fehlt(l.e.aera)
                 if !spieleFehlen, l.e.modus != .gast, let k = karte, fehlt(k.heimat) { hinweis("\(k.titel) needs \(k.heimat.titel)."); if offen != .arena { Button("Change arena") { geh(.arena) } } }
                 else { hinweis(m); if spieleFehlen { if offen != .spiele { Button("Choose games") { geh(.spiele) } } } else if l.e.modus != .gast, l.e.bots.contains(where: { $0.aera.map(fehlt) ?? false }) { if offen != .bots { Button("Change bots") { geh(.bots) } } } }
@@ -595,11 +596,22 @@ struct StarterView: View {
         VStack(alignment: .leading, spacing: 16) {
             if l.start.koffer != nil {
                 Text("This is a portable copy. It plays the games it was made with. To change them, make a new copy with the installed app.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                ForEach(Spiel.nachJahr.filter(l.e.daten.spiele.contains)) { Label($0.titel, systemImage: "checkmark.circle.fill") }
+                ForEach(Spiel.nachJahr.filter(l.e.daten.spiele.contains)) { Label(name($0), systemImage: "checkmark.circle.fill") }
             } else {
-            Text("You need Quake III Arena and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("You need Quake III Arena or OpenArena, and at least one more. Each game adds an era with its own arenas. The files are only read, and the converted copy stays on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 32)], spacing: 16) { ForEach(Spiel.nachJahr) { datei($0) } }
             }
+        }
+    }
+    private func name(_ s: Spiel) -> String { s == .q3 && l.openArena ? OpenArena.titel : s.titel }
+    /// Wo es ein Spiel umsonst gibt, solange keins gewählt ist
+    @ViewBuilder private func gratis(_ s: Spiel) -> some View {
+        if let g = s.gratis {
+            Link("Get it free", destination: URL(string: g.url)!).underline().accessibilityLabel("Get \(s.titel) free, opens the browser")
+            Text(g.mac.isEmpty ? "Install it, then choose \(g.windows)." : "Then choose “\(g.mac)” in Library, Application Support. Its OldUnreal app has to be in Applications.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else if s == .q3 {
+            Link("No Quake III? OpenArena is free", destination: URL(string: OpenArena.url)!).underline()
+            Text("Unpack it, then choose its baseoa folder.").foregroundStyle(.secondary)
         }
     }
     private func datei(_ s: Spiel) -> some View {
@@ -609,8 +621,9 @@ struct StarterView: View {
                 .foregroundStyle(ohne ? Color.secondary : f != nil ? .orange : l.geprueft ? .green : .secondary)
                 .accessibilityLabel(ohne ? "Optional" : f != nil ? "Problem" : l.geprueft ? "OK" : "Checking")
             VStack(alignment: .leading, spacing: 2) {
-                Text(s.titel)
+                Text(name(s))
                 Text(ohne ? "Optional" : f ?? l.e.daten[s]).font(.system(size: 13)).foregroundStyle(f != nil ? .primary : .secondary).lineLimit(f != nil ? 3 : 1).truncationMode(.middle).help(l.e.daten[s])
+                if l.e.daten[s].isEmpty { gratis(s).font(.system(size: 13)) }
             }
             Spacer()
             if s.freiwillig, !ohne { Button("Remove") { l.e.daten[s] = "" }.accessibilityLabel("Play without \(s.titel)") }
@@ -698,6 +711,7 @@ struct StarterView: View {
         p.canChooseFiles = s.istDatei; p.canChooseDirectories = !p.canChooseFiles || s == .turok   // der Ordner des Remasters geht auch
         p.message = "\(s.titel): choose \(s.datei)"; p.prompt = "Choose"
         if !l.e.daten[s].isEmpty { p.directoryURL = URL(filePath: l.e.daten[s]).deletingLastPathComponent() }
+        else if let g = s.gratis?.mac, !g.isEmpty, case let o = URL.applicationSupportDirectory.appending(path: g), FileManager.default.fileExists(atPath: o.path) { p.directoryURL = o }   // der Finder versteckt Library
         if p.runModal() == .OK, let u = p.url { l.e.daten[s] = u.path }
     }
 }

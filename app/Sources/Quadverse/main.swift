@@ -116,6 +116,29 @@ if args.count == 2, args[1] == "--test" {
         var m = Einstellungen(); m.daten.q3 = "x"; m.daten.turok = "x"; m.map = "tkhive"; m.meide(["tkhive"]); let a = m.map; m.meide(Set(Einstellungen.maps.filter { $0.heimat == .turok }.map(\.id))); let b = m.map; m.map = "q3dm6"; m.meide(["tkhive"])
         pruef(a.hasPrefix("tk") && a != "tkhive" && b.hasPrefix("q3") && m.map == "q3dm6", "a map missing from the files gives way to another one")
     }
+    do {   // OpenArena: am Inhalt erkannt, Namen für die Engine, keine Map aus Quake III, hin und zurück
+        let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-oa-\(UUID())"), fm = FileManager.default; defer { try? fm.removeItem(at: o) }
+        func pk3(_ n: String) -> Bytes {   // ein Zip mit einer leeren Datei
+            var l: Bytes = [0x50, 0x4B, 3, 4]; for v in [20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, n.utf8.count, 0] { l.le16(v) }; l += Bytes(n.utf8)
+            var z = l; z += [0x50, 0x4B, 1, 2]; for v in [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, n.utf8.count, 0, 0, 0, 0, 0, 0, 0, 0] { z.le16(v) }; z += Bytes(n.utf8); let c = z.count - l.count
+            z += [0x50, 0x4B, 5, 6]; for v in [0, 0, 1, 1, c, 0, l.count, 0, 0] { z.le16(v) }; return z
+        }
+        for (d, paks, inhalt) in [("frei/baseq3", OpenArena.paks, "textures/oafx/bfgfx.tga"), ("quake/baseoa", OpenArena.q3paks, "maps/q3dm1.bsp")] {   // die Ordner heißen absichtlich verkehrt
+            try fm.createDirectory(at: o.appending(path: d), withIntermediateDirectories: true); for n in paks { try Data(pk3(inhalt)).write(to: o.appending(path: "\(d)/\(n)")) }
+        }
+        let frei = o.appending(path: "frei/baseq3").path, quake = o.appending(path: "quake/baseoa").path
+        pruef(OpenArena.ist(frei) && !OpenArena.ist(quake) && !OpenArena.ist("") && Spieldaten.pruefe(.q3, frei) == nil && Spieldaten.pruefe(.q3, quake) == nil, "OpenArena is recognised by its files, not by the folder's name")
+        try fm.moveItem(atPath: frei + "/pak6-patch088.pk3", toPath: frei + "/alt.pk3"); pruef(Spieldaten.pruefe(.q3, frei)?.contains("0.8.8") == true, "an older OpenArena is refused"); try fm.moveItem(atPath: frei + "/alt.pk3", toPath: frei + "/pak6-patch088.pk3")
+        let s = Spielstart(ordner: o.appending(path: "daten")); var m = Einstellungen(); m.daten.q3 = frei; m.daten.doom = "/x"; let q3maps = Set(Einstellungen.maps.filter { $0.heimat == .q3 }.map(\.id))
+        pruef(s.fehlende(m.daten).isSuperset(of: q3maps) && m.map == "q3dm1", "OpenArena has none of the Quake III maps"); m.meide(s.fehlende(m.daten)); pruef(m.map == "map01" && m.hindernis(ohne: q3maps) == nil, "so the match starts on a map of another game")
+        m.bots = [.init()]; try s.schreibe({ var x = m; x.map = "q3dm17"; return x }()); pruef((try? String(contentsOf: s.ordner.appending(path: "settings/quadverse/start.cfg"), encoding: .utf8))?.contains("map map01\n") == true, "even if the settings still name one")
+        m.spielart = .flaggen; m.meide(q3maps); pruef(m.hindernis(ohne: q3maps) != nil && (try? s.schreibe(m)) == nil, "Capture the Flag needs a game that has maps for it"); m.spielart = .bleiben; m.meide(q3maps); pruef(m.map == "map01" && m.hindernis(ohne: q3maps) == nil, "and a deathmatch works again")
+        func liegt() -> [String] { (try? fm.contentsOfDirectory(atPath: s.ordner.appending(path: "data/baseq3").path).sorted()) ?? [] }
+        try s.verknuepfe(frei); let a = liegt(); try s.verknuepfe(quake); let b = liegt(); try s.verknuepfe(frei)
+        pruef(a == OpenArena.paks.map { "oa-" + $0 }.sorted() && b == OpenArena.q3paks && liegt() == a, "switching between Quake III and OpenArena leaves no files of the other one behind")
+        pruef(Einstellungen.figuren(.q3, openArena: false) == ["Sarge", "Xaero", "Major"] && Einstellungen.figuren(.q3, openArena: true) == ["Sarge", "Assassin", "Major"], "the launcher names the character OpenArena really shows")
+        pruef(OpenArena.stoff("base_object/boxq3_4:0:99") == "base_wall/basewall04:0:68" && OpenArena.stoff("base_wall/c_met5_2:128:69") == "base_wall/c_met5_2:128:69", "only textures missing in OpenArena are replaced")
+    } catch { pruef(false, "OpenArena: \(error)") }
     // HD-Pakete: Anordnungen der Ports, dazu ein PNG mit 2 x 1 Bildpunkten (Dooms Grün, halb durchsichtiges Grau)
     do {
         let o = FileManager.default.temporaryDirectory.appending(path: "quadverse-hd-\(UUID())"); defer { try? FileManager.default.removeItem(at: o) }
@@ -154,6 +177,7 @@ if args.count == 2, args[1] == "--test" {
     pruef(Partie(Bytes("infoResponse\n".utf8), von: "", frage: "abc") == nil && Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\x".utf8), von: "", frage: "abc") == nil, "answers to other questions are ignored")
     pruef(["\\qv\\\(Importer.version)", "\\worlds\\\(e.welten)", "\\clients\\4"].allSatisfy { antwort(gut.replacingOccurrences(of: $0, with: $0.contains("clients") ? "\\clients\\8" : $0.contains("qv") ? "\\qv\\0" : "\\worlds\\1024"))?.hindernis(e) != nil }, "other version, missing era and full game are refused")
     pruef(["tkhive", "TKCITY5"].allSatisfy { m in let p = antwort(gut.replacingOccurrences(of: "dm3", with: m))!; return p.hindernis(e) == nil && p.hindernis(e, ohne: [m.lowercased()])?.contains("does not have that map") == true }, "a match on a map missing here is refused")
+    pruef(antwort(gut.replacingOccurrences(of: "dm3", with: "q3dm17"))?.hindernis(e, ohne: ["q3dm17"])?.contains("OpenArena does not") == true && antwort(gut)?.hindernis(e, ohne: ["q3dm17"]) == nil, "Quake III and OpenArena can meet, except on maps of Quake III")
     pruef(Netz.zerlege("mac.local:28000")! == ("mac.local", 28000) && Netz.zerlege(" 10.0.0.2 ")! == ("10.0.0.2", 27960) && ["", "a b", "x;quit", "x:0", "-4", "1:2:3"].allSatisfy { Netz.zerlege($0) == nil }, "address without anything the console would execute")
     exit(0)
 }
@@ -181,10 +205,10 @@ if args.count == 3 {
     let o = URL(filePath: args[2]), s = Spielstart(ordner: o, koffer: o.lastPathComponent == "portable" ? o : nil), e = s.lade()   // so heißt der Ordner nur in einer portablen Kopie
     do {
         switch args[1] {
-        case "--pruefe": print("import\t\(s.importNoetig(e.daten) ? 1 : 0)"); for x in Spiel.allCases { print("\(x.rawValue)\t\(s.koffer == nil && e.daten.spiele.contains(x) ? Spieldaten.pruefe(x, e.daten[x]) ?? "" : "")") }
+        case "--pruefe": print("import\t\(s.importNoetig(e.daten) ? 1 : 0)\noa\t\(s.openArena(e.daten) ? 1 : 0)"); for x in Spiel.allCases { print("\(x.rawValue)\t\(s.koffer == nil && e.daten.spiele.contains(x) ? Spieldaten.pruefe(x, e.daten[x]) ?? "" : "")") }
             for x in Spiel.allCases { if let k = x.hd, let p = e.daten.hd[k] { do { print("hd\(x.rawValue)\t\(try HDPaket(x, p).zahl) pictures found\(s.hdTreffer(x, e.daten).map { ", \($0) in use" } ?? "")") } catch { print("hd\(x.rawValue)\t!\(error.localizedDescription)") } } }
-            if s.koffer == nil { print("ohne\t\(Importer.fehlende(e.daten).sorted().joined(separator: " "))") }
-        case "--plan": try s.schreibe(e); print("import\t\(s.importNoetig(e.daten) ? 1 : 0)\nq3\t\(e.daten.q3)"); s.argumente(e).forEach { print("arg\t\($0)") }
+            print("ohne\t\(s.fehlende(e.daten).sorted().joined(separator: " "))")
+        case "--plan": try s.schreibe(e); print("import\t\(s.importNoetig(e.daten) ? 1 : 0)\nq3\t\(e.daten.q3)"); for n in s.openArena(e.daten) ? OpenArena.paks : OpenArena.q3paks { print("pak\t\(n)") }; s.argumente(e).forEach { print("arg\t\($0)") }
         case "--umwandeln": try Importer.starte(e.daten, ziel: s.ordner.appending(path: "data/import")) { print("\(Int($0 * 100))\t\($1)"); fflush(stdout) }
         case "--koffer": try JSONEncoder().encode(e.fuerKoffer).write(to: o.appending(path: "koffer.json"))
         default: exit(2)
@@ -201,11 +225,11 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
         let spiele = Spiel.allCases.map { s -> [String: Any] in
             let c = NSColor(s.farbe).usingColorSpace(.sRGB)!
             return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,
-                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? "", "waffen": s.waffen]
+                    "farbe": String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255)), "hd": s.hd ?? "", "waffen": s.waffen, "gratis": s.gratis.map { ["url": $0.url, "ordner": $0.windows] } ?? [:]]
         }
         let regeln = [false, true].map { t in [false, true].map { k in [false, true].map { h in Einstellungen.Waffen.allCases.map { w in var r = Einstellungen(); r.echtesTempo = t; r.echterRueckstoss = k; r.echteHeilung = h; r.waffen = w; return Aerenwert.regeln(r) } } } }
         var e = Einstellungen(); e.name = "Player"; e.daten = Spieldaten(); for s in Spiel.allCases { e.daten[s] = "" }
-        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "waffenArten": Spiel.waffenArten, "figuren": Einstellungen.figuren, "spiele": spiele, "nachJahr": Spiel.nachJahr.map(\.rawValue), "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
+        let alles: [String: Any] = ["version": Importer.version, "maxBots": Einstellungen.maxBots, "staerken": Einstellungen.staerken, "botNamen": Einstellungen.botNamen, "waffenArten": Spiel.waffenArten, "figuren": Einstellungen.figuren, "openArena": ["titel": OpenArena.titel, "url": OpenArena.url, "figuren": Einstellungen.figuren(.q3, openArena: true)], "spiele": spiele, "nachJahr": Spiel.nachJahr.map(\.rawValue), "werte": Aerenwert.alle.map { ["aera": $0.aera.rawValue, "tempo": $0.tempo, "schaden": $0.schaden] }, "regeln": regeln,
                                     "maps": Einstellungen.maps.map { ["id": $0.id, "titel": $0.titel, "heimat": $0.heimat.rawValue, "info": $0.info, "ctf": $0.ctf] }, "vorgabe": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e))]
         try (Data("const ANGABEN = ".utf8) + JSONSerialization.data(withJSONObject: alles, options: [.sortedKeys, .prettyPrinted])).write(to: z.appending(path: "angaben.js"))
     }

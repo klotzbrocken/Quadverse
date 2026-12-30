@@ -28,7 +28,7 @@ struct UeberView: View {
                     Text("One arena, a different era for everyone.")
                 }
             }
-            Text("Free and open source, made by Maik Klotz. Quadverse contains no original game data. All games and their names belong to their owners.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Free and open source, made by Maik Klotz. Quadverse contains no original game data. It needs your own Quake III Arena or the free OpenArena, and at least one more game. All games and their names belong to their owners.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Link("quadverse.org", destination: URL(string: "https://quadverse.org")!)
                 Link("GitHub", destination: URL(string: "https://github.com/klotzbrocken/Quadverse")!)

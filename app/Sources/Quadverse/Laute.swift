@@ -146,6 +146,7 @@ extension Importer {
                 let n = t.lied(i), z = "gen/tk/music/\(n.replacingOccurrences(of: " ", with: "_")).ogg"; guard let b = try? Data(contentsOf: t.musik(n)) else { lied[s.rawValue].append("- -"); continue }
                 if erledigt[z] == nil { erledigt[z] = z; try schreib(z, Bytes(b)) }; lied[s.rawValue].append("\(z) \(z)"); continue
             }
+            if s == .q3, frei != nil { let n = "music/oa\(["01", "02", "06", "07", "08", "13"][i % 6]).ogg"; lied[s.rawValue].append("\(n) \(n)"); continue }   // für die Maps der anderen Spiele
             if ohne.contains(k.id) { lied[s.rawValue].append("- -"); continue }
             let e = Self.kuerzel[s.rawValue], n = "gen/\(e)/music/\(i)"; var noten: (() throws -> Lied)?
             switch s {
@@ -213,7 +214,7 @@ extension Importer {
         }
         setze(.q1, (54, 2, 212), hell: 2) { try lmp(p1, "conback") }
         setze(.q2, (46, 14, 228), hell: 3) { try pcx(p2.lies("pics/conback.pcx")) }
-        if let b = try? Wolf(Wolf.pak(URL(filePath: daten.q3))).lies("textures/sfx/logo512.jpg") { try? schreib("titel/\(Spiel.q3.rawValue)", b) }   // JPEG, das liest der Starter selbst
+        if let b = try? (frei ?? Wolf(Wolf.pak(URL(filePath: daten.q3)))).lies("textures/sfx/logo512.jpg") { try? schreib("titel/\(Spiel.q3.rawValue)", b) }   // JPEG, das liest der Starter selbst
         setze(.ut, (297, 25, 420)) { try utMenue(unreal!) }; setze(.unreal, (297, 25, 420)) { try utMenue(unreal1!) }
         setze(.duke, (62, 0, 216), try? duke?.titelfarben()) { try duke!.bild(2493) }
         setze(.blood, (52, 0, 216)) { try blut!.bild(2046) }
