@@ -52,8 +52,10 @@ h2 span { font-weight: 400; font-size: 14px; color: var(--grau); margin-left: 10
 .feld small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feld::after { content: "⌄"; position: absolute; right: 14px; top: calc(50% - 15px); font-size: 18px; color: var(--grau); }
 .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; flex: none; }
-#arenen { display: grid; grid-template-columns: 66px repeat(4, 1fr); gap: 6px; align-items: center; }
-#arenen .zeile { margin: 0; padding: 4px 10px; }
+#arenen { display: grid; grid-template-columns: 66px repeat(4, 1fr); gap: 4px 6px; align-items: center; }   /* 15 Spiele ohne Rollen */
+#arenen .zeile { margin: 0; padding: 2px 10px; min-height: 0; min-width: 0; line-height: 1.25; font-size: 13px; }
+#arenen .zeile small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arenen > span { white-space: nowrap; font-size: 12px; }
 #arenen > span { grid-column: 1; }
 .kopfzeile { display: flex; justify-content: space-between; align-items: start; }
 fieldset { border: 0; margin: 0; padding: 0; display: inline-flex; background: #ffffff1a; border-radius: 7px; text-shadow: none; }
