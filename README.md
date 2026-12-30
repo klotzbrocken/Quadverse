@@ -122,7 +122,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Hexen II | the `data1` folder with `pak0.pak` and `pak1.pak` |
    | Wolfenstein: Enemy Territory | the `etmain` folder with `pak0.pk3` (the game is a free download) |
    | Star Trek: Elite Force II | the image of one of the two CDs (`.iso`), with the other one in the same folder, or `pak0.pk3` in the `base` folder of the installed game |
-   | Blood | the game folder with `BLOOD.RFF` and `SOUNDS.RFF`, full version |
+   | Blood | the game folder with `BLOOD.RFF` and `SOUNDS.RFF`, full version, 1.00 or later including One Unit Whole Blood |
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
    | Blood II | the game folder with `BLOOD2.REZ` and `SOUND.REZ`, full version |
@@ -218,7 +218,7 @@ The coloured bar at the top of the screen shows how many players each era has.
 
 Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, Blood II has no music in Quadverse, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
 
-The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile, a box cover in portrait format fits best; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music starts over when your era changes; its volume is in the game's sound menu.
+The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile, a box cover in portrait format fits best; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music starts over when your era changes; its volume is in the game's sound menu, and **Settings**, **General**, **Music** in the launcher switches it off.
 
 ### Fair weapons
 

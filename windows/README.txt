@@ -4,7 +4,7 @@ Quadverse for Windows
 You need: Windows 10 or 11 (64 bit), a graphics card with a current driver (Vulkan 1.1),
 about 4 GB of free memory for the first start, and your own copies of the games:
 Quake III Arena and at least one of Doom II, Quake, Quake II, Unreal Tournament (1999),
-Duke Nukem 3D, Unreal Tournament 2004, Turok 2 (PC CD from 1998), Hexen II,
+Duke Nukem 3D, Unreal Tournament 2004, Turok 2 (PC CD from 1998 or remaster), Hexen II,
 Wolfenstein: Enemy Territory (free download), Star Trek: Elite Force II (both CDs),
 Blood, Half-Life, Unreal (1998) and Blood II.
 
