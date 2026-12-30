@@ -202,6 +202,7 @@ With every set of rules, the era you die in decides how long you wait and whethe
 | Elite Force II | 1 | at -40 (estimate) |
 | Blood | 0.9 | from explosions, never from bullets |
 | Half-Life | 0.9; none in pieces | below -30, never from bullets |
+| Blood II | 1 (estimate) | at -40 (estimate) |
 
 ### Takeover
 
@@ -218,7 +219,7 @@ The coloured bar at the top of the screen shows how many players each era has.
 
 Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, Blood II has no music in Quadverse, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
 
-The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile, a box cover in portrait format fits best; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music starts over when your era changes; its volume is in the game's sound menu, and **Settings**, **General**, **Music** in the launcher switches it off.
+The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile, a box cover in portrait format fits best; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music plays on when your era changes, every tune as if it had been running all along; its volume is in the game's sound menu, and **Settings**, **General**, **Music** in the launcher switches it off.
 
 ### Fair weapons
 
