@@ -472,7 +472,7 @@ The first commit contains the unmodified upstream files, so comparing any later 
 | Project | Used for | License |
 |---|---|---|
 | [Quake III Arena source code](https://github.com/id-Software/Quake-III-Arena) by id Software | the basis of everything below | GPL-2.0-or-later |
-| [Quake3e](https://github.com/ec-/Quake3e) | engine and Vulkan renderer, commit `49b98d4` | GPL-2.0-or-later |
+| [Quake3e](https://github.com/ec-/Quake3e) | engine and Vulkan renderer, commit `fb2389e` | GPL-2.0-or-later |
 | [ioquake3](https://github.com/ioquake/ioq3) | game code, commit `2d3151f` | GPL-2.0-or-later |
 | [bspc](https://github.com/TTimo/bspc) | bot paths, commit `10d23c5` | GPL-2.0-or-later |
 | [MoltenVK](https://github.com/KhronosGroup/MoltenVK) 1.4.1 | Vulkan on Metal | Apache-2.0 |
