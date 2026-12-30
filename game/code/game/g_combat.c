@@ -318,7 +318,8 @@ static int RespawnWait( int era, int frame, qboolean gibbed ) {
 		1000,	// Elite Force II: Player::Killed
 		933,	// Blood: SEQ 12033, 7 Bilder zu 16 Tics, 120 je Sekunde
 		900,	// Half-Life: Ende des Sterbens, 0,7 bis 1,2 s in player.mdl
-		1000	// Unreal wie UT
+		1000,	// Unreal wie UT
+		1000	// Blood II: geschätzt
 	};
 
 	if ( gibbed && ( QUAKE1( era ) || era == ERA_HL ) ) {	// keine Figur, kein Sterben, auf das man warten müsste
@@ -1098,7 +1099,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// always give half damage if hurting self
 	// calculated after knockback, so rocket jumping works
-	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BUILD( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_ET || BG_Era( client->ps.generic1 ) == ERA_HL ) ) ) {
+	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BUILD( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_ET || BG_Era( client->ps.generic1 ) == ERA_HL || BG_Era( client->ps.generic1 ) == ERA_B2 ) ) ) {
 		damage *= 0.5;
 	}
 

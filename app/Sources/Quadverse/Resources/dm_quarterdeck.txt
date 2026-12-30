@@ -1,105 +1,105 @@
-# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Blood	Half-Life	Unreal	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
-textures/ef/enterprise/tablewood	tile	vx	24	24	60	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	1:0:1:0
-textures/ef/enterprise/hallpanel-chip03	tile	vx	40	40	149	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	181	crete3_wall01	Mine.mconcre	1:0:1:0
-textures/ef/enterprise/base3	tile	vx	80	80	126	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	1:0:1:0
-textures/ef/enterprise/halllight02lit	lamp	vx	24	24	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	1:0:1:0
-textures/ef/borg/met_rail1	tile	vx	40	40	125	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_bm2!	1:0:1:0
-textures/ef/enterprise/bwalllight1	lamp	lm	216	40	113	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/btrim1	tile	vx	80	24	79	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	1:0:0.75:0.62
-textures/ef/enterprise/bcarpet2	tile	vx	80	80	68	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	7-tfloor	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs9	1:0:1:0
-textures/ef/enterprise/base3trim2	tile	lm	40	8	100	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd3!	Starship.sh_trm3!	1:0:0.562:0.69
-textures/ef/enterprise/base3_wall1	tile	lm	416	352	125	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	*
-textures/ef/enterprise/base2	tile	lm	336	328	49	BROWN96	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	461	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	*
-textures/ef/lcars/lcars_turbolift-1b	keep	lm	48	24	17	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/forever/flat_dark_metal	tile	vx	48	40	52	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	1:0:1:0
-textures/ef/enterprise/etubelight1	lamp	vx	24	168	134	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	1:0:1:0
-textures/ef/enterprise/bbase1	tile	lm	88	80	77	BROWN96	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	461	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	181	crete3_wall01	Mine.mconcre	1:0:1:0
-textures/ef/enterprise/blight1	lamp	lm	64	232	145	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/piclight3	lamp	lm	48	8	147	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/piclight1	lamp	lm	8	88	120	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/metal_env	tile	lm	40	56	88	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	*
-textures/ef/enterprise/table2	tile	lm	32	64	77	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	*
-textures/ef/enterprise/base3trim	tile	lm	24	40	125	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	*
-textures/ef/enterprise/btrim2	tile	lm	32	112	53	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd3!	Starship.sh_trm3!	*
-textures/ef/enterprise/bridgewall1	tile	lm	80	168	122	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	1:0:1:0
-textures/ef/enterprise/base	tile	lm	336	936	163	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	*
-textures/ef/enterprise/base_walllight02	lamp	lm	168	200	149	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/table1	tile	lm	808	176	150	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	*
-nichts	tile	vx	128	128	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	*
-textures/ef/enterprise/bcarpet1	tile	vx	40	40	87	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	tc-xflr1	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs8	1:0:1:0
-textures/ef/lcars/lcars_bridge-2c	keep	lm	264	32	52	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_turbolift-1c	keep	lm	80	96	52	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_turbolift-1a	keep	lm	304	96	61	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-5c	keep	lm	152	40	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-4c	keep	lm	160	40	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-1a	keep	vx	256	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-1b	keep	vx	264	80	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-1d	keep	lm	256	72	31	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-1c	keep	lm	256	32	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-2d	keep	lm	264	72	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-2b	keep	vx	272	80	23	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-3a	keep	vx	264	104	29	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-2a	keep	vx	256	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-3b	keep	lm	264	80	28	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-6b	keep	vx	264	80	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-6a	keep	vx	256	104	26	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-7a	keep	vx	264	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-7b	keep	vx	280	80	23	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-8b	keep	vx	264	80	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-8a	keep	vx	256	104	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-4a	keep	vx	160	96	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-4b	keep	vx	160	64	21	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-5b	keep	vx	160	64	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/lcars/lcars_bridge-5a	keep	vx	160	96	39	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
-textures/ef/enterprise/bridge_ceiling-light	lamp	lm	592	912	227	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	*
-textures/ef/enterprise/bsteplight	lamp	vx	336	80	134	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	0.741:0.44:1:0
-textures/ef/lcars/lcars_obdeck2	keep	lm	136	72	61	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.915:0.05
-textures/ef/enterprise/door_track2	tile	lm	24	24	122	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_bm2!	1:0:0.375:0.59
-textures/ef/enterprise/bstep1	tile	vx	80	80	123	STEP4	metal2_1	e1u3/stairs1_3	gothic_floor/xstepborder3:128:59	UTtech1.bmTrim	302	HumanoidArchitecture.bas02HA	topshse	rtex006	miltary_wall/concrete_c05:128:66	-	40	lab1_stair2b	Mine.Steps1	1:1:0.562:0.93
-textures/ef/enterprise/eplaque	keep	lm	88	48	67	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/lcars/lcars_engineering-1n	keep	lm	72	224	73	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/lcars/lcars_obdeck1	keep	lm	136	72	62	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.915:0.04
-textures/ef/lcars/lcars_obdeck3	keep	lm	240	40	57	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/common/black	keep	vx	24	24	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.75:0.94
-textures/ef/enterprise/door_panel	tile	lm	8	8	91	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex428!	bunker_sd/girder03:128:46!	-	489!	lab1_brd3!	Starship.sh_bm2!	0.999:0.96:1:0
-textures/ef/enterprise/couch1	tile	vx	40	48	95	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	7-tfloor	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs9	1:0:1:0
-textures/ef/enterprise/viewscreenblip	keep	vx	168	8	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.926:0.47:1:0
-textures/ef/viewscreen/starfield_blue_nebula	keep	lm	672	360	14	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/enterprise/teal-glass	keep	vx	8	8	97	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/enterprise/door_plain1	fit	lm	248	96	37	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	1:0.5:1:0
-textures/ef/enterprise/door_track1	tile	vx	24	32	133	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	1:0:0.438:0.62
-textures/ef/enterprise/door_plain	fit	vx	336	24	70	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	1:0:1:0
-textures/ef/himmel_dm_quarterdeck	sky	vx	24	24	60	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	-	2500	himmel_desert	ShaneSky.STARS	2:0:2:0
-textures/ef/enterprise/door_readyroom	fit	lm	128	8	65	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console_compass	keep	vx	88	96	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console-rear	keep	vx	368	424	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.948:0.04
-textures/ef/m/enviro/enterprise/bridge/bridge-seat3	keep	vx	248	264	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.874:0.06:1:0
-textures/ef/m/enviro/enterprise/bridge/console_front	keep	vx	304	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console-outer-left	keep	vx	456	392	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/bridge-seat2	keep	vx	288	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/bridge-seat1	keep	vx	288	280	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console4	keep	vx	144	136	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/enterprise/light/wall-light	lamp	vx	64	56	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	0.934:0.05:0.953:0.01
-textures/ef/m/enviro/enterprise/light/wall-light-chrome	keep	vx	224	168	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.247:0.02:1:0
-textures/ef/m/enviro/enterprise/readyroom/desk-glass	keep	vx	128	120	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.882:0.02:0.476:0.33
-textures/ef/m/enviro/enterprise/readyroom/desk	keep	vx	120	128	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/enterprise/door_observation	fit	lm	200	8	65	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	1:0:1:0
-textures/ef/enterprise/door_turbo	fit	lm	248	8	67	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	0.846:0.09:1:0
-textures/ef/m/weapons/tricorder/viewmodel/tricorder.tga	keep	vx	104	104	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.943:0.02:1:0
-textures/ef/m/weapons/tricorder/viewmodel/tricorder_screen.tga_	keep	vx	16	16	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console_compass.tga	keep	vx	88	96	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console-rear.tga	keep	vx	368	424	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.948:0.04
-textures/ef/m/enviro/enterprise/bridge/bridge-seat3.tga	keep	vx	248	264	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.874:0.06:1:0
-textures/ef/m/enviro/enterprise/bridge/console_front.tga	keep	vx	304	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console-outer-left.tga	keep	vx	456	392	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/bridge-seat2.tga	keep	vx	288	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/bridge-seat1.tga	keep	vx	288	280	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/m/enviro/enterprise/bridge/console4.tga	keep	vx	144	136	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
-textures/ef/bridge-ceiling/bbase1	tile	vx	24	24	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	1:0:1:0
-textures/ef/bridge-ceiling/bbase3	tile	vx	64	232	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	0.934:0.01:1:0
-textures/ef/bridge-ceiling/bbase1_dark2	tile	vx	88	88	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	1:0:1:0
-textures/ef/bridge-ceiling/bbase1_light2	lamp	vx	48	48	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	1:0:1:0
-textures/ef/bridge-ceiling/bbase1_rondell	tile	vx	40	56	60	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	bunker_sd/girder03:128:46!	-	489!	lab1_brd3!	Starship.sh_bm2!	1:0:1:0
-textures/ef/bridge-ceiling/bbase1_dark	tile	vx	40	24	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	1:0:1:0
-textures/ef/bridge-ceiling/bbase1_light	lamp	vx	48	40	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	1:0:1:0
-textures/ef/bridge-ceiling/bbase2	tile	vx	320	320	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	1:0:1:0
+# Name	Art	Licht	Breite	Hoehe	Helligkeit	Doom	Quake 1	Quake 2	Quake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit	UT	Duke	UT2004	Turok 2	Hexen II	Enemy Territory, wie Quake 3	Elite Force II, wie Quake 3	Blood	Half-Life	Unreal	Blood II	Raster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden
+textures/ef/enterprise/tablewood	tile	vx	24	24	60	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	reds/woodfloor	1:0:1:0
+textures/ef/enterprise/hallpanel-chip03	tile	vx	40	40	149	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	181	crete3_wall01	Mine.mconcre	greys/labbase	1:0:1:0
+textures/ef/enterprise/base3	tile	vx	80	80	126	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	greys/labbase	1:0:1:0
+textures/ef/enterprise/halllight02lit	lamp	vx	24	24	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	1:0:1:0
+textures/ef/borg/met_rail1	tile	vx	40	40	125	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_bm2!	greys/cdmtrim1!	1:0:1:0
+textures/ef/enterprise/bwalllight1	lamp	lm	216	40	113	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	*
+textures/ef/enterprise/btrim1	tile	vx	80	24	79	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	greys/cdmtrim1!	1:0:0.75:0.62
+textures/ef/enterprise/bcarpet2	tile	vx	80	80	68	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	7-tfloor	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs9	greys/cdm2floor	1:0:1:0
+textures/ef/enterprise/base3trim2	tile	lm	40	8	100	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd3!	Starship.sh_trm3!	greys/cdmtrim1!	1:0:0.562:0.69
+textures/ef/enterprise/base3_wall1	tile	lm	416	352	125	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	greys/labbase	*
+textures/ef/enterprise/base2	tile	lm	336	328	49	BROWN96	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	461	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	greys/labbase	*
+textures/ef/lcars/lcars_turbolift-1b	keep	lm	48	24	17	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/forever/flat_dark_metal	tile	vx	48	40	52	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	greys/drkmetal1	1:0:1:0
+textures/ef/enterprise/etubelight1	lamp	vx	24	168	134	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	1:0:1:0
+textures/ef/enterprise/bbase1	tile	lm	88	80	77	BROWN96	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	461	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	181	crete3_wall01	Mine.mconcre	greys/labbase	1:0:1:0
+textures/ef/enterprise/blight1	lamp	lm	64	232	145	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	*
+textures/ef/enterprise/piclight3	lamp	lm	48	8	147	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	*
+textures/ef/enterprise/piclight1	lamp	lm	8	88	120	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	*
+textures/ef/enterprise/metal_env	tile	lm	40	56	88	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	greys/drkmetal1	*
+textures/ef/enterprise/table2	tile	lm	32	64	77	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	reds/woodfloor	*
+textures/ef/enterprise/base3trim	tile	lm	24	40	125	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	greys/cdmtrim1!	*
+textures/ef/enterprise/btrim2	tile	lm	32	112	53	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd3!	Starship.sh_trm3!	greys/cdmtrim1!	*
+textures/ef/enterprise/bridgewall1	tile	lm	80	168	122	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	greys/labbase	1:0:1:0
+textures/ef/enterprise/base	tile	lm	336	936	163	GRAY5	metal1_2	e1u1/c_met7_2	base_wall/concrete:128:91	UTtech2.rClfBsY2	303	Shiptech.bas05CS	armwall	rtex422	battery_wall/wall04_mid:128:69	-	427	crete3_wall01	Mine.mconcre	greys/labbase	*
+textures/ef/enterprise/base_walllight02	lamp	lm	168	200	149	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	*
+textures/ef/enterprise/table1	tile	lm	808	176	150	WOOD1	wood1_5	e1u1/wtroof4_2	gothic_ceiling/woodceiling1a:128:63	UTcrypt.nuwood3	880	SC_Volcano_T.SC_Wood1_T	woodwal	rtex175	egypt_wood_sd/wood1a:128:68	-	15	out_w6b	NaliCast.Wood2B	reds/woodfloor	*
+nichts	tile	vx	128	128	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	greys/drkmetal1	*
+textures/ef/enterprise/bcarpet1	tile	vx	40	40	87	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	tc-xflr1	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs8	greys/cdm2floor	1:0:1:0
+textures/ef/lcars/lcars_bridge-2c	keep	lm	264	32	52	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_turbolift-1c	keep	lm	80	96	52	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_turbolift-1a	keep	lm	304	96	61	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-5c	keep	lm	152	40	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-4c	keep	lm	160	40	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-1a	keep	vx	256	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-1b	keep	vx	264	80	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-1d	keep	lm	256	72	31	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-1c	keep	lm	256	32	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-2d	keep	lm	264	72	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-2b	keep	vx	272	80	23	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-3a	keep	vx	264	104	29	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-2a	keep	vx	256	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-3b	keep	lm	264	80	28	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-6b	keep	vx	264	80	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-6a	keep	vx	256	104	26	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-7a	keep	vx	264	104	25	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-7b	keep	vx	280	80	23	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-8b	keep	vx	264	80	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-8a	keep	vx	256	104	27	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-4a	keep	vx	160	96	37	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-4b	keep	vx	160	64	21	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-5b	keep	vx	160	64	24	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/lcars/lcars_bridge-5a	keep	vx	160	96	39	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	*
+textures/ef/enterprise/bridge_ceiling-light	lamp	lm	592	912	227	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	*
+textures/ef/enterprise/bsteplight	lamp	vx	336	80	134	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	blueyellow/flolite3	0.741:0.44:1:0
+textures/ef/lcars/lcars_obdeck2	keep	lm	136	72	61	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.915:0.05
+textures/ef/enterprise/door_track2	tile	lm	24	24	122	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_bm2!	greys/cdmtrim1!	1:0:0.375:0.59
+textures/ef/enterprise/bstep1	tile	vx	80	80	123	STEP4	metal2_1	e1u3/stairs1_3	gothic_floor/xstepborder3:128:59	UTtech1.bmTrim	302	HumanoidArchitecture.bas02HA	topshse	rtex006	miltary_wall/concrete_c05:128:66	-	40	lab1_stair2b	Mine.Steps1	greys/stairstep1a	1:1:0.562:0.93
+textures/ef/enterprise/eplaque	keep	lm	88	48	67	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/lcars/lcars_engineering-1n	keep	lm	72	224	73	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/lcars/lcars_obdeck1	keep	lm	136	72	62	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.915:0.04
+textures/ef/lcars/lcars_obdeck3	keep	lm	240	40	57	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/common/black	keep	vx	24	24	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.75:0.94
+textures/ef/enterprise/door_panel	tile	lm	8	8	91	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex428!	bunker_sd/girder03:128:46!	-	489!	lab1_brd3!	Starship.sh_bm2!	greys/cdmtrim1!	0.999:0.96:1:0
+textures/ef/enterprise/couch1	tile	vx	40	48	95	~FLAT20	sfloor1_2	e1u1/floor3_1	base_floor/diamond2c:128:59	UTtech2.rClfFlr9x	181	Shiptech.flr02CSb	7-tfloor	rtex008	snow/s_diamond_c01a:128:59	-	296	lab1_bluxflr1	Starship.sh_bs9	greys/cdm2floor	1:0:1:0
+textures/ef/enterprise/viewscreenblip	keep	vx	168	8	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.926:0.47:1:0
+textures/ef/viewscreen/starfield_blue_nebula	keep	lm	672	360	14	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/enterprise/teal-glass	keep	vx	8	8	97	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/enterprise/door_plain1	fit	lm	248	96	37	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	reds/door1	1:0.5:1:0
+textures/ef/enterprise/door_track1	tile	vx	24	32	133	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	378!	+leiste+Shiptech.bas04CS+Shiptech.bas04CS!	7-drtrak!	rtex428!	egypt_trim_sd/trim_c03c:128:86!	-	489!	lab1_brd10!	Starship.sh_trm3!	greys/cdmtrim1!	1:0:0.438:0.62
+textures/ef/enterprise/door_plain	fit	vx	336	24	70	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	reds/door1	1:0:1:0
+textures/ef/himmel_dm_quarterdeck	sky	vx	24	24	60	RSKY1	sky4	space1	skies/tim_hell	ShaneSky.STARS	89	u4sky	sky	sky000	textures/skies_sd/sd_siwasky	-	2500	himmel_desert	ShaneSky.STARS	b2bodies	2:0:2:0
+textures/ef/enterprise/door_readyroom	fit	lm	128	8	65	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	reds/door1	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console_compass	keep	vx	88	96	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console-rear	keep	vx	368	424	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.948:0.04
+textures/ef/m/enviro/enterprise/bridge/bridge-seat3	keep	vx	248	264	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.874:0.06:1:0
+textures/ef/m/enviro/enterprise/bridge/console_front	keep	vx	304	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console-outer-left	keep	vx	456	392	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/bridge-seat2	keep	vx	288	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/bridge-seat1	keep	vx	288	280	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console4	keep	vx	144	136	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/enterprise/light/wall-light	lamp	vx	64	56	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	0.934:0.05:0.953:0.01
+textures/ef/m/enviro/enterprise/light/wall-light-chrome	keep	vx	224	168	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.247:0.02:1:0
+textures/ef/m/enviro/enterprise/readyroom/desk-glass	keep	vx	128	120	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.882:0.02:0.476:0.33
+textures/ef/m/enviro/enterprise/readyroom/desk	keep	vx	120	128	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/enterprise/door_observation	fit	lm	200	8	65	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	reds/door1	1:0:1:0
+textures/ef/enterprise/door_turbo	fit	lm	248	8	67	BIGDOOR4	adoor01_2	e1u1/grndoor1	base_door/kcdm18talldoorpatch10top:0:73	UTcrypt.nudoor1	858	AMc-UCMP-Enlightenment-Tex.AMc-StrongDoor	bed2	rtex162	egypt_door_sd/door_c05:0:43	-	30	fifties_dr1	Mine.mmDoor1	reds/door1	0.846:0.09:1:0
+textures/ef/m/weapons/tricorder/viewmodel/tricorder.tga	keep	vx	104	104	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.943:0.02:1:0
+textures/ef/m/weapons/tricorder/viewmodel/tricorder_screen.tga_	keep	vx	16	16	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console_compass.tga	keep	vx	88	96	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console-rear.tga	keep	vx	368	424	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:0.948:0.04
+textures/ef/m/enviro/enterprise/bridge/bridge-seat3.tga	keep	vx	248	264	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0.874:0.06:1:0
+textures/ef/m/enviro/enterprise/bridge/console_front.tga	keep	vx	304	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console-outer-left.tga	keep	vx	456	392	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/bridge-seat2.tga	keep	vx	288	312	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/bridge-seat1.tga	keep	vx	288	280	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/m/enviro/enterprise/bridge/console4.tga	keep	vx	144	136	60	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1:0:1:0
+textures/ef/bridge-ceiling/bbase1	tile	vx	24	24	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	greys/ceiling1!	1:0:1:0
+textures/ef/bridge-ceiling/bbase3	tile	vx	64	232	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	greys/ceiling1!	0.934:0.01:1:0
+textures/ef/bridge-ceiling/bbase1_dark2	tile	vx	88	88	60	~CEIL3_5!	sfloor4_2!	e1u1/c_met5_1!	base_wall/concrete_dark:128:63!	UTtech2.rClfClg2!	350!	Shiptech.cel07CS!	7-srwl!	rtex306!	bunker_sd/int_wall01:128:67!	-	210!	babtech_ceil01!	Starship.sh_cel4!	greys/ceiling1!	1:0:1:0
+textures/ef/bridge-ceiling/bbase1_light2	lamp	vx	48	48	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	1:0:1:0
+textures/ef/bridge-ceiling/bbase1_rondell	tile	vx	40	56	60	SUPPORT2!	tech04_1!	e1u1/wsupprt1_3!	base_trim/pewter:128:56!	UTtech2.rClfTrm2!	348!	+leiste+Shiptech.bas01CS+Shiptech.bas01CS!	7-drtrak!	rtex427!	bunker_sd/girder03:128:46!	-	489!	lab1_brd3!	Starship.sh_bm2!	greys/cdmtrim1!	1:0:1:0
+textures/ef/bridge-ceiling/bbase1_dark	tile	vx	40	24	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	greys/drkmetal1	1:0:1:0
+textures/ef/bridge-ceiling/bbase1_light	lamp	vx	48	40	60	~CEIL1_2	light1_4	e1u1/plite1_1	base_light/proto_light:0:78	UTtech2.rClfLit3x	197	AlleriaArchitecture.wal18AL	7-fltrlt	rtex083	lights/light_m21:64:109	-	501	0~fifts_lght4	Starship.sh_lgts	greys/flolite1	1:0:1:0
+textures/ef/bridge-ceiling/bbase2	tile	vx	320	320	60	METAL2	metal1_1	e1u1/c_met5_1	base_trim/pewter:128:56	UTtech2.rClfBsG2	344	Shiptech.bas01CS	armbase	rtex012	metal_misc/metal_m06:128:54	-	490	drkmtlt_wall08	Starship.sh_b2	greys/drkmetal1	1:0:1:0

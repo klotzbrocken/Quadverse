@@ -1,6 +1,6 @@
 /*
 Rückstoß bei der Regel „Original“ (g_eraKnockback): Jeder Treffer schiebt wie im Spiel des Schützen.
-Die Zahlen der drei Unreals stehen in Botpack, UnrealShare, UnrealI und XWeapons, die von Hexen II in progs.dat. Längen im Maßstab der Maps wie bei eraOrig_t.
+Die Zahlen der drei Unreals stehen in Botpack, UnrealShare, UnrealI und XWeapons, die von Hexen II in progs.dat. Die von Blood II sind geschätzt. Längen im Maßstab der Maps wie bei eraOrig_t.
 Quake 3, Turok 2, Enemy Territory und Elite Force II schieben wie bei „Balanced“: das Vorbild tut es oder ist nicht bekannt.
 */
 #include "g_local.h"
@@ -127,6 +127,7 @@ qboolean Era_Push( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, c
 		}
 		break;
 	case ERA_HL:	// etwas nach oben
+	case ERA_B2:	// geschätzt wie Half-Life
 		VectorCopy( away, push );
 		push[2] += 10;
 		speed = MIN( 1000, 5 * damage );

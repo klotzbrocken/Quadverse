@@ -9,7 +9,7 @@ from collections import Counter,defaultdict
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATEN,BAU,MIN,N=sys.argv[1],sys.argv[2],float(sys.argv[3]),int(sys.argv[4])
 MAPS=[a for a in sys.argv[5:] if '=' not in a]; EXTRA=[x for a in sys.argv[5:] if '=' in a for x in ('+set',*a.split('=',1))]
-BOTS='sarge visor keel major doom bones grunt slash'.split(); AEREN=list(range(14)); TEMPO=int(os.environ.get("TEMPO",8)); SERVER=os.environ.get("SERVER")
+BOTS='sarge visor keel major doom bones grunt slash'.split(); AEREN=list(range(15)); TEMPO=int(os.environ.get("TEMPO",8)); SERVER=os.environ.get("SERVER")
 def partie(auftrag):
     karte,nr=auftrag; d=tempfile.mkdtemp(prefix='ctf.',dir=os.environ.get('TMP','/tmp')); q=d+'/quadverse'; os.mkdir(q)
     os.symlink(DATEN+'/baseq3',d+'/baseq3')
@@ -17,10 +17,10 @@ def partie(auftrag):
         if not f.endswith('.dylib'): os.symlink(DATEN+'/quadverse/'+f,q+'/'+f)
     for f in 'qagame','cgame': os.symlink(f'{BAU}/{f}aarch64.dylib',f'{q}/{f}aarch64.dylib')
     sets=dict(fs_basepath=d,fs_homepath=d,fs_game='quadverse',sv_pure=0,vm_game=0,dedicated=1,net_enabled=0,bot_enable=1,sv_maxclients=8,g_log='games.log',g_logsync=1,
-              g_gametype=4,g_eraMode=1,g_eraWorlds=16383,capturelimit=0,timelimit=0,fraglimit=0,bot_nochat=1,timescale=TEMPO,sv_fps=20*TEMPO,logfile=2)
+              g_gametype=4,g_eraMode=1,g_eraWorlds=32767,capturelimit=0,timelimit=0,fraglimit=0,bot_nochat=1,timescale=TEMPO,sv_fps=20*TEMPO,logfile=2)
     if SERVER: sets.update(timescale=1,sv_fps=60,fixedtime=16,g_logsync=0)
     a=(['nice',SERVER] if SERVER else [R+'/engine/build/release-darwin-aarch64/quake3e.ded.aarch64'])+[x for k,v in sets.items() for x in ('+set',k,str(v))]+EXTRA+['+devmap',karte]
-    for i,b in enumerate(BOTS): a+=['+addbot',b,'4','red' if (i+nr)%2 else 'blue','0',f'Bot{i}',str(AEREN[(3*i+nr//2)%14])]   # jede zweite Partie mit vertauschten Seiten
+    for i,b in enumerate(BOTS): a+=['+addbot',b,'4','red' if (i+nr)%2 else 'blue','0',f'Bot{i}',str(AEREN[(3*i+nr//2)%15])]   # jede zweite Partie mit vertauschten Seiten
     with open(d+'/out.log','w') as aus:
         p=subprocess.Popen(a,stdin=subprocess.DEVNULL,stdout=aus,stderr=aus,env={**os.environ,'QV_ENDE':str(int(MIN*60000))})
         try: p.wait(600 if SERVER else MIN*60/TEMPO+20)

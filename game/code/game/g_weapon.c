@@ -243,7 +243,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 
 	damage = Hurt( ent, ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : ent->client->ps.weapon == WP_ERA_FIVE ? 65 : ent->client->ps.weapon == WP_GAUNTLET ? 50 : era == ERA_UT ? 18 : 45 );	// chainsaw: many small bites
 	if ( s_alt ) {
-		damage = era == ERA_EF ? Alt( 100, 80 ) : ent->client->ps.weapon == WP_ERA_FOUR ? Alt( 90, 165 ) : Alt( 25, 30 );
+		damage = era == ERA_EF ? Alt( 100, 80 ) : era == ERA_B2 ? Alt( 100, 35 + rand() % 26 ) : ent->client->ps.weapon == WP_ERA_FOUR ? Alt( 90, 165 ) : Alt( 25, 30 );
 	} else if ( era == ERA_HEXEN && ent->client->ps.weapon == WP_ERA_FOUR && ent->client->ps.ammo[WP_PLASMAGUN] >= 2 ) {	// Vorpal Sword: der Treffer zehrt vom blauen Mana
 		ent->client->ps.ammo[WP_PLASMAGUN] -= 2;
 		damage += 10 + rand() % 11;
@@ -430,7 +430,7 @@ static qboolean EraSpread( gentity_t *ent, float *r, float *u ) {
 		form = TRIANGLE;
 		side = weapon == WP_MACHINEGUN ? 429 : weapon == WP_ERA_EXTRA ? 72 : s_alt ? 819 : 82;
 		break;
-	default:			// Quake 3. Turok 2: kein Beleg, geschätzt wie Quake 3
+	default:			// Quake 3. Turok 2 und Blood II: kein Beleg, geschätzt wie Quake 3
 		return qfalse;
 	}
 	if ( height < 0 ) {
@@ -712,6 +712,9 @@ static gentity_t *weapon_grenadelauncher_fire (gentity_t *ent) {
 		VectorScale( forward, BG_EraMissileSpeed( WP_ERA_SHOTGUN, ERA_ET, g_eraPhysics.integer ), m->s.pos.trDelta );
 		SnapVector( m->s.pos.trDelta );
 		m->s.frame = ERA_SHELL;
+	}
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Howitzer: explodiert beim Aufprall
+		m->s.eFlags &= ~EF_BOUNCE_HALF;
 	}
 	if ( bg_arsenal == ORIGINAL && ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_HL ) ) {
 		m->nextthink = level.time + ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ? 3000 : 4000 );
@@ -1446,6 +1449,54 @@ static qboolean FireLate( gentity_t *ent ) {
 	return qtrue;
 }
 
+// Zweitfeuer aus Blood II, Längen mal 0,7. Geschätzt: vier Napalmkugeln, weil ein Schuss zehn Einheiten kostet, und acht Leuchtkugeln
+static void FireAltB2( gentity_t *ent ) {
+	gentity_t	*m;
+	vec3_t		d;
+	int			i;
+
+	switch ( ent->s.weapon ) {
+	case WP_GAUNTLET:
+		CheckGauntletAttack( ent );
+		break;
+	case WP_ERA_SIDEARM:
+		Bullet_Fire( ent, 700, Alt( 9, 10 + rand() % 11 ), MOD_MACHINEGUN );
+		break;
+	case WP_MACHINEGUN:
+		Shell( ent, forward, 1050, Alt( 70, 100 + rand() % 41 ), 140, qfalse );
+		break;
+	case WP_SHOTGUN:	// beide Läufe, jeder mit dem Schaden des ersten Feuers
+		s_alt = 0;
+		weapon_supershotgun_fire( ent );
+		weapon_supershotgun_fire( ent );
+		break;
+	case WP_ERA_SHOTGUN:
+		EraFan( ent, WP_ERA_SHOTGUN, 8, 0.05f, Alt( 16, 20 + rand() % 11 ), MOD_PLASMA );
+		break;
+	case WP_PLASMAGUN:	// Kugelblitz
+	case WP_LIGHTNING:	// das Spray, angezündet
+		m = EraBolt( ent, ent->s.weapon, ent->s.weapon == WP_LIGHTNING ? Alt( 70, 60 + rand() % 21 ) : Alt( 90, 100 + rand() % 51 ), MOD_PLASMA );
+		m->s.frame = 1;
+		if ( ent->s.weapon == WP_PLASMAGUN ) {
+			m->splashDamage = m->damage;
+			m->splashRadius = 105;
+		}
+		VectorScale( forward, ent->s.weapon == WP_LIGHTNING ? 1050 : 700, m->s.pos.trDelta );
+		SnapVector( m->s.pos.trDelta );
+		break;
+	case WP_ROCKET_LAUNCHER:
+		for ( i = 0 ; i < 4 ; i++ ) {
+			VectorMA( forward, 0.08f * ( i - 1.5f ), right, d );
+			VectorNormalize( d );
+			Shell( ent, d, 630, Alt( 40, 30 + rand() % 11 ), Alt( 100, 175 ), qfalse )->s.EF_LOOK = 1;	// brennt, siehe Blood2Missile
+		}
+		break;
+	case WP_GRENADE_LAUNCHER:
+		Shell( ent, forward, 700, Alt( 100, 50 + rand() % 26 ), 140, qtrue )->nextthink = level.time + 1500;
+		break;
+	}
+}
+
 static void FireAlt( gentity_t *ent ) {
 	int			era = BG_Era( ent->client->ps.generic1 ), n = s_alt - 1, i;
 	gentity_t	*m;
@@ -1465,6 +1516,10 @@ static void FireAlt( gentity_t *ent ) {
 		} else {
 			Bullet_Fire( ent, 700, Alt( 9, 12 ), MOD_MACHINEGUN );
 		}
+		return;
+	}
+	if ( era == ERA_B2 ) {
+		FireAltB2( ent );
 		return;
 	}
 	switch ( ent->s.weapon ) {
@@ -1665,6 +1720,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_grenadelauncher_fire( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {	// Arc Launcher
 			weapon_railgun_fire( ent );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Flare Gun
+			EraBolt( ent, WP_ERA_SHOTGUN, 60, MOD_PLASMA );
 		} else {
 			weapon_supershotgun_fire( ent );
 		}
@@ -1680,7 +1737,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, 400, 5, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// Glock
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Glock, Beretta
 			Bullet_Fire( ent, 100, 18, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_BLOOD ) {	// Leuchtpistole
 			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA );
@@ -1703,7 +1760,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, Alt( 500, 2500 ), 7, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// .357 Magnum
 			Bullet_Fire( ent, 50, 40, MOD_MACHINEGUN );
-		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {
+		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Death-Ray
 			weapon_railgun_fire( ent );
 		} else {	// Turok 2: das Razor Wind prallt ab wie die Klingen des Ripper. Hexen II: die Axt
 			qboolean	axe = BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN;

@@ -1,7 +1,7 @@
 """Schreibt die Texturtabellen der Maps: Welche Textur steht in welcher Welt fuer welche?
 Ordnet nach Art (Stein, Metall, Boden ...) und nimmt dann aus dem Stil der Map in dieser Welt die farblich naechste, je Art so wenige wie moeglich.
 Die Tabellen enthalten nur Namen und Messwerte, keine Bilder.
-Aufruf: make_tables.py <Ordner mit Doom, Quake, Quake2-Yamagi, Quake 3 Arena, UT99, Duke3D, UT2004, Blood, Half-Life, Unreal> <Zielordner> [Map ...]
+Aufruf: make_tables.py <Ordner mit Doom, Quake, Quake2-Yamagi, Quake 3 Arena, UT99, Duke3D, UT2004, Blood, Half-Life, Unreal, Blood II> <Zielordner> [Map ...]
 Welche Texturen eine Map aus UT2004 oder Turok 2 braucht, weiss nur der Umrechner: vorher `Quadverse --stoffe <UT2004> <Datei> <Turok 2>`, dann U4LISTE=<Datei>. Für Turok 2 stehen dort auch die Messwerte.
 Hexen II und Enemy Territory liegen selten neben den anderen: HEXEN=<Ordner data1>, ET=<Ordner etmain>. Elite Force II: EF=<Ordner mit den PK3 beider CDs>.
 Wie die Texturen in der Map liegen, wird an einer schon umgewandelten Fassung gemessen: DATEN=<Datenordner des Starters>."""
@@ -12,7 +12,7 @@ from unreal import P
 from flaechen import flaechen,raster,lies,seiten
 G=sys.argv[1]; ZIEL=sys.argv[2]; NUR=sys.argv[3:]
 WELTEN=['d','q1','q2','q3','ut','duke','u4','tk','h2','et','ef','bl','hl','u1']
-MAPS={'tkcity5':'tk','tkcity4':'tk','tkmarshes5':'tk','dmariza':'u1','dmradikus':'u1','dmtundra':'u1','dmelsinore':'u1','map01':'d','map07':'d','map11':'d','map16':'d','dm3':'q1','dm4':'q1','dm6':'q1','dm2':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','e1l7':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4','q2dm2':'q2','q3dm13':'q3','dm-curse':'ut','dm-compressed':'u4','tkhive':'tk','tkmarsh':'tk','tkcave':'tk','tktemple':'tk','ravdm5':'h2','ravdm3':'h2','ravdm2':'h2','ravdm1':'h2','etbunker':'et','etoldtown':'et','etbank':'et','etgarrison':'et','dm_kirk':'ef','dm_quarterdeck':'ef','ctf2':'q1','ctf4':'q1','q2ctf2':'q2','q2ctf5':'q2','q3ctf1':'q3','q3ctf4':'q3','ctf-coret':'ut','ctf-face':'ut','ctf-grendelkeep':'u4','ctf-geothermal':'u4','tkgraveyard':'tk','tkhivectf':'tk','dm_ctf_station':'ef','dm_t2_new':'ef','bb3':'bl','bb5':'bl','bb7':'bl','bb8':'bl','crossfire':'hl','stalkyard':'hl','datacore':'hl','undertow':'hl'}
+MAPS={'b2bodies':'b2','b2midgard':'b2','b2area15':'b2','b2keep':'b2','tkcity5':'tk','tkcity4':'tk','tkmarshes5':'tk','dmariza':'u1','dmradikus':'u1','dmtundra':'u1','dmelsinore':'u1','map01':'d','map07':'d','map11':'d','map16':'d','dm3':'q1','dm4':'q1','dm6':'q1','dm2':'q1','q2dm1':'q2','q2dm3':'q2','q2dm8':'q2','q3dm1':'q3','q3dm6':'q3','q3dm17':'q3','dm-deck16':'ut','dm-morpheus':'ut','dm-turbine':'ut','e1l1':'duke','e3l4':'duke','e3l9':'duke','e1l7':'duke','dm-rankin':'u4','dm-deck17':'u4','dm-1on1-roughinery':'u4','q2dm2':'q2','q3dm13':'q3','dm-curse':'ut','dm-compressed':'u4','tkhive':'tk','tkmarsh':'tk','tkcave':'tk','tktemple':'tk','ravdm5':'h2','ravdm3':'h2','ravdm2':'h2','ravdm1':'h2','etbunker':'et','etoldtown':'et','etbank':'et','etgarrison':'et','dm_kirk':'ef','dm_quarterdeck':'ef','ctf2':'q1','ctf4':'q1','q2ctf2':'q2','q2ctf5':'q2','q3ctf1':'q3','q3ctf4':'q3','ctf-coret':'ut','ctf-face':'ut','ctf-grendelkeep':'u4','ctf-geothermal':'u4','tkgraveyard':'tk','tkhivectf':'tk','dm_ctf_station':'ef','dm_t2_new':'ef','bb3':'bl','bb5':'bl','bb7':'bl','bb8':'bl','crossfire':'hl','stalkyard':'hl','datacore':'hl','undertow':'hl'}
 UTMAP={'dm-deck16':'DM-Deck16][','dm-morpheus':'DM-Morpheus','dm-turbine':'DM-Turbine','dm-curse':'DM-Curse][','ctf-coret':'CTF-Coret','ctf-face':'CTF-Face','dmariza':'DmAriza','dmradikus':'DmRadikus','dmtundra':'DmTundra','dmelsinore':'DmElsinore'}
 
 # Vorrat je Welt. S Stein, M Metall, T Technik, P Geraete, F Boden, G Erde und Fels, C Decke, W Holz, B Traeger und Leisten, R Stufen, K Kiste, L Licht, D Tuer, Z Sprung- und Teleportplatte, H Haut, N Schild
@@ -245,9 +245,26 @@ L: Mine.mlight3 Mine.mmlight3 Mine.LANTRN2 Mine.mLight2 Starship.sh_lgts Starshi
 D: DecayedS.T-Door DecayedS.dDoor1 Mine.MDOOR1 Mine.mmDoor1 Starship.sh_dr4 NaliCast.sdoorN
 Z: SkyCity.sButton Mine.Portal
 H: DecayedS.RIPPLE DecayedS.Deco80
-N: Starship.sp4 Mine.mmine DecayedS.SIGNS2'''}
+N: Starship.sp4 Mine.mmine DecayedS.SIGNS2''',
+'b2':'''S: greys/cathbrick greys/cathstone1 greys/cathstone3 greys/cathbase greys/brownstone1 greys/blgrock greys/ruins1 greys/ruinstone1 greys/sandstone2 greys/sandstone4 greys/graybrik greys/grybrik1 greys/grybrik2 greys/grybrik4 greys/stucco greys/temple1 greys/temple3 greys/concretsquare1 greys/grycret3 greys/brushcrete2 reds/redbrik reds/brnbrik reds/orgbrick reds/sandstone1 reds/stuccoa1 reds/concretbrwn1 reds/concwall1 blueyellow/tanbrick1 blueyellow/pwrplant1 blueyellow/sewerwall1
+M: greys/bluemetal1 greys/bluemetal3 greys/metalsheet greys/metalsheet2 greys/wornmetal greys/rivets1 greys/dull1 greys/labbase greys/lab7 greys/freezer1 greys/tstation1 greys/industrial1 greys/drkmetal1 greys/cryo1 reds/midguard1 reds/midguard2 reds/midguard3 reds/rust reds/rust3 reds/rusty1 reds/rustyrivets reds/orgrust reds/redmetal reds/shipbrown1 reds/shiptan1 reds/bodies1 reds/bodies2 blueyellow/shipblue1 blueyellow/greenmetal1 blueyellow/blue1
+T: greys/cdm2wall1 greys/cdm2wall5 greys/cdmwallb1 greys/lab9 greys/cryo2 greys/cryo3 greys/cryo6 greys/cryo7 greys/drkmetal4 greys/drkmetal6 greys/drkmetal8 greys/wornmetal6 greys/wornmetal7 greys/industrial5 reds/mtlwall1 reds/bldg1 reds/bodies4 reds/shipbrown5 reds/shiptan3 reds/pipes_bk blueyellow/cdmwall1 blueyellow/cdmwall5 blueyellow/sewerwall2 blueyellow/shipblue4
+P: greys/monitors greys/meters greys/electrical greys/drkmetal2 reds/consol1 reds/machine1 blueyellow/machine4 blueyellow/cdmtile1
+F: greys/blksquare greys/subfloor1 greys/graytile greys/blkwchek greys/slate greys/rosedmnd greys/tanblkdiamnd greys/cathfloor1 greys/cathstep1 greys/cdm2floor greys/cdmfloor greys/floortile1 greys/freezerfloor greys/mtldimnd greys/mtlcircl greys/parkfloor1 greys/bridgedeck greys/sewerfloor2 reds/mtldimp2 reds/mtldimp4 reds/shipbrown10 reds/mtlines reds/orgtile1 reds/slaughterfloor1 blueyellow/sewerfloor1
+C: greys/ceiling1 greys/ceiling3 greys/cathceiling2 greys/rustyceiling1 greys/rustyceiling2 greys/freezerceiling1 blueyellow/sewerceiling1 blueyellow/cdmceiling1
+G: greys/grayrock greys/rocks greys/sand greys/gravl1 greys/cobblestone1 reds/dirt reds/rock1 reds/rock2 reds/rock3 reds/rock4 reds/brnrok blueyellow/grass
+W: reds/hbrnslat reds/vbrnslat reds/woodfloor reds/brnwd reds/rosewd reds/stepswood
+B: greys/metaltrim1 greys/metaltrim3 greys/cdmtrim1 greys/cathtrim1 greys/cathtrim3 greys/mtltubes2 greys/cathcolumn1 reds/rustytrim reds/midguard5 reds/mtltubes reds/girder1 reds/shipbrowntrim blueyellow/shipbluetrim blueyellow/pipes blueyellow/hazard1
+R: greys/stairstep1a greys/substeps1 reds/stairstep3a blueyellow/stairstep2
+K: reds/cratewood1 reds/cratewood3 reds/crate1 reds/crate2 greys/cratemetal1 greys/cratemetal3
+O: reds/crate1 reds/crate2
+L: greys/famberlight greys/fsmallight1 greys/fsmallight3 greys/flolite1 greys/flolite5 reds/flolite blueyellow/flolite3
+D: greys/door7 greys/doormetal3 greys/cathdoor1 greys/shipdoor3 greys/mtldoor4 reds/door1 reds/shipdoor reds/templedoor reds/rustdoor1 reds/mtldoor3 blueyellow/mtldoor1 blueyellow/cdmdoor
+Z: greys/rustwall1 reds/mtlwall1
+H: reds/trimskulls reds/bloodhand greys/cath3
+N: reds/biohazard1 reds/warning reds/steamdanger blueyellow/toxic blueyellow/radiation greys/cathfigure1 greys/skeletons1'''}
 # Ein Stil je Map, damit in jeder Welt alles aus einem Guss ist. Arten, die hier fehlen, kommen aus dem Vorrat oben. O ist die Oberseite der Kisten.
-CHARAKTER={'tkcity5':'stein','tkcity4':'stein','tkmarshes5':'stein','dmariza':'industrie','dmradikus':'stadt','dmtundra':'stein','dmelsinore':'stein','map01':'tech','map07':'stein','map11':'stein','map16':'stadt','dm3':'tech','dm4':'industrie','dm6':'stein','dm2':'tech','q2dm1':'tech','q2dm3':'tech','q2dm8':'industrie','q3dm1':'stein','q3dm6':'stein','q3dm17':'tech','dm-deck16':'tech','dm-morpheus':'stadt','dm-turbine':'industrie','e1l1':'stadt','e3l4':'stadt','e3l9':'stadt','e1l7':'stein','dm-rankin':'industrie','dm-deck17':'tech','dm-1on1-roughinery':'industrie','q2dm2':'industrie','q3dm13':'stein','dm-curse':'stein','dm-compressed':'industrie','tkhive':'industrie','tkmarsh':'stein','tkcave':'stein','tktemple':'stein','ravdm5':'stein','ravdm3':'stein','ravdm2':'stein','ravdm1':'stadt','etbunker':'industrie','etoldtown':'stadt','etbank':'stadt','etgarrison':'stadt','dm_kirk':'tech','dm_quarterdeck':'tech','ctf2':'tech','ctf4':'stein','q2ctf2':'tech','q2ctf5':'tech','q3ctf1':'stein','q3ctf4':'tech','ctf-coret':'tech','ctf-face':'stein','ctf-grendelkeep':'stein','ctf-geothermal':'industrie','tkgraveyard':'stein','tkhivectf':'industrie','dm_ctf_station':'tech','dm_t2_new':'tech','bb3':'stein','bb5':'stein','bb7':'stein','bb8':'stein','crossfire':'industrie','stalkyard':'industrie','datacore':'tech','undertow':'industrie'}
+CHARAKTER={'b2bodies':'industrie','b2midgard':'industrie','b2area15':'tech','b2keep':'stein','tkcity5':'stein','tkcity4':'stein','tkmarshes5':'stein','dmariza':'industrie','dmradikus':'stadt','dmtundra':'stein','dmelsinore':'stein','map01':'tech','map07':'stein','map11':'stein','map16':'stadt','dm3':'tech','dm4':'industrie','dm6':'stein','dm2':'tech','q2dm1':'tech','q2dm3':'tech','q2dm8':'industrie','q3dm1':'stein','q3dm6':'stein','q3dm17':'tech','dm-deck16':'tech','dm-morpheus':'stadt','dm-turbine':'industrie','e1l1':'stadt','e3l4':'stadt','e3l9':'stadt','e1l7':'stein','dm-rankin':'industrie','dm-deck17':'tech','dm-1on1-roughinery':'industrie','q2dm2':'industrie','q3dm13':'stein','dm-curse':'stein','dm-compressed':'industrie','tkhive':'industrie','tkmarsh':'stein','tkcave':'stein','tktemple':'stein','ravdm5':'stein','ravdm3':'stein','ravdm2':'stein','ravdm1':'stadt','etbunker':'industrie','etoldtown':'stadt','etbank':'stadt','etgarrison':'stadt','dm_kirk':'tech','dm_quarterdeck':'tech','ctf2':'tech','ctf4':'stein','q2ctf2':'tech','q2ctf5':'tech','q3ctf1':'stein','q3ctf4':'tech','ctf-coret':'tech','ctf-face':'stein','ctf-grendelkeep':'stein','ctf-geothermal':'industrie','tkgraveyard':'stein','tkhivectf':'industrie','dm_ctf_station':'tech','dm_t2_new':'tech','bb3':'stein','bb5':'stein','bb7':'stein','bb8':'stein','crossfire':'industrie','stalkyard':'industrie','datacore':'tech','undertow':'industrie'}
 STIL={
 ('d','tech'):'''S: GRAY5 GRAYBIG BROWN96
 M: METAL2 SHAWN2 BROWN96
@@ -635,14 +652,38 @@ M: SkyCity.WarMetl1 SkyCity.sMCopr1 NaliCast.metal
 T: SkyCity.sTudor2 SkyCity.sDavW1 SkyCity.sDavWE6 SkyCity.sCprPnl4
 F: SkyCity.sFloora SkyCity.sFloorb SkyCity.sFloorc3 SkyCity.sFloora2 SkyCity.cobble2
 C: SkyCity.sCeilg2 SkyCity.sCeilg4a SkyCity.sWarClg1
-B: SkyCity.sTrim SkyCity.WoodTrm1 SkyCity.sCTrim1'''}
+B: SkyCity.sTrim SkyCity.WoodTrm1 SkyCity.sCTrim1''',
+('b2','tech'):'''S: greys/labbase greys/lab7 greys/grycret3 greys/concretsquare1
+M: greys/bluemetal1 greys/bluemetal3 greys/freezer1 greys/cryo1 greys/drkmetal1 blueyellow/shipblue1
+T: greys/cryo2 greys/cryo3 greys/cryo7 greys/drkmetal4 greys/drkmetal8 greys/lab1 greys/lab9 greys/cdm2wall1 blueyellow/shipblue4 blueyellow/cdmwall1
+F: greys/mtldimnd greys/mtlcircl greys/graytile greys/cdm2floor greys/cdmfloor reds/mtldimp4
+C: greys/freezerceiling1 greys/ceiling1 greys/bluemetal3
+B: greys/cdmtrim1 greys/metaltrim3 greys/mtltubes2 blueyellow/shipbluetrim''',
+('b2','industrie'):'''S: greys/brushcrete2 greys/grycret3 greys/grybrik1 reds/concretbrwn1 reds/redbrik
+M: reds/midguard1 reds/midguard2 reds/midguard3 reds/rust3 reds/rusty1 reds/bodies1 reds/bodies2 greys/wornmetal greys/rivets1
+T: greys/wornmetal6 greys/wornmetal7 greys/industrial5 reds/mtlwall1 reds/bodies4 reds/shiptan3 reds/pipes_bk blueyellow/sewerwall2
+F: reds/mtldimp2 reds/mtldimp4 reds/shipbrown10 reds/mtlines greys/bridgedeck greys/sewerfloor2 greys/blksquare
+C: greys/rustyceiling1 greys/rustyceiling2 blueyellow/sewerceiling1
+B: reds/rustytrim reds/midguard5 reds/mtltubes reds/girder1 greys/metaltrim1 blueyellow/hazard1''',
+('b2','stein'):'''S: greys/cathbrick greys/cathstone1 greys/cathstone3 greys/ruins1 greys/sandstone2 greys/sandstone4 greys/blgrock greys/brownstone1 reds/sandstone1
+M: reds/rust reds/midguard2 greys/dull1
+T: greys/cath1 greys/cath2 greys/temple5 greys/ruinstone4 greys/ruinstone7
+F: greys/cathfloor1 greys/cathstep1 greys/blksquare greys/subfloor1 greys/rosedmnd greys/slate
+C: greys/ceiling1 greys/ceiling3 greys/cathceiling1 greys/cathceiling2 greys/grayrock
+B: greys/cathtrim1 greys/cathtrim3 greys/cathcolumn1 reds/trimskulls''',
+('b2','stadt'):'''S: greys/grybrik1 greys/grybrik2 greys/graybrik greys/stucco greys/temple1 greys/concretsquare1 reds/redbrik reds/brnbrik reds/orgbrick reds/stuccoa1 blueyellow/tanbrick1
+M: greys/tstation1 greys/metalsheet greys/dull1 reds/midguard2
+T: greys/plasterg5 greys/plasterg9 greys/cdmwallb1 greys/tstation6 reds/wdbeam1 reds/bldg1 blueyellow/pwrplant4
+F: greys/rosedmnd greys/tanblkdiamnd greys/blkwchek greys/floortile1 greys/graytile greys/parkfloor1 reds/woodfloor reds/orgtile1
+C: greys/ceiling3 greys/dinerceiling greys/freezerceiling1
+B: greys/labtrim3 greys/metaltrim3 reds/woodtrim1 blueyellow/pipes'''}
 OBEN={'d':'~CRATOP1 ~CRATOP2','q1':'crate0_top crate1_top','q2':'e1u1/box3_4 e1u1/box3_5 e1u1/box3_6','q3':'base_object/boxq3_3b:0 base_object/boxq3_4b:0'}
 SEITEN={'d':'CRATE1 CRATE2','q1':'crate0_side crate1_side','q2':'e1u1/box3_1 e1u1/box3_2 e1u1/box3_3','q3':'base_object/boxq3_3:0 base_object/boxq3_4:0'}
 MOTIV='TPBC'   # Arten mit einem Bild, das man nicht anschneiden darf, der Import passt es in die Flaechen der Map ein
 SONDER={  # Art: Textur je Welt
-'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky','sky','sky000','textures/skies_sd/sd_siwasky','dm_kirk','2500','himmel_desert','ShaneSky.STARS'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5','bluerefl','*rtex078','liquids_sd/siwa_water:256','liquids/pool3d_3b:256:62:0.12 0.3 0.42','2915','!waterblue','Liquids.liquid4'),
-'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T','lav*','*lava000','temperate_sd/rock_grayvar:256:80:1 0.3 0.04','liquids/lavapool2:256','528','!fluid2b','NaliFX.WLAVA'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1','swamp*','*rtex346','temperate_sd/rock_grayvar:256:80:0.35 0.6 0.1','liquids/slime1:256:67:0.3 0.42 0.05','1120','!toxicgrn','HubEffects.Goop3'),
-'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5','bluerefl','*lowlight','liquids_sd/siwa_water:64','liquids/pool3d_3b:64:62:0.12 0.3 0.42','2915','!c2a5','SpaceFX.worm3a'),'flame':('FIRE','-','-','-','-','-','-','-','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed','redrefl','rtex158','-','drull_ruins2_interior/drullflag2:0','847','-','SkyCity.sTapRe4')}
+'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky','sky','sky000','textures/skies_sd/sd_siwasky','dm_kirk','2500','himmel_desert','ShaneSky.STARS','b2bodies'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5','bluerefl','*rtex078','liquids_sd/siwa_water:256','liquids/pool3d_3b:256:62:0.12 0.3 0.42','2915','!waterblue','Liquids.liquid4','wasser'),
+'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T','lav*','*lava000','temperate_sd/rock_grayvar:256:80:1 0.3 0.04','liquids/lavapool2:256','528','!fluid2b','NaliFX.WLAVA','reds/waterblood'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1','swamp*','*rtex346','temperate_sd/rock_grayvar:256:80:0.35 0.6 0.1','liquids/slime1:256:67:0.3 0.42 0.05','1120','!toxicgrn','HubEffects.Goop3','blueyellow/wateracid'),
+'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5','bluerefl','*lowlight','liquids_sd/siwa_water:64','liquids/pool3d_3b:64:62:0.12 0.3 0.42','2915','!c2a5','SpaceFX.worm3a','wasser'),'flame':('FIRE','-','-','-','-','-','-','-','-','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed','redrefl','rtex158','-','drull_ruins2_interior/drullflag2:0','847','-','SkyCity.sTapRe4','-')}
 # Elite Force II, von Hand: Anzeigen (P) auf Maps ohne Geraete, blauer Teppich (1) auf den Hauptboeden, grauer (2), wo sonst ein Wandpaneel am Boden laege. Bei buntem oder grellem Licht bleibt er grau.
 TREK={'map01':{'1':'doom/f_floor0_1 doom/f_floor1_1'},'dm3':{'1':'q1/sfloor4_2'},'q2dm1':{'P':'e2u3/blum10_2 e2u3/blum15_1'},'q2dm3':{'P':'e1u1/wndow1_2 e1u1/color1_3'},'dm2':{'P':'q1/rune2_2 q1/rune2_5 q1/metalt2_1'},
 'q3dm17':{'P':'base_wall/metaltech12final base_wall/atech1_e','1':'base_floor/diamond2c base_floor/diamond2c_ow','2':'base_wall/metalfloor_wall_15'},'dm-deck16':{'P':'ut/uttech2_rclfwl1a'},
@@ -661,6 +702,8 @@ _kacheln={'sky':'89','water':'336','lava':'1082','slime':'200','P':'260 268 294 
 FEUER={'NaliFX.TORCHES3'}   # ohne eigenes Bild, brennt wie in Quake 3 (UTKarte.swift)
 REGELN['u1']=[('^flame','flame'),(r'\.mask\.|windoz','mask'),('lensflar|flare|nghsky|cloud1a|moon|pansky|pantile|skybox|skytsta|skyblu|shaneday|shanesky','keep'),('goop3','slime'),('worm','tele'),('wlava','lava'),('liquid|warer|glevag','water'),('light[0-9]|dlights|lantern','L'),('sbutton','Z'),('sspirmu|scrucfxn|sclock','N'),('crate','K'),(r'\.door\.','D'),
       ('t-step','R'),('wood[0-9]|t-wood|planks|swarflr|swarclg|rotwood|shull','W'),('genearth','G'),(r'\.ceiling\.','C'),(r'\.(pillar|trim)\.','B'),(r'\.floor\.|rug','F'),(r'nalicast\.base\.metal|copr|warmetl|rustroof','M'),('nalicast|skycity|ancient','S'),(r'decayeds\.base','M'),('decayeds','T'),('','M')]
+REGELN['b2']=[('^himmel','sky'),('^wasser','water'),('^flamme','flame'),('fence4|ladder4','mask'),('glass|masked|cobweb|plant|bloodhand|greys/black$','keep'),('light|bigwht','L'),('crate','K'),('hazard|midguard5','B'),('dirt|grass|grayrock','G'),('slat','W'),('dimp|mtlines|shipbrown|graytile|blksquare|chek|step','F'),
+      ('bodies|cryo','T'),('mid|rust|metal|lab|freezer','M'),('','S')]
 REGELN['duke']=[('^m','mask')]+[('^(%s)$'%v.replace(' ','|'),k) for k,v in _kacheln.items()]+[('','S')]
 REGELN['u4']=[('defaulttexture|lampshine|moon|star|nebula|sky|cloud|branch|spider|spinne','keep'),('water','water'),('magma|lava','lava'),('nameplate|caution|screen','N'),('lit0|light|lamp','L'),('door','D'),('box|crate|barrel|pickup','K'),('wood|bark','W'),('brick','S'),('terrain|rock|geowall|cliff','G'),
       ('flr|floor|grt|grat|walkway','F'),('cel[0-9]|cieling|ceil','C'),('bdr|trim|pipe|pillar|girder|rail|brace','B'),('lift|charger|weaponbase','M'),('humanoidarchitecture2?\\..*bas|concrete|nightmare|window','S'),('wal|panel','T'),('','M')]
@@ -813,7 +856,19 @@ for f in('halflife','liquids','xeno'):
         if b[i+12]==67:
             for x in(k,k.lstrip('+'),'/'+re.sub(r'[^a-z0-9_]','-',k)): HLT.setdefault(x,(k,b,struct.unpack('<i',b[i:i+4])[0]))
 def halflife(n): _,b,o=HLT[n]; w,h,m=struct.unpack('<3i',b[o+16:o+28]); q=o+m+w*h*85//64+2; return mass(w,h,b[o+m:o+m+w*h],b[q:q+768])
-MESS=dict(zip(WELTEN,(doom,quake1,quake2,quake3,unreal,duke,ut4,turok,hexen,territory,elite,blood,halflife,lambda n:unreal(n,U1)))); cache={}
+# Blood II: Archiv aus Ordnern, die Bilder haben acht Bit und eine Palette davor (siehe Blood2.swift)
+def rez(p):
+    r={}; d=open(p,'rb').read()
+    def lies(o,n,wo):
+        i=o
+        while i<o+n:
+            art,a,l=struct.unpack('<3i',d[i:i+12]); i+=16
+            if art==1: e=d.index(0,i); lies(a,l,wo+d[i:e].decode('latin1')+'/'); i=e+1
+            else: ext=d[i+4:i+8][::-1].strip(b'\0').decode('latin1'); k,=struct.unpack('<i',d[i+8:i+12]); e=d.index(0,i+12); r[wo+d[i+12:e].decode('latin1')+'.'+ext]=d[a:a+l]; i=d.index(0,e+1)+1+4*k
+    lies(*struct.unpack('<ii',d[131:139]),''); return r
+B2=rez(finde('Blood II/BLOOD2.REZ'))
+def blood2(n): b=B2['SPRITETEXTURES/WATERBLUE.DTX' if n=='wasser' else 'TEXTURES/'+n.upper()+'.DTX']; w,h=struct.unpack('<HH',b[8:12]); return mass(w,h,b[1068:1068+w*h],b''.join(b[45+i:48+i] for i in range(0,1024,4)))
+MESS=dict(zip(WELTEN,(doom,quake1,quake2,quake3,unreal,duke,ut4,turok,hexen,territory,elite,blood,halflife,lambda n:unreal(n,U1),blood2))); cache={}
 def mess(w,n):
     if n[0]=='+' and (w,n) not in cache: a,b=(mess(w,x) for x in n.split('+')[2:]); cache[w,n]=(512,512,[.7*x+.3*y for x,y in zip(a[2],b[2])],a[3]+6)   # selbst gebaut, siehe Bauform.swift
     if (w,n) not in cache: cache[w,n]=MESS[w](n)
@@ -863,8 +918,9 @@ def texturen(m,w):
     if w in('ut','u1'):
         x=P(f"{UT if w=='ut' else U1}/Maps/{UTMAP[m]}.unr"); N=sorted({x.voll(-i-1) for i,e in enumerate(x.imp) if e[1].endswith('Texture')}); FEUER.update(x.voll(-i-1) for i,e in enumerate(x.imp) if w=='u1' and e[1]=='FireTexture')
         return [('textures/sfx/flame1side','flame1side','vx','32','48') if n in FEUER else (f'textures/{w}/'+re.sub(r'[^a-z0-9_]','-',(n.split('.')[0]+'_'+n.split('.')[-1]).lower()),n,'lm','*','*') for n in N]
-    if w in('bl','hl'):   # Map im Archiv verschleiert oder mit eigenem Aufbau: Die umgewandelte nennt dieselben Texturen
+    if w in('bl','hl','b2'):   # Map im Archiv verschleiert oder mit eigenem Aufbau: Die umgewandelte nennt dieselben Texturen
         d=lies(os.environ['DATEN'],m); o,l=struct.unpack('<ii',d[16:24]); N=sorted({d[i:i+64].split(b'\0')[0].decode().lower() for i in range(o,o+l,72)}); N=[n for n in N if n.startswith(f'textures/{w}/')]; K=[n.split('/')[-1] for n in N]
+        if w=='b2': return [(n,n[12:],'vx' if n.endswith('flamme') else 'lm','*','*') for n in N]
         if w=='hl': return [(n,k if k.startswith('himmel') else HLT['/'+k][0],'lm','*','*') for n,k in zip(N,K)]
         return [(n,k if k=='himmel' else 'm'*(255 in BLUT[int(k[1:].split('p')[0])][2])+k[1:],'lm','*','*') for n,k in zip(N,K)]
     d=r3(f'maps/{m}.bsp') if w=='q3' else lies(os.environ['DATEN'],m); L=[struct.unpack('<ii',d[8+8*i:16+8*i]) for i in range(17)]; lu=lambda i:d[L[i][0]:sum(L[i])]
@@ -945,6 +1001,6 @@ for m,w in MAPS.items():
         for i,x in((9,'q3'),(15,'et'),(16,'ef')):
             if z[i].count(':')==1: k=z[i].rstrip('!'); q=mess(x,k)[2]; z[i]=k+f':{round(.3*q[0]+.59*q[1]+.11*q[2])}'+'!'*('!' in z[i])
     with open(ziel,'w') as f:
-        f.write('# Name\tArt\tLicht\tBreite\tHoehe\tHelligkeit\tDoom\tQuake 1\tQuake 2\tQuake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit\tUT\tDuke\tUT2004\tTurok 2\tHexen II\tEnemy Territory, wie Quake 3\tElite Force II, wie Quake 3\tBlood\tHalf-Life\tUnreal\tRaster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden\n')
+        f.write('# Name\tArt\tLicht\tBreite\tHoehe\tHelligkeit\tDoom\tQuake 1\tQuake 2\tQuake 3:Einheiten je Wiederholung (0 = einmal je Original):Helligkeit\tUT\tDuke\tUT2004\tTurok 2\tHexen II\tEnemy Territory, wie Quake 3\tElite Force II, wie Quake 3\tBlood\tHalf-Life\tUnreal\tBlood II\tRaster: groesste Breite und Hoehe eines Motivs und sein Anfang in Wiederholungen des Originals. * = steht in der eigenen Textur, - = bleibt wie im Original, ! = nicht anschneiden\n')
         f.writelines('\t'.join(z)+'\n' for z in aus)
     print(m,len(aus),*(f'{x}:{len({z[6+i] for z in aus if z[1][:4]=="tile"}-{"-"})}' for i,x in enumerate(WELTEN)))
