@@ -2,7 +2,7 @@
 # Bot-Match mit Klang, aber ohne Lautsprecher: Fehlt ein Klang, und läuft die Musik beim Wechsel der Ära weiter? Aufruf: ton.sh <Datenordner>
 R=${0:a:h:h}; DATA=$1; D=$(mktemp -d); mkdir $D/quadverse; ln -s $DATA/baseq3 $D/baseq3; ln -s $DATA/quadverse/{gen,scripts,maps,slipstream.pk3} $D/quadverse; cp $R/build/*.dylib $D/quadverse
 B=(sarge visor keel major doom bones grunt)
-{ for i in {1..7}; do echo "addbot $B[i] 4 free 0 Bot$i $(( i * 3 % 16 ))"; done; echo "wait 100\nteam s\nwait 200"
+{ for i in {1..7}; do echo "addbot $B[i] 4 free 0 Bot$i $(( i * 3 % 17 ))"; done; echo "wait 100\nteam s\nwait 200"
   for i in 3 2 3 1 3; do echo "follow Bot$i\nwait 400"; done; echo quit; } > $D/quadverse/test.cfg	# Bot3 spielt Enemy Territory
 spiel() {
 SDL_VULKAN_LIBRARY=$R/lib/libMoltenVK.dylib perl -e 'alarm shift; exec @ARGV' 60 $R/engine/build/release-darwin-aarch64/quake3e.aarch64 +set fs_basepath $D +set fs_homepath $D +set cl_renderer vulkan +set fs_game quadverse +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 \

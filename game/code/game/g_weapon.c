@@ -360,6 +360,12 @@ static qboolean EraSpread( gentity_t *ent, float *r, float *u ) {
 		side = n < ( weapon == WP_MACHINEGUN ? 2 : 1 ) ? 0 : 811;
 		height = 0;
 		break;
+	case ERA_SIN:		// geschätzt
+		if ( weapon == WP_RAILGUN ) {
+			return qfalse;
+		}
+		side = weapon == WP_MACHINEGUN ? 300 : 100;
+		break;
 	case ERA_Q2:		// DEFAULT_BULLET_HSPREAD, _VSPREAD
 		side = 300;
 		height = 500;
@@ -1729,7 +1735,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_grenadelauncher_fire( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_EF ) {	// Arc Launcher
 			weapon_railgun_fire( ent );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Flare Gun
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_B2 || BG_Era( ent->client->ps.generic1 ) == ERA_SIN ) {	// Flare Gun, Speargun
 			EraBolt( ent, WP_ERA_SHOTGUN, 60, MOD_PLASMA );
 		} else {
 			weapon_supershotgun_fire( ent );
@@ -1746,7 +1752,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, 400, 5, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Glock, Beretta
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 || BG_Era( ent->client->ps.generic1 ) == ERA_SIN ) {	// Glock, Beretta, Magnum
 			Bullet_Fire( ent, 100, 18, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_BLOOD ) {	// Leuchtpistole
 			EraBolt( ent, WP_ERA_SIDEARM, 60, MOD_PLASMA );
@@ -1767,7 +1773,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_grenadelauncher_fire( ent );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// MG 42
 			Bullet_Fire( ent, Alt( 500, 2500 ), 7, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// .357 Magnum
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_SIN ) {	// .357 Magnum, HV Gun
 			Bullet_Fire( ent, 50, 40, MOD_MACHINEGUN );
 		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Death-Ray
 			weapon_railgun_fire( ent );

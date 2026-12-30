@@ -8,6 +8,7 @@ import simd
 struct Q2Karte {
     let d: Bytes, groesse: (String) throws -> (Int, Int)
     private var teile: [(Int, Int)] = [], schatten: [String: Int] = [:], schattenLump = Bytes()
+    var fertig = false, kaesten: [(V3, V3)] = []   // SiN: Die Objekte stehen schon so da, wie Quake 3 sie liest, und zu jedem Kasten gehört ein Bauteil hinter denen der Map
 
     init(_ d: Bytes, groesse: @escaping (String) throws -> (Int, Int)) throws {
         self.d = d; self.groesse = groesse
@@ -133,14 +134,18 @@ struct Q2Karte {
         }
 
         // Teleporter: Quake 2 baut sie erst im Spiel, hier bekommt jeder ein Bauteil aus Auslöser und leuchtender Platte. Quake 3 leuchtet Flächen ohne Lichtkarte voll aus.
-        let lampe = tex.first { $0.name.contains("ceil1_") }?.name ?? "textures/common/caulk"
-        for e in eintraege() where e["classname"] == "misc_teleporter" {
-            let m = Ef2Karte.ort(e) ?? V3(), lo = m - SIMD3<Float>(8, 8, 16), hi = m + SIMD3<Float>(8, 8, 24), b = o[8].count / 12, erste = o[9].count / 8, ecke = o[10].count / 44, index = o[11].count / 4, r: Float = 24
+        func kasten(_ lo: V3, _ hi: V3, _ inhalt: Int) -> Int {   // Brush aus sechs Ebenen, zurück kommt seine Nummer
+            let b = o[8].count / 12, erste = o[9].count / 8
             for k in 0..<3 { for (vz, w) in [(Float(-1), -lo[k]), (1, hi[k])] {   // Ebenen stehen in Paaren mit umgekehrtem Vorzeichen
-                o[9].le32(o[2].count / 16); o[9].le32(shader("textures/common/caulk", 0, 0x4000_0000))
+                o[9].le32(o[2].count / 16); o[9].le32(shader("textures/common/caulk", 0, inhalt))
                 for u in [vz, -vz] { for q in 0..<3 { o[2].f(q == k ? u : 0) }; o[2].f(u == vz ? w : -w) }
             } }
-            o[8].le32(erste); o[8].le32(6); o[8].le32(shader("textures/common/caulk", 0, 0x4000_0000))
+            o[8].le32(erste); o[8].le32(6); o[8].le32(shader("textures/common/caulk", 0, inhalt)); return b
+        }
+        let lampe = tex.first { $0.name.contains("ceil1_") }?.name ?? "textures/common/caulk"
+        for e in eintraege() where e["classname"] == "misc_teleporter" {
+            let m = Ef2Karte.ort(e) ?? V3(), lo = m - SIMD3<Float>(8, 8, 16), hi = m + SIMD3<Float>(8, 8, 24), ecke = o[10].count / 44, index = o[11].count / 4, r: Float = 24
+            let b = kasten(lo, hi, 0x4000_0000)
             for v in [shader(lampe, 0, 0), -1, 1, ecke, 4, index, 6, -1, 0, 0, 0, 0] { o[13].le32(v) }
             for v: Float in [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] { o[13].f(v) }; o[13].le32(0); o[13].le32(0)
             for (x, y) in [(-r, -r), (-r, r), (r, r), (r, -r)] {
@@ -150,6 +155,7 @@ struct Q2Karte {
             for v in [m.x - r, m.y - r, m.z - 23, m.x + r, m.y + r, m.z + 24] { o[7].f(v) }
             for v in [flaechen, 1, b, 1] { o[7].le32(v) }; flaechen += 1
         }
+        for (lo, hi) in kaesten { let b = kasten(lo, hi, 1); for v in [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z] { o[7].f(v) }; for v in [0, 0, b, 1] { o[7].le32(v) } }
 
         // Sichtdaten: bei Quake 2 lauflängenkodiert, bei Quake 3 roh
         if teile[3].1 > 4 {
@@ -165,7 +171,7 @@ struct Q2Karte {
         }
 
         o[15] = lichtgitter(fl, tex)
-        o[0] = objekte() + [0]
+        o[0] = try (fertig ? d.teil(teile[0].0, teile[0].1 - 1) : objekte()) + [0]
         o[1] = schattenLump
 
         var aus = Bytes("IBSP".utf8); aus.le32(46); var pos = 8 + 17 * 8
