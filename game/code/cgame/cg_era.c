@@ -4866,6 +4866,7 @@ qboolean CG_EraScoreboard( void ) {
 		case ERA_EF:
 		case ERA_HL:
 		case ERA_U1:
+		case ERA_B2:
 			y = ( 190 + i * 58 ) * u;
 			if ( era == ERA_ET && ( self || !( i & 1 ) ) ) {	// jede zweite Zeile heller, die eigene bläulich
 				Plate( mid - 440 * u, y - 4 * u, 880 * u, 58 * u, self ? 0.5f : 0.31f, self ? 0.5f : 0.31f, self ? 0.6f : 0.31f, 0.3f );
