@@ -1,6 +1,6 @@
 import Foundation
 
-/// Die Orte, die der Nutzer auswählt. Quake III ist Pflicht, darauf baut das Spiel auf. Dazu gehört mindestens ein weiteres, sonst gäbe es nur eine Ära.
+/// Die Orte, die der Nutzer auswählt. Quake III oder OpenArena ist Pflicht, darauf baut das Spiel auf. Dazu gehört mindestens ein weiteres, sonst gäbe es nur eine Ära.
 struct Spieldaten: Codable, Equatable {
     var doom = "", q1 = "", q2 = "", q3 = "", ut = "", duke = "", ut4 = "", turok = "", hexen = "", et = "", ef = "", blood = "", hl = "", unreal = "", blood2 = "", hd: [String: String] = [:]   // hd: eigene Bilder in höherer Auflösung, siehe HDPaket
     /// Die Spiele, die auf diesem Mac eingerichtet sind.
@@ -39,7 +39,8 @@ struct Spieldaten: Codable, Equatable {
             case .q1: return try fehlt(Paks(u), ["progs/player.mdl", "gfx/palette.lmp", "maps/e4m1.bsp"], "Please choose the id1 folder of the full version.")
             case .q2: return try fehlt(Paks(u), ["models/weapons/v_shotg2/tris.md2", "pics/colormap.pcx", "players/male/tris.md2"], "Please choose the baseq2 folder including its players subfolder.")
             case .q3:
-                for i in 0...8 where !FileManager.default.fileExists(atPath: u.appending(path: "pak\(i).pk3").path) { return "pak\(i).pk3 is missing. Please choose the baseq3 folder." }
+                let oa = OpenArena.ist(pfad)
+                for n in oa ? OpenArena.paks : OpenArena.q3paks where !FileManager.default.fileExists(atPath: u.appending(path: n).path) { return "\(n) is missing. Please choose the \(oa ? "baseoa folder of OpenArena 0.8.8" : "baseq3 folder")." }
                 return nil
             case .unreal:
                 let p = Unreal(u, erstes: true)
@@ -64,6 +65,14 @@ enum Spiel: Int, CaseIterable, Identifiable { case doom, q1, q2, q3, ut, duke, u
 extension Spiel {
     /// Nach Erscheinen auf dem PC, ältestes zuerst. Nur für die Anzeige: Die Nummern oben stecken in gespeicherten Einstellungen und importierten Daten
     static let nachJahr: [Spiel] = [.doom, .duke, .q1, .blood, .hexen, .q2, .unreal, .hl, .blood2, .turok, .ut, .q3, .et, .ef, .ut4]
+    /// Kostenlos zu haben: wo, und welchen Ordner man danach wählt
+    var gratis: (url: String, mac: String, windows: String)? {
+        let alt = "https://github.com/OldUnreal/FullGameInstallers/releases"
+        switch self {
+        case .unreal: return (alt, "Unreal", "the folder you installed it to"); case .ut: return (alt, "Unreal Tournament", "the folder you installed it to"); case .ut4: return (alt, "UT2004", "the folder you installed it to")
+        case .et: return ("https://www.splashdamage.com/games/wolfenstein-enemy-territory/", "", "its etmain folder"); default: return nil
+        }
+    }
     var istDatei: Bool { [.doom, .duke, .turok, .ef].contains(self) }
     var kachel: String { [.q3: "Quake 3", .ut: "UT 99", .duke: "Duke 3D", .ut4: "UT 2004", .et: "Wolf: ET", .ef: "Trek: EF2", .hl: "Half-Life"][self] ?? titel }
 }
@@ -76,7 +85,7 @@ final class Importer {
     let ziel: URL, daten: Spieldaten, melde: (Double, String) -> Void
     var shader = "", bilder = "", erledigt: [String: String] = [:]
     var pal: [String: Bytes] = [:]
-    var unreal: Unreal?, unreal1: Unreal?, unreal4: Unreal?, duke: Duke?, blut: Duke?, blut2: Blut2?, halb: HalbesLeben?, turok2: Turok?, hexen2: Paks?, wolf: Wolf?, trek: Wolf?
+    var unreal: Unreal?, unreal1: Unreal?, unreal4: Unreal?, duke: Duke?, blut: Duke?, blut2: Blut2?, halb: HalbesLeben?, turok2: Turok?, hexen2: Paks?, wolf: Wolf?, trek: Wolf?, frei: Wolf?   // frei: OpenArena statt Quake III
     private(set) var u4Stoffe: [String: UT4Karte.Stoff] = [:]   // Texturen der UT2004-Map, die gerade dran ist
     private var etStoffe: [String: (grund: String, ecken: Bool, dicht: Bool, himmel: Bool)] = [:]   // dasselbe für Enemy Territory und Elite Force II
 
@@ -142,6 +151,7 @@ final class Importer {
         var wad = Wad(), q1 = Paks(), q2 = Paks()   // leer, wenn das Spiel fehlt
         for (s, e) in [(Spiel.doom, "d"), (.duke, "duke"), (.hexen, "h2"), (.blood, "bl")] where !daten[s].isEmpty { if let p = daten.hd[s.hd!] { melde(0.01, "Reading the HD pack for \(s.titel)"); do { hd[e] = try HDPaket(s, p) } catch { throw ImportFehler(text: "HD pack for \(s.titel): \(error.localizedDescription)") } } }
         try schreib("gen/null.wav", wav(Array(repeating: 0, count: 200), rate: 22050, pegel: nil))
+        if OpenArena.ist(daten.q3) { melde(0.01, "OpenArena: characters and sounds"); let o = URL(filePath: daten.q3), p = try Wolf(OpenArena.paks.map { let u = o.appending(path: $0); return (u, 0, try u.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) }, "q3", OpenArena.titel); frei = p; try openArena(p) }
         if !daten.doom.isEmpty { melde(0.02, "Doom II: player, weapons, sounds"); wad = try Wad(Bytes(try Data(contentsOf: URL(filePath: daten.doom)))); pal["d"] = try wad.lies("PLAYPAL").teil(0, 768); try schreib("gen/d.pal", pal["d"]!); try doom(wad) }
         if !daten.q1.isEmpty { melde(0.3, "Quake 1: models and sounds"); q1 = try Paks(URL(filePath: daten.q1)); pal["q1"] = try q1.lies("gfx/palette.lmp").teil(0, 768); try schreib("gen/q1.pal", pal["q1"]!); try quake1(q1); q1.ergaenze(Paks.neben(daten.q1, "maps/ctf2.bsp")) }
         if !daten.q2.isEmpty { melde(0.5, "Quake 2: models and sounds"); q2 = try Paks(URL(filePath: daten.q2)); let farben = try q2.lies("pics/colormap.pcx"); pal["q2"] = try farben.teil(farben.count - 768, 768); try quake2(q2); q2.ergaenze(Paks.neben(daten.q2, "maps/q2ctf2.bsp")) }
@@ -158,8 +168,8 @@ final class Importer {
         if !daten.blood2.isEmpty { melde(0.639, "Blood II: models and sounds"); let g = try Blut2(URL(filePath: daten.blood2)); blut2 = g; pal["b2"] = Unreal.palette; try blood2(g) }
         melde(0.64, "Capture the Flag: flags and teams"); try ctfTeile(wad, q1, q2)
         // Eine CTF-Map darf fehlen, sie steht dann nicht zur Wahl. Bei Turok 2 haben CD und Remaster verschiedene Maps
-        func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; case .turok: k.neu == (turok2 is TurokNeu); default: true } }
-        ohne = Set(Einstellungen.maps.filter { ($0.ctf || $0.heimat == .turok) && !da($0) }.map(\.id))
+        func da(_ k: Einstellungen.Karte) -> Bool { switch k.heimat { case .q1: q1.hat("maps/\(k.id).bsp"); case .q2: q2.hat("maps/\(k.id).bsp"); case .ut: unreal?.hat(k.datei) == true; case .ut4: unreal4?.hat(k.datei) == true; case .turok: k.neu == (turok2 is TurokNeu); case .q3: frei == nil; default: true } }
+        ohne = Set(Einstellungen.maps.filter { ($0.ctf || $0.heimat == .turok || $0.heimat == .q3) && !da($0) }.map(\.id))
         let maps = Einstellungen.maps.filter { daten.spiele.contains($0.heimat) && !ohne.contains($0.id) && Self.nur?.contains($0.id) ?? true }
         for (i, k) in maps.enumerated() {
             #if os(WASI)
@@ -503,7 +513,7 @@ final class Importer {
                     shader += Self.portal(d, wirbel: true, flach: z[0].hasPrefix("textures/u1/")) + "}\n"; continue
                 }
                 if e == "q3" || e == "et" || e == "ef" {   // Name:Einheiten je Wiederholung:Helligkeit[:Farbe]
-                    let t = quelle.split(separator: ":"), je = t.count > 1 ? Float(t[1]) ?? 0 : 0, hell = t.count > 2 ? Float(t[2]) ?? 0 : 0, pfad = "textures/\(t[0])"
+                    let t = (frei != nil && e == "q3" ? OpenArena.stoff(quelle) : quelle).split(separator: ":"), je = t.count > 1 ? Float(t[1]) ?? 0 : 0, hell = t.count > 2 ? Float(t[2]) ?? 0 : 0, pfad = "textures/\(t[0])"
                     var hoch = je, bild = pfad + ".tga"
                     if e != "q3" { guard let w = e == "et" ? wolf : trek, let d = w.bild(pfad), let b = try kopieE(w, pfad) else { throw ImportFehler(text: "\(e): texture \(pfad) is missing.") }; bild = b; let m = Wolf.groesse(try w.lies(d)); hoch = je * Float(m.1) / Float(max(1, m.0)) }
                     let skala = je > 0 ? Self.raster(breite, hoehe, je, hoch, lage, motiv).text : ""

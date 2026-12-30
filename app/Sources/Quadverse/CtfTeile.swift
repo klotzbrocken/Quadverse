@@ -9,10 +9,10 @@ extension Importer {
     /// Maps, die in den gewählten Ordnern fehlen: Quake und Quake II brauchen für CTF das Paket dazu, bei Turok 2 haben CD und Remaster verschiedene. Dieselbe Regel wie `da` beim Import
     static func fehlende(_ d: Spieldaten) -> Set<String> {
         func paks(_ p: String, _ m: String) -> Bool { (try? Paks(URL(filePath: p)))?.hat("maps/\(m).bsp") == true || Paks.neben(p, "maps/\(m).bsp") != nil }
-        let ut = d.ut.isEmpty ? nil : Unreal(URL(filePath: d.ut)), u4 = d.ut4.isEmpty ? nil : Unreal(URL(filePath: d.ut4), ut4: true), neu = TurokNeu.paket(URL(filePath: d.turok)) != nil
+        let ut = d.ut.isEmpty ? nil : Unreal(URL(filePath: d.ut)), u4 = d.ut4.isEmpty ? nil : Unreal(URL(filePath: d.ut4), ut4: true), neu = TurokNeu.paket(URL(filePath: d.turok)) != nil, oa = OpenArena.ist(d.q3)
         return Set(Einstellungen.maps.filter { k in
-            guard k.ctf || k.heimat == .turok, d.spiele.contains(k.heimat) else { return false }
-            switch k.heimat { case .q1: return !paks(d.q1, k.id); case .q2: return !paks(d.q2, k.id); case .ut: return ut?.hat(k.datei) != true; case .ut4: return u4?.hat(k.datei) != true; case .turok: return k.neu != neu; default: return false }
+            guard k.ctf || k.heimat == .turok || k.heimat == .q3, d.spiele.contains(k.heimat) else { return false }
+            switch k.heimat { case .q1: return !paks(d.q1, k.id); case .q2: return !paks(d.q2, k.id); case .ut: return ut?.hat(k.datei) != true; case .ut4: return u4?.hat(k.datei) != true; case .turok: return k.neu != neu; case .q3: return oa; default: return false }
         }.map(\.id))
     }
     static let teams: [(kurz: String, ton: V3)] = [("r", V3(0.8, 0.27, 0.22)), ("b", V3(0.24, 0.38, 0.85))]

@@ -31,7 +31,7 @@ struct Einstellungen: Codable, Equatable {
     /// Fehlt die gewählte Map den Dateien, etwa nach dem Wechsel von der CD zum Remaster, kommt eine andere dran
     mutating func meide(_ ohne: Set<String>) {
         guard ohne.contains(map), let k = Self.maps.first(where: { $0.id == map }) else { return }; let da = Self.maps.filter { $0.ctf == k.ctf && daten.spiele.contains($0.heimat) && !ohne.contains($0.id) }
-        map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 })?.id ?? "q3dm1"
+        map = (da.first { $0.heimat == k.heimat } ?? da.first { $0.heimat == .q3 } ?? da.first)?.id ?? map   // OpenArena bringt keine Map mit
     }
     enum Hand: Int, Codable, CaseIterable { case rechts, mitte, links, aus }   // Reihenfolge wie HAND_ in cg_local.h
     var hand = Hand.rechts, wackeln = true, fadenkreuzDerAera = true, waffenwechsel = false, trefferton = false, musik = true, figur = 0   // 0 bis 2, siehe figuren
@@ -64,11 +64,12 @@ struct Einstellungen: Codable, Equatable {
     static let maxBots = 7
     static let staerken = ["Beginner", "Easy", "Medium", "Hard", "Nightmare"]
     static let figuren = [["Green marine", "Red marine", "Indigo marine"], ["Ranger", "Blue ranger", "Red ranger"], ["Grunt", "Athena", "Cyborg"], ["Sarge", "Xaero", "Major"], ["Blake", "Xan", "Ivana"], ["Duke", "Pig Cop", "Assault Trooper"], ["Malcolm", "Skaarj", "Lauren"], ["Turok", "Adon", "Fireborn"], ["Paladin", "Assassin", "Necromancer"], ["Allied soldier", "Axis soldier", "Covert op"], ["Munro", "Telsia", "Klingon"], ["Caleb", "Cultist", "Zombie"], ["Gordon", "Barney", "Grunt"], ["Dante", "Gina", "Skaarj Trooper"], ["Caleb", "Ophelia", "Ishmael"]]   // je Ära drei, Reihenfolge wie Spiel
+    static func figuren(_ s: Spiel, openArena: Bool) -> [String] { figuren[s.rawValue].map { openArena && $0 == "Xaero" ? OpenArena.figur : $0 } }
     static let botNamen = ["Sarge", "Visor", "Major", "Grunt", "Hunter", "Keel", "Daemia"]
 
     /// Grund, warum es noch nicht losgehen kann.
     var hindernis: String? {
-        if daten.q3.isEmpty || daten.spiele.count < 2 { return "Please choose Quake III Arena and at least one more game." }
+        if daten.q3.isEmpty || daten.spiele.count < 2 { return "Please choose Quake III Arena or OpenArena, and at least one more game." }
         let da = daten.spiele, heimat = Self.maps.first { $0.id == map }?.heimat
         if let s = Spiel.allCases.first(where: { s in !da.contains(s) && (aera == s || modus != .gast && (heimat == s || bots.contains { $0.aera == s })) }) { return "Please choose your \(s.titel) \(s.istDatei ? "file" : "folder") first." }
         if Self.sauber(name).isEmpty { return "Please enter a name (letters and digits)." }
@@ -78,6 +79,9 @@ struct Einstellungen: Codable, Equatable {
         if spielart == .uebernahme || spielart == .chaos, !bots.isEmpty, bots.allSatisfy({ $0.aera == aera }) { return "Everyone plays \(aera.titel). Give at least one bot another era." }
         return nil
     }
+
+    /// Dasselbe, wenn bekannt ist, welche Maps fehlen. Mit OpenArena kann es sein, dass keines der Spiele eine Flaggen-Map hat
+    func hindernis(ohne: Set<String>) -> String? { hindernis ?? (modus != .gast && ohne.contains(map) ? "None of your games has a map for this mode. Pick another mode or add a game." : nil) }
 
     /// Der Name landet in einer Konsolendatei der Engine: nur Zeichen, die dort nichts auslösen und die Quakes Schrift kennt.
     static func sauber(_ s: String) -> String {
@@ -173,10 +177,18 @@ struct Spielstart {
         return s.version != Importer.version || s.daten != d
     }
 
+    func openArena(_ d: Spieldaten) -> Bool { koffer == nil ? OpenArena.ist(d.q3) : FileManager.default.fileExists(atPath: daten.appending(path: "baseq3/" + OpenArena.ziel("pak0.pk3")).path) }
+    /// Maps, die nicht zur Wahl stehen. In einer portablen Kopie zählt, was drinsteckt
+    func fehlende(_ d: Spieldaten) -> Set<String> {
+        guard koffer != nil else { return Importer.fehlende(d) }; let oa = openArena(d)
+        return Set(Einstellungen.maps.filter { d.spiele.contains($0.heimat) && ($0.heimat == .q3 ? oa : !FileManager.default.fileExists(atPath: mod.appending(path: "maps/\($0.id).bsp").path)) }.map(\.id))
+    }
+
     /// Prüft die Einstellungen und schreibt die Befehle für die Engine.
     func schreibe(_ e: Einstellungen) throws {
         if let h = e.hindernis { throw ImportFehler(text: h) }
         if koffer == nil, let f = Spieldaten.pruefe(.q3, e.daten.q3) { throw ImportFehler(text: "\(Spiel.q3.titel): \(f)") }
+        var e = e; if openArena(e.daten) { let ohne = fehlende(e.daten); e.meide(ohne); if let h = e.hindernis(ohne: ohne) { throw ImportFehler(text: h) } }
         let eigen = persoenlich.appending(path: "quadverse")
         try FileManager.default.createDirectory(at: eigen, withIntermediateDirectories: true)
         try Data(e.befehle.utf8).write(to: eigen.appending(path: "start.cfg"))
@@ -190,6 +202,12 @@ struct Spielstart {
     }
 
     #if !os(WASI)
+    /// Nur die Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern.
+    func verknuepfe(_ ordner: String) throws {
+        let fm = FileManager.default, q3 = daten.appending(path: "baseq3"), oa = OpenArena.ist(ordner); try fm.createDirectory(at: q3, withIntermediateDirectories: true)
+        for n in OpenArena.q3paks + OpenArena.paks.map(OpenArena.ziel) { try? fm.removeItem(at: q3.appending(path: n)) }   // auch die des anderen Spiels
+        for n in oa ? OpenArena.paks : OpenArena.q3paks { try fm.createSymbolicLink(at: q3.appending(path: oa ? OpenArena.ziel(n) : n), withDestinationURL: URL(filePath: ordner).appending(path: n)) }
+    }
     /// Bereitet alles vor und liefert den fertigen, noch nicht gestarteten Prozess.
     func bereite(_ e: Einstellungen, zusatz: [String] = [], melde: @escaping (Double, String) -> Void) throws -> Process {
         try schreibe(e)
@@ -197,14 +215,7 @@ struct Spielstart {
         if koffer == nil { try fm.createDirectory(at: daten, withIntermediateDirectories: true) }
         if importNoetig(e.daten) { try Importer.starte(e.daten, ziel: mod, melde: melde) }
 
-        // Nur die neun Original-Paks: fremde Paks im selben Ordner könnten Texturen und Spiellogik verändern.
-        let q3 = daten.appending(path: "baseq3")
-        if koffer == nil { try fm.createDirectory(at: q3, withIntermediateDirectories: true) }
-        for i in 0...8 where koffer == nil {
-            let link = q3.appending(path: "pak\(i).pk3")
-            try? fm.removeItem(at: link)
-            try fm.createSymbolicLink(at: link, withDestinationURL: URL(filePath: e.daten.q3).appending(path: "pak\(i).pk3"))
-        }
+        if koffer == nil { try verknuepfe(e.daten.q3) }
         guard let programme = Bundle.main.executableURL?.deletingLastPathComponent() else { throw ImportFehler(text: "The app folder was not found.") }
         let logik = koffer == nil ? mod : persoenlich.appending(path: "quadverse")   // die Engine sucht an beiden Orten
         for n in ["qagameaarch64.dylib", "cgameaarch64.dylib"] {
