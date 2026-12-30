@@ -187,13 +187,13 @@ struct StarterView: View {
         return Button { if da { l.e.aera = s } else { offen = .spiele } } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Group {
-                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().frame(width: 120, height: 76).clipped().accessibilityHidden(true) }
-                    else { RaumBild(spiel: s, breite: 120, hoehe: 76).opacity(da ? 1 : 0.3) }
+                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().frame(width: 104, height: 66).clipped().accessibilityHidden(true) }
+                    else { RaumBild(spiel: s, breite: 104, hoehe: 66).opacity(da ? 1 : 0.3) }
                 }
                     .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
                     .overlay { if !da { Label("Add", systemImage: "plus").font(.callout) } }
                 Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).frame(height: 17).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 6).padding(.vertical, 9)
-            }.frame(width: 120)   // sieben passen gerade in die Breite des Fensters
+            }.frame(width: 104)   // acht passen gerade in die Breite des Fensters
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help(s.gefuehl).accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
             .overlay(alignment: .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
                 if da { Menu { coverWahl(s) } label: { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(.black.opacity(0.7), in: .circle) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().padding(4).opacity(zeigtAuf == s ? 1 : 0).help("Change the cover").accessibilityLabel("Change the cover of \(s.titel)") }
@@ -240,7 +240,7 @@ struct StarterView: View {
 
     /// Je Spiel eine Zeile mit seinen vier Arenen: alles auf einen Blick, ohne Rollen. Ein Klick wählt und schließt.
     private var arenen: some View {
-        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
+        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {   // 15 Zeilen passen noch über den Knopf, höher schneidet das Popover ab
             ForEach(Spiel.nachJahr.filter { s in l.e.daten.spiele.contains(s) && Einstellungen.maps.contains { $0.heimat == s && $0.ctf == (l.e.spielart == .flaggen) } }) { s in
                 GridRow {
                     Text(s.kurz).font(.callout).foregroundStyle(s.farbe).frame(width: 66, alignment: .leading)
@@ -253,12 +253,12 @@ struct StarterView: View {
         let an = l.e.map == m.id
         return Button { l.e.map = m.id; offen = nil } label: {
             HStack(spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.titel).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(m.info.split(separator: ", ", maxSplits: 1).last.map(String.init) ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(m.titel).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(m.info.split(separator: ", ", maxSplits: 1).last.map(String.init) ?? "").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0); if an { Image(systemName: "checkmark.circle.fill").foregroundStyle(l.e.aera.farbe) }
-            }.padding(.horizontal, 10).frame(width: 206, height: 40).contentShape(.rect)
+            }.padding(.horizontal, 10).frame(width: 206, height: 30).contentShape(.rect)
         }.buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe)).help(m.info).accessibilityAddTraits(an ? .isSelected : [])
     }
 
