@@ -549,6 +549,10 @@ final class Importer {
                     shader += " cull disable\n surfaceparm nolightmap\n surfaceparm lava\n {\n  \(karteLava)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
                 if art == "water" {
+                    if e == "av" {   // Name:Farbe. Aliens versus Predator zeigt auf Wasser nur eine Spiegelung, die auf großen Flächen Schlieren zieht. Darum eine seiner Strukturen, blau oder grün gefärbt
+                        let c = quelle.split(separator: ":").last!, stufe = " {\n  map \(try datei(b, String(rein.prefix { $0 != ":" })))\n\(masse)"
+                        shader += " surfaceparm water\n surfaceparm nolightmap\n\(stufe)  tcMod turb 0 0.1 0 0.15\n  rgbGen const ( \(c) )\n }\n\(stufe)  tcMod scroll 0.02 0.03\n  blendFunc add\n  rgbGen const ( \(c) )\n }\n}\n"; continue
+                    }
                     let bild = try ["~FWATER1": 4, "~NUKAGE1": 3, "BFALL1": 4][quelle].map { n in "animMap 4.4 " + (try (1...n).map { try datei(lade(String(quelle.dropLast()) + "\($0)"), "\(rein.dropLast())\($0)") }.joined(separator: " ")) } ?? "map " + (try datei(b, rein))
                     shader += " surfaceparm water\n surfaceparm nolightmap\n {\n  \(bild)\n\(masse)\(e == "d" ? "" : "  tcMod turb 0 0.1 0 0.15\n") }\n}\n"; continue
                 }
@@ -569,7 +573,7 @@ final class Importer {
     }
     /// Pfad ohne graphics und Endung. Ein Bildpunkt misst im Original meist etwa eine Einheit
     private func avWand(_ n: String) throws -> Bild {
-        guard let g = avp1 else { throw ImportFehler(text: "Aliens versus Predator is not set up.") }; return try g.rim(n)
+        guard let g = avp1 else { throw ImportFehler(text: "Aliens versus Predator is not set up.") }; return try g.rim(String(n.prefix { $0 != ":" }))
     }
     /// „Datei|Nummer“ oder der Name der Textur, dazu die Größe in Einheiten der Map
     private func tkWand(_ n: String) throws -> Bild {

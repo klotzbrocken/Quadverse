@@ -1,8 +1,8 @@
 # Quadverse
 
-**One arena, fifteen games. Whoever frags you drags you into their era.**
+**One arena, sixteen games. Whoever frags you drags you into their era.**
 
-Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena, Unreal Tournament (1999), Duke Nukem 3D, Unreal Tournament 2004, Turok 2: Seeds of Evil, Hexen II, Wolfenstein: Enemy Territory, Star Trek: Elite Force II, Blood, Half-Life, Unreal (1998) or Blood II: The Chosen. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
+Quadverse is an arena shooter for Mac and Windows in which every player sees the same map in a different era: Doom II, Quake, Quake II, Quake III Arena, Unreal Tournament (1999), Duke Nukem 3D, Unreal Tournament 2004, Turok 2: Seeds of Evil, Hexen II, Wolfenstein: Enemy Territory, Star Trek: Elite Force II, Blood, Half-Life, Unreal (1998), Blood II: The Chosen or Aliens versus Predator. Your era decides the wall textures, weapons, items, sounds, status bar and the way you move. Your opponents look like characters from *their* era. Get fragged, and you respawn in the era of the player who got you.
 
 ## Screenshots
 
@@ -126,6 +126,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
    | Half-Life | the `valve` folder of the installed game, with `pak0.pak` |
    | Unreal | the game folder with `Maps`, `Sounds`, `System` and `Textures`, from the original or Unreal Gold |
    | Blood II | the game folder with `BLOOD2.REZ` and `SOUND.REZ`, full version |
+   | Aliens versus Predator | the game folder with `avp_rifs`, `avp_huds` and `fastfile`, from the original of 1999, the Gold Edition or Classic 2000. It brings the Predator, his weapons and textures for every map, but no maps of its own |
 
    Doom II Enhanced, the newer version for Windows, works too: after installing it, choose `DOOM II_Data/StreamingAssets/doom2.wad` in its game folder.
 
@@ -135,7 +136,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, or those of Unreal inside `Unreal.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes two to four minutes and about 4 GB of disk space with all fifteen games.
+3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes two to four minutes and about 4 GB of disk space with all sixteen games.
 
 New versions: open **Settings**, **About** and press **Check now**, or let Quadverse look once a day. It asks GitHub and installs nothing without your OK.
 
@@ -203,6 +204,7 @@ With every set of rules, the era you die in decides how long you wait and whethe
 | Blood | 0.9 | from explosions, never from bullets |
 | Half-Life | 0.9; none in pieces | below -30, never from bullets |
 | Blood II | 1 (estimate) | at -40 (estimate) |
+| Aliens versus Predator | 1 (estimate) | at -40 (estimate) |
 
 ### Takeover
 
@@ -217,7 +219,7 @@ With every set of rules, the era you die in decides how long you wait and whethe
 
 The coloured bar at the top of the screen shows how many players each era has.
 
-Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, Blood II has no music in Quadverse, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
+Doors, lifts, jump pads, footsteps, messages and the announcer follow your era too. Doom, Quake and Duke have silent footsteps, Blood II and Aliens versus Predator have no music in Quadverse, only Quake III, UT and UT2004 have an announcer, and UT praises multi kills and killing sprees.
 
 The tiles in the launcher show title pictures from your own game files once they have been converted. Point at a tile and click the pencil to use a picture of your own, or drop one on the tile, a box cover in portrait format fits best and is shown without the name of the game; the same menu brings the original back. Everyone also hears the music of their own era, sees that game's loading screen and hears its wind, water and machines. Doom stays quiet because it never had ambient sound. The music plays on when your era changes, every tune as if it had been running all along; its volume is in the game's sound menu, and **Settings**, **General**, **Music** in the launcher switches it off.
 
@@ -242,16 +244,17 @@ By default there are five weapon slots. Each era has its own look and sound for 
 | Half-Life | Crowbar | MP5 | SPAS-12 | Hivehand | RPG |
 | Unreal | Dispersion Pistol | Minigun | Flak Cannon | Stinger | Eightball Gun |
 | Blood II | Knife | M16 | Sawed-off Shotgun | Tesla Cannon | Napalm Cannon |
+| Aliens versus Predator | Wrist Blades | Plasma Pistol | Speargun | Plasma Caster | Smart Disc |
 
 There are two exceptions: Doom's super shotgun hits harder but fires more slowly, and Quake II's blaster and Unreal's Dispersion Pistol shoot across a distance for less damage than the melee weapons.
 
-Where a map has a railgun or a sniper rifle, for example on Deck 16, you find a sixth weapon on key `6`: the railgun in Quake II and III, the Sniper Rifle in Unreal Tournament, the Lightning Gun in Unreal Tournament 2004, the Cerebral Bore in Turok 2, the Set Staff in Hexen II the scoped rifle in Enemy Territory and Elite Force II, the Voodoo Doll in Blood, the Crossbow in Half-Life, the Rifle in Unreal and the BMG Sniper Rifle in Blood II. All of them deal about the same damage per second. Doom II, Quake and Duke Nukem 3D have nothing like it: there you find your rocket launcher instead. If you change to one of them with the sixth weapon in hand, you get it back in the next era that knows it.
+Where a map has a railgun or a sniper rifle, for example on Deck 16, you find a sixth weapon on key `6`: the railgun in Quake II and III, the Sniper Rifle in Unreal Tournament, the Lightning Gun in Unreal Tournament 2004, the Cerebral Bore in Turok 2, the Set Staff in Hexen II the scoped rifle in Enemy Territory and Elite Force II, the Voodoo Doll in Blood, the Crossbow in Half-Life, the Rifle in Unreal and the BMG Sniper Rifle in Blood II. All of them deal about the same damage per second. Doom II, Quake, Duke Nukem 3D and Aliens versus Predator have nothing like it: there you find your rocket launcher instead. If you change to one of them with the sixth weapon in hand, you get it back in the next era that knows it.
 
 Grenade launchers and other weapons on the maps are replaced by one of the five.
 
 ### Full arsenal
 
-Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life, and AutoMag, ASMD, Razorjack, GES BioRifle and Rifle in Unreal, and Beretta, Flare Gun, Howitzer, Bug Spray, BMG Sniper Rifle, Death-Ray and Singularity Cannon in Blood II. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
+Open **Rules**, switch **Weapons** to **Full arsenal** and every player starts with every weapon of their era: chainsaw and BFG 9000 in Doom II, grenade launcher and Thunderbolt in Quake, railgun and BFG10K in Quake II, lightning gun and railgun in Quake III, Shock Rifle, Ripper, Sniper Rifle and Redeemer in Unreal Tournament, pipe bombs and Devastator in Duke Nukem 3D, Shock Rifle, Bio-Rifle, Lightning Gun and Redeemer in Unreal Tournament 2004, Plasma Rifle, Cerebral Bore, Razor Wind, Grenade Launcher and Nuke in Turok 2, the weapons of all four classes from the Crossbow to the Raven Staff in Hexen II, and flamethrower, mortar, rifle grenade, scoped rifle (right mouse button for the scope) and mobile MG42 in Enemy Territory, and phaser, Arc Launcher, Tetryon Gatling Gun, I-Mod and Radiation Disruptor in Elite Force II, Flare Gun, TNT, Spray Can, Voodoo Doll and Life Leech in Blood, and Glock, .357 Magnum, Crossbow, hand grenades, Gluon Gun and Tau Cannon in Half-Life, and AutoMag, ASMD, Razorjack, GES BioRifle and Rifle in Unreal, and Beretta, Flare Gun, Howitzer, Bug Spray, BMG Sniper Rifle, Death-Ray and Singularity Cannon in Blood II. The Predator only gets the Combistick on key `6`. The phaser recharges by itself. The Cerebral Bore finds its target by itself. The eras are then no longer equally strong.
 
 A second set of weapons shares keys with the first. Press the key again to get to them:
 
@@ -334,15 +337,22 @@ And Blood II:
 | Bug Spray | sets the spray on fire |
 | BMG Sniper Rifle | scope |
 
+And Aliens versus Predator:
+
+| Weapon | Secondary fire |
+|---|---|
+| Wrist Blades | slower, harder blow |
+| Plasma Caster | charged shot that explodes |
+
 In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fires both barrels and the Crossbow has its scope. In Blood, the Sawed-off fires both barrels.
 
 ### Original
 
 **Like the originals** at the top of **Rules** sets weapons and speed to the originals in one go, **Balanced** next to it goes back. That is the way to get the dodge of Unreal Tournament and all the sniper scopes.
 
-Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal, knife and Beretta in Blood II. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
+Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal, knife and Beretta in Blood II, Wrist Blades and Plasma Pistol in Aliens versus Predator. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, in Aliens versus Predator all damage is halved because the Predators there had about twice the health, the energy does not recharge, the disc does not come back and there is no cloak and no thermal vision, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 Bullets also spread as in each game. In Doom II they stray only sideways, and the first shot of the pistol and the first two of the chaingun go exactly where you aim, so short bursts pay off. The AutoMag, the Enforcers and the UT2004 Assault Rifle get worse the longer you hold the button, in the case of the AutoMag and the Enforcers only with the secondary fire. In Enemy Territory turning quickly, firing and jumping spoil your aim, holding still and ducking bring it back. Quake III is unchanged, and Turok 2 uses the same spread because its real values are not known. The kick of Quake II's machine gun is left out.
 
@@ -382,13 +392,14 @@ The original armour:
 - **Half-Life:** batteries add up to 100 points of suit power, which stop 80 % of the damage. Medkits never take you above 100 health.
 - **Unreal:** Kevlar Suit, Assault Vest and Shield Belt add up like the armour of Unreal Tournament.
 - **Blood II:** Ward and Necro-Ward give 100 and 200 points and stop half of the damage.
+- **Aliens versus Predator:** the same numbers as Blood II, as an estimate.
 
 Quake III keeps its own rules, and Turok 2 and Enemy Territory use them too, because their originals showed no armour in deathmatch. How long an item takes to come back depends on the map, not on the player.
 
 ### Knockback
 
 - **Balanced** (default): every hit pushes as in Quake III, five units per second for each point of damage.
-- **Original:** every hit pushes as in the game of the shooter, whatever era the target is in. In Doom II and Duke Nukem 3D hits push only sideways, so there is no rocket jump, and a chainsaw does not push at all. Quake pushes harder than Quake III. In Quake II a railgun hits like a truck and a blaster hardly moves anyone. In the three Unreals the push depends on the weapon and not on its damage. Turok 2, Enemy Territory and Elite Force II push as in Quake III, because their values are not known. The values for Blood are estimates. Bots only rocket jump in eras whose rockets carry them high enough.
+- **Original:** every hit pushes as in the game of the shooter, whatever era the target is in. In Doom II and Duke Nukem 3D hits push only sideways, so there is no rocket jump, and a chainsaw does not push at all. Quake pushes harder than Quake III. In Quake II a railgun hits like a truck and a blaster hardly moves anyone. In the three Unreals the push depends on the weapon and not on its damage. Turok 2, Enemy Territory, Elite Force II and Aliens versus Predator push as in Quake III, because their values are not known. The values for Blood are estimates. Bots only rocket jump in eras whose rockets carry them high enough.
 
 ### Speed
 
@@ -418,6 +429,7 @@ Every era has three characters. Pick yours at the top right of **Your era**; bot
 | Half-Life | Gordon, Barney, Grunt |
 | Unreal | Dante, Gina, Skaarj Trooper |
 | Blood II | Caleb, Ophelia, Ishmael |
+| Aliens versus Predator | Predator in three colours |
 
 ### View options
 

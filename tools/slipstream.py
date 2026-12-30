@@ -1,4 +1,4 @@
-"""Baut die fünfzehn Modelle der Slipstream (Modus Exile) und das Werkzeug für Capture the Flag, alles eigene Entwürfe ohne Teile aus den Spielen.
+"""Baut die sechzehn Modelle der Slipstream (Modus Exile) und das Werkzeug für Capture the Flag, alles eigene Entwürfe ohne Teile aus den Spielen.
 Aufruf: blender -b -P tools/slipstream.py -- <Zielordner>/models/slip [Ära ...], danach im Zielordner: zip -9Xr <Repo>/lib/slipstream.pk3 models scripts
 Ergebnis: <Ära>.md3 mit <Ära>.tga, für Doom, Duke und Blood (Waffen als Bild) stattdessen <Ära>0.tga bis <Ära>5.tga: so viel vom Ring ist geladen, 5 = Schuss.
 Achsen wie im Spiel: x nach vorn, y nach links, z nach oben, Ursprung am Griff. Die Mitte des Rings liegt immer bei RING, dort zeichnet cg_era.c das Leuchten."""
@@ -337,6 +337,16 @@ def b2():
     ring(g, dick=0.9, breit=1.3); um_ring(6, lambda v, w: kasten(am_ring(v, 5.8), (2.8, 2, 1.8), s, 0.3, dreh=(w - 90, 0, 0)), 0); um_ring(6, lambda v, w: rohr(am_ring(v, 5.4, -1.1), am_ring(v, 5.4, 1.1), 0.9, n, seiten=10), 30)
 
 
+def av():
+    """Vom Jäger: gewachsen wirkende Bronze mit Rippen, ein Stachel über dem Lauf, der Ring sitzt in drei Klauen, grünes Plasma glimmt dazwischen"""
+    b, k, h, p = stoff("bronze", (0.17, 0.13, 0.08), (0.52, 0.42, 0.26), 0.5, zug=0.4), stoff("dunkel", (0.06, 0.06, 0.055), (0.22, 0.21, 0.18), 0.4), stoff("horn", (0.34, 0.28, 0.18), (0.66, 0.58, 0.42), 0.5), stoff("plasma", (0.35, 1, 0.45), leucht=0.95)
+    drehteil((-13, 0, -1.6), (19, 0, 0), [(0, 1.2), (0.12, 3.6), (0.45, 4.4), (0.8, 2.6), (1, 1.4)], b, 12); rohr((-9, 0, 2.2), (6, 0, 2.6), 1.1, p, seiten=10)
+    for i in range(7): rohr((-10 + 2.6 * i, 0, -1.4 + 0.12 * i), (-9.1 + 2.6 * i, 0, -1.36 + 0.12 * i), (3.9, 4.6, 5, 5, 4.7, 4.2, 3.5)[i], k, seiten=12)
+    schlauch([(-8, 0, 3.4), (0, 0, 6.2), (9, 0, 6.6), (18, 0, 5.2)], 0.9, h, ende=0.2)
+    for w in (90, 210, 330): a = math.radians(w); schlauch([(8, 2.2 * math.cos(a), 2.2 * math.sin(a)), (15, 7.2 * math.cos(a), 1 + 7.2 * math.sin(a)), (21, 8.2 * math.cos(a), 1 + 8.2 * math.sin(a)), (27, 5.2 * math.cos(a), 1 + 5.2 * math.sin(a))], 1.15, h, ende=0.25)
+    ring(b, dick=0.95, breit=1.2); um_ring(6, lambda v, w: rohr(am_ring(v, 5.5, -1.1), am_ring(v, 5.5, 1.1), 0.8, p, seiten=10), 30)
+
+
 # ecken: Fasen ja oder nein, tex: Größe der Textur, grob: so viele Bildpunkte wachsen zu einem zusammen, stufen: Farbstufen je Kanal
 WELTEN = {
     "d": (doom, dict(bild=True, stufen=1)), "duke": (duke, dict(bild=True, stufen=1)), "bl": (blood, dict(bild=True, stufen=1)),
@@ -345,7 +355,7 @@ WELTEN = {
     "h2": (h2, dict(ecken=0, seiten=7, ring=16, quer=5, stuecke=2, tex=128, farben=14)),
     "tk": (tk, dict(ecken=0, seiten=9, ring=18, quer=6, stuecke=3, tex=256)), "ut": (ut, dict(tex=256, farben=32)),
     "q3": (q3, dict(tex=256)), "et": (et, dict(tex=512)), "u4": (u4, dict(tex=512, stufen=2)), "ef": (ef, dict(tex=512, stufen=2)),
-    "hl": (hl, dict(tex=256)), "u1": (u1, dict(tex=256, farben=32)), "b2": (b2, dict(tex=256)),
+    "hl": (hl, dict(tex=256)), "u1": (u1, dict(tex=256, farben=32)), "b2": (b2, dict(tex=256)), "av": (av, dict(tex=256)),
 }
 
 
@@ -463,9 +473,9 @@ def sprite(name):
 
 
 def werkzeuge():
-    metall = {"d": (0.30, 0.30, 0.31), "duke": (0.46, 0.48, 0.55), "q1": (0.17, 0.12, 0.085), "q2": (0.20, 0.21, 0.18), "q3": (0.12, 0.11, 0.12), "ut": (0.19, 0.22, 0.27), "u4": (0.27, 0.265, 0.25), "tk": (0.50, 0.42, 0.27), "h2": (0.30, 0.27, 0.24), "et": (0.10, 0.105, 0.115), "ef": (0.33, 0.34, 0.36), "bl": (0.10, 0.095, 0.10), "hl": (0.24, 0.25, 0.25), "u1": (0.30, 0.20, 0.09), "b2": (0.12, 0.12, 0.14)}
-    akzent = {"d": (0.45, 0.05, 0.03), "duke": (0.55, 0.34, 0.07), "q1": (0.23, 0.19, 0.15), "q2": (0.15, 0.17, 0.09), "q3": (0.38, 0.19, 0.07), "ut": (0.62, 0.24, 0.03), "u4": (0.42, 0.035, 0.025), "tk": (0.33, 0.09, 0.06), "h2": (0.52, 0.33, 0.06), "et": (0.48, 0.34, 0.10), "ef": (0.05, 0.052, 0.06), "bl": (0.56, 0.48, 0.32), "hl": (0.62, 0.23, 0.03), "u1": (0.10, 0.24, 0.19), "b2": (0.42, 0.03, 0.03)}
-    licht = {"d": (0.9, 0.1, 0.05), "duke": (0.2, 0.9, 0.3), "q1": (1, 0.5, 0.1), "q2": (0.2, 0.9, 0.2), "q3": (1, 0.22, 0.05), "ut": (0.95, 0.8, 0.15), "u4": (0.35, 1, 0.3), "tk": (0.9, 0.3, 0.1), "h2": (0.9, 0.08, 0.12), "et": (0.9, 0.75, 0.4), "ef": (0.3, 0.6, 1), "bl": (0.9, 0.04, 0.03), "hl": (1, 0.62, 0.08), "u1": (0.12, 0.38, 1), "b2": (1, 0.36, 0.04)}
+    metall = {"d": (0.30, 0.30, 0.31), "duke": (0.46, 0.48, 0.55), "q1": (0.17, 0.12, 0.085), "q2": (0.20, 0.21, 0.18), "q3": (0.12, 0.11, 0.12), "ut": (0.19, 0.22, 0.27), "u4": (0.27, 0.265, 0.25), "tk": (0.50, 0.42, 0.27), "h2": (0.30, 0.27, 0.24), "et": (0.10, 0.105, 0.115), "ef": (0.33, 0.34, 0.36), "bl": (0.10, 0.095, 0.10), "hl": (0.24, 0.25, 0.25), "u1": (0.30, 0.20, 0.09), "b2": (0.12, 0.12, 0.14), "av": (0.30, 0.24, 0.15)}
+    akzent = {"d": (0.45, 0.05, 0.03), "duke": (0.55, 0.34, 0.07), "q1": (0.23, 0.19, 0.15), "q2": (0.15, 0.17, 0.09), "q3": (0.38, 0.19, 0.07), "ut": (0.62, 0.24, 0.03), "u4": (0.42, 0.035, 0.025), "tk": (0.33, 0.09, 0.06), "h2": (0.52, 0.33, 0.06), "et": (0.48, 0.34, 0.10), "ef": (0.05, 0.052, 0.06), "bl": (0.56, 0.48, 0.32), "hl": (0.62, 0.23, 0.03), "u1": (0.10, 0.24, 0.19), "b2": (0.42, 0.03, 0.03), "av": (0.12, 0.13, 0.10)}
+    licht = {"d": (0.9, 0.1, 0.05), "duke": (0.2, 0.9, 0.3), "q1": (1, 0.5, 0.1), "q2": (0.2, 0.9, 0.2), "q3": (1, 0.22, 0.05), "ut": (0.95, 0.8, 0.15), "u4": (0.35, 1, 0.3), "tk": (0.9, 0.3, 0.1), "h2": (0.9, 0.08, 0.12), "et": (0.9, 0.75, 0.4), "ef": (0.3, 0.6, 1), "bl": (0.9, 0.04, 0.03), "hl": (1, 0.62, 0.08), "u1": (0.12, 0.38, 1), "b2": (1, 0.36, 0.04), "av": (0.35, 1, 0.45)}
     for e, (_, st) in WELTEN.items():
         m, a, l = (lambda: stoff("wm", metall[e], flecken=0.5)), (lambda: stoff("wa", akzent[e])), (lambda: stoff("wl", licht[e], leucht=1))
         st = {**st, "tex": min(st.get("tex", 128), 256)}; yield e + "_hook", (lambda m=m, a=a, e=e: haken(m(), a(), 3 if e in ("h2", "q1") else 5 if e == "tk" else 4)), st; yield e + "_disc", (lambda m=m, a=a, l=l: scheibe(m(), a(), l())), st

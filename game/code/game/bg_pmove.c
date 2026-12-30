@@ -1306,6 +1306,7 @@ static qboolean PM_EraLand( float speed ) {
 		loud = speed > 350;
 		hurt = speed > 580 ? 10 : 0;
 		break;
+	case ERA_AVP:			// guessed: the Predator lands on his feet
 	case ERA_TUROK:			// none of its damage calls is a fall
 		loud = speed > 320;
 		break;

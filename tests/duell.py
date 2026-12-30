@@ -6,9 +6,9 @@ def lauf(frags):
     d=tempfile.mkdtemp(prefix='duell.',dir=W); q=d+'/quadverse'
     os.mkdir(q); os.symlink(W+'/baseq3',d+'/baseq3'); os.symlink(W+'/quadverse/maps',q+'/maps'); os.symlink(R+'/build/qagameaarch64.dylib',q+'/qagameaarch64.dylib')
     s=dict(fs_basepath=d,fs_homepath=d,fs_game='quadverse',sv_pure=0,vm_game=0,dedicated=1,net_enabled=0,bot_enable=1,sv_maxclients=8,g_log='games.log',g_logsync=1,g_eraMode=1,g_rocketArena=1,g_eraDuel=1,
-           g_eraWorlds=32767,timelimit=0,fraglimit=frags,bot_nochat=1,sv_fps=60,fixedtime=16,nextmap='map_restart 0')
+           g_eraWorlds=65535,timelimit=0,fraglimit=frags,bot_nochat=1,sv_fps=60,fixedtime=16,nextmap='map_restart 0')
     k=[os.environ['SERVER']]+[x for c,v in s.items() for x in ('+set',c,str(v))]+['+devmap',KARTE]
-    for i,b in enumerate('sarge visor keel major doom'.split()): k+=['+addbot',b,'4','free','0',f'Bot{i}',str(i*3%15)]
+    for i,b in enumerate('sarge visor keel major doom'.split()): k+=['+addbot',b,'4','free','0',f'Bot{i}',str(i*3%16)]
     with open(d+'/out.log','w') as aus:
         subprocess.run(k,stdin=subprocess.DEVNULL,stdout=aus,stderr=aus,env={**os.environ,'QV_ENDE':str(10*60000)},timeout=300)
     partien=[]; kampf=False; fehler=0; print(d)

@@ -140,7 +140,7 @@ if args.count == 2, args[1] == "--test" {
         #endif
         pruef(HDPaket.png(Bytes(bild.dropLast(40))) == nil && (try? paket(.doom, "hexen/data1/models")) == nil && (try? HDPaket(.duke, o.path + "/duke/duke3d.def")) == nil, "a pack without pictures and damaged files are refused")
     } catch { pruef(false, "HD packs: \(error)") }
-    pruef(Aerenwert.alle.count == Spiel.allCases.count && Aerenwert.alle.first?.aera == .doom && Aerenwert.alle.allSatisfy { $0.tempo > 0 && $0.schaden > 0 }, "the info tab knows speed and weapons of every era")
+    pruef(Aerenwert.alle.count == Spiel.allCases.count && Aerenwert.alle.first?.aera == .avp && Aerenwert.alle.allSatisfy { $0.tempo > 0 && $0.schaden > 0 }, "the info tab knows speed and weapons of every era")
     func antwort(_ s: String) -> Partie? { Partie([255, 255, 255, 255] + Bytes("infoResponse\n\\challenge\\abc\(s)".utf8), von: "10.0.0.2:27960", frage: "abc") }
     let gut = "\\game\\quadverse\\qv\\\(Importer.version)\\worlds\\\(e.welten)\\clients\\4\\sv_maxclients\\8\\mapname\\dm3\\hostname\\Ann;quit"
     pruef(antwort(gut)?.hindernis(e) == nil && antwort(gut)?.karte == "The Abandoned Base" && antwort(gut)?.name == "Annquit's game", "a friend's game can be joined")

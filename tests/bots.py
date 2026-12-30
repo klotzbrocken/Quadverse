@@ -18,9 +18,9 @@ def ordner(bau):
 def partie(a):
     name,skill,karte,nr=a; d=ordner(BAU[name])
     s=dict(fs_basepath=d,fs_homepath=d,fs_game='quadverse',sv_pure=0,vm_game=0,dedicated=1,net_enabled=0,bot_enable=1,sv_maxclients=8,g_log='games.log',g_logsync=0,g_gametype=0,g_eraMode=1,
-           g_eraWorlds=32767,timelimit=0,fraglimit=0,bot_nochat=1,sv_fps=60,fixedtime=16)
+           g_eraWorlds=65535,timelimit=0,fraglimit=0,bot_nochat=1,sv_fps=60,fixedtime=16)
     k=['nice',E['SERVER']]+[x for c,v in s.items() for x in ('+set',c,str(v))]+CVAR+['+devmap',karte]
-    for i,b in enumerate(BOTS): k+=['+addbot',b,str(skill),'free','0',f'Bot{i}',E.get('AERA') or str((3*i+5*nr)%15)]
+    for i,b in enumerate(BOTS): k+=['+addbot',b,str(skill),'free','0',f'Bot{i}',E.get('AERA') or str((3*i+5*nr)%16)]
     with open(d+'/out.log','w') as aus: subprocess.run(k,stdin=subprocess.DEVNULL,stdout=aus,stderr=aus,env={**E,'QV_ENDE':str(int(MIN*60000))},timeout=600)
     n=Counter(); waffen=defaultdict(Counter); alt={}
     for z in open(d+'/quadverse/games.log',encoding='latin-1'):

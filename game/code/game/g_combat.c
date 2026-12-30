@@ -319,7 +319,8 @@ static int RespawnWait( int era, int frame, qboolean gibbed ) {
 		933,	// Blood: SEQ 12033, 7 Bilder zu 16 Tics, 120 je Sekunde
 		900,	// Half-Life: Ende des Sterbens, 0,7 bis 1,2 s in player.mdl
 		1000,	// Unreal wie UT
-		1000	// Blood II: geschätzt
+		1000,	// Blood II: geschätzt
+		1000	// Aliens versus Predator: geschätzt
 	};
 
 	if ( gibbed && ( QUAKE1( era ) || era == ERA_HL ) ) {	// keine Figur, kein Sterben, auf das man warten müsste

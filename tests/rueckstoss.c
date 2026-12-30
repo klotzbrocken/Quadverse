@@ -37,7 +37,7 @@ static float Treffer( int era, int waffe, int schaden, int mod ) { vec3_t d = { 
 static float Sprung( int era, int waffe, int boden ) { Neu( ERA_Q3, WP_GAUNTLET ); Geschoss( era, waffe, 120, 0, -40 ); kugel->splashRadius = 96; if ( boden ) clients[0].ps.groundEntityNum = ENTITYNUM_WORLD; G_ExplodeMissile( kugel ); return V( ich )[2]; }
 
 int main( void ) {
-	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II" };
+	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP" };
 	char b[80];
 	dllEntry( Engine ); level.clients = clients; level.maxclients = 2; level.time = 100000; level.num_entities = 71; g_knockback.value = 1000; g_quadfactor.value = 3; g_eraMode.integer = 1; g_gametype.integer = GT_FFA; g_maxclients.integer = 2;
 
@@ -52,7 +52,7 @@ int main( void ) {
 	Pruefe( "  Explosionen auch", anders, 0, 0 ); Pruefe( "  Bots duerfen springen", Era_RocketJump( ERA_DOOM ), 1, 0 ); }
 
 	g_eraKnockback.integer = 1;
-	for ( int e = 0; e < ERA_COUNT; e++ ) if ( e == ERA_Q3 || e == ERA_TUROK || e == ERA_ET || e == ERA_EF ) { Com_sprintf( b, sizeof( b ), "%s bleibt ausgewogen", N[e] ); Pruefe( b, Kugel( e, WP_MACHINEGUN, 300, MOD_MACHINEGUN ), 1000, 0.01 ); }
+	for ( int e = 0; e < ERA_COUNT; e++ ) if ( e == ERA_Q3 || e == ERA_TUROK || e == ERA_ET || e == ERA_EF || e == ERA_AVP ) { Com_sprintf( b, sizeof( b ), "%s bleibt ausgewogen", N[e] ); Pruefe( b, Kugel( e, WP_MACHINEGUN, 300, MOD_MACHINEGUN ), 1000, 0.01 ); }
 	Pruefe( "Doom: 4,375 je Schaden, ohne Grenze", Kugel( ERA_DOOM, WP_SHOTGUN, 400, MOD_SHOTGUN ), 1750, 0.1 ); Pruefe( "  Kettensaege", Kugel( ERA_DOOM, WP_ERA_EXTRA, 50, MOD_GAUNTLET ), 0, 0 ); Pruefe( "  Faust", Kugel( ERA_DOOM, WP_GAUNTLET, 20, MOD_GAUNTLET ), 87.5, 0.1 );
 	Pruefe( "Quake: 8 je Schaden", Kugel( ERA_Q1, WP_SHOTGUN, 100, MOD_SHOTGUN ), 800, 0.1 ); Pruefe( "Hexen II: ebenso", Kugel( ERA_HEXEN, WP_GAUNTLET, 100, MOD_GAUNTLET ), 800, 0.1 );
 	Pruefe( "Quake 2 Railgun: fester Stoss", Kugel( ERA_Q2, WP_RAILGUN, 100, MOD_RAILGUN ), 500, 0.1 ); Pruefe( "  anderer Schaden", Kugel( ERA_Q2, WP_RAILGUN, 50, MOD_RAILGUN ), 500, 0.1 ); Pruefe( "  Machinegun", Kugel( ERA_Q2, WP_MACHINEGUN, 8, MOD_MACHINEGUN ), 5, 0.1 ); Pruefe( "  Blaster", Treffer( ERA_Q2, WP_GAUNTLET, 15, MOD_PLASMA ), 2.5, 0.1 ); Pruefe( "  Rakete direkt", Treffer( ERA_Q2, WP_ROCKET_LAUNCHER, 110, MOD_ROCKET ), 0, 0 );

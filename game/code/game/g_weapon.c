@@ -243,7 +243,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 
 	damage = Hurt( ent, ent->client->ps.weapon == WP_ERA_EXTRA ? 14 : ent->client->ps.weapon == WP_ERA_FIVE ? 65 : ent->client->ps.weapon == WP_GAUNTLET ? 50 : era == ERA_UT ? 18 : 45 );	// chainsaw: many small bites
 	if ( s_alt ) {
-		damage = era == ERA_EF ? Alt( 100, 80 ) : era == ERA_B2 ? Alt( 100, 35 + rand() % 26 ) : ent->client->ps.weapon == WP_ERA_FOUR ? Alt( 90, 165 ) : Alt( 25, 30 );
+		damage = era == ERA_EF ? Alt( 100, 80 ) : era == ERA_B2 ? Alt( 100, 35 + rand() % 26 ) : era == ERA_AVP ? Alt( 100, 70 ) : ent->client->ps.weapon == WP_ERA_FOUR ? Alt( 90, 165 ) : Alt( 25, 30 );
 	} else if ( era == ERA_HEXEN && ent->client->ps.weapon == WP_ERA_FOUR && ent->client->ps.ammo[WP_PLASMAGUN] >= 2 ) {	// Vorpal Sword: der Treffer zehrt vom blauen Mana
 		ent->client->ps.ammo[WP_PLASMAGUN] -= 2;
 		damage += 10 + rand() % 11;
@@ -1522,6 +1522,13 @@ static void FireAlt( gentity_t *ent ) {
 		FireAltB2( ent );
 		return;
 	}
+	if ( era == ERA_AVP && ent->s.weapon == WP_PLASMAGUN ) {	// Plasma Caster, geladen
+		m = EraBolt( ent, WP_PLASMAGUN, Alt( 90, 120 ), MOD_PLASMA );
+		m->s.frame = 1;
+		m->splashDamage = Alt( 90, 60 ) * s_quadFactor;
+		m->splashRadius = Alt( 105, 195 );
+		return;
+	}
 	switch ( ent->s.weapon ) {
 	case WP_GAUNTLET:	// schwächer, aber doppelt so schnell
 		if ( era == ERA_U1 ) {	// Dispersion Pistol, bis zu fünfmal geladen
@@ -1694,7 +1701,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		Weapon_LightningFire( ent );
 		break;
 	case WP_SHOTGUN:
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET ) {	// Garand und K43: eine Kugel
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_ET || BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// Garand und K43: eine Kugel. Speargun: ein Speer
 			Bullet_Fire( ent, 100, 50, MOD_SHOTGUN );
 			break;
 		}
@@ -1703,6 +1710,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 	case WP_MACHINEGUN:
 		if ( ( g_eraPhysics.integer || bg_arsenal == ORIGINAL ) && QUAKE1( BG_Era( ent->client->ps.generic1 ) ) ) {
 			EraBolt( ent, WP_MACHINEGUN, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// Plasma Pistol: halb so oft wie ein Maschinengewehr, doppelter Schaden
+			EraBolt( ent, WP_MACHINEGUN, 2 * ( g_gametype.integer != GT_TEAM ? MACHINEGUN_DAMAGE : MACHINEGUN_TEAM_DAMAGE ), MOD_MACHINEGUN );
 		} else if ( g_gametype.integer != GT_TEAM ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
 		} else {

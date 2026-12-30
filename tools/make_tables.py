@@ -722,9 +722,9 @@ OBEN={'d':'~CRATOP1 ~CRATOP2','q1':'crate0_top crate1_top','q2':'e1u1/box3_4 e1u
 SEITEN={'d':'CRATE1 CRATE2','q1':'crate0_side crate1_side','q2':'e1u1/box3_1 e1u1/box3_2 e1u1/box3_3','q3':'base_object/boxq3_3:0 base_object/boxq3_4:0'}
 MOTIV='TPBC'   # Arten mit einem Bild, das man nicht anschneiden darf, der Import passt es in die Flaechen der Map ein
 SONDER={  # Art: Textur je Welt
-'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky','sky','sky000','textures/skies_sd/sd_siwasky','dm_kirk','2500','himmel_desert','ShaneSky.STARS','b2bodies','menus/starfield'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5','bluerefl','*rtex078','liquids_sd/siwa_water:256','liquids/pool3d_3b:256:62:0.12 0.3 0.42','2915','!waterblue','Liquids.liquid4','wasser','derelict/water'),
-'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T','lav*','*lava000','temperate_sd/rock_grayvar:256:80:1 0.3 0.04','liquids/lavapool2:256','528','!fluid2b','NaliFX.WLAVA','reds/waterblood','furyall/molten'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1','swamp*','*rtex346','temperate_sd/rock_grayvar:256:80:0.35 0.6 0.1','liquids/slime1:256:67:0.3 0.42 0.05','1120','!toxicgrn','HubEffects.Goop3','blueyellow/wateracid','genshd1/colonywater'),
-'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5','bluerefl','*lowlight','liquids_sd/siwa_water:64','liquids/pool3d_3b:64:62:0.12 0.3 0.42','2915','!c2a5','SpaceFX.worm3a','wasser','derelict/water'),'flame':('FIRE','-','-','-','-','-','-','-','-','-','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed','redrefl','rtex158','-','drull_ruins2_interior/drullflag2:0','847','-','SkyCity.sTapRe4','-','-')}
+'sky':('RSKY1','sky4','space1','skies/tim_hell','ShaneSky.STARS','89','u4sky','sky','sky000','textures/skies_sd/sd_siwasky','dm_kirk','2500','himmel_desert','ShaneSky.STARS','b2bodies','menus/starfield'),'water':('~FWATER1','*water0','e1u1/bluwter','liquids/pool2:128','GenFluid.WATER3','336','SC_Animated.SC_Water5','bluerefl','*rtex078','liquids_sd/siwa_water:256','liquids/pool3d_3b:256:62:0.12 0.3 0.42','2915','!waterblue','Liquids.liquid4','wasser','compoundcoop/molten:0.04 0.08 0.1'),
+'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T','lav*','*lava000','temperate_sd/rock_grayvar:256:80:1 0.3 0.04','liquids/lavapool2:256','528','!fluid2b','NaliFX.WLAVA','reds/waterblood','furyall/molten'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1','swamp*','*rtex346','temperate_sd/rock_grayvar:256:80:0.35 0.6 0.1','liquids/slime1:256:67:0.3 0.42 0.05','1120','!toxicgrn','HubEffects.Goop3','blueyellow/wateracid','compoundcoop/molten:0.05 0.12 0.01'),
+'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5','bluerefl','*lowlight','liquids_sd/siwa_water:64','liquids/pool3d_3b:64:62:0.12 0.3 0.42','2915','!c2a5','SpaceFX.worm3a','wasser','compoundcoop/molten:0.04 0.08 0.1'),'flame':('FIRE','-','-','-','-','-','-','-','-','-','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed','redrefl','rtex158','-','drull_ruins2_interior/drullflag2:0','847','-','SkyCity.sTapRe4','-','-')}
 # Elite Force II, von Hand: Anzeigen (P) auf Maps ohne Geraete, blauer Teppich (1) auf den Hauptboeden, grauer (2), wo sonst ein Wandpaneel am Boden laege. Bei buntem oder grellem Licht bleibt er grau.
 TREK={'map01':{'1':'doom/f_floor0_1 doom/f_floor1_1'},'dm3':{'1':'q1/sfloor4_2'},'q2dm1':{'P':'e2u3/blum10_2 e2u3/blum15_1'},'q2dm3':{'P':'e1u1/wndow1_2 e1u1/color1_3'},'dm2':{'P':'q1/rune2_2 q1/rune2_5 q1/metalt2_1'},
 'q3dm17':{'P':'base_wall/metaltech12final base_wall/atech1_e','1':'base_floor/diamond2c base_floor/diamond2c_ow','2':'base_wall/metalfloor_wall_15'},'dm-deck16':{'P':'ut/uttech2_rclfwl1a'},
@@ -919,7 +919,7 @@ for p in sorted(glob.glob(finde('Aliens vs Predator/fastfile')+'/*.[Ff][Ff][Ll]'
         o,l=struct.unpack('<ii',b[i:i+8]); e=b.index(0,i+8); k=b[i+8:e].decode('latin1').lower().replace('\\','/'); i=i+8+(e-i-8)//4*4+4
         if k.endswith('.rim'): AVT[k[:-4].removeprefix('graphics/')]=b[20+n+o:20+n+o+l]
 def avp(n):
-    b=AVT[n]; T={}
+    b=AVT[n.split(':')[0]]; T={}
     def geh(i,e):
         while i+8<=e:
             t=b[i:i+4]; l,=struct.unpack('>I',b[i+4:i+8])
@@ -935,7 +935,7 @@ def avp(n):
             elif c>128: z+=B[i:i+1]*(257-c); i+=1
         B=bytes(z)
     return mass(w,h,bytes(sum((B[(y*A+q)*r+x//8]>>(7-x%8)&1)<<q for q in range(P)) for y in range(h) for x in range(w)),T[b'CMAP'].ljust(768,b'\0'))
-def avname(n): return next((v+n for v in('envrnmts/','mission pack/envrnmts/') if v+n in AVT),n)   # die Vorräte oben nennen nur Level und Datei
+def avname(n): return next((v+n for v in('envrnmts/','mission pack/envrnmts/') if v+n.split(':')[0] in AVT),n)   # die Vorräte oben nennen nur Level und Datei
 MESS=dict(zip(WELTEN,(doom,quake1,quake2,quake3,unreal,duke,ut4,turok,hexen,territory,elite,blood,halflife,lambda n:unreal(n,U1),blood2,avp))); cache={}
 def mess(w,n):
     if n[0]=='+' and (w,n) not in cache: a,b=(mess(w,x) for x in n.split('+')[2:]); cache[w,n]=(512,512,[.7*x+.3*y for x,y in zip(a[2],b[2])],a[3]+6)   # selbst gebaut, siehe Bauform.swift

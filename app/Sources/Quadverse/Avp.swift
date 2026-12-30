@@ -225,7 +225,7 @@ extension Importer {
         guard tafel.w == 256, tafel.h == 256 else { throw Avp.kaputt }
         for (n, x, y, w) in [("glanz", 0, 0, 64), ("flamme0", 128, 0, 64), ("flamme1", 0, 64, 64), ("flamme2", 128, 64, 64), ("stern", 192, 0, 63), ("blitz", 64, 64, 64), ("plasma", 64, 128, 64), ("kugel", 224, 160, 32), ("feuer", 224, 192, 32), ("strahl", 193, 226, 30)] { try bild(e, n, aus(x, y, w), welt: true) }
         try bild(e, "rauch", aus(128, 64, 64, deck: V3(200, 200, 200)), welt: true)
-        try marke(e, "burn", aus(128, 0, 64, deck: V3(8, 8, 8))); try marke(e, "bullet", aus(0, 224, 32, deck: V3(16, 16, 16))); try marke(e, "blood", aus(32, 224, 32, deck: V3(110, 230, 20)))
+        try marke(e, "burn", aus(128, 0, 64, deck: V3(8, 8, 8))); try marke(e, "bullet", aus(0, 224, 32, deck: V3(16, 16, 16))); try marke(e, "blood", aus(32, 224, 32, deck: V3(120, 0, 0))); try marke(e, "bloodg", aus(32, 224, 32, deck: V3(110, 230, 20)))   // der Predator blutet grün, die anderen rot
 
         // Anzeige: die Ziffern des Predators, die Schrift des Spiels und sein Zieldreieck, das im Original aus Linien gezeichnet wird
         let ziffern = try g.rim("huds/predator/prednumbers"); guard ziffern.w == 256, ziffern.h == 256 else { throw Avp.kaputt }
