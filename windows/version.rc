@@ -1,0 +1,29 @@
+// Versionsangaben für Quadverse.exe und die Engine. Vorher zu setzen: DATEI, WAS, RECHTE; QV und QV_ZAHL kommen vom Bau (0.8.0 und 0,8,0,0).
+#define QV_S(x) #x
+#define QV_TEXT(x) QV_S(x)
+1 VERSIONINFO
+FILEVERSION QV_ZAHL
+PRODUCTVERSION QV_ZAHL
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "Quadverse"
+      VALUE "ProductName", "Quadverse"
+      VALUE "FileDescription", WAS
+      VALUE "InternalName", DATEI
+      VALUE "OriginalFilename", DATEI
+      VALUE "FileVersion", QV_TEXT(QV)
+      VALUE "ProductVersion", QV_TEXT(QV)
+      VALUE "LegalCopyright", RECHTE
+      VALUE "Comments", "Source code: https://github.com/klotzbrocken/Quadverse"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

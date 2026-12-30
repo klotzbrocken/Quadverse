@@ -82,3 +82,11 @@ END
 #else
 1 RT_MANIFEST "code/win32/q3.manifest"
 #endif
+
+// Quadverse: name, version and origin of this modified build
+#ifdef QV
+#define DATEI "quake3e.x64.exe"
+#define WAS "Quake3e game engine, modified for Quadverse"
+#define RECHTE "Copyright (C) 1999-2005 id Software, Inc. and contributors, GPL-2.0-or-later"
+#include "../../../windows/version.rc"
+#endif

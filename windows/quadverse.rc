@@ -1,3 +1,7 @@
 #include <windows.h>
 1 ICON "quadverse.ico"
 1 RT_MANIFEST "quadverse.manifest"
+#define DATEI "Quadverse.exe"
+#define WAS "Quadverse launcher"
+#define RECHTE "GPL-2.0-or-later"
+#include "version.rc"
