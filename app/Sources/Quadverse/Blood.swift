@@ -57,7 +57,12 @@ extension Duke {
         }
     }
     /// Schrift (QFN): je Zeichen Ort, Breite, Höhe, Vorschub und Lage. Alle Zeichen kommen gleich hoch zurück, damit sie auf einer Linie stehen.
-    func schrift(_ n: String) throws -> [Int: Bild] {
+    /// Ab Fassung 1.21 (One Unit Whole Blood, Fresh Supply) fehlen die QFN, dort sind die Zeichen gewöhnliche Bilder ab der Nummer `ab` für das Leerzeichen. Ihr Versatz zählt nicht, alle beginnen oben.
+    func schrift(_ n: String, ab: Int) throws -> [Int: Bild] {
+        guard hat(n + ".QFN") else {
+            let alle = try (33..<127).filter { hat(bild: ab + $0 - 32) }.map { ($0, try bild(ab + $0 - 32)) }; guard let hoch = alle.map(\.1.h).max() else { throw ImportFehler(text: "Blood: the font is missing. Versions from 1.21 on need TILES016.ART in the same folder.") }
+            return Dictionary(uniqueKeysWithValues: alle.map { c, q in var b = Bild(q.w, hoch); b.px.replaceSubrange(0..<q.px.count, with: q.px); return (c, b) })
+        }
         let q = try lies(n + ".QFN"), leer = q[16]; var aus: [Int: Bild] = [:]
         func z(_ c: Int) -> (o: Int, w: Int, h: Int, vor: Int, y: Int) { let e = 32 + 8 * c; return (2080 + q.i32(e), Int(q[e + 4]), Int(q[e + 5]), Int(q[e + 6]), Int(Int8(bitPattern: q[e + 7]))) }
         guard q.count > 2080 else { throw ImportFehler(text: "Blood: font \(n) is damaged.") }
@@ -157,8 +162,8 @@ extension Importer {
         }
         func flach(_ n: String, _ k: Int) throws { var b = try g.bild(k); b.links = 0; b.oben = 0; try bild("bl", n, b, welt: false) }
         try flach("BAR", 2200); for i in 0..<10 { try flach("DIGI\(i)", 2190 + i); try flach("BLUE\(i)", 2240 + i); try flach("SMAL\(i)", 2230 + i); if i < 3 { try flach("ARMR\(i)", 2207 + i) } }
-        for (c, b) in try g.schrift("PFONT2O") { try bild("bl", "f\(c)", b, welt: false) }
-        for (c, b) in try g.schrift("FONTBLOD") { try bild("bl", "titel\(c)", b, welt: false) }
+        for (c, b) in try g.schrift("PFONT2O", ab: 4096) { try bild("bl", "f\(c)", b, welt: false) }
+        for (c, b) in try g.schrift("FONTBLOD", ab: 4192) { try bild("bl", "titel\(c)", b, welt: false) }
         try rundblick(g.himmel(2500), "bl", "blsky", breite: 1024, horizont: 330, brennweite: 163)
         for (n, q, schuss) in [("fork", "PUNT", true), ("shotgun", "SHOTFIR2", true), ("tommy", "_TOM", true), ("napalm", "NAPLMEX2", true), ("toss", "TNTTOSS", true), ("spray", "SPRAYFIR", true), ("tesla", "TESSNGFR", true), ("leech", "LLSNGFR3", true), ("voodoo", "VOOSTAB", true), ("flare", "FLAREF", true),
                                ("load", "SHOTLOAD", false), ("fuse", "TNTFUSE", false), ("arm", "PROXARM", false), ("det", "PROXDET", false), ("remote", "REMFIRE", false), ("boom", "EXPLODCM", false), ("naphit", "EXPLODFM", false), ("teshit", "TESSNGHT", false), ("leechhit", "LLSNGHT2", false), ("flarehit", "SIZZLE1", false), ("forkhit", "PFLESH", false), ("forkwall", "PSTONE", false), ("laugh", "VOOLAUGH", false),

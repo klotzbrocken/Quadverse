@@ -23,6 +23,12 @@ if args.count == 2, args[1] == "--test" {
     let r = Importer.raster(128, 128, 369, 369, [1, 0, 1, 0], true), s = Importer.raster(128, 64, 369, 369, [4, 1, 0.25, 0.5], false), k = Importer.raster(128, 128, 128, 32, [4, 1, 0.25, 0.75], true)
     pruef(r.x == 1 && r.y == 1, "a panel shrinks to the wall instead of being cut")
     pruef(s.x == 0.25 && s.y == 0.125 && k.x == 1 && k.y == 4 && k.text.contains("1.0 0 0 4.0 0.0 0.0"), "plain surfaces keep their size, a trim starts at the edge")
+    // Blood ab 1.21: „A“ (1 x 2) und „B“ (2 x 1) als Bilder 4129 und 4130, keine QFN
+    do {
+        var art = Bytes(); for v in [1, 0, 4129, 4130] { art.le32(v) }; for v in [1, 2, 2, 1] { art.le16(v) }; art += Bytes(repeating: 0, count: 8) + [5, 6, 7, 255]
+        let neu = try Duke(["TILES016.ART": art], Bytes(repeating: 0, count: 768), "Blood", blut: true), z = try neu.schrift("PFONT2O", ab: 4096)
+        pruef(z.count == 2 && z[65]?.px == [5, 6] && z[66]?.w == 2 && z[66]?.h == 2 && z[66]?.px == [7, -1, -1, -1], "the font of Blood 1.21 comes from its pictures"); pruef((try? neu.schrift("FONTBLOD", ab: 4192)) == nil, "a missing font is reported")
+    } catch { pruef(false, "font of Blood 1.21: \(error)") }
     var hellgrau = Bild(8, 8); hellgrau.px = Array(repeating: Unreal.farbe(120, 120, 120), count: 64)
     pruef(Bauform.allCases.allSatisfy { f in let b = f.bild(128, hellgrau, hellgrau, Unreal.palette), h = b.helligkeit(Unreal.palette); return Set(b.px).count > 8 && h > 90 && h < 135 }, "built textures have a relief and keep the brightness of their material")
     var z = Einstellungen(); pruef(z.hindernis != nil, "nothing starts without games"); z.daten.q3 = "/d"; pruef(z.hindernis != nil, "Quake III alone is not enough")
