@@ -341,8 +341,8 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var regeln: some View {
         VStack(alignment: .leading, spacing: 14) {
-            regel("Like the originals", "Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.") {
-                Button("Original") { l.e.stelleOriginal() }.disabled(l.e.wieOriginal)
+            regel("Like the originals", l.e.wieOriginal ? "Weapons and speed are set to Original. Switch it off to go back to five fair weapons and balanced speed." : "Sets weapons and speed to Original. Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.") {
+                Toggle("Like the originals", isOn: $l.e.wieOriginal).toggleStyle(.switch)
             }
             Divider()
             regel("Weapons", ["Five matching weapons, equally strong in every era. Where the map has a railgun, the eras that know one get a sixth.", "Every weapon of your era from the start, damage evened out. Right mouse button: secondary fire in all three Unreals, Elite Force II, both Bloods and Half-Life. Not balanced.", "Damage, fire rate, ammo and explosion radius of the original, with head shots. You find most weapons on the map. Right mouse button: secondary fire. Not balanced.", "Rockets only, no pickups.", "One rifle for everyone, one hit kills. No pickups."][l.e.waffen.rawValue]) {

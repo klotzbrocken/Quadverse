@@ -27,8 +27,7 @@ struct Einstellungen: Codable, Equatable {
     /// Rocket Arena eins gegen eins, siehe g_eraDuel. Geht nur, wenn jeder in seiner Ära bleibt
     var duell: Bool { get { einzeln && raketen && spielart == .bleiben } set { einzeln = newValue; if newValue { spielart = .bleiben } } }
     /// Knopf „Original“: Waffen und Tempo zusammen
-    var wieOriginal: Bool { waffen == .original && echtesTempo }
-    mutating func stelleOriginal() { waffen = .original; echtesTempo = true }
+    var wieOriginal: Bool { get { waffen == .original && echtesTempo } set { waffen = newValue ? .original : .fair; echtesTempo = newValue } }   // aus: wie voreingestellt
     /// Fehlt die gewählte Map den Dateien, etwa nach dem Wechsel von der CD zum Remaster, kommt eine andere dran
     mutating func meide(_ ohne: Set<String>) {
         guard ohne.contains(map), let k = Self.maps.first(where: { $0.id == map }) else { return }; let da = Self.maps.filter { $0.ctf == k.ctf && daten.spiele.contains($0.heimat) && !ohne.contains($0.id) }
