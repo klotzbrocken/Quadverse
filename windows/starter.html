@@ -20,7 +20,7 @@ select,input[type=text]{background:#2a292c;border:1px solid #ffffff38;border-rad
 :focus-visible{outline:2px solid var(--farbe);outline-offset:2px}
 h2{font-size:17px;margin:0}h1{margin:0}p{margin:0}
 .g{color:var(--grau)}
-header{flex:none;height:136px;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:18px;padding:0 var(--rand) 16px;background-size:cover;background-position:center;text-shadow:0 0 8px #000,0 0 3px #000}
+header{flex:none;height:112px;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:18px;padding:0 var(--rand) 16px;background-size:cover;background-position:center;text-shadow:0 0 8px #000,0 0 3px #000}
 header>div:first-child{flex:1}
 header h1{font:900 46px/1 "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed}
 header p{font-size:17px}
@@ -46,11 +46,15 @@ fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .kachel[aria-pressed=true]{border-color:var(--k,var(--farbe));box-shadow:inset 0 0 0 1px var(--k,var(--farbe));background:#ffffff21}
 .kachel[aria-pressed=true]:not(.modus)::after{content:"✓";position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:10px;background:var(--k,var(--farbe));color:#000;font:bold 13px/20px sans-serif;text-align:center}
 .kachel b{display:block;font-size:16px}.kachel span{display:block;font-size:14px;color:var(--grau)}
-.aeren{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
-.aera{padding:0}.aera i{display:block;height:64px;background-size:cover;background-position:center}.aera b{font-size:14px;padding:7px 8px;white-space:nowrap}
+.aeren{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min),1fr));gap:7px}
+/* Hochformat wie eine Spielehülle: Das fast quadratische Titelbild steht ungeschnitten oben und läuft unten in seine eigenen Farben aus. Ein eigenes Bild (voll) füllt die ganze Hülle. */
+.aera{padding:0;height:clamp(100px,calc(50vh - 240px),148px)}.aera i{position:absolute;inset:0;overflow:hidden}.aera i::before,.aera i::after{content:"";position:absolute;background-image:var(--bild);background-size:cover;background-position:center}
+.aera i::before{inset:-20px;filter:blur(14px) brightness(.85)}.aera i::after{inset:0 0 auto;aspect-ratio:328/304;mask:linear-gradient(#000 72%,#0000)}.aera i.hl::after{background-size:150%;background-position:right top}
+.aera i.voll::before{inset:0;filter:none}.aera i.voll::after{display:none}
+.aera b{position:absolute;inset:auto 0 0;font-size:14px;padding:30px 8px 8px;white-space:nowrap;background:linear-gradient(#0000,#000c)}
 .aera.fehlt i{opacity:.3}.aera.fehlt b{color:var(--grau)}.rahmen{position:relative;display:grid}.rahmen .kachel{width:100%}
 .stift{position:absolute;left:5px;top:5px;width:24px;height:24px;min-height:0;padding:0;border-radius:12px;border:0;background:#000b;font-size:12px;opacity:0}.rahmen:hover .stift,.stift:focus-visible{opacity:1}
-.aera em{position:absolute;top:22px;left:0;right:0;text-align:center;font-style:normal}
+.aera em{position:absolute;top:42%;left:0;right:0;text-align:center;font-style:normal}
 .modi{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}.modus{padding:4px;text-align:center;min-height:42px;font-size:14px}.modus[aria-pressed=true]{background:var(--farbe);color:#000;font-weight:600}
 .felder{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .feld{padding:12px 34px 12px 14px}.feld b,.feld span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -87,7 +91,7 @@ button.wert{background:none;border-color:transparent;padding:3px 8px;min-height:
 @media (width < 860px){.modi{grid-template-columns:repeat(4,1fr)}.werte{grid-template-columns:1fr 270px;gap:16px}.wert{grid-template-columns:118px 1fr 1fr;gap:6px}body{--rand:20px}.felder{gap:8px}}
 @media (width < 680px){.zwei{grid-template-columns:1fr;gap:12px}.nav{position:static;display:flex;overflow-x:auto}.nav button{flex:none}.werte{grid-template-columns:1fr}.detail{position:static;order:-1}.felder{grid-auto-flow:row;grid-template-columns:1fr 1fr}.bot{grid-template-columns:100px 1fr}.bot fieldset{grid-column:1/-1}header .jetzt,header p{display:none}}
 @media (width < 480px){body{--rand:14px}header:not(.seite){flex-wrap:wrap;height:auto;padding-top:14px}header>div:first-child{flex-basis:100%}header h1{font-size:36px}footer{justify-content:space-between}fieldset label{padding:5px 9px;font-size:14px}.wert{--b:50%;grid-template-columns:94px 1fr 1fr}.wert.kopfz small{white-space:normal}.modi{gap:5px}.modus{font-size:13px}.karten{grid-template-columns:1fr}.zeile select{min-width:120px}}
-@media (height < 660px){header{height:84px;padding-bottom:12px}header.seite{height:58px}header:not(.seite) p{display:none}main{padding-block:14px;gap:15px}.aeren{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}.aera{display:flex;align-items:center;min-height:36px}.aera i{width:34px;height:36px;flex:none}.aera em{display:none}.kachel.aera[aria-pressed=true]::after{display:none}.feld{padding-block:7px}.modus{min-height:36px}footer{padding-block:8px}.detail>i{display:none}}
+@media (height < 660px){header{height:84px;padding-bottom:12px}header.seite{height:58px}header:not(.seite) p{display:none}main{padding-block:14px;gap:15px}.aeren{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}.aera{height:38px}.aera i{right:auto;width:36px}.aera i::after{display:none}.aera i::before{inset:0;filter:none}.aera b{inset:0 0 0 36px;padding:9px 8px;background:none}.aera em{display:none}.kachel.aera[aria-pressed=true]::after{display:none}.feld{padding-block:7px}.modus{min-height:36px}footer{padding-block:8px}.detail>i{display:none}}
 </style>
 <body>
 <header id="kopf"></header>
@@ -181,8 +185,8 @@ async function cover(i, datei) {
   try {
     let b = ''
     if (datei) {
-      const q = await createImageBitmap(datei), c = h('canvas'), m = Math.max(328 / q.width, 304 / q.height); c.width = 328; c.height = 304
-      c.getContext('2d').drawImage(q, (328 - q.width * m) / 2, (304 - q.height * m) / 2, q.width * m, q.height * m)
+      const q = await createImageBitmap(datei), B = 416, H = 568, c = h('canvas'), m = Math.max(B / q.width, H / q.height); c.width = B; c.height = H
+      c.getContext('2d').drawImage(q, (B - q.width * m) / 2, (H - q.height * m) / 2, q.width * m, q.height * m)
       for (const g of [.9, .7, .4]) { b = await new Promise(r => c.toBlob(r, 'image/jpeg', g)); if (b.size < 65000) break }
     }
     await ruf('cover' + i, b); meldung = ''; await leseCovers()
@@ -274,11 +278,11 @@ function zeichne(neu) {
 
 function start() {
   const eigen = i => h('div', { class: 'rahmen', oncontextmenu: () => coverMenue(i), ondragover: x => x.preventDefault(), ondrop: x => { x.preventDefault(); const f = x.dataTransfer.files[0]; if (f) cover(i, f) } },
-    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: spiel(i).gefuehl }, h('i', { style: `background-image:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
+    kachel('aera' + i, 'aera', e.aera === i, () => setze({ aera: i }), { style: '--k:' + spiel(i).farbe, title: spiel(i).gefuehl }, h('i', { class: covers.has(i) ? 'voll' : spiel(i).id, style: `--bild:url(titel${i}?${coverZahl}),url(raum${i}.png)` }), h('b', {}, spiel(i).kachel)),
     h('button', { id: 'stift' + i, class: 'stift', title: 'Change the cover', 'aria-label': 'Change the cover of ' + spiel(i).titel, onclick: () => coverMenue(i) }, '✎'))
   return [h('section', {}, titel('Your era', spiel(e.aera).gefuehl, knopf('zuAeren', 'Weapons and speed', () => geh('aeren'), { class: 'link' }), wahl('Your character', 'figur', A.figuren[e.aera].map((n, i) => [i, n]), e.figur, w => setze({ figur: w }))),
-    h('div', { class: 'aeren' }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
-      : kachel('aera' + i, 'aera fehlt', e.aera === i, () => geh('spiele'), { 'aria-label': 'Add ' + s.titel }, h('i', { style: raum(i) }), h('em', {}, '+ Add'), h('b', {}, s.kachel))))),
+    h('div', { class: 'aeren', style: `--min:${Math.floor(915 / Math.max(8, Math.ceil(A.spiele.length / 2))) - 9}px` }, nachJahr((s, i) => tragbar() && !da(i) ? null : da(i) && (s.freiwillig || daten(i)) ? eigen(i)
+      : kachel('aera' + i, 'aera fehlt', e.aera === i, () => geh('spiele'), { 'aria-label': 'Add ' + s.titel }, h('i', { class: 'voll', style: `--bild:url(raum${i}.png)` }), h('em', {}, '+ Add'), h('b', {}, s.kachel))))),
   ...(e.modus === 'gast' ? [beitritt()] : [h('section', {}, titel('Game mode', MODI[e.spielart][1]), h('div', { class: 'modi' }, MODI.map(([t], i) => kachel('spielart' + i, 'modus', e.spielart === i, () => spielartWahl(i), {}, t)))), felder()])]
 }
 function felder() {
@@ -294,7 +298,7 @@ function felder() {
 }
 const beitritt = () => h('section', { class: 'sp' }, h('div', {}, titel('Games on this network', ''), h('div', { id: 'partien' })),
   h('div', {}, titel('Address', ''), h('input', { type: 'text', id: 'adresse', 'aria-label': 'Address', placeholder: '192.168.1.20', value: e.adresse, oninput: x => { e.adresse = x.target.value; fuss() }, onchange: x => setze({ adresse: x.target.value.trim() }) }),
-    h('p', { class: 'g', style: 'margin:8px 0 18px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.'), titel('Your name', ''), nameFeld()))
+    h('p', { class: 'g', style: 'margin:8px 0 12px' }, 'The host sees the address in their launcher. Arena, rules and bots come from the host.'), titel('Your name', ''), nameFeld()))
 function partienListe() {
   const z = $('partien'); if (!z) return
   const fokus = document.activeElement?.id

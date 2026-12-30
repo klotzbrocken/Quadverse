@@ -36,7 +36,14 @@ extension Spiel {
     var ohne: Set<String> = []   // Maps, deren Dateien fehlen
     var titel: [Spiel: NSImage] = [:]
     var eigenes: Set<Spiel> = []   // Kacheln mit eigenem Bild
-    private func ladeTitel() { eigenes = []; titel = Spiel.allCases.reduce(into: [:]) { if let b = NSImage(contentsOf: start.cover($1)) { $0[$1] = b; eigenes.insert($1) } else { $0[$1] = NSImage(contentsOf: start.titelbild($1)) } } }
+    var weich: [Spiel: NSImage] = [:]   // dasselbe Bild über 5 x 5 Punkte: ein weicher Verlauf in seinen Farben
+    private static func verlauf(_ b: NSImage) -> NSImage? {
+        [5, 60].reduce(b.cgImage(forProposedRect: nil, context: nil, hints: nil)) { q, n in   // zurück auf 60 Punkte, sonst sieht man Stufen
+            guard let q, let c = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            c.interpolationQuality = .high; c.draw(q, in: CGRect(x: 0, y: 0, width: n, height: n)); return c.makeImage()
+        }.map { NSImage(cgImage: $0, size: .init(width: 60, height: 60)) }
+    }
+    private func ladeTitel() { eigenes = []; titel = Spiel.allCases.reduce(into: [:]) { if let b = NSImage(contentsOf: start.cover($1)) { $0[$1] = b; eigenes.insert($1) } else { $0[$1] = NSImage(contentsOf: start.titelbild($1)) } }; weich = titel.compactMapValues(Self.verlauf) }
     /// Eigenes Bild für eine Kachel, nil nimmt es zurück. Gespeichert wird eine kleine Kopie, die Datei des Spielers darf danach verschwinden.
     func cover(_ s: Spiel, _ u: URL?) {
         let ziel = start.cover(s)
@@ -128,7 +135,6 @@ struct StarterView: View {
     private let gross: CGSize   // andere Größen nur für Tests
     @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var blick: Spiel
     @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); self.gross = gross; _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
-    private var niedrig: Bool { gross.height < 632 }
     private var rand: CGFloat { gross.width < 860 ? 20 : 28 }
 
     private func geh(_ t: Teil) {
@@ -143,7 +149,7 @@ struct StarterView: View {
         VStack(spacing: 0) {
             kopf
             if let offen { inhalt(offen).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { rollend { startansicht } }
-            fuss.padding(.horizontal, rand).padding(.vertical, niedrig ? 10 : 14).background(.black.opacity(0.35))
+            fuss.padding(.horizontal, rand).padding(.vertical, 14).background(.black.opacity(0.35))
         }
         .frame(width: gross.width, height: gross.height)   // auf jeder Seite gleich groß
         .background(Color(red: 0.085, green: 0.082, blue: 0.09))
@@ -161,7 +167,7 @@ struct StarterView: View {
     }
 
     private func rollend(@ViewBuilder _ c: () -> some View) -> some View {
-        ScrollView { VStack(alignment: .leading, spacing: niedrig ? 15 : 22, content: c).padding(.horizontal, rand).padding(.vertical, niedrig ? 14 : 18).frame(maxWidth: .infinity, alignment: .leading) }.scrollBounceBehavior(.basedOnSize)
+        ScrollView { VStack(alignment: .leading, spacing: 18, content: c).padding(.horizontal, rand).padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading) }.scrollBounceBehavior(.basedOnSize)
     }
     @ViewBuilder private func inhalt(_ t: Teil) -> some View {
         switch t {
@@ -175,7 +181,8 @@ struct StarterView: View {
     }
     @ViewBuilder private var startansicht: some View {
         block("Your era", l.e.aera.gefuehl) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: niedrig ? 122 : 98), spacing: 7)], spacing: 7) { ForEach(Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }) { karte($0) } }
+            let spiele = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }   // immer zwei Reihen, mehr Spiele machen die Hüllen schmaler
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: max(8, (spiele.count + 1) / 2)), spacing: 7) { ForEach(spiele) { karte($0) } }
         } neben: {
             Button("Weapons and speed") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline()
             Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren[l.e.aera.rawValue][$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
@@ -184,7 +191,7 @@ struct StarterView: View {
             block("Game mode", Self.modi[l.e.spielart.rawValue].1) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: gross.width < 860 ? 4 : 8), spacing: 7) {
                     ForEach(Self.modi.indices, id: \.self) { i in let an = l.e.spielart.rawValue == i
-                        Button { l.e.spielart = .init(rawValue: i)! } label: { Text(Self.modi[i].0).font(.system(size: 13, weight: an ? .semibold : .regular)).multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 3).frame(maxWidth: .infinity).frame(height: niedrig ? 34 : 40).contentShape(.rect) }
+                        Button { l.e.spielart = .init(rawValue: i)! } label: { Text(Self.modi[i].0).font(.system(size: 13, weight: an ? .semibold : .regular)).multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 3).frame(maxWidth: .infinity).frame(height: 40).contentShape(.rect) }
                             .buttonStyle(Kachel(an: an, farbe: l.e.aera.farbe, voll: true)).accessibilityAddTraits(an ? .isSelected : [])
                     }
                 }
@@ -195,14 +202,14 @@ struct StarterView: View {
     private static let modi = [("Takeover", "The last era standing wins the round."), ("Stay in Era", "Everyone keeps their era. The most frags win."), ("Slipstream", "Press Q and E to change your era while you play. The most frags win."), ("Absolute Chaos", "Players suddenly swap era and gear. The most frags win."), ("Multiverse", "Invisible borders drift across the map. Cross one and your era changes. The most frags win."), ("Reborn", "Every time you die you come back in another era. The most frags win."), ("Exile", "One hit with the Slipstream sends a player into exile. The most frags win."), ("CTF", "Red against blue. Carry their flag to yours. F: grappling hook or translocator, depending on your era.")]
 
     private func block(_ titel: String, _ hinweis: String = "", @ViewBuilder _ inhalt: () -> some View, @ViewBuilder neben: () -> some View = { EmptyView() }) -> some View {
-        VStack(alignment: .leading, spacing: niedrig ? 8 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) { Text(titel).font(.system(size: 15, weight: .bold)).fixedSize().accessibilityAddTraits(.isHeader); Text(hinweis).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(2); Spacer(minLength: 0); neben() }.frame(minHeight: 22)
             inhalt()
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var kopf: some View {
-        let h: CGFloat = offen != nil ? (niedrig ? 50 : 60) : niedrig ? 70 : 128
+        let h: CGFloat = offen != nil ? 60 : 84
         return HStack(alignment: offen == nil ? .bottom : .center, spacing: 16) {
             if let offen {
                 Button { zurueck() } label: { Label("Back", systemImage: "chevron.left").font(.system(size: 14, weight: .semibold)).padding(.horizontal, 12).frame(height: 36).background(.black.opacity(0.6), in: .rect(cornerRadius: 8)).overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.2)) }.contentShape(.rect) }
@@ -212,8 +219,8 @@ struct StarterView: View {
                 if let (a, b) = jetzt(offen) { VStack(alignment: .trailing, spacing: 1) { Text(a).font(.system(size: 14, weight: .semibold)); Text(b).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)) }.lineLimit(1) }
             } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(spielname).font(.system(size: niedrig ? 38 : 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
-                    if !niedrig { Text("One arena, a different era for everyone.").font(.title3).foregroundStyle(.white.opacity(0.85)) }
+                    Text(spielname).font(.system(size: 46, weight: .black)).fontWidth(.compressed).accessibilityAddTraits(.isHeader)
+                    Text("One arena, a different era for everyone.").font(.title3).foregroundStyle(.white.opacity(0.85))
                 }
                 Spacer()
                 Picker("Match", selection: $l.e.modus) { Text("Play alone").tag(Einstellungen.Modus.allein); Text("Host").tag(Einstellungen.Modus.gastgeber); Text("Join").tag(Einstellungen.Modus.gast) }
@@ -240,23 +247,35 @@ struct StarterView: View {
     private func karte(_ s: Spiel) -> some View {
         let an = l.e.aera == s, da = !fehlt(s)
         return Button { if da { l.e.aera = s } else { geh(.spiele) } } label: {
-            let form = niedrig ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            form {
-                Color.clear.overlay {
-                    if da, let t = l.titel[s] { Image(nsImage: t).resizable().interpolation(.high).scaledToFill().accessibilityHidden(true) }
-                    else { RaumBild(spiel: s, breite: 160, hoehe: 100).opacity(da ? 1 : 0.3) }
-                }.frame(width: niedrig ? 34 : nil, height: niedrig ? 34 : 64).clipped()
-                    .overlay(alignment: .topTrailing) { if an, !niedrig { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
-                    .overlay { if !da { Label("Add", systemImage: "plus").font(.callout).labelStyle(NurZeichen(nur: niedrig)) } }
-                Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 7).frame(maxWidth: .infinity, alignment: .leading).frame(height: 34)
-            }.contentShape(.rect)
+            huelle(s, da).frame(maxWidth: .infinity).aspectRatio(104 / 142, contentMode: .fit).clipped()
+                .overlay(alignment: .bottomLeading) {
+                    Text(s.kachel).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(da ? .primary : .secondary).padding(.horizontal, 8).padding(.bottom, 8).padding(.top, 30)
+                        .frame(maxWidth: .infinity, alignment: .leading).background { LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom) }
+                }
+                .overlay(alignment: .topTrailing) { if an { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.black, s.farbe).padding(5) } }
+                .overlay { if !da { Label("Add", systemImage: "plus").font(.callout) } }
+                .contentShape(.rect)
         }.buttonStyle(Kachel(an: an, farbe: s.farbe)).help(s.gefuehl).accessibilityLabel(da ? "\(s.titel). \(s.gefuehl)" : "Add \(s.titel)").accessibilityAddTraits(an ? .isSelected : [])
-            .overlay(alignment: niedrig ? .trailing : .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
+            .overlay(alignment: .topLeading) {   // eigenes Titelbild: Stift beim Zeigen, dasselbe im Kontextmenü, oder ein Bild auf die Kachel ziehen
                 if da { Menu { coverWahl(s) } label: { Image(systemName: "pencil").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(.black.opacity(0.7), in: .circle) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().padding(4).opacity(zeigtAuf == s ? 1 : 0).help("Change the cover").accessibilityLabel("Change the cover of \(s.titel)") }
             }
             .onHover { if $0 { zeigtAuf = s } else if zeigtAuf == s { zeigtAuf = nil } }
             .contextMenu { if da { coverWahl(s) } }
             .dropDestination(for: URL.self) { u, _ in guard da, let u = u.first else { return false }; l.cover(s, u); return true }
+    }
+
+    /// Hochformat wie eine Spielehülle. In den Spieldaten stecken nur fast quadratische Titelbilder: Sie stehen ungeschnitten oben und laufen unten in ihre eigenen Farben aus. Ein eigenes Bild füllt die ganze Hülle.
+    private func huelle(_ s: Spiel, _ da: Bool) -> some View {
+        Color.clear.overlay {
+            if da, let t = l.titel[s] {
+                Image(nsImage: l.eigenes.contains(s) ? t : l.weich[s] ?? t).resizable().interpolation(.high).scaledToFill()
+            } else { RaumBild(spiel: s, breite: 104, hoehe: 142).opacity(da ? 1 : 0.3) }
+        }.overlay(alignment: .top) {
+            if da, !l.eigenes.contains(s), let t = l.titel[s] {
+                Image(nsImage: t).resizable().interpolation(.high).scaledToFit().scaleEffect(s == .hl ? 1.5 : 1, anchor: .topTrailing).clipped()   // Half-Life: ohne das angeschnittene „LOADING“
+                    .mask { LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+            }
+        }.accessibilityHidden(true)
     }
 
     @ViewBuilder private func coverWahl(_ s: Spiel) -> some View {
@@ -289,7 +308,7 @@ struct StarterView: View {
                     }.frame(height: 16)
                 }
                 Spacer(minLength: 0); Image(systemName: "chevron.right").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
-            }.padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: niedrig ? 70 : 84).contentShape(.rect)
+            }.padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: 84).contentShape(.rect)
         }.buttonStyle(Kachel(an: false, farbe: l.e.aera.farbe)).accessibilityLabel("\(titel): \(wert), \(detail)").accessibilityHint("Opens the choices")
     }
 
@@ -659,7 +678,7 @@ struct StarterView: View {
     }
     private func waffen(_ s: Spiel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !niedrig { Color.clear.frame(height: 88).overlay { RaumBild(spiel: s, breite: 310, hoehe: 88) }.clipped() }
+            Color.clear.frame(height: 88).overlay { RaumBild(spiel: s, breite: 310, hoehe: 88) }.clipped()
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) { Text(s.titel).font(.system(size: 19, weight: .bold)).foregroundStyle(s.farbe); Text(s.gefuehl).foregroundStyle(.secondary) }
                 Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 5) {
@@ -688,7 +707,6 @@ struct Kachel: ButtonStyle {
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(an ? farbe : .white.opacity(0.12), lineWidth: an ? 2 : 1) }
     }
 }
-struct NurZeichen: LabelStyle { let nur: Bool; func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 4) { c.icon; if !nur { c.title } } } }
 
 let spielname = "Quadverse"
 struct StarterApp: App {
