@@ -73,6 +73,14 @@ int main( void ) {
 	Pruefe( "Danach explodiert nichts mehr", level.blast != NULL, 0, 0 );
 	for ( int e = 0; e < ERA_COUNT; e++ ) { Com_sprintf( b, sizeof( b ), "%s: Bot springt mit Raketen", N[e] ); Pruefe( b, Era_RocketJump( e ), Sprung( e, WP_ROCKET_LAUNCHER, 1 ) >= 5 * 99, 0 ); }
 
+	// Capture the Flag: Einen Geschrumpften zertritt nur der Gegner. Früher stürzte der Server hier ab
+	g_gametype.integer = GT_CTF;
+	for ( int freund = 0; freund < 2; freund++ ) {
+		Neu( ERA_DUKE, WP_GAUNTLET ); ziel->r.currentOrigin[0] = 20; clients[1].ps.powerups[PW_SHRUNK] = level.time + 5000; clients[0].sess.sessionTeam = TEAM_RED; clients[1].sess.sessionTeam = freund ? TEAM_RED : TEAM_BLUE; int vorher = ziel->health;
+		Era_Stomp(); Pruefe( freund ? "CTF: Mitspieler zertritt nicht" : "CTF: Gegner zertritt", ziel->health < vorher, !freund, 0 );
+	}
+	g_gametype.integer = GT_FFA;
+
 	// Startwert: hängt nur an g_eraHealth, nicht an den Waffen
 	leer = 1;
 	g_entities[60].classname = "info_player_deathmatch"; g_entities[60].inuse = qtrue;

@@ -44,8 +44,8 @@ static void Hit( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	Fuse( self, 100 );
 }
 
-static qboolean Foe( gentity_t *m, gentity_t *p ) {
-	return p->inuse && p->client && p != m->parent && p->health > 0 && p->client->sess.sessionTeam != TEAM_SPECTATOR && !Era_Friends( m->parent, p );
+static qboolean Foe( gentity_t *owner, gentity_t *p ) {
+	return p->inuse && p->client && p != owner && p->health > 0 && p->client->sess.sessionTeam != TEAM_SPECTATOR && !Era_Friends( owner, p );
 }
 
 static gentity_t *Nearest( gentity_t *m, float range ) {
@@ -60,7 +60,7 @@ static gentity_t *Nearest( gentity_t *m, float range ) {
 		gentity_t	*p = &g_entities[i];
 		float		dist = Distance( p->r.currentOrigin, from );
 
-		if ( dist > range || !Foe( m, p ) ) {
+		if ( dist > range || !Foe( m->parent, p ) ) {
 			continue;
 		}
 		trap_Trace( &tr, from, NULL, NULL, p->r.currentOrigin, m->s.number, MASK_SOLID );
@@ -93,7 +93,7 @@ static void Wire_Think( gentity_t *m ) {
 	}
 	m->nextthink = level.time + 50;
 	trap_Trace( &tr, m->r.currentOrigin, NULL, NULL, m->s.origin2, m->s.number, MASK_SHOT );
-	if ( tr.entityNum < level.maxclients && ( &g_entities[tr.entityNum] == m->parent || Foe( m, &g_entities[tr.entityNum] ) ) ) {	// auch der Besitzer
+	if ( tr.entityNum < level.maxclients && ( &g_entities[tr.entityNum] == m->parent || Foe( m->parent, &g_entities[tr.entityNum] ) ) ) {	// auch der Besitzer
 		Boom( m );
 	}
 }
