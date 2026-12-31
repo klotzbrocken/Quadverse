@@ -93,9 +93,11 @@ if args.count == 2, args[1] == "--test" {
     }
     pruef(e.befehle.contains("set g_weaponStay 0\n"), "weapons are taken off the map by default"); e.waffenBleiben = true; pruef(e.befehle.contains("set g_weaponStay 1\n"), "weapon stay reaches the game"); e.waffenBleiben = false
     pruef(e.befehle.contains("seta cg_autoswitch 0\n"), "a weapon picked up is not drawn unless the player wants it"); e.waffenwechsel = true; pruef(e.befehle.contains("seta cg_autoswitch 1\n"), "and is if they do"); pruef(e.befehle.contains("seta cg_hitSound 0\n") && { var x = e; x.trefferton = true; return x.befehle.contains("seta cg_hitSound 1\n") }(), "hits make no extra sound unless the player wants it"); pruef(e.befehle.contains("seta cg_eraMusic 1\n") && { var x = e; x.musik = false; return x.befehle.contains("seta cg_eraMusic 0\n") && !x.befehle.contains("s_volume") && (try? JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(x)))?.musik == false }(), "music can be switched off, stays off and leaves the other sounds alone"); e.spielart = .uebernahme; e.waffen = .fair
+    #if canImport(SwiftUI)
     for b in stride(from: 884.0, through: 1544, by: 20) { for h in stride(from: 644.0, through: 972, by: 20) { let n = StarterView.spalten(17, breit: b, hoch: h), w = (b + 7) / Double(n) - 7
         if n * 2 < 17 || w < 60 || 2 * w * 142 / 104 + 419 > h + 0.5 { pruef(false, "the covers do not fit a window of \(b) x \(h)") } } }
     pruef(StarterView.spalten(17, breit: 1104, hoch: 710) == 10 && StarterView.spalten(23, breit: 1104, hoch: 710) == 12, "the covers fit two rows in every window size")
+    #endif
     pruef(Spiel.nachJahr.count == Spiel.allCases.count && Set(Spiel.nachJahr) == Set(Spiel.allCases), "the lists by year show every game once")
     pruef(Einstellungen.figuren.count == Spiel.allCases.count && e.befehle.contains("setu fig 0\n") && { var x = e; x.figur = 2; return Einstellungen.figuren.allSatisfy { $0.count == 3 } && x.befehle.contains("setu fig 2\n") }(), "every era has three characters, and the choice reaches the game")
     e.bots = [.init(skill: 5)]; pruef(e.hindernis == nil && e.befehle.contains("addbot Sarge 5 free 0 Sarge 0\n"), "skill and era end up in the command")
@@ -147,9 +149,11 @@ if args.count == 2, args[1] == "--test" {
         pruef(s.fehlende(m.daten).isSuperset(of: q3maps) && m.map == "q3dm1", "OpenArena has none of the Quake III maps"); m.meide(s.fehlende(m.daten)); pruef(m.map == "map01" && m.hindernis(ohne: q3maps) == nil, "so the match starts on a map of another game")
         m.bots = [.init()]; try s.schreibe({ var x = m; x.map = "q3dm17"; return x }()); pruef((try? String(contentsOf: s.ordner.appending(path: "settings/quadverse/start.cfg"), encoding: .utf8))?.contains("map map01\n") == true, "even if the settings still name one")
         m.spielart = .flaggen; m.meide(q3maps); pruef(m.hindernis(ohne: q3maps) != nil && (try? s.schreibe(m)) == nil, "Capture the Flag needs a game that has maps for it"); m.spielart = .bleiben; m.meide(q3maps); pruef(m.map == "map01" && m.hindernis(ohne: q3maps) == nil, "and a deathmatch works again")
+        #if !os(WASI)
         func liegt() -> [String] { (try? fm.contentsOfDirectory(atPath: s.ordner.appending(path: "data/baseq3").path).sorted()) ?? [] }
         try s.verknuepfe(frei); let a = liegt(); try s.verknuepfe(quake); let b = liegt(); try s.verknuepfe(frei)
         pruef(a == OpenArena.paks.map { "oa-" + $0 }.sorted() && b == OpenArena.q3paks && liegt() == a, "switching between Quake III and OpenArena leaves no files of the other one behind")
+        #endif
         pruef(Einstellungen.figuren(.q3, openArena: false) == ["Sarge", "Xaero", "Major"] && Einstellungen.figuren(.q3, openArena: true) == ["Sarge", "Assassin", "Major"], "the launcher names the character OpenArena really shows")
         pruef(OpenArena.stoff("base_object/boxq3_4:0:99") == "base_wall/basewall04:0:68" && OpenArena.stoff("base_wall/c_met5_2:128:69") == "base_wall/c_met5_2:128:69", "only textures missing in OpenArena are replaced")
     } catch { pruef(false, "OpenArena: \(error)") }

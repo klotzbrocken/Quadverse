@@ -1,4 +1,4 @@
-// Versionsangaben für Quadverse.exe und die Engine. Vorher zu setzen: DATEI, WAS, RECHTE; QV und QV_ZAHL kommen vom Bau (0.10.0 und 0,10,0,0).
+// Versionsangaben für Quadverse.exe und die Engine. Vorher zu setzen: DATEI, WAS, RECHTE; QV und QV_ZAHL kommen vom Bau (1.0.0 und 1,0,0,0).
 #define QV_S(x) #x
 #define QV_TEXT(x) QV_S(x)
 1 VERSIONINFO

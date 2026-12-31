@@ -5,6 +5,7 @@ import Foundation
 func simd_min<S: SIMD>(_ a: S, _ b: S) -> S where S.Scalar: Comparable { a.replacing(with: b, where: b .< a) }
 func simd_max<S: SIMD>(_ a: S, _ b: S) -> S where S.Scalar: Comparable { a.replacing(with: b, where: b .> a) }
 func simd_clamp<S: SIMD>(_ a: S, _ lo: S, _ hi: S) -> S where S.Scalar: Comparable { simd_min(simd_max(a, lo), hi) }
+func simd_clamp(_ a: Float, _ lo: Float, _ hi: Float) -> Float { min(max(a, lo), hi) }
 func simd_abs<S: SIMD>(_ a: S) -> S where S.Scalar: FloatingPoint { a.replacing(with: -a, where: a .< .zero) }
 func simd_reduce_min<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: Comparable { a.min() }
 func simd_reduce_max<S: SIMD>(_ a: S) -> S.Scalar where S.Scalar: Comparable { a.max() }
@@ -26,6 +27,7 @@ struct simd_float3x3 {
     var inverse: simd_float3x3 { let d = 1 / determinant; return simd_float3x3(rows: [simd_cross(columns.1, columns.2) * d, simd_cross(columns.2, columns.0) * d, simd_cross(columns.0, columns.1) * d]) }
     var transpose: simd_float3x3 { simd_float3x3(rows: [columns.0, columns.1, columns.2]) }
     static func * (m: simd_float3x3, v: SIMD3<Float>) -> SIMD3<Float> { m.columns.0 * v.x + m.columns.1 * v.y + m.columns.2 * v.z }
+    static func * (m: simd_float3x3, f: Float) -> simd_float3x3 { simd_float3x3(columns: (m.columns.0 * f, m.columns.1 * f, m.columns.2 * f)) }
     static func * (a: simd_float3x3, b: simd_float3x3) -> simd_float3x3 { simd_float3x3(columns: (a * b.columns.0, a * b.columns.1, a * b.columns.2)) }
 }
 

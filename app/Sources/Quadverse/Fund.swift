@@ -1,4 +1,7 @@
+import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Welche Waffe im Original an einer Stelle lag. Quake 3 hat dafür zu wenige Fundstücke, mehrere Waffen teilen sich eines. Wer in der Ära der Map spielt, bekommt hier die richtige,
 /// alle anderen die gemeinsame Übersetzung. Im Spiel: BG_ItemGun

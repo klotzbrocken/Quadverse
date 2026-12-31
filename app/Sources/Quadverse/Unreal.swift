@@ -192,7 +192,7 @@ final class Unreal {
     /// Feuer hat kein Bild in der Datei, nur Funken und Farben: Das Spiel rechnet es. Hier brennt es kurz vor, dann kommen `bilder` Aufnahmen.
     /// Nachgebaut sind ruhende Funken und die Quelle (Art 13), deren Teilchen treiben und verglühen. Das Abkühlen ist nach Augenmaß gewählt.
     func feuer(_ n: String, bilder: Int) throws -> [Bild] {
-        let (p, e) = try offenes(n), (w, start) = p.werte(e); var o = start, wurf = 1
+        let (p, e) = try offenes(n), (w, start) = p.werte(e); var o = start, wurf: Int64 = 1
         for _ in 0..<(try p.anzahl(&o)) { o += 4; o += p.ci(&o); o += 10 }
         let zahl = try p.anzahl(&o), funken = o, b = w.zahl("USize") ?? 0, h = w.zahl("VSize") ?? 0
         guard b > 0, h > 0, b * h <= 1 << 16, zahl <= 1024, let pi = w.objekt("Palette"), pi > 0, pi <= p.exporte.count else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) cannot be read.") }
@@ -202,8 +202,8 @@ final class Unreal {
             for i in 0..<zahl {
                 let s = (0..<8).map { p.b(funken + 8 * i + $0) }; guard s[2] < b, s[3] < h else { continue }
                 if s[0] != 13 { glut[s[3] * b + s[2]] = Float(s[1]); continue }
-                wurf = wurf * 16807 % 2147483647   // immer dieselbe Folge, damit jeder Import gleich ist
-                if wurf >> 8 & 255 < s[1] { teile.append((Float(s[2]), Float(s[3]), Float(s[4] - 128) / 128, Float(s[5] - 128) / 128, s[6], max(1, s[7]))) }
+                wurf = wurf * 16807 % 2147483647   // immer dieselbe Folge, damit jeder Import gleich ist. Int64, weil Int unter Windows (wasm32) nur 32 Bit hat
+                if Int(wurf >> 8 & 255) < s[1] { teile.append((Float(s[2]), Float(s[3]), Float(s[4] - 128) / 128, Float(s[5] - 128) / 128, s[6], max(1, s[7]))) }
             }
             for i in teile.indices {
                 glut[(Int(teile[i].y) + h) % h * b + (Int(teile[i].x) + b) % b] = Float(teile[i].heiss)

@@ -33,7 +33,7 @@ $(OUT)/cgame/%.o: $(Q)/%.c
 	$(CC) $(CFLAGS) -DCGAME -c $< -o $@
 engine:
 	$(MAKE) -C engine -j8 BUILD_SERVER=1 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
-QV ?= 0.10.0
+QV ?= 1.0.0
 komma := ,
 engine-win:   # ohne SDL und curl, die Engine spricht Windows direkt an
 	$(MAKE) -C engine -j8 WINDRES='x86_64-w64-mingw32-windres -DQV=$(QV) -DQV_ZAHL=$(subst .,$(komma),$(QV)),0' PLATFORM=mingw64 COMPILE_ARCH=x86_64 ARCH=x86_64 USE_SDL=0 USE_CURL=0 USE_SYSTEM_OGG=0 USE_SYSTEM_VORBIS=0 BUILD_SERVER=0 USE_RENDERER_DLOPEN=1 RENDERER_DEFAULT=vulkan USE_OPENGL=0
