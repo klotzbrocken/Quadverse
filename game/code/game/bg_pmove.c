@@ -1257,68 +1257,82 @@ Check for hard landings that generate sound events
 =================
 */
 // Landing the way each era did it. The event carries the damage, 0 = the usual.
-static qboolean PM_EraLand( float speed ) {
-	const int	era = BG_Era( pm->ps->generic1 );
+static float PM_EraFall( int era, float speed, qboolean *loud ) {
 	float		hurt = 0;
-	qboolean	loud;
 
-	if ( pm->waterlevel || ( pml.groundTrace.surfaceFlags & SURF_NODAMAGE ) ) {
-		return qfalse;
-	}
 	switch ( era ) {
 	case ERA_DOOM:			// oof, but never any damage
-		loud = speed > 280;
+		*loud = speed > 280;
 		break;
 	case ERA_HEXEN:			// like Quake 1, but never any damage
-		loud = speed > 300;
+		*loud = speed > 300;
 		break;
 	case ERA_Q1:
-		loud = speed > 300;
+		*loud = speed > 300;
 		hurt = speed > 650 ? 5 : 0;
 		break;
 	case ERA_Q2:
 	case ERA_SIN:			// guessed: the same engine
 	case ERA_DX:			// guessed
-		loud = speed > 387;
+		*loud = speed > 387;
 		hurt = ( speed * speed * 0.0001f - 30 ) / 2;
 		break;
 	case ERA_DUKE:			// one point per tic of falling, after nine tics too fast
-		loud = speed > 208;
+		*loud = speed > 208;
 		hurt = ( speed - 244 ) / 34.6f;
 		hurt = hurt > 9 ? hurt : 0;
 		break;
 	case ERA_U4:			// TakeFallingDamage: from 1200 of its units on, ours times 1.39
-		loud = speed > 342;
+		*loud = speed > 342;
 		hurt = 100 * ( speed * 1.39f / 1200 - 1 );
 		break;
 	case ERA_ET:			// PM_CrashLand: in steps
-		loud = speed > 265;
+		*loud = speed > 265;
 		hurt = speed * speed * 0.0001f;
 		hurt = hurt > 77 ? 250 : hurt > 67 ? 50 : hurt > 58 ? 25 : hurt > 48 ? 15 : hurt > 38.75f ? 10 : 0;
 		break;
 	case ERA_EF:			// PM_CrashLand, its units are ours by 0.65
-		loud = speed > 243;
+		*loud = speed > 243;
 		hurt = speed > 755 ? 250 : speed > 633 ? 20 : speed > 503 ? 5 : 0;
 		break;
 	case ERA_BLOOD:			// guessed: from twice the height of a jump on
-		loud = speed > 360;
+		*loud = speed > 360;
 		hurt = ( speed - 500 ) / 8;
 		break;
 	case ERA_HL:			// multiplayer, mp_falldamage 0: always ten points
-		loud = speed > 350;
+		*loud = speed > 350;
 		hurt = speed > 580 ? 10 : 0;
 		break;
 	case ERA_AVP:			// guessed: the Predator lands on his feet
 	case ERA_TUROK:			// none of its damage calls is a fall
-		loud = speed > 320;
+		*loud = speed > 320;
 		break;
 	default:				// Unreal, its units are 1.25 times ours
-		loud = speed > 364;
+		*loud = speed > 364;
 		hurt = 0.15f * ( speed * 1.25f - 1025 );
 		break;
 	}
+	return hurt;
+}
+
+int BG_EraFall( int era, float speed ) {
+	qboolean	loud;
+	float		hurt = PM_EraFall( era, speed, &loud );
+
+	return hurt <= 0 ? 0 : hurt < 1 ? 1 : hurt > 250 ? 250 : (int)hurt;
+}
+
+static qboolean PM_EraLand( float speed ) {
+	const int	era = BG_Era( pm->ps->generic1 );
+	qboolean	loud;
+	float		hurt;
+
+	if ( pm->waterlevel || ( pml.groundTrace.surfaceFlags & SURF_NODAMAGE ) ) {
+		return qfalse;
+	}
+	hurt = PM_EraFall( era, speed, &loud );
 	if ( hurt > 0 && pm->ps->stats[STAT_HEALTH] > 0 ) {
-		BG_AddPredictableEventToPlayerstate( hurt > 12 ? EV_FALL_FAR : EV_FALL_MEDIUM, hurt < 1 ? 1 : hurt > 250 ? 250 : (int)hurt, pm->ps );
+		BG_AddPredictableEventToPlayerstate( hurt > 12 ? EV_FALL_FAR : EV_FALL_MEDIUM, BG_EraFall( era, speed ), pm->ps );
 	} else {
 		PM_AddEvent( loud ? EV_FALL_SHORT : PM_FootstepForSurface() );
 	}

@@ -3003,6 +3003,11 @@ void BotRoamGoal(bot_state_t *bs, vec3_t goal) {
 	VectorCopy(bestorg, goal);
 }
 
+void BotWalkTo(bot_state_t *bs, bot_moveresult_t *result, bot_goal_t *goal, int tfl) {
+	trap_BotMoveToGoal(result, bs->ms, goal, tfl);
+	if (result->traveltype == TRAVEL_JUMP || result->traveltype == TRAVEL_ROCKETJUMP || result->traveltype == TRAVEL_BFGJUMP) bs->runup_time = FloatTime();
+}
+
 /*
 ==================
 BotAttackMove
@@ -3029,7 +3034,7 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 		//initialize the movement state
 		BotSetupForMovement(bs);
 		//move towards the goal
-		trap_BotMoveToGoal(&moveresult, bs->ms, &goal, tfl);
+		BotWalkTo(bs, &moveresult, &goal, tfl);
 		return moveresult;
 	}
 	//
@@ -3117,6 +3122,7 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 			}
 		}
 		//perform the movement
+		bs->dodge_time = FloatTime();
 		if (trap_BotMoveInDirection(bs->ms, sideward, 400, movetype))
 			return moveresult;
 		//movement failed, flip the strafe direction
@@ -4006,6 +4012,7 @@ void BotCheckAttack(bot_state_t *bs) {
 	bsp_trace_t trace;
 	aas_entityinfo_t entinfo;
 	vec3_t mins = {-8, -8, -8}, maxs = {8, 8, 8};
+	const eraOrig_t *own;
 
 	attackentity = bs->enemy;
 	g_entities[bs->client].client->botAlt = 0;
@@ -4089,10 +4096,17 @@ void BotCheckAttack(bot_state_t *bs) {
 				return;
 		}
 	}
+	//Quadverse: the library only knows the explosions of Quake III
+	own = BG_EraOrig(bs->cur_ps.weapon, bs->cur_ps.generic1);
+	if (own && !own->radius) own = NULL;
+	if (own && own->splash * (1 - trace.fraction * 1000 / own->radius) >= bs->inventory[INVENTORY_HEALTH]) return;
 	//if won't hit the enemy or not attacking a player (obelisk)
 	if (trace.ent != attackentity || attackentity >= MAX_CLIENTS) {
 		//if the projectile does radial damage
-		if (wi.proj.damagetype & DAMAGETYPE_RADIAL) {
+		if (own) {
+			if (trace.fraction * 1000 < own->radius) return;
+		}
+		else if (wi.proj.damagetype & DAMAGETYPE_RADIAL) {
 			if (trace.fraction * 1000 < wi.proj.radius) {
 				points = (wi.proj.damage - 0.5 * trace.fraction * 1000) * 0.5;
 				if (points > 0) {
@@ -6063,11 +6077,15 @@ BotDeadlyFlight
 Where does the bot end up if it leaves the ground with this speed: in lava, slime or a death zone, on ground too hard for its health, or nowhere at all?
 ==================
 */
+#define SLIDE_STEPS		5		// tenths of a second
+
 static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
+	//it takes this long to stop. Not in Capture the Flag: on Facing Worlds that caution saved nobody and rather cost captures
+	const int slide = bs->runup_time == FloatTime() || gametype == GT_CTF ? 0 : SLIDE_STEPS;
 	gentity_t *ent = &g_entities[bs->entitynum], *hit;
 	vec3_t v, pos, next, mins, maxs;
 	trace_t tr;
-	int i, j, num, hurt, touch[MAX_GENTITIES];
+	int i, j, num, hurt, edge = 0, touch[MAX_GENTITIES];
 	qboolean walk = qfalse;	//still on the ledge: look a little further, but only for the hard landing. Before a jump over a pit the bot needs its run-up
 
 	VectorCopy(velocity, v);
@@ -6079,17 +6097,18 @@ static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
 		v[2] -= bs->cur_ps.gravity * 0.05f;
 		trap_Trace(&tr, pos, ent->r.mins, ent->r.maxs, next, bs->entitynum, MASK_PLAYERSOLID|CONTENTS_LAVA|CONTENTS_SLIME);
 		if (tr.startsolid) return qfalse;
-		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return !walk;
+		if (tr.fraction < 1 && (tr.contents & (CONTENTS_LAVA|CONTENTS_SLIME))) return !walk || edge <= slide;
 		if (tr.fraction < 1 && tr.plane.normal[2] >= 0.7f) {
 			//a hard landing hurts, see PM_CrashLand, but not in water
-			//shortcut: knows Quake III's fall damage only, ask PM_EraLand once the eras' own physics are the default
 			if ((tr.surfaceFlags & SURF_NODAMAGE) || (g_dmflags.integer & DF_NO_FALLING) || (trap_PointContents(tr.endpos, bs->entitynum) & CONTENTS_WATER)) return qfalse;
 			v[2] += bs->cur_ps.gravity * 0.1f * (1 - tr.fraction);
 			hurt = v[2] < -775 ? 0.1875f * (-v[2] - 820) : 0;
 			if (hurt < 10) hurt = v[2] < -775 ? 10 : v[2] < -633 ? 5 : 0;
+			if (g_eraPhysics.integer && BG_Era(bs->cur_ps.generic1) != ERA_Q3) hurt = BG_EraFall(BG_Era(bs->cur_ps.generic1), -v[2]);
 			if (bs->inventory[INVENTORY_HEALTH] <= hurt) return qtrue;
 			if (i > 7 || v[2] < -100 || bs->cur_ps.groundEntityNum == ENTITYNUM_NONE) return qfalse;
 			walk = qtrue;
+			edge = i + 1;	//the ground reaches at least this far
 			v[2] = 0;
 			VectorCopy(tr.endpos, pos);
 			pos[2] += 1;
@@ -6104,12 +6123,12 @@ static qboolean BotDeadlyFlight(bot_state_t *bs, vec3_t velocity) {
 		for (j = 0; j < num; j++) {
 			hit = &g_entities[touch[j]];
 			if (!hit->classname || !(hit->r.contents & CONTENTS_TRIGGER)) continue;
-			if (!strcmp(hit->classname, "trigger_hurt")) return !walk;
+			if (!strcmp(hit->classname, "trigger_hurt")) return !walk || edge <= slide;
 			if (!strcmp(hit->classname, "trigger_push") || !strcmp(hit->classname, "trigger_teleport")) return qfalse;
 		}
 		if (tr.fraction < 1) VectorMA(v, -1.01f * DotProduct(v, tr.plane.normal), tr.plane.normal, v);
 	}
-	return !walk;
+	return !walk || edge <= slide;
 }
 
 /*
@@ -6123,22 +6142,28 @@ In the air: leave a good flight alone, and steer a bad one towards ground, as fa
 static void BotMindFall(bot_state_t *bs) {
 	bot_input_t bi;
 	vec3_t wish, dir, v;
-	float speed, up;
+	float speed, up, full;
 	int i;
 
+	bs->nojump = qfalse;
 	if (bs->cur_ps.pm_type != PM_NORMAL || (bs->cur_ps.pm_flags & PMF_GRAPPLE_PULL) || bs->cur_ps.powerups[PW_FLIGHT]) return;
 	trap_EA_GetInput(bs->client, bs->thinktime, &bi);
-	VectorScale(bi.dir, (bi.speed > 320 ? 320 : bi.speed), wish);
+	full = BG_EraPhysics(bs->cur_ps.generic1, g_eraPhysics.integer)->speed;
+	VectorScale(bi.dir, (bi.speed > 400 ? 400 : bi.speed) / 400 * full, wish);
 	wish[2] = 0;
 	if (bs->cur_ps.groundEntityNum != ENTITYNUM_NONE) {
 		VectorCopy(bs->cur_ps.velocity, v);
-		up = bi.actionflags & ACTION_JUMP ? 270 : v[2];
+		up = bi.actionflags & ACTION_JUMP ? BG_EraPhysics(bs->cur_ps.generic1, g_eraPhysics.integer)->jump : v[2];
 		v[2] = up;
 		if (!BotDeadlyFlight(bs, v)) return;
+		if ((bi.actionflags & ACTION_JUMP) && bs->dodge_time == FloatTime()) {
+			bs->nojump = qtrue;
+			up = 0;
+		}
 		//the speed the way asks for, else the first one that ends on ground, else stay here
 		speed = VectorNormalize2(wish, dir);
 		for (i = 0; i < 5; i++) {
-			VectorScale(dir, i ? 400 - 80 * i : speed, v);
+			VectorScale(dir, i ? full * (1.25f - 0.25f * i) : speed, v);
 			v[2] = up;
 			if (!BotDeadlyFlight(bs, v)) break;
 		}
@@ -6146,9 +6171,9 @@ static void BotMindFall(bot_state_t *bs) {
 		v[2] = 0;
 		VectorSubtract(v, bs->cur_ps.velocity, dir);
 		dir[2] = 0;
-		//counter-steer if far off, else let the movement code settle on exactly this speed: 400 means 320
+		//counter-steer if far off, else let the movement code settle on exactly this speed: 400 means as fast as the era runs
 		if (VectorNormalize(dir) > 50) speed = 400;
-		else speed = 1.25f * VectorNormalize2(v, dir);
+		else speed = VectorNormalize2(v, dir) * 400 / full;
 		trap_EA_Move(bs->client, dir, speed);
 		return;
 	}

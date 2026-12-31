@@ -1190,13 +1190,14 @@ int Era_BotGun( const playerState_t *ps ) {
 // In welchem Abstand taugt eine Waffe? Näher trifft sich der Schütze selbst, weiter streut sie zu sehr, reicht nicht oder fliegt zu lange
 void Era_BotRange( const playerState_t *ps, int weapon, int *nearest, int *farthest ) {
 	const int	era = BG_Era( ps->generic1 );
+	const eraOrig_t	*o = BG_EraOrig( weapon, era );
 
 	*nearest = 0;
 	*farthest = 99999;
 	if ( BG_EraBomb( weapon, era ) ) {
 		*nearest = 200;
 		*farthest = 600;
-		return;
+		weapon = WP_NONE;
 	}
 	switch ( weapon ) {
 	case WP_ROCKET_LAUNCHER:
@@ -1226,6 +1227,9 @@ void Era_BotRange( const playerState_t *ps, int weapon, int *nearest, int *farth
 	case WP_ERA_FOUR:
 		*farthest = era == ERA_TUROK ? 900 : 99999;	// Shredder
 		break;
+	}
+	if ( *nearest && o && o->radius > *nearest ) {
+		*nearest = MIN( o->radius, 450 );	// weiter weg als die eigene Explosion reicht
 	}
 }
 

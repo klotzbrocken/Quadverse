@@ -174,6 +174,9 @@ typedef struct bot_state_s
 	float kamikaze_time;							//time to check for kamikaze usage
 	float invulnerability_time;						//time to check for invulnerability usage
 	float standfindenemy_time;						//time to find enemy while standing
+	float dodge_time;								//Quadverse: moves in a fight without a way
+	qboolean nojump;								//Quadverse: this jump would end in a pit
+	float runup_time;								//Quadverse: its way is a jump that needs speed, see BotMindFall
 	float attackstrafe_time;						//time the bot is strafing in one dir
 	float attackcrouch_time;						//time the bot will stop crouching
 	float attackchase_time;							//time the bot chases during actual attack

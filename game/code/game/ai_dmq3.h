@@ -101,6 +101,7 @@ int BotHasPersistantPowerupAndWeapon(bot_state_t *bs);
 int BotWantsToCamp(bot_state_t *bs);
 //the bot will perform attack movements
 bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl);
+void BotWalkTo(bot_state_t *bs, bot_moveresult_t *result, bot_goal_t *goal, int tfl);
 //returns true if the bot and the entity are in the same team
 int BotSameTeam(bot_state_t *bs, int entnum);
 //returns true if teamplay is on
