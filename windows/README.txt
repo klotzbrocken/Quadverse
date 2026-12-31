@@ -6,7 +6,7 @@ about 4 GB of free memory for the first start, and your own copies of the games:
 Quake III Arena or the free OpenArena 0.8.8, and at least one of Doom II, Quake, Quake II,
 Unreal Tournament (1999), Duke Nukem 3D, Unreal Tournament 2004, Turok 2 (PC CD from 1998
 or remaster), Hexen II, Wolfenstein: Enemy Territory, Star Trek: Elite Force II (both CDs),
-Blood, Half-Life, Unreal (1998), Blood II, Aliens versus Predator and SiN.
+Blood, Half-Life, Unreal (1998), Blood II, Aliens versus Predator, SiN and Deus Ex.
 
 Free downloads (the launcher shows the same links under Games):
 Unreal, UT, UT2004:  https://github.com/OldUnreal/FullGameInstallers/releases

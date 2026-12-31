@@ -14,7 +14,7 @@ VORRAT='''S: NewYorkCity.NSF_Wall_A Catacombs.Ctcomb_6 MolePeople.phbs_hallway_a
 M: Rocket.DrtyMetalWall_C CoreTexMetal.StanGrayMetal_A area51textures.area51wall_c CoreTexMetal.metalwall_a CoreTexMetal.ShipGrayMetal_A CoreTexMetal.Heli_LiftMetl_A CoreTexMetal.DrtyIronWOriv_A Supertanker.N_ShWall_A CoreTexMetal.ClenGrayMetal_A CoreTexMetal.ClenGrayMetal_B HK_Helibase.Metal_A CoreTexMetal.DrtySilvMetal_A CoreTexMetal.ClenMetlPanel_A V_Com_Center.VBC_Panel_01 FreeClinic.FC_Wall_01 OceanLab.ol_wall_11
 T: CoreTexWallObj.graycncrtwall_a V_Com_Center.ClenCmandWall_A V_Com_Center.ClenCncrtWall_C HK_MJ12Lab.CmptrWall_01 Airfield.AF_interwall_A Airfield.AF_Wall_05 Supertanker.N_ShWall_B Supertanker.N_ShWall_C Rocket.DrtyMetalWall_C MJ12_lab.Uob_Far_Wall_A area51textures.area51wall_c FreeClinic.FC_Wall_01 UNATCO.Uob_Far_Wall_B
 P: Constructor.UC_Panel_02 CoreTexMetal.MetlBoxPanel_A CoreTexMisc.Obs_Screen_A01 CoreTexMisc.Compu_A00
-F: NewYorkCity.2ndAveSub_flr HK_BuildingExt.ClenGreySdwlk_A Paris.pa_sidewalk_a UNATCO.un_heli_c MolePeople.phbs_floor_a area51textures.A51_Floor_01 UNATCO.LowrLevFloor_A area51textures.A51_Wall_14 Rocket.DrtyTileFloor_A CoreTexConcrete.SmthGrayCemnt_A CoreTexConcrete.grungysdwlk_a CoreTexTiles.brown_clay NewYorkCity.nyc_grave_04 HK_BuildingExt.HKM_Bricks_01 NewYorkCity.NSF_Concrete_A V_Com_Center.ClenCncrtWall_I CoreTexMetal.ShipGrayMetal_A CoreTexMetal.ClenMetlPanel_A Catacombs.pa_pitwall
+F: NewYorkCity.2ndAveSub_flr HK_BuildingExt.ClenGreySdwlk_A Paris.pa_sidewalk_a UNATCO.un_heli_c MolePeople.phbs_floor_a UNATCO.LowrLevFloor_A area51textures.A51_Wall_14 Rocket.DrtyTileFloor_A CoreTexConcrete.SmthGrayCemnt_A CoreTexConcrete.grungysdwlk_a CoreTexTiles.brown_clay HK_BuildingExt.HKM_Bricks_01 NewYorkCity.NSF_Concrete_A V_Com_Center.ClenCncrtWall_I CoreTexMetal.ShipGrayMetal_A CoreTexMetal.ClenMetlPanel_A Catacombs.pa_pitwall
 C: FreeClinic.FC_PlainCeiln MolePeople.phbs_ceiling_a NYCBar.Uob_Concrete UNATCO.un_heli_c area51textures.A51_Wall_13 CoreTexConcrete.flatconcrete_a Airfield.AF_LiftMetl_A Catacombs.pa_pitcmnt CoreTexMetal.Heli_LiftMetl_A
 G: CoreTexEarth.RuffDarkSoils_A UNATCO.MudLake_A CoreTexEarth.DrtyBrwnEarth_A CoreTexEarth.DrtyBrwnEarth_B CoreTexEarth.TunnelRock_B Dockyard.grnd01 CoreTexFoliage.ClenGrenGrass_A Moon.Moonscape7 CoreTexEarth.LakeBed_A CoreTexConcrete.RoadBlacktop__A
 W: NYCBar.BoatHouseWood_B CoreTexWood.DamgGreyWood01 UNATCO.un_woodfloor_a Paris.pa_interior_h_j BatteryPark.subwayflr CoreTexWood.BoatHouseWood_C
@@ -33,6 +33,8 @@ SONDER={'sky':'dxmp_cmd','water':'Effects.drtywater_a','lava':'CoreTexEarth.Lake
 REGELN=[('Marker_sky|Sky\\.|Horizon|DeusExDeco|Marker$','keep'),('Glass.*(Strek|OldeGlass|Glass_A)','keep'),('water','water'),('ladder_a|Chain|metalgrate|MetlGrate_[AB]|catwalk','mask'),('light|lite','L'),('door|Brwndoor','D'),('crate|cargo|box|lockers','K'),('sign|sn_vc|bttn|monitor|radar|keyboard|comppanel','N'),
  ('stair','R'),('Warn|Stripe|pipes|shelf|pil$|Ladr','B'),('wood|cot01','W'),('earth','G'),('CommPanel|GreenComp','P'),('CmandWall|graycncrt|GrayTrim|GrayWood|CncrtWall_C|UtilV|Rckt|A51_Wall_12|area51wall|bldng|tank','T'),('metal|mtl|HELIOS|duct|Galv','M'),('flr|floor|tile|CncrtWall_[HI]','F'),('','S')]
 ARTEN={'L':'lamp','D':'fit','K':'fit','Z':'fit','N':'fit'}
+# Genietes und Gesprenkeltes aus Quake 1 flimmert auf den grossen Flaechen der beiden Maps, das Mass fuer Unruhe (Felder zu 1/16) sieht so feine Muster nicht
+RUHIG={'wmet1_1':'cop1_8','sfloor4_8':'metal2_2','wall16_7=64':'wall14_5','wall16_7':'wbrick1_5','wizmet1_6':'wwall1_1'}
 sauber=lambda v:'textures/dx/'+re.sub('[^a-z0-9_]','-',(v.split('.')[0]+'_'+v.split('.')[-1]).lower())
 def art(v): return next(a for r,a in REGELN if re.search(r,v,re.I))
 def reihen(m):
@@ -165,6 +167,6 @@ def maps():
                         c=abstand(farbe,w)+(0 if k in arten else 4)-(3 if KARTEN[m][1] in wo else 0)-min(3,math.log2(zahl))+30*max(0,unruhe-.12)*(typ=='tile')+18*max(0,(traegt[i][q]+g/ges)-.3)-(1.5 if traegt[i][q] else 0)
                         if best is None or c<best[0]: best=(c,q)
                     if best: sp[i]=best[1]; traegt[i][best[1]]+=g/ges
-            aus[n]=[n,typ,'lm','*','*','*']+sp+['-',lage]
+            sp[1]=RUHIG.get(sp[1],sp[1]); aus[n]=[n,typ,'lm','*','*','*']+sp+['-',lage]
         schreib(m,[aus[n] for n,_ in R_]+[himmel(m,[c.most_common(1)[0][0] for c in SO['sky']])]); print(m,len(aus),[(x,sum(z[6+i]=='-' and z[1] in('tile','fit','lamp') for z in aus.values())) for i,x in enumerate(KUERZEL[:ALT])])
 if __name__=='__main__': SPIEL,DATEN=sys.argv[1:3]; {'entwurf':entwurf,'spalte':spalte,'maps':maps}[sys.argv[3]]()

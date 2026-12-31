@@ -6226,20 +6226,21 @@ static void DxHud( playerState_t *ps ) {
 	const char	*gun = ps->weapon > WP_NONE && ps->weapon < ARSENAL && looks[ERA_DX][ps->weapon].view ? looks[ERA_DX][ps->weapon].view + 2 : NULL;
 	const eraOrig_t	*o = BG_EraOrig( ps->weapon, ERA_DX );
 	const int	ammo = PoolAmmo( ps );
+	const int	top = 36;	// darüber stehen die Meldungen der Engine, im Original beginnt die Anzeige ganz oben
 	int			i;
 
-	Blood2Pic( "dx/treffer_grund", 11, 11 );
-	Blood2Pic( "dx/treffer_rand", 0, 0 );
-	Blood2Pic( "dx/t_body", 24, 15 );
+	Blood2Pic( "dx/treffer_grund", 11, top + 11 );
+	Blood2Pic( "dx/treffer_rand", 0, top );
+	Blood2Pic( "dx/t_body", 24, top + 15 );
 	trap_R_SetColor( color );
 	for ( i = 0 ; i < ARRAY_LEN( parts ) ; i++ ) {
-		Blood2Pic( va( "dx/t_%s", parts[i].name ), parts[i].x, parts[i].y );
+		Blood2Pic( va( "dx/t_%s", parts[i].name ), parts[i].x, top + parts[i].y );
 	}
 	trap_R_SetColor( NULL );
-	Write( ERA_DX, va( "%i", MAX( 0, ps->stats[STAT_HEALTH] ) ), 90 * u, 14 * u, 0.5f * u, 0.5f * u, LEFT, color );
+	Write( ERA_DX, va( "%i", MAX( 0, ps->stats[STAT_HEALTH] ) ), 90 * u, ( top + 14 ) * u, 0.5f * u, 0.5f * u, LEFT, color );
 	if ( ps->stats[STAT_ARMOR] > 0 ) {
-		Blood2Pic( "dx/m_armor", 88, 34 );
-		Write( ERA_DX, va( "%i", ps->stats[STAT_ARMOR] ), 134 * u, 40 * u, 0.5f * u, 0.5f * u, LEFT, grey );
+		Blood2Pic( "dx/m_armor", 88, top + 34 );
+		Write( ERA_DX, va( "%i", ps->stats[STAT_ARMOR] ), 134 * u, ( top + 40 ) * u, 0.5f * u, 0.5f * u, LEFT, grey );
 	}
 	if ( !gun ) {
 		return;

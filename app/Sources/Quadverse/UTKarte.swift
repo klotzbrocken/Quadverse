@@ -274,7 +274,8 @@ struct UTKarte {
                 }
             default:
                 guard let (n, menge, pause) = (aera == "dx" ? Self.wareDx : aera == "u1" ? Self.ware98 : Self.ware)[a.art], !n.isEmpty else { continue }
-                o = [("classname", n), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art.hasSuffix("shieldbelt") { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
+                let eng = aera == "dx" && (a.art == "repairbot" || fest(q + V3(0, 0, 16)))   // Roboter stehen in niedrigen Nischen, Waffen in flachen Fächern
+                o = [("classname", n), ("origin", punkt(q + V3(0, 0, eng ? 0 : 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art.hasSuffix("shieldbelt") { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
             }
         }
         if let (a, b) = tief { ausloeser("trigger_hurt", a, b, [("dmg", "10000"), ("spawnflags", "8")]) }
@@ -361,7 +362,9 @@ struct UTKarte {
                     let h = auge + r * a; var links = false, rechts = false
                     for i in q.p.indices { let k = simd_dot(simd_cross(q.p[(i + 1) % q.p.count] - q.p[i], h - q.p[i]), q.n); if k > 0 { links = true } else if k < 0 { rechts = true } }; if links && rechts { continue }
                     let tu = (simd_dot(h - q.o, q.u) + q.pan.x) / q.bild.weltW, tv = (simd_dot(h - q.o, q.v) + q.pan.y) / q.bild.weltH, i = Int((tv - tv.rounded(.down)) * Float(q.bild.h)) % q.bild.h * q.bild.w + Int((tu - tu.rounded(.down)) * Float(q.bild.w)) % q.bild.w
-                    let c = q.bild.px[i]; if c < 0 { continue }; let f = Int(c) * 3; treffer.append((a, V3(Float(Unreal.palette[f]), Float(Unreal.palette[f + 1]), Float(Unreal.palette[f + 2])), q.durch))
+                    let c = q.bild.px[i]; if c < 0 { continue }; let f = Int(c) * 3; var farbe = V3(Float(Unreal.palette[f]), Float(Unreal.palette[f + 1]), Float(Unreal.palette[f + 2]))
+                    if aera == "dx", abs(q.n.z) > 0.9, r.z > 0 { let k = simd_clamp((r.z / simd_length(r) - 0.16) / 0.35, 0, 1); farbe *= k }   // Die Wolkendecke hört vor dem Horizont auf. Auf Maps ohne Häuser davor sähe man die Kante
+                    treffer.append((a, farbe, q.durch))
                 }
                 var summe = V3(); for q in treffer.sorted(by: { $0.0 < $1.0 }) { summe += q.1; if !q.2 { break } }
                 let c = simd_min(summe, V3(repeating: 255)); b.px[y * g + x] = Unreal.farbe(Int(c.x), Int(c.y), Int(c.z))

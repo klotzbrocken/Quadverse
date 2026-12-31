@@ -5,7 +5,8 @@ Aufruf: make_tables.py <Ordner mit Doom, Quake, Quake2-Yamagi, Quake 3 Arena, UT
 Welche Texturen eine Map aus UT2004 oder Turok 2 braucht, weiss nur der Umrechner: vorher `Quadverse --stoffe <UT2004> <Datei> <Turok 2>`, dann U4LISTE=<Datei>. Für Turok 2 stehen dort auch die Messwerte.
 Hexen II und Enemy Territory liegen selten neben den anderen: HEXEN=<Ordner data1>, ET=<Ordner etmain>. Elite Force II: EF=<Ordner mit den PK3 beider CDs>.
 Wie die Texturen in der Map liegen, wird an einer schon umgewandelten Fassung gemessen: DATEN=<Datenordner des Starters>.
-Achtung: Die Tabellen sind danach für ruhige Wände nachbearbeitet (Name=Breite%Kontrast). Ein neuer Lauf überschreibt das; für die betroffene Map danach neu wählen."""
+Achtung: Die Tabellen sind danach für ruhige Wände nachbearbeitet (Name=Breite%Kontrast). Ein neuer Lauf überschreibt das; für die betroffene Map danach neu wählen.
+Deus Ex ist hier nicht enthalten: Die Spalte „dx“ und die zwei Maps schreibt tools/deusex.py dazu."""
 import sys,struct,zipfile,re,io,glob,os,math,statistics as st,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
