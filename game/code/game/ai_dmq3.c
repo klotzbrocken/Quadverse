@@ -3409,7 +3409,7 @@ static float BotMissileSpeed(bot_state_t *bs) {
 		case WP_ERA_SIDEARM: flies = era == ERA_BLOOD || era == ERA_TUROK || era == ERA_HEXEN; break;
 		case WP_ERA_EXTRA:
 			if (era == ERA_Q2) weapon = WP_GRENADE_LAUNCHER;	//hand grenades
-			flies = era == ERA_Q2 || era == ERA_TUROK || era == ERA_HEXEN;
+			flies = era == ERA_Q2 || era == ERA_TUROK || era == ERA_HEXEN || era == ERA_DX;
 			break;
 		case WP_ERA_FOUR: flies = era == ERA_DUKE; break;
 		case WP_ERA_FIVE: flies = era == ERA_EF; break;

@@ -3,7 +3,7 @@ Aufruf: exile.py <erlaubte Aeren als Bits> <1 bei Originalwaffen, sonst 0> <game
 import re,sys
 from collections import Counter
 erlaubt,original=int(sys.argv[1]),int(sys.argv[2])
-schwach=[e for e in (10,12,16,9,7,13,2,6,14,5,11,3,4,8,1,0,15) if erlaubt>>e&1]   # wie bg_eraWeakest
+schwach=[e for e in (17,10,12,16,9,7,13,2,6,14,5,11,3,4,8,1,0,15) if erlaubt>>e&1]   # wie bg_eraWeakest
 n=Counter(); ziele=Counter()
 for datei in sys.argv[3:]:
     weg={}; schutz={}; frag={}; punkte=Counter(); jetzt=0; tat=None

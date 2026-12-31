@@ -88,6 +88,9 @@ extension Importer {
             if let g = sin1 {   // Auch SiN kennt keine Fahnen im Spiel gegeneinander: Das Tuch trägt das Titelbild
                 let b = gefaerbt("si", try g.tga("pics/sin.tga")) { c in hell * min(1.2, 0.25 + (0.3 * c.x + 0.59 * c.y + 0.11 * c.z) / 130) }; try flagge("si", t, tuch("gen/si/flag" + t, "si"), b); try tafel("si", t, b)
             }
+            if let u = dx1 {   // Hier stehen zwei Lager gegeneinander: Blau trägt das Zeichen der UNATCO, Rot das der NSF
+                let b = try Self.ausschnitt(u.bild("DeusExUI.ComputerLogonLogo\(["NSF", "UNATCO"][nr])"), 0, 0, 61, 61); try flagge("dx", t, tuch("gen/dx/flag" + t, "dx"), b); try tafel("dx", t, b)
+            }
             if let u = unreal4 {
                 let sh = "gen/u4/flag" + t; if let m = try? flaggenNetz(u, sh) { try flagge("u4", t, m, u.bild("XGameShaders.\(["Red", "Blue"][nr])Flag", bis: 512, maske: true)) }
                 let tafel = try u.bild("HudContent.Generic.HUD", bis: 512, weich: true)
@@ -224,7 +227,7 @@ extension Importer {
     func mannschaften() throws {
         var platz: [String: String] = [:], name = "", rumpf = ""
         for z in shader.split(separator: "\n", omittingEmptySubsequences: false) { if z == "{" { rumpf = "" } else if z == "}" { if platz[name] == nil { platz[name] = rumpf } } else if z.first == " " { rumpf += z + "\n" } else { name = String(z) } }
-        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl", "u1", "b2", "av", "si"] { for figur in ["", "2", "3"] {
+        for e in ["q1", "q2", "ut", "u4", "tk", "h2", "et", "ef", "hl", "u1", "b2", "av", "si", "dx"] { for figur in ["", "2", "3"] {
             guard let roh = try? Data(contentsOf: ziel.appending(path: "gen/\(e)/player\(figur).md3")) else { continue }
             let d = Bytes(roh); var o = d.i32(100), sh: [String] = []; for _ in 0..<d.i32(84) { sh.append(d.name(o + d.i32(o + 92), 64)); o += d.i32(o + 104) }
             let eigen = sh.contains { s in teamhaut.keys.contains { platz[s]?.contains($0) == true } }

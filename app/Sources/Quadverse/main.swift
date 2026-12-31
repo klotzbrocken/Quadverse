@@ -8,8 +8,8 @@ import simd
 #endif
 
 let args = CommandLine.arguments
-if (8...20).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory, Elite Force II, Blood, Half-Life, Unreal, Blood II, Aliens versus Predator und SiN
-    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }; if args.count > 10 { d.turok = args[10] }; if args.count > 11 { d.hexen = args[11] }; if args.count > 12 { d.et = args[12] }; if args.count > 13 { d.ef = args[13] }; if args.count > 14 { d.blood = args[14] }; if args.count > 15 { d.hl = args[15] }; if args.count > 16 { d.unreal = args[16] }; if args.count > 17 { d.blood2 = args[17] }; if args.count > 18 { d.avp = args[18] }; if args.count > 19 { d.sin = args[19] }
+if (8...21).contains(args.count), args[1] == "--import" {   // leerer Name: ohne dieses Spiel, nur Quake III muss sein. Hinter dem Ziel folgen Duke, UT2004, Turok 2, Hexen II, Enemy Territory, Elite Force II, Blood, Half-Life, Unreal, Blood II, Aliens versus Predator, SiN und Deus Ex
+    var d = Spieldaten(); d.doom = args[2]; d.q1 = args[3]; d.q2 = args[4]; d.q3 = args[5]; d.ut = args[6]; if args.count > 8 { d.duke = args[8] }; if args.count > 9 { d.ut4 = args[9] }; if args.count > 10 { d.turok = args[10] }; if args.count > 11 { d.hexen = args[11] }; if args.count > 12 { d.et = args[12] }; if args.count > 13 { d.ef = args[13] }; if args.count > 14 { d.blood = args[14] }; if args.count > 15 { d.hl = args[15] }; if args.count > 16 { d.unreal = args[16] }; if args.count > 17 { d.blood2 = args[17] }; if args.count > 18 { d.avp = args[18] }; if args.count > 19 { d.sin = args[19] }; if args.count > 20 { d.deusex = args[20] }
     if let m = ProcessInfo.processInfo.environment["MAPS"] { Importer.nur = Set(m.split(separator: " ").map(String.init)) }   // zum Testen reichen oft wenige
     for t in (ProcessInfo.processInfo.environment["HD"] ?? "").split(separator: "|") { let k = t.split(separator: "=", maxSplits: 1).map(String.init); if k.count == 2 { d.hd[k[0]] = k[1] } }   // HD="doom=/Pfad|duke=/Pfad"
     do { try Importer.starte(d, ziel: URL(filePath: args[7])) { print(Int($0 * 100), "%", $1) } } catch { print("ERROR:", error.localizedDescription); exit(1) }
@@ -230,7 +230,7 @@ if args.count == 3, args[1] == "--raeume" {   // Bilder und Angaben für den Sta
     let z = URL(filePath: args[2])
     try MainActor.assumeIsolated {
         for s in Spiel.allCases { try png(Raum.bild(s, breite: 1880, hoehe: 352)).write(to: z.appending(path: "raum\(s.rawValue).png")) }
-        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4", "turok", "hexen", "et", "ef", "blood", "hl", "unreal", "blood2", "avp", "sin"]   // wie in Spieldaten
+        let ids = ["doom", "q1", "q2", "q3", "ut", "duke", "ut4", "turok", "hexen", "et", "ef", "blood", "hl", "unreal", "blood2", "avp", "sin", "deusex"]   // wie in Spieldaten
         let spiele = Spiel.allCases.map { s -> [String: Any] in
             let c = NSColor(s.farbe).usingColorSpace(.sRGB)!
             return ["id": ids[s.rawValue], "titel": s.titel, "kachel": s.kachel, "kurz": s.kurz, "gefuehl": s.gefuehl, "datei": s.datei, "istDatei": s.istDatei, "freiwillig": s.freiwillig,

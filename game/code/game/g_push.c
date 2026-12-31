@@ -129,6 +129,7 @@ qboolean Era_Push( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, c
 	case ERA_HL:	// etwas nach oben
 	case ERA_B2:	// geschätzt wie Half-Life
 	case ERA_SIN:	// ebenso
+	case ERA_DX:
 		VectorCopy( away, push );
 		push[2] += 10;
 		speed = MIN( 1000, 5 * damage );

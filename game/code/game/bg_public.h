@@ -182,6 +182,7 @@ typedef enum {
 	ERA_B2,			// Blood II: The Chosen
 	ERA_AVP,		// Aliens versus Predator
 	ERA_SIN,
+	ERA_DX,			// Deus Ex
 	ERA_COUNT
 } era_t;
 
@@ -192,10 +193,10 @@ typedef enum {
 #define ARMS_COUNT		( ERA_COUNT + 1 )
 
 #define UNREAL( era )	( ( era ) == ERA_UT || ( era ) == ERA_U4 || ( era ) == ERA_U1 )
-#define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_HL || ( era ) == ERA_B2 || ( era ) == ERA_AVP || ( era ) == ERA_SIN )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
+#define MESH( era )		( UNREAL( era ) || ( era ) == ERA_TUROK || ( era ) == ERA_HEXEN || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_HL || ( era ) == ERA_B2 || ( era ) == ERA_AVP || ( era ) == ERA_SIN || ( era ) == ERA_DX )	// gleich aufgebaute Modelle und Dateinamen, siehe Importer.turok
 #define BUILD( era )	( ( era ) == ERA_DUKE || ( era ) == ERA_BLOOD )	// Build-Engine: Figuren und Waffen sind Bilder
-#define SNIPER( era )	( ( era ) == ERA_UT || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_BLOOD || ( era ) == ERA_HL || ( era ) == ERA_U1 || ( era ) == ERA_B2 || ( era ) == ERA_SIN )	// die sechste Waffe schießt eine Kugel statt einer Schiene: schwächer, dafür öfter
-#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD || ( era ) == ERA_TUROK || ( era ) == ERA_B2 || ( era ) == ERA_AVP )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
+#define SNIPER( era )	( ( era ) == ERA_UT || ( era ) == ERA_ET || ( era ) == ERA_EF || ( era ) == ERA_BLOOD || ( era ) == ERA_HL || ( era ) == ERA_U1 || ( era ) == ERA_B2 || ( era ) == ERA_SIN || ( era ) == ERA_DX )	// die sechste Waffe schießt eine Kugel statt einer Schiene: schwächer, dafür öfter
+#define FLAMES( era )	( ( era ) == ERA_ET || ( era ) == ERA_BLOOD || ( era ) == ERA_TUROK || ( era ) == ERA_B2 || ( era ) == ERA_AVP || ( era ) == ERA_DX )	// WP_LIGHTNING ist ein Flammenwerfer: kürzer
 #define BLASTER( era )	( ( era ) == ERA_Q2 || ( era ) == ERA_U1 )		// die erste Waffe schießt, statt zuzuschlagen
 #define QUAKE1( era )	( ( era ) == ERA_Q1 || ( era ) == ERA_HEXEN )	// Hexen II läuft mit der Engine von Quake 1
 

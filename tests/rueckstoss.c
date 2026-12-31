@@ -37,7 +37,7 @@ static float Treffer( int era, int waffe, int schaden, int mod ) { vec3_t d = { 
 static float Sprung( int era, int waffe, int boden ) { Neu( ERA_Q3, WP_GAUNTLET ); Geschoss( era, waffe, 120, 0, -40 ); kugel->splashRadius = 96; if ( boden ) clients[0].ps.groundEntityNum = ENTITYNUM_WORLD; G_ExplodeMissile( kugel ); return V( ich )[2]; }
 
 int main( void ) {
-	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP", "SiN" };
+	static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP", "SiN", "Deus Ex" };
 	char b[80];
 	dllEntry( Engine ); level.clients = clients; level.maxclients = 2; level.time = 100000; level.num_entities = 71; g_knockback.value = 1000; g_quadfactor.value = 3; g_eraMode.integer = 1; g_gametype.integer = GT_FFA; g_maxclients.integer = 2;
 

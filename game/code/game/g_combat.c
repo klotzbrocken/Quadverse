@@ -321,7 +321,8 @@ static int RespawnWait( int era, int frame, qboolean gibbed ) {
 		1000,	// Unreal wie UT
 		1000,	// Blood II: geschätzt
 		1000,	// Aliens versus Predator: geschätzt
-		1000	// SiN: geschätzt wie Quake 2
+		1000,	// SiN: geschätzt wie Quake 2
+		1000	// Deus Ex: geschätzt
 	};
 
 	if ( gibbed && ( QUAKE1( era ) || era == ERA_HL ) ) {	// keine Figur, kein Sterben, auf das man warten müsste
@@ -1101,7 +1102,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// always give half damage if hurting self
 	// calculated after knockback, so rocket jumping works
-	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BUILD( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_ET || BG_Era( client->ps.generic1 ) == ERA_HL || BG_Era( client->ps.generic1 ) == ERA_B2 || BG_Era( client->ps.generic1 ) == ERA_SIN ) ) ) {
+	if ( targ == attacker && !( bg_arsenal == ORIGINAL && client && ( BG_Era( client->ps.generic1 ) == ERA_DOOM || UNREAL( BG_Era( client->ps.generic1 ) ) || BUILD( BG_Era( client->ps.generic1 ) ) || BG_Era( client->ps.generic1 ) == ERA_ET || BG_Era( client->ps.generic1 ) == ERA_HL || BG_Era( client->ps.generic1 ) == ERA_B2 || BG_Era( client->ps.generic1 ) == ERA_SIN || BG_Era( client->ps.generic1 ) == ERA_DX ) ) ) {
 		damage *= 0.5;
 	}
 

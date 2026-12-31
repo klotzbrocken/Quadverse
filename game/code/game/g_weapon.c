@@ -361,6 +361,7 @@ static qboolean EraSpread( gentity_t *ent, float *r, float *u ) {
 		height = 0;
 		break;
 	case ERA_SIN:		// geschätzt
+	case ERA_DX:
 		if ( weapon == WP_RAILGUN ) {
 			return qfalse;
 		}
@@ -1756,7 +1757,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, 400, 5, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DUKE ) {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 10, MOD_MACHINEGUN );
-		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 || BG_Era( ent->client->ps.generic1 ) == ERA_SIN ) {	// Glock, Beretta, Magnum
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL || BG_Era( ent->client->ps.generic1 ) == ERA_B2 || BG_Era( ent->client->ps.generic1 ) == ERA_SIN || BG_Era( ent->client->ps.generic1 ) == ERA_DX ) {	// Glock, Beretta, Magnum
 			Bullet_Fire( ent, 100, 18, MOD_MACHINEGUN );
 		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_AVP ) {	// zwei Pistolen
 			Bullet_Fire( ent, 200, 25, MOD_MACHINEGUN );
@@ -1785,6 +1786,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			Bullet_Fire( ent, 50, 40, MOD_MACHINEGUN );
 		} else if ( UNREAL( BG_Era( ent->client->ps.generic1 ) ) || BG_Era( ent->client->ps.generic1 ) == ERA_EF || BG_Era( ent->client->ps.generic1 ) == ERA_B2 ) {	// Death-Ray
 			weapon_railgun_fire( ent );
+		} else if ( BG_Era( ent->client->ps.generic1 ) == ERA_DX ) {	// Mini-Crossbow
+			EraBolt( ent, WP_ERA_EXTRA, 60, MOD_PLASMA );
 		} else {	// Turok 2: das Razor Wind prallt ab wie die Klingen des Ripper. Hexen II: die Axt
 			qboolean	axe = BG_Era( ent->client->ps.generic1 ) == ERA_HEXEN;
 			gentity_t *m = EraBolt( ent, WP_ERA_EXTRA, axe ? 45 : 70, MOD_PLASMA );

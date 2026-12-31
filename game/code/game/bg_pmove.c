@@ -1278,6 +1278,7 @@ static qboolean PM_EraLand( float speed ) {
 		break;
 	case ERA_Q2:
 	case ERA_SIN:			// guessed: the same engine
+	case ERA_DX:			// guessed
 		loud = speed > 387;
 		hurt = ( speed * speed * 0.0001f - 30 ) / 2;
 		break;

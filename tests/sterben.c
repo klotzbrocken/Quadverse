@@ -5,7 +5,7 @@ void dllEntry( intptr_t (QDECL *)( intptr_t arg, ... ) );
 static gclient_t clients[1];
 static gentity_t *ich = &g_entities[0], *leiche;
 static int fehler, knopf, fest;	// fest: ab hier nur Ereignisse, die niemand abholt
-static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP", "SiN" };
+static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP", "SiN", "Deus Ex" };
 static intptr_t QDECL Engine( intptr_t was, ... ) {
 	intptr_t a[7]; va_list l; va_start( l, was ); for ( int i = 0; i < 7; i++ ) a[i] = va_arg( l, intptr_t ); va_end( l );
 	if ( was == G_ERROR ) { printf( "FEHL G_Error: %s\n", (char *)a[0] ); exit( 1 ); }
@@ -33,9 +33,9 @@ static void Denkt( int ms, int knoepfe ) { level.time += ms; knopf = knoepfe; Cl
 static int Tot( void ) { return ich->health <= 0; }
 
 int main( void ) {
-	//                                 Doom  Q1   Q2   Q3   UT  Duke U4  Tk  H2   ET   EF  Bl  HL  U1  B2  AvP SiN
-	static const int	grenze[] = { -101, -41, -41, -40, -81, 0, 0, -40, -41, -175, -40, 0, -31, -81, -40, -40, -40 };	// 0: nicht nach Health
-	static const int	warten[] = { 100, 0, 1000, 1700, 1000, 833, 1000, 1700, 1200, 800, 1000, 933, 900, 1000, 1000, 1000, 1000 };
+	//                                 Doom  Q1   Q2   Q3   UT  Duke U4  Tk  H2   ET   EF  Bl  HL  U1  B2  AvP SiN DX
+	static const int	grenze[] = { -101, -41, -41, -40, -81, 0, 0, -40, -41, -175, -40, 0, -31, -81, -40, -40, -40, -40 };	// 0: nicht nach Health
+	static const int	warten[] = { 100, 0, 1000, 1700, 1000, 833, 1000, 1700, 1200, 800, 1000, 933, 900, 1000, 1000, 1000, 1000, 1000 };
 	dllEntry( Engine ); srand( 1 ); level.clients = clients; level.maxclients = 1; level.time = 100000; level.num_entities = 71; g_blood.integer = 1; g_eraMode.integer = 1; g_gametype.integer = GT_FFA; g_maxclients.integer = 1; g_synchronousClients.integer = 0; g_forcerespawn.integer = 20; g_speed.value = 320; g_gravity.value = 800;
 	g_entities[60].classname = "info_player_deathmatch"; g_entities[60].inuse = qtrue; InitBodyQue(); fest = level.num_entities; leiche = level.bodyQue[0];
 

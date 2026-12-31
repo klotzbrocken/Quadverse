@@ -91,7 +91,7 @@ extension [String: [Int: UPaket.Wert]] {
     func objekt(_ n: String) -> Int? { if case .objekt(let v)? = self[n]?[0] { v } else { nil } }
     func name(_ n: String) -> String? { switch self[n]?[0] { case .name(let v)?, .text(let v)?: v; default: nil } }
     func vektor(_ n: String, _ i: Int = 0) -> V3? { if case .vektor(let v)? = self[n]?[i] { v } else { nil } }
-    func dreh(_ n: String) -> SIMD3<Int>? { if case .dreh(let v)? = self[n]?[0] { v } else { nil } }
+    func dreh(_ n: String, _ i: Int = 0) -> SIMD3<Int>? { if case .dreh(let v)? = self[n]?[i] { v } else { nil } }
 }
 
 /// Alle Pakete einer Installation. Die Mac-Fassung trennt Programm und Spieldaten, deshalb kommen die Klassen notfalls aus der App.
@@ -101,14 +101,14 @@ final class Unreal {
     static let palette: Bytes = (0..<32768).flatMap { c in [c >> 10, c >> 5 & 31, c & 31].map { UInt8($0 << 3 | $0 >> 2) } }
     static func farbe(_ r: Int, _ g: Int, _ b: Int) -> Int16 { Int16(min(31, (r + 4) >> 3) << 10 | min(31, (g + 4) >> 3) << 5 | min(31, (b + 4) >> 3)) }
 
-    init(_ ordner: URL, ut4: Bool = false, erstes: Bool = false) {   // erstes: das Unreal von 1998
+    init(_ ordner: URL, ut4: Bool = false, erstes: Bool = false, dx: Bool = false) {   // erstes: das Unreal von 1998, dx: Deus Ex
         #if os(WASI)
         let app = ordner
         #else
-        let app = URL(filePath: erstes ? "/Applications/Unreal.app/Contents/Resources" : ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
+        let app = dx ? ordner : URL(filePath: erstes ? "/Applications/Unreal.app/Contents/Resources" : ut4 ? "/Applications/UT2004.app/Contents/Resources" : "/Applications/UnrealTournament.app/Contents/MacOS")
         #endif
         for (w, teile) in [(app, ["System", "Textures"]), (ordner, ["System", "Textures", "Sounds", "Maps", "Animations", "StaticMeshes"])] { for t in teile {   // Dateien im gewählten Ordner gehen vor
-            for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
+            for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: t), includingPropertiesForKeys: nil)) ?? [] where ["u", "utx", "uax", "unr", "ut2", "ukx", "usx", "dx"].contains(u.pathExtension.lowercased()) { orte[u.deletingPathExtension().lastPathComponent.lowercased()] = u }
         } }
         for w in [app, ordner] { for u in (try? FileManager.default.contentsOfDirectory(at: w.appending(path: "Music"), includingPropertiesForKeys: nil)) ?? [] where u.pathExtension.lowercased() == (ut4 ? "ogg" : "umx") { stuecke[u.deletingPathExtension().lastPathComponent.lowercased()] = u } }
     }
@@ -220,7 +220,7 @@ final class Unreal {
 
     // MARK: Modelle
 
-    struct Netz { var folgen: [String: (start: Int, zahl: Int)], texturen: [String], stoffe: [Int], ecken: [(punkt: Int, st: (Float, Float))], dreiecke: [(Int, Int, Int, stoff: Int)], punkte: (Int) -> [V3], bilder: Int, hand: (Int, Int, Int)? }   // hand: Dreieck, an dem die Waffe hängt
+    struct Netz { var folgen: [String: (start: Int, zahl: Int)], texturen: [String], stoffe: [Int], ecken: [(punkt: Int, st: (Float, Float))], dreiecke: [(Int, Int, Int, stoff: Int)], punkte: (Int) -> [V3], bilder: Int, hand: (Int, Int, Int)?, flaggen: [Int] = [] }   // hand: Dreieck, an dem die Waffe hängt; flaggen: Zeichenart je Fläche (PolyFlags)
     /// LodMesh in Unreal-Einheiten, Blick nach +x, y nach links wie in Quake.
     func netz(_ n: String) throws -> Netz {
         let t = n.split(separator: ".").map(String.init), p = try paket(t[0])
@@ -228,7 +228,9 @@ final class Unreal {
         guard let e = p.export(t[1], "LodMesh") else { throw ImportFehler(text: "Unreal Tournament: model \(n) is missing.") }
         var o = p.werte(e).1 + 25 + 16
         func liste(_ g: Int, faul: Bool = false) throws -> (Int, Int) { if faul, p.version > 61 { o += 4 }; let n = try p.anzahl(&o), s = o; o += n * g; return (s, n) }
-        let v = try liste(4, faul: true); _ = try liste(20, faul: true)
+        // Deus Ex speichert jeden Punkt in 8 Bytes statt in 4. Vor der Liste steht, wo sie endet, daraus folgt die Größe
+        var kopf = o + 4; let zahl = p.ci(&kopf), gross = p.version > 61 && zahl > 0 && p.i32(o) - kopf == 8 * zahl
+        let v = try liste(gross ? 8 : 4, faul: true); _ = try liste(20, faul: true)
         var folgen: [String: (start: Int, zahl: Int)] = [:]
         for _ in 0..<(try p.anzahl(&o)) { let n = p.nam(p.ci(&o)); _ = p.ci(&o); folgen[n.lowercased()] = (p.i32(o), p.i32(o + 4)); o += 8; for _ in 0..<(try p.anzahl(&o)) { o += 4; _ = p.ci(&o) }; o += 4 }
         _ = try liste(8, faul: true); o += 25 + 16; _ = try liste(4, faul: true)
@@ -243,11 +245,12 @@ final class Unreal {
         let q = Pose.dreh(dreh)
         let proBild = neu.1 > 0 ? alt : je
         func punkte(_ f: Int) -> [V3] { (0..<je).map { i in
-            let k = neu.1 > 0 ? p.u16(neu.0 + 2 * min(i, neu.1 - 1)) : i, w = Int64(p.i32(v.0 + 4 * (f * proBild + k)))
-            let r = V3(Float((w << 53) >> 53), Float((w << 42) >> 53), Float((w << 32) >> 54)), a = q.act((r - mitte) * mass); return V3(a.x, -a.y, a.z)
+            let k = neu.1 > 0 ? p.u16(neu.0 + 2 * min(i, neu.1 - 1)) : i, s = v.0 + (gross ? 8 : 4) * (f * proBild + k), w = Int64(p.i32(s))
+            func kurz(_ o: Int) -> Float { Float(Int16(truncatingIfNeeded: p.u16(o))) }
+            let r = gross ? V3(kurz(s), kurz(s + 2), kurz(s + 4)) : V3(Float((w << 53) >> 53), Float((w << 42) >> 53), Float((w << 32) >> 54)), a = q.act((r - mitte) * mass); return V3(a.x, -a.y, a.z)
         } }
         return Netz(folgen: folgen, texturen: tex, stoffe: (0..<st.1).map { p.i32(st.0 + 8*$0 + 4) }, ecken: (0..<ec.1).map { (sonder + p.u16(ec.0 + 4*$0), ((Float(p.b(ec.0 + 4*$0 + 2)) + 0.5) / 256, (Float(p.b(ec.0 + 4*$0 + 3)) + 0.5) / 256)) },
-                    dreiecke: (0..<fl.1).map { (p.u16(fl.0 + 8*$0), p.u16(fl.0 + 8*$0 + 2), p.u16(fl.0 + 8*$0 + 4), p.u16(fl.0 + 8*$0 + 6)) }, punkte: punkte, bilder: bilder, hand: so.1 > 0 ? (p.u16(so.0), p.u16(so.0 + 2), p.u16(so.0 + 4)) : nil)
+                    dreiecke: (0..<fl.1).map { (p.u16(fl.0 + 8*$0), p.u16(fl.0 + 8*$0 + 2), p.u16(fl.0 + 8*$0 + 4), p.u16(fl.0 + 8*$0 + 6)) }, punkte: punkte, bilder: bilder, hand: so.1 > 0 ? (p.u16(so.0), p.u16(so.0 + 2), p.u16(so.0 + 4)) : nil, flaggen: (0..<st.1).map { p.i32(st.0 + 8*$0) })
     }
     /// Bildnummern der Folgen. Jede Folge bekommt `zahl` Bilder, egal wie viele das Original hat. „-name“ läuft rückwärts.
     func stellungen(_ m: Netz, _ folgen: [(String, Int)]) throws -> [Int] {
