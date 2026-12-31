@@ -26,8 +26,9 @@ struct Einstellungen: Codable, Equatable {
     var waffen: Waffen { get { instagib ? .instagib : raketen ? .raketen : original ? .original : arsenal ? .arsenal : .fair } set { instagib = newValue == .instagib; raketen = newValue == .raketen; original = newValue == .original; arsenal = newValue == .arsenal } }
     /// Rocket Arena eins gegen eins, siehe g_eraDuel. Geht nur, wenn jeder in seiner Ära bleibt
     var duell: Bool { get { einzeln && raketen && spielart == .bleiben } set { einzeln = newValue; if newValue { spielart = .bleiben } } }
-    /// Knopf „Original“: Waffen und Tempo zusammen
-    var wieOriginal: Bool { get { waffen == .original && echtesTempo } set { waffen = newValue ? .original : .fair; echtesTempo = newValue } }   // aus: wie voreingestellt
+    /// Knöpfe „Balanced“ und „Like the originals“: Waffen, Tempo, Rückstoß und Gesundheit zusammen. nil: eigene Mischung
+    var stil: Bool? { waffen == .fair && !echtesTempo && !echterRueckstoss && !echteHeilung ? false : waffen == .original && echtesTempo && echterRueckstoss && echteHeilung ? true : nil }
+    mutating func setze(original o: Bool) { waffen = o ? .original : .fair; echtesTempo = o; echterRueckstoss = o; echteHeilung = o }
     /// Fehlt die gewählte Map den Dateien, etwa nach dem Wechsel von der CD zum Remaster, kommt eine andere dran
     mutating func meide(_ ohne: Set<String>) {
         guard ohne.contains(map), let k = Self.maps.first(where: { $0.id == map }) else { return }; let da = Self.maps.filter { $0.ctf == k.ctf && daten.spiele.contains($0.heimat) && !ohne.contains($0.id) }

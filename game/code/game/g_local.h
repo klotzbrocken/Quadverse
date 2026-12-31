@@ -174,6 +174,7 @@ struct gentity_s {
 	float		random;
 
 	gitem_t		*item;			// for bonus items
+	int			doomType;		// Nummer des Dings in der Doom-Map, vom Import. 0 bei Daten vor Version 54
 };
 
 
@@ -431,6 +432,7 @@ typedef struct {
 	vec3_t		intermission_origin;	// also used for spectator spawns
 	vec3_t		intermission_angle;
 
+	qboolean	doomMap;				// die Dinge der Map kennen ihre Nummer aus Doom
 	qboolean	locationLinked;			// target_locations get linked
 	gentity_t	*locationHead;			// head of the location list
 	int			bodyQueIndex;			// dead bodies
@@ -549,6 +551,8 @@ void Era_Tool( gentity_t *ent, const usercmd_t *cmd );
 void Era_DiscFlight( const vec3_t dir, vec3_t velocity );
 qboolean Era_DiscSpot( gentity_t *ent, const vec3_t disc, vec3_t at );
 void Era_Give( gentity_t *item, gentity_t *other );
+void Era_DoomSpawn( gentity_t *ent );
+void Era_DoomItems( void );
 int Era_BotGun( const playerState_t *ps );
 void Era_Bfg( gentity_t *ball, qboolean exploded );
 int Era_Best( const playerState_t *ps );

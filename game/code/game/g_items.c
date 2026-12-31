@@ -556,6 +556,10 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 		respawn = ent->wait;
 	}
 
+	if ( bg_pureDoom && ent->doomType ) {
+		respawn = 30;	// altdeath
+	}
+
 	// random can be used to vary the respawn time
 	if ( ent->random ) {
 		respawn += crandom() * ent->random;
@@ -972,6 +976,9 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 	G_SpawnFloat( "reach", "0", &ent->s.origin2[2] );	// see BG_PlayerTouchesItem
 
 	RegisterItem( item );
+	if ( ent->doomType ) {
+		Era_DoomSpawn( ent );
+	}
 	if ( G_ItemDisabled(item) )
 		return;
 

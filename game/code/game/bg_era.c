@@ -297,7 +297,7 @@ Alle Waffen der Welt (g_arsenal). Die Waffen teilen sich die Munition wie im Ori
 schießen aus demselben Vorrat. ps.ammo[Vorrat] zählt, der Vorrat heißt wie seine Hauptwaffe.
 */
 int bg_arsenal, bg_weaponStay;
-int bg_eraHealth, bg_instagib;
+int bg_eraHealth, bg_instagib, bg_pureDoom;
 
 #define B( w )	( 1 << WP_##w )
 #define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )
@@ -531,6 +531,10 @@ int BG_EraMaxAmmo( int pool, int era ) {
 		return limit;
 	}
 	return bg_arsenal && ( pool == WP_ROCKET_LAUNCHER || pool == WP_GRENADE_LAUNCHER || pool == WP_RAILGUN ) ? 50 : 200;
+}
+
+int BG_EraLimit( const playerState_t *ps, int pool ) {
+	return BG_EraMaxAmmo( pool, ps->generic1 ) << ( bg_pureDoom && ps->stats[STAT_PACK] );
 }
 
 #define X( v )	( (v) * 3 / 2 )		// UT99 spielt Deathmatch ab Werk „Hardcore“: jeder Schaden mal 1,5
@@ -909,6 +913,9 @@ int BG_EraItemGun( int type, int tag, int era, int owned ) {
 		return 0;
 	}
 	if ( type == IT_AMMO ) {
+		if ( bg_pureDoom && arms == ERA_DOOM ) {
+			return 0;	// dort liegen die Waffen selbst
+		}
 		w = boxes[arms][tag];
 		return owned & ( 1 << w ) ? 0 : w;
 	}

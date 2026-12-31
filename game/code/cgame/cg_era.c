@@ -1927,6 +1927,10 @@ static float ItemSpin( int era, itemType_t type ) {
 	return type == IT_WEAPON ? spin[era][0] : type == IT_ARMOR ? spin[era][1] : type == IT_HEALTH ? spin[era][2] : type == IT_AMMO && era != ERA_HEXEN ? 0 : spin[era][3];
 }
 
+static const char *DoomClip( int tag ) {	// ein einzelnes Magazin statt der Kiste
+	return tag == WP_MACHINEGUN ? "CLIPA" : tag == WP_SHOTGUN ? "SHELA" : tag == WP_ROCKET_LAUNCHER ? "ROCKA" : "CELLA";
+}
+
 qboolean CG_EraItem( centity_t *cent ) {
 	int			i, era = CG_ViewEra();
 	const gitem_t *item = &bg_itemlist[cent->currentState.modelindex];
@@ -1978,7 +1982,7 @@ qboolean CG_EraItem( centity_t *cent ) {
 		if ( i == ARRAY_LEN( items ) ) {
 			return qfalse;
 		}
-		art = era == ERA_DOOM ? items[i].doom : era == ERA_Q1 ? items[i].q1 : MESH( era ) ? items[i].ut : era == ERA_DUKE ? items[i].duke : era == ERA_BLOOD ? items[i].blood : items[i].q2;
+		art = era == ERA_DOOM ? !bg_pureDoom ? items[i].doom : DOOM_PACK( item->giType, item->giTag ) ? "BPAKA" : item->giType == IT_AMMO && cent->currentState.generic1 ? DoomClip( item->giTag ) : items[i].doom : era == ERA_Q1 ? items[i].q1 : MESH( era ) ? items[i].ut : era == ERA_DUKE ? items[i].duke : era == ERA_BLOOD ? items[i].blood : items[i].q2;
 		if ( IS_MARINE( cg.snap->ps.generic1 ) && !strncmp( art, "a_", 2 ) ) {	// der Marine findet Magazine statt Energie
 			art = va( "a_m%s", art + 2 );
 		}
@@ -6507,6 +6511,10 @@ void CG_EraPickup( const gitem_t *item ) {
 		switch ( type ) {
 		case IT_WEAPON:		s = w == WP_BFG ? "You got the BFG9000!  Oh, yes." : va( "You got the %s!", name ); break;
 		case IT_AMMO:
+			if ( DOOM_PACK( IT_AMMO, item->giTag ) ) {
+				s = "Picked up a backpack full of ammo!";
+				break;
+			}
 			switch ( BG_EraPool( w, era, &cost ) ) {
 			case WP_MACHINEGUN:			s = "Picked up a box of bullets."; break;
 			case WP_SHOTGUN:			s = "Picked up a box of shotgun shells."; break;
@@ -7026,8 +7034,8 @@ void CG_EraRound( void ) {
 
 	eraDigits[0] = 0;
 	roundWinner = -1;
-	fightEnd = roundNum = roundMax = chaosTime = 0;
-	sscanf( s, "%i %i %i %i %i %64s %i", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits, &chaosTime );
+	fightEnd = roundNum = roundMax = chaosTime = bg_pureDoom = 0;
+	sscanf( s, "%i %i %i %i %i %64s %i %i", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits, &chaosTime, &bg_pureDoom );
 	phase = p;
 	memset( countEra, 0, sizeof( countEra ) );
 	for ( i = 0 ; eraDigits[i] ; i++ ) {

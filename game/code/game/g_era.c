@@ -419,6 +419,63 @@ static qboolean Ready( int players ) {
 	return human && players > 1 && level.time - level.startTime > 1500;
 }
 
+/*
+Spielen auf einer Doom-Map alle Doom, mit Originalwaffen und ohne Wechsel der Ära, gilt dort, was in Doom lag: jede Flinte für sich,
+der Rucksack, die Mengen aus GiveDoom und 30 Sekunden bis zur Wiederkehr. Kommt jemand aus einer anderen Ära dazu, gilt wieder die gemeinsame Übersetzung.
+*/
+static const struct { int type; const char *shared, *pure; } doomItems[] = {
+	{ 2001, "weapon_shotgun", "weapon_grenadelauncher" }, { 8, "ammo_shells", "ammo_lightning" } };	// was auf Doom-Maps sonst nicht vorkommt
+
+static gitem_t *DoomItem( const gentity_t *ent, qboolean pure ) {
+	int		i, k;
+
+	for ( i = 0 ; i < ARRAY_LEN( doomItems ) ; i++ ) {
+		if ( doomItems[i].type == ent->doomType ) {
+			for ( k = 1 ; k < bg_numItems ; k++ ) {
+				if ( !strcmp( bg_itemlist[k].classname, pure ? doomItems[i].pure : doomItems[i].shared ) ) {
+					return &bg_itemlist[k];
+				}
+			}
+		}
+	}
+	return NULL;
+}
+
+void Era_DoomSpawn( gentity_t *ent ) {
+	gitem_t	*item = DoomItem( ent, qtrue );
+
+	level.doomMap = qtrue;
+	ent->s.generic1 = ent->doomType == 2007 || ent->doomType == 2008 || ent->doomType == 2010 || ent->doomType == 2047;	// das kleine Bild, siehe CG_EraItem
+	if ( item ) {
+		RegisterItem( item );
+	}
+}
+
+void Era_DoomItems( void ) {
+	int			i, players = 0;
+	qboolean	pure = level.doomMap && bg_arsenal == ORIGINAL && g_eraMode.integer == 1;
+	gitem_t		*item;
+
+	for ( i = 0 ; i < level.maxclients && pure ; i++ ) {
+		if ( Playing( i ) ) {
+			players++;
+			pure = BG_Era( level.clients[i].pers.era ) == ERA_DOOM;
+		}
+	}
+	pure = pure && players;
+	if ( pure == bg_pureDoom ) {
+		return;
+	}
+	bg_pureDoom = pure;
+	for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
+		item = g_entities[i].inuse && g_entities[i].item ? DoomItem( &g_entities[i], pure ) : NULL;
+		if ( item ) {
+			g_entities[i].item = item;
+			g_entities[i].s.modelindex = item - bg_itemlist;
+		}
+	}
+}
+
 static void Publish( int players ) {
 	char	digits[MAX_CLIENTS + 1], s[MAX_INFO_STRING];
 	int		i;
@@ -427,9 +484,9 @@ static void Publish( int players ) {
 		digits[i] = Playing( i ) ? 'a' + BG_Era( level.clients[i].pers.era ) : '-';
 	}
 	digits[i] = 0;
-	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i", round_.phase, round_.endTime, round_.round,
+	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i %i", round_.phase, round_.endTime, round_.round,
 		g_eraMode.integer ? 0 : players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits,
-		g_eraMode.integer == 3 && round_.phase == ROUND_FIGHT && level.time >= round_.chaosTime - CHAOS_WARNING ? round_.chaosTime : 0 );
+		g_eraMode.integer == 3 && round_.phase == ROUND_FIGHT && level.time >= round_.chaosTime - CHAOS_WARNING ? round_.chaosTime : 0, bg_pureDoom );
 	if ( strcmp( s, round_.published ) ) {
 		Q_strncpyz( round_.published, s, sizeof( round_.published ) );
 		trap_SetConfigstring( CS_ERA, s );
@@ -677,6 +734,7 @@ void Era_RunFrame( void ) {
 		}
 	}
 #endif
+	Era_DoomItems();
 	Publish( players );
 }
 
@@ -757,7 +815,7 @@ static void GiveOriginal( gclient_t *client ) {
 				client->slipPools |= 1 << BG_EraPool2( w, era );
 				client->ps.ammo[BG_EraPool2( w, era )] = o->give;
 			}
-			client->ps.ammo[pool] = MIN( client->ps.ammo[pool], BG_EraMaxAmmo( pool, era ) );
+			client->ps.ammo[pool] = MIN( client->ps.ammo[pool], BG_EraLimit( &client->ps, pool ) );
 		} else if ( owned & ( 1 << w ) ) {
 			client->ps.ammo[w] = -1;
 		}
@@ -980,7 +1038,24 @@ static void AddPool( playerState_t *ps, int weapon, int amount ) {
 
 	for ( pool = BG_EraPool( weapon, ps->generic1, &cost ) ; pool ; pool = pool == BG_EraPool2( weapon, ps->generic1 ) ? 0 : BG_EraPool2( weapon, ps->generic1 ) ) {
 		if ( ps->ammo[pool] >= 0 ) {
-			ps->ammo[pool] = MIN( BG_EraMaxAmmo( pool, ps->generic1 ), ps->ammo[pool] + ( amount ? amount : AmmoGift( pool, ps->generic1 ) ) );
+			ps->ammo[pool] = MIN( BG_EraLimit( ps, pool ), ps->ammo[pool] + ( amount ? amount : AmmoGift( pool, ps->generic1 ) ) );
+		}
+	}
+}
+
+// Munition einer Doom-Map, P_GiveAmmo in linuxdoom 1.10. Der Rucksack gibt von allem ein Magazin und verdoppelt den Platz
+static void GiveDoom( const gentity_t *item, playerState_t *ps ) {
+	static const struct { int type, pool, amount; } ammo[] = {
+		{ 2007, WP_MACHINEGUN, 10 }, { 2048, WP_MACHINEGUN, 50 }, { 2008, WP_SHOTGUN, 4 }, { 2049, WP_SHOTGUN, 20 }, { 2010, WP_ROCKET_LAUNCHER, 1 }, { 2046, WP_ROCKET_LAUNCHER, 5 },
+		{ 2047, WP_PLASMAGUN, 20 }, { 17, WP_PLASMAGUN, 100 }, { 8, WP_MACHINEGUN, 10 }, { 8, WP_SHOTGUN, 4 }, { 8, WP_ROCKET_LAUNCHER, 1 }, { 8, WP_PLASMAGUN, 20 } };
+	int		i;
+
+	if ( item->doomType == 8 ) {
+		ps->stats[STAT_PACK] = 1;
+	}
+	for ( i = 0 ; i < ARRAY_LEN( ammo ) ; i++ ) {
+		if ( ammo[i].type == item->doomType ) {
+			ps->ammo[ammo[i].pool] = MIN( BG_EraLimit( ps, ammo[i].pool ), ps->ammo[ammo[i].pool] + ammo[i].amount );
 		}
 	}
 }
@@ -992,6 +1067,10 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 
 	if ( bg_arsenal != ORIGINAL ) {
 		AddPool( &client->ps, BG_EraItemWeapon( tag, era ), 0 );
+		return;
+	}
+	if ( bg_pureDoom && item->doomType && type == IT_AMMO ) {
+		GiveDoom( item, &client->ps );
 		return;
 	}
 	gun = BG_EraItemGun( type, tag, era, client->ps.stats[STAT_WEAPONS] );

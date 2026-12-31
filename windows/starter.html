@@ -355,10 +355,10 @@ function bots() {
       wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.')]
 }
 function regeln() {
-  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), stil = w0 === 2 && e.echtesTempo ? 1 : w0 === 0 && !e.echtesTempo ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))'
-  const stile = an => setze({ instagib: false, raketen: false, original: an, arsenal: false, echtesTempo: an }), grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
+  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), echt = e.echtesTempo + e.echterRueckstoss + e.echteHeilung, stil = w0 === 2 && echt === 3 ? 1 : w0 === 0 && !echt ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))'
+  const stile = an => setze({ instagib: false, raketen: false, original: an, arsenal: false, echtesTempo: an, echterRueckstoss: an, echteHeilung: an }), grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
   return [
-    h('section', {}, titel('Style', stil === 2 ? 'Your own mix. Pick one of these to start over.' : 'Sets weapons and speed in one go.'), h('div', { class: 'karten', style: breit },
+    h('section', {}, titel('Style', stil === 2 ? 'Your own mix. Pick one of these to start over.' : 'Sets weapons, speed, knockback, health and armour in one go.'), h('div', { class: 'karten', style: breit },
       kachel('stilFair', '', stil === 0, () => stile(false), {}, h('b', {}, 'Balanced'), h('span', {}, 'Five fair weapons, and all eras are about equally fast.')),
       kachel('wieOriginal', '', stil === 1, () => stile(true), {}, h('b', {}, 'Like the originals'), h('span', {}, 'Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.')))),
     h('section', {}, titel('Weapons', '', knopf('zuAeren2', 'Compare the eras', () => geh('aeren'), { class: 'link' })), h('div', { class: 'karten', style: breit }, WAFFEN.map(([t, d], w) => (w < 3 || e.spielart < 6) && kachel('waffen' + w, '', w0 === w, () => setze({ instagib: w === 4, raketen: w === 3, original: w === 2, arsenal: w === 1 }), {}, h('b', {}, t), h('span', {}, d))))),

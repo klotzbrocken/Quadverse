@@ -55,6 +55,25 @@ int main( void ) {
 	ps->ammo[WP_MACHINEGUN] = 5; Heisst( "  Pistole nie", Laesst( WP_ERA_SIDEARM ), "nichts" );
 	Neu( ERA_Q3, -1 ); ps->ammo[WP_RAILGUN] = 1; Heisst( "Q3 Railgun", Laesst( WP_RAILGUN ), "weapon_railgun" );
 
+	// Doom-Map, alle Doom: jedes Ding zählt wie dort. Mit einem Quaker im Spiel gilt wieder die gemeinsame Übersetzung
+	{
+		static const int art[] = { 2010, 2046, 2001, 82, 8, 17 }; static const char *name[] = { "ammo_rockets", "ammo_rockets", "weapon_shotgun", "weapon_shotgun", "ammo_shells", "ammo_cells" };
+		gentity_t *e = &g_entities[MAX_CLIENTS]; int k;
+
+		for ( int i = 0; i < 6; i++ ) { memset( &e[i], 0, sizeof( *e ) ); e[i].inuse = qtrue; e[i].doomType = art[i]; for ( k = 1; strcmp( bg_itemlist[k].classname, name[i] ); k++ ) ; e[i].item = &bg_itemlist[k]; e[i].s.modelindex = k; Era_DoomSpawn( &e[i] ); }
+		level.num_entities = MAX_CLIENTS + 6; g_eraMode.integer = 1; clients[0].pers.connected = CON_CONNECTED; ich->takedamage = qtrue;
+		Neu( ERA_DOOM, 1 << WP_ERA_SIDEARM ); Era_DoomItems(); Pruefe( "Doom unter sich", bg_pureDoom, 1 );
+		Era_Give( &e[0], ich ); Pruefe( "  eine Rakete", ps->ammo[WP_ROCKET_LAUNCHER], 1 ); Era_Give( &e[1], ich ); Pruefe( "  Kiste dazu", ps->ammo[WP_ROCKET_LAUNCHER], 6 );
+		Era_Give( &e[2], ich ); Pruefe( "  2001 ist die einfache Flinte", ps->stats[STAT_WEAPONS], 1 << WP_ERA_SIDEARM | 1 << WP_ERA_SHOTGUN ); Era_Give( &e[3], ich ); Pruefe( "  82 die doppelte", ps->stats[STAT_WEAPONS] >> WP_SHOTGUN & 1, 1 );
+		ps->ammo[WP_ROCKET_LAUNCHER] = 50; Pruefe( "  Raketen voll", BG_CanItemBeGrabbed( GT_FFA, &e[0].s, ps ), 0 ); Pruefe( "  Rucksack geht immer", BG_CanItemBeGrabbed( GT_FFA, &e[4].s, ps ), 1 );
+		k = ps->ammo[WP_SHOTGUN]; Era_Give( &e[4], ich ); Pruefe( "  Rucksack: Raketen", ps->ammo[WP_ROCKET_LAUNCHER], 51 ); Pruefe( "  Patronen", ps->ammo[WP_SHOTGUN], k + 4 ); Pruefe( "  Zellen", ps->ammo[WP_PLASMAGUN], 20 ); Pruefe( "  doppelter Platz", BG_EraLimit( ps, WP_ROCKET_LAUNCHER ), 100 );
+		Era_Give( &e[5], ich ); Pruefe( "  Zellenpack", ps->ammo[WP_PLASMAGUN], 120 );
+		g_weaponRespawn.integer = 5; e[3].wait = 5; Touch_Item( &e[3], ich, NULL ); Pruefe( "  Flinte kommt nach 30 Sekunden", ( e[3].nextthink - level.time ) / 1000, 30 );
+		clients[0].pers.era = ERA_Q1; Era_DoomItems(); Pruefe( "mit Quake 1: gemeinsame Regeln", bg_pureDoom, 0 ); Heisst( "  Flinte", e[2].item->classname, "weapon_shotgun" ); Heisst( "  Rucksack", e[4].item->classname, "ammo_shells" );
+		e[2].wait = 5; e[2].r.contents = 1; Neu( ERA_Q1, -1 ); Touch_Item( &e[2], ich, NULL ); Pruefe( "  nach 5 Sekunden", ( e[2].nextthink - level.time ) / 1000, 5 ); Nimm( "Rockets", 1 ); Pruefe( "  Kiste gibt, was sie dort gibt", ps->ammo[WP_ROCKET_LAUNCHER], 5 );
+		clients[0].pers.era = ERA_DOOM; bg_arsenal = 1; Era_DoomItems(); Pruefe( "volles Arsenal: gemeinsame Regeln", bg_pureDoom, 0 ); bg_arsenal = ORIGINAL; level.doomMap = qfalse; Era_DoomItems(); Pruefe( "andere Map oder alter Import", bg_pureDoom, 0 );
+	}
+
 	g_eraMode.integer = 2; g_eraWorlds.integer = 1 << ERA_ET | 1 << ERA_U1;
 	Neu( ERA_U1, -1 ); ps->stats[STAT_LOAD] = 6; ps->grapplePoint[1] = 98765; Era_Slip( ich, 1 );
 	Pruefe( "Wechsel: Geladenes ist weg", ps->stats[STAT_LOAD], 0 ); Pruefe( "  Aera", ps->generic1, ERA_ET ); Pruefe( "  frisch in ET: Ausdauer voll", ps->grapplePoint[1], 0 );

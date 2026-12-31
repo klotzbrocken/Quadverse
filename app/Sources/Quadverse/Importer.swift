@@ -86,7 +86,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 53; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 54; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -207,7 +207,7 @@ final class Importer {
     private func doomHD(_ w: Wad, _ n: String) throws -> Bild { let b = try doomBild(w.lies(n)); return hd["d"]?.hdFuer(b, n) ?? b }
     private func doomWandHD(_ w: Wad, _ n: String) throws -> Bild { let b = try doomWand(w, n); return hd["d"]?.hdFuer(b, n.replacingOccurrences(of: "~", with: "")) ?? b }
     private func doom(_ w: Wad) throws {
-        let weltSprites = Set("PLAY MISL PLSS PLSE PUFF BLUD TFOG IFOG BON1 STIM MEDI SOUL BON2 ARM1 ARM2 PSTR AMMO CLIP SBOX CELP BROK MGUN SGN2 PLAS LAUN SHOT BFUG CSAW BAL1 BFS1 BFE1".split(separator: " ").map(String.init))
+        let weltSprites = Set("PLAY MISL PLSS PLSE PUFF BLUD TFOG IFOG BON1 STIM MEDI SOUL BON2 ARM1 ARM2 PSTR AMMO CLIP SBOX SHEL CELP CELL BROK ROCK BPAK MGUN SGN2 PLAS LAUN SHOT BFUG CSAW BAL1 BFS1 BFE1".split(separator: " ").map(String.init))
         let waffen = Set("PUNG CHGG CHGF SHT2 PLSG PLSF MISG MISF PISG PISF SHTG SHTF SAWG BFGG BFGF".split(separator: " ").map(String.init))
         for (n, _, _) in w.teile {
             let art = String(n.prefix(4))

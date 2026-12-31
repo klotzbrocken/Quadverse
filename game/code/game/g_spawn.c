@@ -103,6 +103,7 @@ field_t fields[] = {
 	{"wait", FOFS(wait), F_FLOAT},
 	{"random", FOFS(random), F_FLOAT},
 	{"count", FOFS(count), F_INT},
+	{"doom", FOFS(doomType), F_INT},
 	{"health", FOFS(health), F_INT},
 	{"dmg", FOFS(damage), F_INT},
 	{"angles", FOFS(s.angles), F_VECTOR},

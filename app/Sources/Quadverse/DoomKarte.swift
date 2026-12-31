@@ -212,7 +212,7 @@ struct DoomKarte {
             guard rechts.min(by: { $0.x < $1.x })?.innen == true else { continue }
             if art == 11 { aus += Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", "\(x) \(y) \(z + 24)"), ("angle", "\(dinge.i16(p + 4))")]); continue }
             guard let (n, menge) = ware[art], dinge.u16(p + 8) & 2 != 0 else { continue }   // die Fassung für mittlere Schwierigkeit
-            aus += Q3Bau.eintrag([("classname", n), ("origin", "\(x) \(y) \(z + 16)"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (menge.map { [("count", "\($0)")] } ?? []))
+            aus += Q3Bau.eintrag([("classname", n), ("origin", "\(x) \(y) \(z + 16)"), ("wait", n.hasPrefix("weapon_") ? "5" : "30"), ("doom", "\(art)")] + (menge.map { [("count", "\($0)")] } ?? []))
         }
         // Zuschauerkamera in der Mitte der Startpunkte
         return aus

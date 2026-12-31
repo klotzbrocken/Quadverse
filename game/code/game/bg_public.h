@@ -243,6 +243,8 @@ bomb_t BG_EraBomb( int weapon, int era );
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
+extern int bg_pureDoom;	// CS_ERA, set by both: original weapons, a Doom map, everyone is Doom. Then things count as in Doom, see Era_DoomItems
+#define DOOM_PACK( type, tag )	( bg_pureDoom && ( type ) == IT_AMMO && ( tag ) == WP_LIGHTNING )	// der Rucksack
 extern int bg_instagib;	// g_rocketArena 2, set by both as well: everyone has only the Slipstream, and it kills
 extern int bg_eraHealth;	// g_eraHealth, set by both as well: health and armour as in each game, independent of the weapons
 /*
@@ -277,6 +279,7 @@ int BG_EraPool2( int weapon, int era );
 int BG_EraShots( const playerState_t *ps, int weapon );
 int BG_EraItemWeapon( int weapon, int era );
 int BG_EraMaxAmmo( int pool, int era );
+int BG_EraLimit( const playerState_t *ps, int pool );	// dasselbe mit Dooms Rucksack
 int BG_EraAmmoPools( int tag, int era );	// Vorräte, die eine Munitionspackung füllt, ein Bit je Vorrat
 qboolean BG_EraSilent( int event, int era );	// dieses Geräusch gibt es in der Ära nicht
 float BG_EraScatter( int era, int *seed );	// -1 bis 1, für eine Schrotkugel
@@ -346,6 +349,7 @@ typedef enum {
 	STAT_MAX_HEALTH,				// health / armor limit, changeable by handicap
 	STAT_TOOL,						// Capture the Flag: Haken oder Scheibe ist unterwegs
 	STAT_ARMOR_KIND,				// rule "Original": armour pieces worn, 1 << armorTier_t
+	STAT_PACK,						// Dooms Rucksack: doppelt so viel Munition
 	STAT_BOMB						// Ladungen mit Fernzünder, die draußen liegen: Dann zündet das erste Feuer
 } statIndex_t;
 

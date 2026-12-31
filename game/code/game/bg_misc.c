@@ -1067,12 +1067,12 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		return !bg_weaponStay || ent->modelindex2 || !( ps->stats[STAT_WEAPONS] & 1 << BG_EraItemGun( IT_WEAPON, item->giTag, ps->generic1, 0 ) );	// modelindex2: dropped, not from the map
 
 	case IT_AMMO:
-		if ( BG_EraItemGun( IT_AMMO, item->giTag, ps->generic1, ps->stats[STAT_WEAPONS] ) ) {
+		if ( DOOM_PACK( IT_AMMO, item->giTag ) || BG_EraItemGun( IT_AMMO, item->giTag, ps->generic1, ps->stats[STAT_WEAPONS] ) ) {
 			return qtrue;
 		}
 		pools = BG_EraAmmoPools( item->giTag, ps->generic1 );
 		for ( pool = 0 ; pool < WP_NUM_WEAPONS ; pool++ ) {
-			if ( ( pools & 1 << pool ) && ps->ammo[pool] < BG_EraMaxAmmo( pool, ps->generic1 ) ) {
+			if ( ( pools & 1 << pool ) && ps->ammo[pool] < BG_EraLimit( ps, pool ) ) {
 				return qtrue;
 			}
 		}

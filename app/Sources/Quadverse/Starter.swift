@@ -456,11 +456,11 @@ struct StarterView: View {
     private var duell: Bool { l.e.bots.count == 1 && l.e.modus == .allein }
     private var breit: [GridItem] { [GridItem(.adaptive(minimum: 300), spacing: 32, alignment: .top)] }
     @ViewBuilder private var regeln: some View {
-        let fair = l.e.waffen == .fair && !l.e.echtesTempo, karten = [GridItem(.adaptive(minimum: 205), spacing: 8)]
-        block("Style", fair || l.e.wieOriginal ? "Sets weapons and speed in one go." : "Your own mix. Pick one of these to start over.") {
+        let karten = [GridItem(.adaptive(minimum: 205), spacing: 8)]
+        block("Style", l.e.stil != nil ? "Sets weapons, speed, knockback, health and armour in one go." : "Your own mix. Pick one of these to start over.") {
             HStack(spacing: 8) {
-                wahlkarte("Balanced", "Five fair weapons, and all eras are about equally fast.", fair) { l.e.wieOriginal = false }
-                wahlkarte("Like the originals", "Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.", l.e.wieOriginal) { l.e.wieOriginal = true }
+                wahlkarte("Balanced", "Five fair weapons, and all eras are about equally fast.", l.e.stil == false) { l.e.setze(original: false) }
+                wahlkarte("Like the originals", "Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.", l.e.stil == true) { l.e.setze(original: true) }
             }.fixedSize(horizontal: false, vertical: true)
         }
         block("Weapons") {
