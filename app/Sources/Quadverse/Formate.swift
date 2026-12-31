@@ -127,6 +127,53 @@ struct Bild {
         } }
         return (o, Float(w * mal) / Float(W), Float(h * mal) / Float(H))
     }
+    /// TGA in vierfacher Größe mit nachgezogenen Kanten, für kleine Häute, die beim Vergrößern verwaschen: weich vergrößern, zu den Kanten hin zusammenziehen,
+    /// schärfen, ohne die Farben der Umgebung zu verlassen, und feines Korn gegen glatte Flecken. Erfindet keine Einzelheiten. Löcher gehen verloren.
+    func geschaerft(_ pal: Bytes) -> Bytes {
+        let W = w * 4, H = h * 4, quelle = (0..<3).map { k in px.map { $0 < 0 ? 0 : Float(pal[Int($0) * 3 + k]) } }
+        func an(_ a: [Float], _ b: Int, _ x: Int, _ y: Int) -> Float { a[min(max(y, 0), a.count / b - 1) * b + min(max(x, 0), b - 1)] }
+        func kubisch(_ p: (Int) -> Float, _ t: Float) -> Float { let a = p(-1), b = p(0), c = p(1), d = p(2); return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t) }
+        func lage(_ i: Int) -> (Int, Float) { let p = (Float(i) + 0.5) / 4 - 0.5, f = p.rounded(.down); return (Int(f), p - f) }
+        func gross(_ a: [Float]) -> [Float] {
+            var z = [Float](repeating: 0, count: W * h), e = [Float](repeating: 0, count: W * H)
+            for y in 0..<h { for x in 0..<W { let (i, t) = lage(x); z[y * W + x] = kubisch({ an(a, w, i + $0, y) }, t) } }
+            for y in 0..<H { let (i, t) = lage(y); for x in 0..<W { e[y * W + x] = kubisch({ an(z, W, x, i + $0) }, t) } }
+            return e
+        }
+        func weich(_ a: [Float], _ s: Float) -> [Float] {
+            let r = Int(s * 3 + 0.5); var k = (-r...r).map { exp(-Float($0 * $0) / (2 * s * s)) }; let summe = k.reduce(0, +); k = k.map { $0 / summe }
+            var z = a, e = a
+            for y in 0..<H { for x in 0..<W { var v: Float = 0; for i in -r...r { v += k[i + r] * a[y * W + min(max(x + i, 0), W - 1)] }; z[y * W + x] = v } }
+            for y in 0..<H { for x in 0..<W { var v: Float = 0; for i in -r...r { v += k[i + r] * z[min(max(y + i, 0), H - 1) * W + x] }; e[y * W + x] = v } }
+            return e
+        }
+        func steigung(_ a: [Float], _ x: Int, _ y: Int) -> (Float, Float) {
+            func p(_ i: Int, _ j: Int) -> Float { an(a, W, x + i, y + j) }
+            return (p(1, -1) + 2 * p(1, 0) + p(1, 1) - p(-1, -1) - 2 * p(-1, 0) - p(-1, 1), p(-1, 1) + 2 * p(0, 1) + p(1, 1) - p(-1, -1) - 2 * p(0, -1) - p(1, -1))
+        }
+        let b = quelle.map(gross), l = (0..<W * H).map { 0.3 * b[0][$0] + 0.59 * b[1][$0] + 0.11 * b[2][$0] }
+        let kanten = (0..<W * H).map { i in let s = steigung(l, i % W, i / W); return (s.0 * s.0 + s.1 * s.1).squareRoot() }
+        let misch = weich(kanten, 1.5).map { min(1, max(0.35, $0 / 60)) }, wall = weich(kanten.map { min($0 / 4, 40) }, 1.5)
+        var zufall: UInt32 = 1; let rausch = (0..<W * H).map { _ in (0..<12).reduce(Float(-6)) { s, _ in zufall = zufall &* 1664525 &+ 1013904223; return s + Float(zufall >> 8) / 16777216 } }, tief = weich(rausch, 1.2)
+        var zug = [(Float, Float)](); zug.reserveCapacity(W * H)
+        for i in 0..<W * H { let s = steigung(wall, i % W, i / W), d = (s.0 / 8, s.1 / 8), m = max(1, (d.0 * d.0 + d.1 * d.1).squareRoot() / 0.8) / 1.1; zug.append((d.0 / m, d.1 / m)) }
+        var o = Bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]); o.le16(W); o.le16(H); o += [24, 0]; let kopf = o.count; o += Bytes(repeating: 0, count: W * H * 3)
+        for k in 0..<3 {
+            let warp = (0..<W * H).map { i -> Float in
+                let x = Float(i % W) - zug[i].0, y = Float(i / W) - zug[i].1, a = Int(x.rounded(.down)), c = Int(y.rounded(.down)), u = x - Float(a), v = y - Float(c)
+                return (an(b[k], W, a, c) * (1 - u) + an(b[k], W, a + 1, c) * u) * (1 - v) + (an(b[k], W, a, c + 1) * (1 - u) + an(b[k], W, a + 1, c + 1) * u) * v
+            }
+            let warpWeich = weich(warp, 2), glatt = weich(b[k], 2)
+            for y in 0..<H { for x in 0..<W {
+                let i = y * W + x; var lo: Float = 255, hi: Float = 0
+                for q in -1...1 { for p in -1...1 { let v = an(quelle[k], w, x / 4 + p, y / 4 + q); lo = min(lo, v); hi = max(hi, v) } }
+                func scharf(_ v: Float, _ m: Float) -> Float { min(hi, max(lo, v + 0.8 * (v - m))) }
+                let g = scharf(b[k][i], glatt[i]), v = g + (scharf(warp[i], warpWeich[i]) - g) * misch[i]
+                o[kopf + ((H - 1 - y) * W + x) * 3 + 2 - k] = UInt8(min(255, max(0, v * (1 + 0.05 * (rausch[i] - tief[i])))))
+            } }
+        }
+        return o
+    }
 }
 
 // MARK: Archive

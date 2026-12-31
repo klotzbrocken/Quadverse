@@ -26,6 +26,9 @@ if args.count == 2, args[1] == "--test" {
     let r = Importer.raster(128, 128, 369, 369, [1, 0, 1, 0], true), s = Importer.raster(128, 64, 369, 369, [4, 1, 0.25, 0.5], false), k = Importer.raster(128, 128, 128, 32, [4, 1, 0.25, 0.75], true)
     pruef(r.x == 1 && r.y == 1, "a panel shrinks to the wall instead of being cut")
     pruef(s.x == 0.25 && s.y == 0.125 && k.x == 1 && k.y == 4 && k.text.contains("1.0 0 0 4.0 0.0 0.0"), "plain surfaces keep their size, a trim starts at the edge")
+    var naht = Bild(16, 16); naht.px = (0..<256).map { $0 % 16 < 8 ? Unreal.farbe(40, 80, 120) : Unreal.farbe(200, 160, 120) }; let glatt = naht.tga(Unreal.palette, mal: 1).0, fein = naht.geschaerft(Unreal.palette)
+    func rot(_ b: Bytes, _ w: Int, _ x: Int, _ y: Int) -> Int { Int(b[18 + ((w - 1 - y) * w + x) * 3 + 2]) }
+    pruef(fein.count == 18 + 64 * 64 * 3 && fein[12] == 64 && abs(rot(fein, 64, 12, 32) - rot(glatt, 16, 3, 8)) < 20 && abs(rot(fein, 64, 52, 32) - rot(glatt, 16, 13, 8)) < 40 && rot(fein, 64, 34, 32) - rot(fein, 64, 29, 32) > 110, "small skins grow fourfold, keep their colours and their edges")
     let fest = Importer.mass("envrnmts/breakout/panel03=256%65"), frei = Importer.mass("+platte+376+376"); var grau = Bild(2, 1); grau.px = [Unreal.farbe(0, 0, 0), Unreal.farbe(248, 248, 248)]; let matt = grau.gedaempft(0.5)
     pruef(fest == ("envrnmts/breakout/panel03", 256, 0.65) && frei == ("+platte+376+376", 0, 1), "the texture table can fix a width and soften a texture")
     pruef(abs(matt.helligkeit(Unreal.palette) - grau.helligkeit(Unreal.palette)) < 5 && matt.px[0] & 31 == 8 && matt.px[1] & 31 == 24, "softening keeps the brightness")

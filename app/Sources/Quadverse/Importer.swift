@@ -82,7 +82,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 50; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 51; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -136,6 +136,7 @@ final class Importer {
             // Bolzen und Explosionen von Quake 2 leuchten selbst und blenden aus.
             let glut = ["gen/q2/laser", "gen/q2/explode"].contains(sh) || sh.hasPrefix("gen/q2/r_explode")
             // Quake 2 zeigte Skins deutlich heller an (gl_intensity 2), Unreal rechnet Licht ebenfalls hoch.
+            if e == "av" { erledigt[sh] = sh; try schreib(sh + ".tga", b.geschaerft(pal[e]!)); shader += "\(sh)\n{\n cull disable\n {\n  map \(sh).tga\n  rgbGen lightingDiffuse\n }\n\(glanz)}\n"; continue }   // 128 Punkte für vier Körperteile
             erledigt[sh] = sh; try schreib(sh + ".tga", b.ohneFuellfarbe(pal[e]!, ecke: e == "q1" || e == "q2").tga(pal[e]!, mal: Self.fein(e) ? 1 : 2, faktor: glut ? 1 : e == "q2" ? 1.7 : e == "ut" || e == "u1" ? 1.5 : 1).0)
             // Die Zacken des Donnerkeils sind auf die Haut gemalt, im Licht des Raums würde alles weiß.
             shader += "\(sh)\n{\n\(glut ? "" : " cull disable\n") {\n  map \(sh).tga\n  \(glut ? "rgbGen entity\n  alphaGen entity\n  blendFunc blend\n  depthWrite" : sh == "gen/q1/bolt2" ? "rgbGen identityLighting" : "rgbGen lightingDiffuse")\n }\n\(glanz)}\n"
