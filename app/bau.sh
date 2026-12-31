@@ -2,7 +2,7 @@
 # Baut Quadverse.app nach dist/. Voraussetzung: make && make engine && make -C bspc
 # SIGN_ID="Developer ID Application: …" signiert für die Weitergabe, sonst nur für diesen Mac.
 set -e
-R=${0:a:h:h}; A=$R/dist/Quadverse.app; M=$A/Contents/MacOS; Z=$A/Contents/Resources; E=$R/engine/build/release-darwin-aarch64; V=${VERSION:-0.9.0}
+R=${0:a:h:h}; A=$R/dist/Quadverse.app; M=$A/Contents/MacOS; Z=$A/Contents/Resources; E=$R/engine/build/release-darwin-aarch64; V=${VERSION:-0.10.0}
 cd $R/app; swift build -c release --quiet
 rm -rf $A; mkdir -p $M $Z/licenses $A/Contents/Frameworks
 F=$A/Contents/Frameworks/Sparkle.framework; ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework $F; rm -rf $F/XPCServices $F/Versions/B/XPCServices   # die Dienste braucht nur eine App in der Sandbox
