@@ -4092,9 +4092,9 @@ static float DxWide( void ) {
 	return tan( cg.refdef.fov_y * M_PI / 360 ) / ( 0.75f * tan( 37.5f * M_PI / 180 ) );
 }
 
-// Mündung im Bild, auf 34 Einheiten Abstand herangeholt. Vorn, links und oben am Modell in Ruhe gemessen
+// Mündung im Bild, auf 34 Einheiten Abstand. Vorn, links und oben am Modell gemessen, die Schrotflinten im Rückstoß
 static void DxMuzzle( int weapon, vec3_t at ) {
-	static const vec3_t	muzzle[ARSENAL] = { [WP_ERA_SIDEARM] = { 50.6f, -7.8f, -9.6f }, [WP_MACHINEGUN] = { 40, -4.5f, -10.3f }, [WP_SHOTGUN] = { 49.6f, -9.6f, -9 }, [WP_ERA_SHOTGUN] = { 58.8f, -10.5f, -7.7f },
+	static const vec3_t	muzzle[ARSENAL] = { [WP_ERA_SIDEARM] = { 50.6f, -7.8f, -9.6f }, [WP_MACHINEGUN] = { 40, -4.5f, -10.3f }, [WP_SHOTGUN] = { 27.5f, -10.5f, -6 }, [WP_ERA_SHOTGUN] = { 30.2f, -12.6f, -2 },
 		[WP_RAILGUN] = { 81.2f, -5.1f, -12.9f }, [WP_LIGHTNING] = { 65.8f, -5, -6.7f } };
 	const float			*m = muzzle[weapon][0] ? muzzle[weapon] : muzzle[WP_MACHINEGUN], k = 34 / m[0] * DxWide();
 
