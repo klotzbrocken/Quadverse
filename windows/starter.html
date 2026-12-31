@@ -437,7 +437,7 @@ function allgemein() {
     t('Switch weapon on pickup', e.waffenwechsel ? 'A weapon you pick up is drawn at once.' : 'You keep your weapon until you change it. An empty one still changes by itself.', 'wechsel', an, 'waffenwechsel'),
     t('Music', e.musik ? 'The music of the originals plays during the match.' : 'No music. All other sounds stay.', 'musik', an, 'musik'),
     t('Hit sound', e.trefferton ? 'A short beep tells you that you hit someone.' : 'No beep when you hit someone, as in most of the originals.', 'trefferton', an, 'trefferton'),
-    !tragbar() && h('div', {}, h('h2', {}, 'Portable copy'), h('p', { class: 'g', style: 'font-size:14px;margin:4px 0 8px' }, 'One folder with everything inside, for example for a USB stick. It takes about 4 GB and runs on any PC with Windows 10 or 11. It contains parts of your games, so keep it to yourself.'), knopf('koffer', 'Make portable …', koffer)))
+    !tragbar() && h('div', {}, h('h2', {}, 'Portable copy'), h('p', { class: 'g', style: 'font-size:14px;margin:4px 0 8px' }, 'One folder with everything inside, for example for a USB stick. It takes up to 7 GB and runs on any PC with Windows 10 or 11. It contains parts of your games, so keep it to yourself.'), knopf('koffer', 'Make portable …', koffer)))
 }
 async function koffer() {
   try {

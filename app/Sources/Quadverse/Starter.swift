@@ -583,7 +583,7 @@ struct StarterView: View {
             }
             if l.start.koffer == nil {
                 VStack(alignment: .leading, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 6) { Text("Portable copy").font(.headline); Text("One app with everything inside, for example for a USB stick. It takes about 4 GB and runs on any Mac with Apple silicon. It contains parts of your games, so keep it to yourself.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    VStack(alignment: .leading, spacing: 6) { Text("Portable copy").font(.headline); Text("One app with everything inside, for example for a USB stick. It takes up to 7 GB and runs on any Mac with Apple silicon. It contains parts of your games, so keep it to yourself.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                     Button("Make portable …") {
                         let p = NSSavePanel(); p.allowedContentTypes = [.applicationBundle]; p.nameFieldStringValue = "Quadverse Portable.app"; p.message = "Where should the portable copy go?"; p.prompt = "Make portable"
                         if p.runModal() == .OK, let u = p.url { l.packe(nach: u) }

@@ -310,7 +310,7 @@ static BOOL bereite( void ) {				// danach liegt in `ordner` alles, was das Spie
 	SHCreateDirectoryExW( NULL, pfad( a, ordner, L"data\\baseq3" ), NULL );
 	if ( p.import ) {
 		loesche( neu ); loesche( alt );
-		if ( !swift( "--umwandeln", importZeile, f ) || f[0] ) { loesche( neu ); melde( f[0] ? f : "Converting your game data failed. Is there enough memory (4 GB) and disk space (4 GB) free?" ); return FALSE; }
+		if ( !swift( "--umwandeln", importZeile, f ) || f[0] ) { loesche( neu ); melde( f[0] ? f : "Converting your game data failed. Is there enough memory (4 GB) and disk space (7 GB) free?" ); return FALSE; }
 		toene( neu );
 		if ( !botwege( neu, f, sizeof( f ) ) ) { loesche( neu ); melde( f ); return FALSE; }
 		MoveFileExW( fertig, alt, 0 );

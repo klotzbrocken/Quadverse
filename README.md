@@ -152,7 +152,7 @@ Requires a Mac with Apple silicon and macOS 14 or later.
 
    If the program files of Unreal Tournament (such as `Botpack.u`) are inside `UnrealTournament.app` or `UT2004.app`, or those of Unreal inside `Unreal.app`, keep that app in Applications. Quadverse looks there too.
 
-3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes two to four minutes and about 4 GB of disk space with all eighteen games.
+3. Pick your era and a game mode, then press **Play**. The tiles below show the arena, the bots and the rules; click one to change it. The first start converts the data, which takes up to about ten minutes and up to 7 GB of disk space with all eighteen games.
 
 New versions: open **Settings**, **About** and press **Check now**, or let Quadverse look once a day. It asks GitHub and installs nothing without your OK.
 
@@ -164,13 +164,13 @@ Requires Windows 10 or 11 (64 bit), a graphics card with a current Vulkan driver
 
 1. Download the Windows zip from [Releases](https://github.com/klotzbrocken/Quadverse/releases) and unpack the whole folder.
 2. Start `Quadverse.exe`. It is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**, if you trust the download.
-3. Choose your game files as in the table above and press **Play**. The first start converts the data, which takes a few minutes and about 4 GB of disk space. The voices and music of Elite Force II need the MP3 decoder of Windows; the N editions lack it, and that era then has no voices and no music.
+3. Choose your game files as in the table above and press **Play**. The first start converts the data, which takes up to about 15 minutes and up to 7 GB of disk space with all eighteen games. The voices and music of Elite Force II need the MP3 decoder of Windows; the N editions lack it, and that era then has no voices and no music.
 
 The launcher opens in a window of Microsoft Edge or Chrome and talks only to your own PC. Converted data and settings are in `%LOCALAPPDATA%\Quadverse`. The Windows version is new and has so far been tested under CrossOver on a Mac, not on a wide range of PCs.
 
 ### Portable copy
 
-**Settings**, **General**, **Make portable …** writes a copy with everything inside, for example to a USB stick: one app on the Mac, one folder on Windows. It takes about 4 GB, needs no installation and no original game files, and starts without converting anything. A Mac makes a copy for Macs with Apple silicon, a Windows PC one for Windows.
+**Settings**, **General**, **Make portable …** writes a copy with everything inside, for example to a USB stick: one app on the Mac, one folder on Windows. It takes up to 7 GB, needs no installation and no original game files, and starts without converting anything. A Mac makes a copy for Macs with Apple silicon, a Windows PC one for Windows.
 
 - The games are fixed. To add one, make a new copy.
 - On the Mac the copy also runs from a write-protected drive. Settings are kept on each Mac in `~/Library/Application Support/Quadverse Portable/`. On Windows they are kept in the `portable` folder of the copy, so the drive must be writable.
