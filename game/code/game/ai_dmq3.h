@@ -126,6 +126,7 @@ int BotFollowNoise(bot_state_t *bs);
 int BotGuardPost(bot_state_t *bs, bot_goal_t *goal);
 int BotEscortGoal(bot_state_t *bs, bot_goal_t *goal);
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal);
+int BotSearchFlag(bot_state_t *bs, bot_goal_t *goal);
 int BotEnemyFlagGoal(bot_state_t *bs, bot_goal_t *goal);
 int BotWaitForMates(bot_state_t *bs);
 //returns entity visibility in the range [0, 1]

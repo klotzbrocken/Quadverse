@@ -11,6 +11,7 @@
 #include "../game/code/botlib/be_ai_weap.h"
 #include "../game/code/game/ai_main.h"
 #include "../game/code/game/ai_dmq3.h"
+#include "../game/code/game/inv.h"
 
 void dllEntry( intptr_t (QDECL *)( intptr_t arg, ... ) );
 extern float floattime;
@@ -18,12 +19,21 @@ static gclient_t clients[2];
 static bot_state_t bs;
 static playerState_t *ps = &bs.cur_ps;
 static int fehler, wunsch, gang, abstand;
+static bot_goal_t ziele[3], oben;
+static int vorschlag, angebot, stapel, weg[4];
+int BotGetItemLongTermGoal( bot_state_t *bs, int tfl, bot_goal_t *goal );
 static intptr_t QDECL Engine( intptr_t was, ... ) {
 	intptr_t a[7]; va_list l; va_start( l, was ); for ( int i = 0; i < 7; i++ ) a[i] = va_arg( l, intptr_t ); va_end( l );
 	if ( was == G_ERROR ) { printf( "FEHL G_Error: %s\n", (char *)a[0] ); exit( 1 ); }
 	if ( was == G_TRACE ) { trace_t *t = (trace_t *)a[0]; memset( t, 0, sizeof( *t ) ); t->fraction = gang ? 0.5f : 1; t->entityNum = ENTITYNUM_NONE; }
 	if ( was == BOTLIB_AI_CHOOSE_BEST_FIGHT_WEAPON ) return wunsch;
 	if ( was == BOTLIB_AAS_ENTITY_INFO ) { aas_entityinfo_t *e = (aas_entityinfo_t *)a[1]; memset( e, 0, sizeof( *e ) ); e->valid = qtrue; e->number = 1; e->origin[0] = abstand; }
+	// Was die Botbibliothek vorschlägt, der Reihe nach, und was auf dem Stapel liegt
+	if ( was == BOTLIB_AI_CHOOSE_LTG_ITEM ) { if ( vorschlag >= angebot ) return 0; oben = ziele[vorschlag++]; return stapel = 1; }
+	if ( was == BOTLIB_AI_POP_GOAL ) stapel = 0;
+	if ( was == BOTLIB_AI_PUSH_GOAL ) { oben = *(bot_goal_t *)a[1]; stapel = 1; }
+	if ( was == BOTLIB_AI_GET_TOP_GOAL ) { if ( stapel ) *(bot_goal_t *)a[1] = oben; return stapel; }
+	if ( was == BOTLIB_AAS_AREA_TRAVEL_TIME_TO_GOAL_AREA ) return a[2] && a[0] == 0 ? weg[a[2]] : 2000;
 	return 0;
 }
 static void Pruefe( const char *name, int ist, int soll ) { if ( ist != soll ) { printf( "FEHL %-52s %d (soll %d)\n", name, ist, soll ); fehler++; } }
@@ -34,6 +44,17 @@ static int Kampf( float ab, int folge[40] ) {	// ein Kampf von 24 Sekunden, der 
 	int n = 0; srand( 7 ); floattime = ab; Neu( ERA_HL, WP_ROCKET_LAUNCHER );
 	for ( int i = 0; i < 40; i++ ) { folge[i] = Waehlt( 500 + 450 * sin( i * 0.4 ) ) | ( clients[0].botAlt << 8 ); n += i && ( folge[i] & 255 ) != ( folge[i - 1] & 255 ); }
 	return n;
+}
+static void Fund( int i, const char *name, int weit ) {
+	gentity_t *e = &g_entities[100 + i]; int k = 1;
+	while ( strcmp( bg_itemlist[k].classname, name ) ) k++;
+	memset( e, 0, sizeof( *e ) ); e->inuse = qtrue; e->item = &bg_itemlist[k]; e->s.modelindex = k; weg[i + 1] = weit;
+	memset( &ziele[i], 0, sizeof( ziele[i] ) ); ziele[i].entitynum = 100 + i; ziele[i].areanum = i + 1; ziele[i].number = i + 1; ziele[i].flags = GFL_ITEM;
+}
+static int Holt( int leben, int schuss, int waffen ) {
+	bot_goal_t g; floattime += 100; Neu( ERA_Q3, WP_MACHINEGUN ); ps->stats[STAT_WEAPONS] = waffen & ( ( 1 << WP_GRAPPLING_HOOK ) - 1 ) & ~1; ps->stats[STAT_HEALTH] = bs.inventory[INVENTORY_HEALTH] = leben; ps->stats[STAT_MAX_HEALTH] = 100;
+	for ( int i = WP_MACHINEGUN; i < WP_NUM_WEAPONS; i++ ) ps->ammo[i] = schuss; bs.enemy = -1; stapel = vorschlag = 0; angebot = 3;
+	return BotGetItemLongTermGoal( &bs, TFL_DEFAULT, &g ) ? g.entitynum - 100 : -1;
 }
 
 int main( void ) {
@@ -60,7 +81,15 @@ int main( void ) {
 	Kampf( 100, eins ); for ( int i = 1; i <= 16; i++ ) { Kampf( 100 + 2 * i, zwei ); level.time = 2000 * i; if ( memcmp( eins, zwei, sizeof( eins ) ) ) Pruefe( "Kampf verschoben um Sekunden", 2 * i, 0 ); }
 	if ( Kampf( 100, eins ) > 6 ) Pruefe( "Wechsel in einem Kampf", Kampf( 100, eins ), 6 );
 
+	// Was der Bot holt: seine Lage entscheidet, nicht die Reihenfolge der Bibliothek
+	bg_arsenal = ORIGINAL; bg_eraHealth = 1; Fund( 0, "weapon_railgun", 300 ); Fund( 1, "item_health", 300 ); Fund( 2, "ammo_bullets", 300 );
+	Pruefe( "26 Leben, brauchbare Waffen: Medikit", Holt( 26, 40, -1 ), 1 ); Pruefe( "gesund, nur die Startwaffe: Waffe", Holt( 100, 40, 1 << WP_GAUNTLET | 1 << WP_MACHINEGUN ), 0 );
+	Fund( 0, "item_armor_shard", 300 ); Pruefe( "gesund, fast leer: Munition", Holt( 100, 1, -1 ), 2 );
+	weg[2] = 3000; Fund( 0, "item_health", 50 ); Pruefe( "nah und weit gleich gut: der nahe", Holt( 26, 40, -1 ), 0 );
+	Fund( 1, "ammo_bullets", 300 ); Pruefe( "gesund: kein Medikit, auch wenn es vorgeschlagen wird", Holt( 100, 40, -1 ) != 0, 1 );
+	gametype = GT_CTF; Pruefe( "CTF nimmt den Vorschlag der Bibliothek", Holt( 100, 40, -1 ), 0 ); gametype = GT_FFA;
+
 	if ( fehler ) return 1;
-	printf( "ok    Waffenwahl der Bots\n" );
+	printf( "ok    Waffenwahl und Fundwahl der Bots\n" );
 	return 0;
 }

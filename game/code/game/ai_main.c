@@ -952,6 +952,8 @@ static void BotTrace(bot_state_t *bs, int time, int msec) {
 	t->next = time + 1000;
 	G_LogPrintf("Bot: %i %i %g %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i\n", time, bs->client, bs->settings.skill, cl->ps.generic1, cl->ps.weapon,
 		cl->accuracy_shots, cl->accuracy_hits, t->alive, t->stand, t->fight, t->fightstand, t->turns, t->fightturns, t->fast, t->steps, t->longstep, t->changes, t->wasted);
+	for (i = 2, move = 0; i < 16; i++) if (Era_BotCan(&cl->ps, i)) move++;
+	G_LogPrintf("State: %i %i %i %i %i\n", time, bs->client, cl->ps.stats[STAT_HEALTH], (int) move, fight);
 	for (i = 0; i < 32; i++) {
 		if (!spur_arms[bs->client][i].shots && !spur_arms[bs->client][i].hits) continue;
 		G_LogPrintf("Arms: %i %i %i %i %i\n", bs->client, cl->ps.generic1, i, spur_arms[bs->client][i].shots, spur_arms[bs->client][i].hits);

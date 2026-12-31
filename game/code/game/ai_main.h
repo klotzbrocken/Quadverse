@@ -214,6 +214,7 @@ typedef struct bot_state_s
 	float gun_time, gun_check, fight_time;			//chosen when, next look at the distance, last time it had an enemy
 	int special; float special_time, special_next;	//one of the rarer weapons for a while, until when, when it may think of one again
 	float alt_time, alt_next;						//uses the second fire until then, may start again after that
+	float look_time;								//when it next notes what it has looked at
 	float matewait_time;							//waits until then for the attackers behind
 	float strafe_duration;							//how long the bot keeps on to one side
 	float notblocked_time;							//last time the bot was not blocked

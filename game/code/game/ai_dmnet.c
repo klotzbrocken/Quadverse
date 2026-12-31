@@ -276,10 +276,119 @@ int BotReachedGoal(bot_state_t *bs, bot_goal_t *goal) {
 
 /*
 ==================
+Quadverse: what to fetch next
+
+The bot library weighs every item with what it was worth in Quake III. In a deathmatch the bot compares its proposal with the next two:
+what does it really gain from it in its era, how long is the way, is there something else close to it, is the enemy it just saw there?
+It knows where things lie, not whether they are there right now.
+==================
+*/
+#define PLAN_ITEMS	3
+#define PLAN_LEAD	8		//points another one must be better than what the library proposes
+
+static struct {
+	int number;				//the goal
+	float time;
+	int failed, failures;	//the goal it did not get to, how often in a row
+	int end;				//how it ended, 0: something came between
+} plans[MAX_CLIENTS];
+
+static float BotAmmoWorth(playerState_t *ps, int pools) {
+	int weapon, pool, cost;
+	float left, best = 0.08;	//for a weapon it does not have yet
+
+	for (weapon = WP_GAUNTLET + 1; weapon < 16; weapon++) {
+		if (!(ps->stats[STAT_WEAPONS] & (1 << weapon))) continue;
+		pool = BG_EraPool(weapon, ps->generic1, &cost);
+		if (!(pools & (1 << pool)) || ps->ammo[pool] < 0) continue;
+		left = 1 - Com_Clamp(0, 1, (float) ps->ammo[pool] / MAX(1, BG_EraLimit(ps, pool)));
+		best = MAX(best, left * left * 0.5 + (left > 0.9 ? 0.3 : 0));
+	}
+	return best;
+}
+
+//0: no use, 1: nothing is more urgent
+static float BotItemWorth(bot_state_t *bs, gentity_t *ent) {
+	playerState_t *ps = &bs->cur_ps;
+	int era = ps->generic1, health = ps->stats[STAT_HEALTH], index, gun, cost, ready, weapon;
+	float gain;
+
+	if (!ent->inuse || !ent->item) return 0.3;	//a place to look at
+	if (!BG_CanItemBeGrabbed(g_gametype.integer, &ent->s, ps)) return 0;
+	index = ent->s.modelindex;
+	switch (ent->item->giType) {
+		case IT_HEALTH:
+			gain = BG_EraItems(era) ? BG_EraAmount(era, index) : ent->item->quantity;
+			if (ent->item->quantity != 5 && ent->item->quantity != 100) gain = MIN(gain, 100 - health);
+			return Com_Clamp(0.02, 1, gain * (0.005 + 0.045 * Com_Clamp(0, 1, 1 - health * 0.01)));
+		case IT_ARMOR:
+			gain = BG_EraItems(era) ? BG_EraPickArmor(ps, index, ent->s.generic1, &cost) - ps->stats[STAT_ARMOR] : ent->item->quantity;
+			return Com_Clamp(0.02, 1, gain * 0.006);
+		case IT_WEAPON:
+		case IT_AMMO:
+			gun = BG_EraItemGun(ent->item->giType, ent->item->giTag, era, ps->stats[STAT_WEAPONS]);
+			if (gun && !(ps->stats[STAT_WEAPONS] & (1 << gun))) {
+				for (ready = 0, weapon = WP_GAUNTLET + 1; weapon < 16; weapon++) if (Era_BotCan(ps, weapon)) ready++;
+				return ready < 2 ? 1 : ready == 2 ? 0.7 : 0.45;
+			}
+			return BotAmmoWorth(ps, gun ? 1 << BG_EraPool(gun, era, &cost) : BG_EraAmmoPools(ent->item->giTag, era));
+		case IT_POWERUP:
+			return 1;
+		default:
+			return 0.4;
+	}
+}
+
+static int BotChooseItem(bot_state_t *bs, int tfl) {
+	bot_goal_t goals[PLAN_ITEMS];
+	float worth[PLAN_ITEMS], value[PLAN_ITEMS], next, danger;
+	int way[PLAN_ITEMS], num, i, j, t, best = 0;
+
+#ifdef SPUR
+	G_LogPrintf("End: %i %i %i\n", level.time, bs->client, plans[bs->client].end);
+#endif
+	//a fight came between: the item still lies there, as far as the bot knows
+	if (!plans[bs->client].end && plans[bs->client].number && plans[bs->client].time <= FloatTime() && plans[bs->client].time > FloatTime() - 25) trap_BotSetAvoidGoalTime(bs->gs, plans[bs->client].number, 0);
+	for (num = 0; num < PLAN_ITEMS; num++) {
+		//what it has proposed is out of the running for the next time
+		if (!trap_BotChooseLTGItem(bs->gs, bs->origin, bs->inventory, tfl)) break;
+		trap_BotGetTopGoal(bs->gs, &goals[num]);
+		trap_BotPopGoal(bs->gs);
+		worth[num] = BotItemWorth(bs, &g_entities[goals[num].entitynum]);
+		way[num] = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, goals[num].areanum, tfl);
+	}
+	if (!num) return qfalse;
+	for (i = 0; i < num; i++) {
+		for (j = 0, next = 0; j < num; j++) {
+			if (j == i) continue;
+			t = trap_AAS_AreaTravelTimeToGoalArea(goals[i].areanum, goals[i].origin, goals[j].areanum, tfl);
+			if (t && t < 600) next = MAX(next, worth[j] * (1 - t / 600.0));
+		}
+		//where it saw the last enemy
+		danger = 0;
+		if (bs->enemyvisible_time > FloatTime() - 6) danger = Com_Clamp(0, 1, 1 - Distance(goals[i].origin, bs->lastenemyorigin) / 700) * Com_Clamp(0.2, 1, 1.4 - bs->inventory[INVENTORY_HEALTH] * 0.01);
+		value[i] = worth[i] <= 0 ? -100 : 40 * worth[i] + 15 * next - 25 * danger - 15 * Com_Clamp(0, 1, way[i] / 600.0) + (i ? 0 : PLAN_LEAD);
+		if (value[i] > value[best]) best = i;
+	}
+	for (i = 0; i < num; i++) if (i != best) trap_BotSetAvoidGoalTime(bs->gs, goals[i].number, way[i] * 0.009);	//it was there for the taking
+	trap_BotPushGoal(bs->gs, &goals[best]);
+	plans[bs->client].number = goals[best].number;
+	plans[bs->client].time = FloatTime();
+	plans[bs->client].end = 0;
+#ifdef SPUR
+	G_LogPrintf("Goal: %i %i %i %i %i\n", level.time, bs->client, goals[best].entitynum, (int) (worth[best] * 100), best);
+#endif
+	return qtrue;
+}
+
+/*
+==================
 BotGetItemLongTermGoal
 ==================
 */
 int BotGetItemLongTermGoal(bot_state_t *bs, int tfl, bot_goal_t *goal) {
+	qboolean plan = gametype < GT_TEAM && !g_rocketArena.integer;
+
 	//if the bot has no goal
 	if (!trap_BotGetTopGoal(bs->gs, goal)) {
 		//BotAI_Print(PRT_MESSAGE, "no ltg on stack\n");
@@ -289,6 +398,25 @@ int BotGetItemLongTermGoal(bot_state_t *bs, int tfl, bot_goal_t *goal) {
 	else if (BotReachedGoal(bs, goal)) {
 		BotChooseWeapon(bs);
 		bs->ltg_time = 0;
+		plans[bs->client].failures = 0;
+		plans[bs->client].end = trap_BotTouchingGoal(bs->origin, goal) ? 1 : 2;
+	}
+	else if (plan && (goal->flags & GFL_ITEM) && goal->number == plans[bs->client].number) {
+		//it did not get there: after the second time something else for a while
+		if (bs->ltg_time < FloatTime()) {
+			plans[bs->client].failures = plans[bs->client].failed == goal->number ? plans[bs->client].failures + 1 : 1;
+			plans[bs->client].failed = goal->number;
+			plans[bs->client].end = 3;
+			if (plans[bs->client].failures > 1) {
+				trap_BotSetAvoidGoalTime(bs->gs, goal->number, 45);
+				plans[bs->client].failures = 0;
+			}
+		}
+		//it does not need that any more
+		else if (plans[bs->client].time < FloatTime() - 1.2 && BotItemWorth(bs, &g_entities[goal->entitynum]) <= 0) {
+			bs->ltg_time = 0;
+			plans[bs->client].end = 4;
+		}
 	}
 	//if it is time to find a new long term goal
 	if (bs->ltg_time < FloatTime()) {
@@ -297,7 +425,7 @@ int BotGetItemLongTermGoal(bot_state_t *bs, int tfl, bot_goal_t *goal) {
 		//BotAI_Print(PRT_MESSAGE, "%s: choosing new ltg\n", ClientName(bs->client, netname, sizeof(netname)));
 		//choose a new goal
 		//BotAI_Print(PRT_MESSAGE, "%6.1f client %d: BotChooseLTGItem\n", FloatTime(), bs->client);
-		if (trap_BotChooseLTGItem(bs->gs, bs->origin, bs->inventory, tfl)) {
+		if (plan ? BotChooseItem(bs, tfl) : trap_BotChooseLTGItem(bs->gs, bs->origin, bs->inventory, tfl)) {
 			/*
 			char buf[128];
 			//get the goal at the top of the stack
@@ -854,7 +982,7 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			if (bs->teamgoal_time < FloatTime()) {
 				bs->ltgtype = 0;
 			}
-			if (BotLostFlag(bs, goal)) return qtrue;
+			if (BotLostFlag(bs, goal) || BotSearchFlag(bs, goal)) return qtrue;
 			BotAlternateRoute(bs, goal);
 			return qtrue;
 		}

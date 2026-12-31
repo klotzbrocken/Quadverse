@@ -491,26 +491,6 @@ void BotRefuseOrder(bot_state_t *bs) {
 
 /*
 ==================
-BotStandoffHunter
-
-Both flags have been gone for a while and the bot is one of those who look for the own one
-==================
-*/
-static qboolean BotStandoffHunter(bot_state_t *bs) {
-	gentity_t *ent;
-	int i, n;
-
-	if (!bs->standoff_time || bs->standoff_time > FloatTime() - 15) return qfalse;
-	for (i = 0, n = 0; i < bs->client; i++) {
-		ent = &g_entities[i];
-		if (ent->inuse && ent->client && ent->client->sess.sessionTeam == BotTeam(bs) &&
-				!ent->client->ps.powerups[PW_REDFLAG] && !ent->client->ps.powerups[PW_BLUEFLAG]) n++;
-	}
-	return !(n & 1);
-}
-
-/*
-==================
 Quadverse: how a team plays together in Capture the Flag
 
 Every bot works out on its own who does what, from what the whole team knows, so there is no need for orders. A human gets no
@@ -519,12 +499,15 @@ A team knows where its own players and the flag they carry are. Of its own flag 
 ==================
 */
 extern bot_state_t *botstates[MAX_CLIENTS];
+int BotPointAreaNum(vec3_t origin);
+static void BotLookAround(bot_state_t *bs);
 
 typedef struct {
 	float time;		//when one of the team last saw the own flag away from home
 	int area;
 	vec3_t origin;
 	int carrier;	//who had it, -1: it lay on the ground
+	float seen;		//like time, but stays when the place is out of date
 } flagsight_t;
 static flagsight_t flagsight[2];
 
@@ -573,18 +556,19 @@ static void BotWatchFlag(bot_state_t *bs) {
 	flagsight_t *sight = &flagsight[team == TEAM_BLUE];
 	gentity_t *ent;
 
-	if (sight->time > FloatTime()) sight->time = 0;	//from the match before
+	if (sight->seen > FloatTime()) sight->time = sight->seen = 0;	//from the match before
 	if (!Team_FlagAway(team)) {
 		sight->time = 0;
 		return;
 	}
 	if (BotIsDead(bs)) return;
+	BotLookAround(bs);
 	carrier = BotFlagCarrier(pw);
 	ent = carrier >= 0 ? &g_entities[carrier] : BotDroppedFlag(pw);
 	if (!ent || BotEntityVisible(bs->entitynum, bs->eye, bs->viewangles, 120, ent->s.number) <= 0) return;
 	area = BotPointAreaNum(ent->r.currentOrigin);
 	if (!area || !trap_AAS_AreaReachability(area)) return;
-	sight->time = FloatTime();
+	sight->time = sight->seen = FloatTime();
 	sight->area = area;
 	sight->carrier = carrier;
 	VectorCopy(ent->r.currentOrigin, sight->origin);
@@ -594,23 +578,113 @@ static void BotWatchFlag(bot_state_t *bs) {
 ==================
 BotLostFlag
 
-Where the own flag was last seen. If both teams have waited for long, some go and look for it and find it
+Where the own flag was last seen
 ==================
 */
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal) {
 	flagsight_t *sight = &flagsight[BotTeam(bs) == TEAM_BLUE];
-	int pw = BotTeam(bs) == TEAM_RED ? PW_REDFLAG : PW_BLUEFLAG, carrier;
-	gentity_t *ent;
 
 	if (sight->time && (sight->carrier < 0 || sight->time > FloatTime() - FLAGSIGHT_TIME)) {
 		//nobody lies there any more once a bot stands at the place
 		if (Distance(bs->origin, sight->origin) > 100 || sight->time > FloatTime() - 1) return BotGoalAt(goal, sight->origin, sight->area, sight->carrier);
 		sight->time = 0;
 	}
-	if (!BotStandoffHunter(bs)) return qfalse;
-	carrier = BotFlagCarrier(pw);
-	ent = carrier >= 0 ? &g_entities[carrier] : BotDroppedFlag(pw);
-	return ent && BotGoalAt(goal, ent->r.currentOrigin, BotPointAreaNum(ent->r.currentOrigin), ent->s.number);
+	return qfalse;
+}
+
+/*
+==================
+BotSearchFlag
+
+Both flags have been gone for a while and nobody sees the own one. Those who are to bring it back look at one place after the other:
+one starts from the last trace, the others from the enemy base, where a carrier waits. What one of them has looked at the others leave
+out for a while, and the longer it takes the farther they go. They do not know more than a human would.
+==================
+*/
+#define MAX_PLACES	96
+static struct {
+	bot_goal_t goal;
+	float looked[2];	//when somebody of the team was last there
+} places[MAX_PLACES];
+static int numplaces, placestime;
+static struct {
+	int place;			//counted from 1
+	float time;			//gives up then
+} searches[MAX_CLIENTS];
+
+static void BotSetupPlaces(void) {
+	gentity_t *ent;
+	int i, k;
+
+	placestime = level.startTime;
+	numplaces = 0;
+	memset(searches, 0, sizeof(searches));
+	for (i = MAX_CLIENTS; i < level.num_entities && numplaces < MAX_PLACES; i++) {
+		ent = &g_entities[i];
+		if (!ent->inuse || !ent->item || (ent->flags & FL_DROPPED_ITEM)) continue;
+		for (k = 0; k < numplaces && Distance(places[k].goal.origin, ent->r.currentOrigin) > 250; k++) ;
+		if (k < numplaces || !BotGoalAt(&places[numplaces].goal, ent->r.currentOrigin, BotPointAreaNum(ent->r.currentOrigin), 0)) continue;
+		places[numplaces].looked[0] = places[numplaces].looked[1] = 0;
+		numplaces++;
+	}
+}
+
+//the places this bot has just looked at
+static void BotLookAround(bot_state_t *bs) {
+	int team = BotTeam(bs) == TEAM_BLUE, i;
+	vec3_t spot;
+	trace_t tr;
+
+	if (placestime != level.startTime || !numplaces) BotSetupPlaces();
+	if (bs->look_time > FloatTime() && bs->look_time < FloatTime() + 1) return;
+	bs->look_time = FloatTime() + 0.4;
+	for (i = 0; i < numplaces; i++) {
+		if (Distance(bs->origin, places[i].goal.origin) > 600) continue;
+		VectorCopy(places[i].goal.origin, spot);
+		spot[2] += 24;
+		trap_Trace(&tr, bs->eye, NULL, NULL, spot, bs->entitynum, MASK_SOLID);
+		if (tr.fraction == 1) places[i].looked[team] = FloatTime();
+	}
+}
+
+int BotSearchFlag(bot_state_t *bs, bot_goal_t *goal) {
+	int team = BotTeam(bs) == TEAM_BLUE, i, k, way, off, cost, bestcost = 0x7fffffff, first = 1, wait;
+	bot_goal_t *home = BotEnemyFlag(bs), *own;
+	flagsight_t *sight = &flagsight[team];
+
+	if (!bs->standoff_time || bs->standoff_time > FloatTime() - 8 || !numplaces) return qfalse;
+	own = searches[bs->client].place ? &places[searches[bs->client].place - 1].goal : NULL;
+	if (own && searches[bs->client].time > FloatTime() && searches[bs->client].time < FloatTime() + 16 &&
+			places[searches[bs->client].place - 1].looked[team] < FloatTime() - 2) {
+		memcpy(goal, own, sizeof(bot_goal_t));
+		return qtrue;
+	}
+	for (i = 0; i < bs->client; i++) {
+		if (botstates[i] && botstates[i]->inuse && botstates[i]->ltgtype == LTG_RETURNFLAG && BotSameTeam(bs, i) && !BotIsDead(botstates[i])) first = 0;
+	}
+	wait = FloatTime() - MAX(bs->standoff_time, sight->seen);
+	searches[bs->client].place = 0;
+	for (i = 0; i < numplaces; i++) {
+		way = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, places[i].goal.areanum, TFL_DEFAULT);
+		if (!way) continue;
+		//how far a carrier would have to go to get there
+		if (first && sight->seen > bs->standoff_time - 20) off = trap_AAS_AreaTravelTimeToGoalArea(sight->area, sight->origin, places[i].goal.areanum, TFL_DEFAULT);
+		else off = trap_AAS_AreaTravelTimeToGoalArea(home->areanum, home->origin, places[i].goal.areanum, TFL_DEFAULT);
+		if (!off) off = 2000;
+		cost = way + off * (wait < 15 ? 3 : wait < 40 ? 2 : 1);
+		if (places[i].looked[team]) cost += 60 * MAX(0, 30 - (FloatTime() - places[i].looked[team]));
+		for (k = 0; k < level.maxclients; k++) {
+			if (k != bs->client && searches[k].place && searches[k].time > FloatTime() && BotSameTeam(bs, k) &&
+				Distance(places[searches[k].place - 1].goal.origin, places[i].goal.origin) < 700) cost += 800;
+		}
+		if (cost >= bestcost) continue;
+		bestcost = cost;
+		searches[bs->client].place = i + 1;
+	}
+	if (!searches[bs->client].place) return qfalse;
+	searches[bs->client].time = FloatTime() + 15;
+	memcpy(goal, &places[searches[bs->client].place - 1].goal, sizeof(bot_goal_t));
+	return qtrue;
 }
 
 /*
