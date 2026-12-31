@@ -17,6 +17,7 @@ if (8...21).contains(args.count), args[1] == "--import" {   // leerer Name: ohne
 }
 if args.count == 2, args[1] == "--test" {
     func pruef(_ ok: Bool, _ was: String) { print(ok ? "ok    " : "FAILED", was); if !ok { exit(1) } }
+    pruef(Set(Spiel.allCases.map(\.titel)).count == Spiel.allCases.count, "every game has its own title")
     var vier = Einstellungen(); vier.daten.doom = "/a"; vier.daten.q1 = "/b"; vier.daten.q2 = "/c"; vier.daten.q3 = "/d"
     func aeren(_ ich: Spiel, _ b: [Spiel?]) -> [Int] { var e = vier; e.aera = ich; e.bots = b.map { .init(aera: $0) }; return e.botAeren.map(\.rawValue) }
     pruef(aeren(.doom, [nil, nil, nil]) == [1, 2, 3], "three automatic bots take the other eras")
