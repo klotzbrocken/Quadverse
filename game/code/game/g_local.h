@@ -299,6 +299,8 @@ struct gclient_s {
 	int			slipTime, slipPools, found, rail;	// rail: holds a railgun its era does not know. slipstream: last change, ammo pools already handed out (bits)
 	qboolean	toolHeld, toolSpent;	// Haken und Scheibe: Taste liegt unten, dieser Druck hat schon etwas bewirkt
 	int			toolTime, toolNext, botToolNext, botTool;	// seit wann, wann wieder; botTool: 1 Bot hält die Taste, 2 springt, 3 holt zurück
+	float		sprintUsed;		// Enemy Territory: verbrauchte Ausdauer beim Verlassen der Ära
+	int			sprintTime;
 	vec3_t		toolDir, toolSaved;	// Zielrichtung eines Bots; was in grapplePoint stand, bevor der Haken es brauchte
 	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
 	struct { int era, weapon, weapons, rail, found, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet

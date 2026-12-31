@@ -2106,8 +2106,8 @@ static void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int othe
 
 	// generate the "random" spread pattern
 	for ( i = 0 ; i < BG_EraPellets( weapon, era ) ; i++ ) {
-		r = Q_crandom( &seed ) * spreadR * 16;
-		u = Q_crandom( &seed ) * spreadU * 16;
+		r = BG_EraScatter( era, &seed ) * spreadR * 16;
+		u = BG_EraScatter( era, &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, forward, end);
 		VectorMA (end, r, right, end);
 		VectorMA (end, u, up, end);

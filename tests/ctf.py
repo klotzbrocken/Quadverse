@@ -1,5 +1,5 @@
 """Capture the Flag: Bots gegen Bots, vier gegen vier, ohne Bild und im Zeitraffer. Eine Map gilt als fertig, wenn beide Teams Flaggen
-erobern, keines mehr als 60 % davon holt und niemand haengen bleibt.
+erobern, keines mehr als 60 % davon holt und niemand haengen bleibt. WENIG: unter zehn Toren, laenger spielen lassen.
 Vorher: make OUT=<Ordner> ZIEL="-arch arm64 -DSPUR" (die Mitschrift der Orte steckt nur in diesem Bau).
 Aufruf: ctf.py <Datenordner> <Ordner mit dem Bau> <Minuten je Partie> <Partien je Map> <Map> ... [cvar=wert ...]
 Mit SERVER=<Messserver> (siehe tests/bots.py) rechnet das Spiel mit 16 ms je Schritt wie beim Spieler und braucht je Partie nur Sekunden.
@@ -52,16 +52,16 @@ def werte(log):
     if len(fahne)==2:   # Anteil der Zeit in der gegnerischen Haelfte
         F={f:sorted(p)[len(p)//2] for f,p in fahne.items()}; n['vorn']=sum(math.dist(o,F[te])>math.dist(o,F[3-te]) for te,o in alle if te in F)
     return n,(ende-start)/60000,sorted(wo.items(),key=lambda x:-len(x[1]))[:4]
-schlecht=0
+schlecht=0; print(f"{MIN:g} Minuten je Partie, {'16 ms' if SERVER else '50 ms'} je Schritt, {N} Partien je Map")
 with cf.ThreadPoolExecutor(int(os.environ.get('JOBS',6))) as ex: laeufe=list(ex.map(partie,[(m,n) for m in MAPS for n in range(N)]))
 for karte in MAPS:
     g=Counter(); mi=0; orte=[]
     for k,nr,log in laeufe:
         if k!=karte: continue
-        if not os.path.exists(log): print(karte,'startet nicht:',log); continue
+        if not os.path.exists(log): print('FAILED',karte,'startet nicht:',log); schlecht+=1; continue
         n,m,o=werte(log); g+=n; mi+=m; orte+=o
     t=g['capture'] or 1; mehr=max(g['tor1'],g['tor2'])/t; steht=g['steht']/max(1,g['sek'])
-    # so wenige Tore koennen auch bei gleich starken Seiten schief ausgehen: zwei Standardabweichungen Spielraum
-    gut=g['tor1'] and g['tor2'] and mehr<=.6+1/math.sqrt(t) and steht<.05 and not g['faellt']; schlecht+=not gut
-    print(f"{'ok    ' if gut else 'FAILED'} {karte:16} {mi:5.0f} min  rot {g['tor1']:3} blau {g['tor2']:3} ({mehr:.0%})  genommen {g['take']:3} an {g['capture']/max(1,g['capture']+g['return']):3.0%} dabei {g['dabei']/max(1,g['traegt']):3.0%} zurueck {g['return']:3}  vorn {g['vorn']/max(1,g['sek']):.0%}  Tode {g['kill']} (Welt {g['welt']})  Haken {g['tool0']} Wurf {g['tool3']} Sprung {g['tool-1']} (zurueck {g['tool4']}, eng {g['tool5']})  faellt {g['faellt']}  steht {steht:.1%} {[(p,len(i)) for p,i in sorted(orte,key=lambda x:-len(x[1]))[:3]]}",flush=True)
+    # so wenige Tore koennen auch bei gleich starken Seiten schief ausgehen: zwei Standardabweichungen Spielraum. Unter zehn Toren sagt das nichts
+    wenig=g['capture']<10; gut=not wenig and g['tor1'] and g['tor2'] and mehr<=.6+1/math.sqrt(t) and steht<.05 and not g['faellt']; schlecht+=not gut
+    print(f"{'ok    ' if gut else 'WENIG ' if wenig else 'FAILED'} {karte:16} {mi:5.0f} min  rot {g['tor1']:3} blau {g['tor2']:3} ({mehr:.0%})  genommen {g['take']:3} an {g['capture']/max(1,g['capture']+g['return']):3.0%} dabei {g['dabei']/max(1,g['traegt']):3.0%} zurueck {g['return']:3}  vorn {g['vorn']/max(1,g['sek']):.0%}  Tode {g['kill']} (Welt {g['welt']})  Haken {g['tool0']} Wurf {g['tool3']} Sprung {g['tool-1']} (zurueck {g['tool4']}, eng {g['tool5']})  faellt {g['faellt']}  steht {steht:.1%} {[(p,len(i)) for p,i in sorted(orte,key=lambda x:-len(x[1]))[:3]]}",flush=True)
 sys.exit(schlecht>0)

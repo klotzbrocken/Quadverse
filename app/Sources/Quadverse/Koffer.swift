@@ -26,6 +26,12 @@ extension Spielstart {
         return Spielstart(ordner: o, koffer: k)
     }
 
+    /// Bringt die fertige Kopie an ihren Platz, das Sichern-Fenster hat schon gefragt. Scheitert es, bleibt die alte App dort liegen.
+    static func tausche(_ neu: URL, nach ziel: URL) throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: ziel.path) { _ = try fm.replaceItemAt(ziel, withItemAt: neu) } else { try fm.moveItem(at: neu, to: ziel) }
+    }
+
     /// Schreibt die portable App. Erst daneben, dann tauschen: Eine halbe Kopie trägt nie den fertigen Namen.
     func packe(_ e: Einstellungen, nach ziel: URL, melde: @escaping (Double, String) -> Void) throws {
         let fm = FileManager.default, app = Bundle.main.bundleURL
@@ -56,8 +62,7 @@ extension Spielstart {
         func gb(_ n: Int) -> String { String(format: "%.1f GB", locale: Locale(identifier: "en_US"), Double(n) / 1e9) }
         guard frei > braucht else { throw ImportFehler(text: "The portable app needs \(gb(braucht)), but only \(gb(frei)) are free there.") }
 
-        let neu = hier.appending(path: ziel.deletingPathExtension().lastPathComponent + " (copying).app")
-        try? fm.removeItem(at: neu)
+        let neu = hier.appending(path: ziel.deletingPathExtension().lastPathComponent + " (copying \(UUID().uuidString.prefix(8))).app")   // eigener Name: Was dort sonst liegt, gehört jemand anderem
         do {
             var fertig = 0, ordnerDa: Set<String> = []
             for t in teile {
@@ -77,8 +82,7 @@ extension Spielstart {
             let c = Process(); c.executableURL = URL(filePath: "/usr/bin/codesign"); c.arguments = ["--force", "--sign", "-", neu.path]; c.standardError = FileHandle.nullDevice
             try c.run(); c.waitUntilExit()
             guard c.terminationStatus == 0 else { throw ImportFehler(text: "The portable app could not be signed.") }
-            if fm.fileExists(atPath: ziel.path) { try fm.removeItem(at: ziel) }   // das Sichern-Fenster hat schon gefragt
-            try fm.moveItem(at: neu, to: ziel)
+            try Self.tausche(neu, nach: ziel)
         } catch { try? fm.removeItem(at: neu); throw error }
     }
 }

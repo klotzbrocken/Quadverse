@@ -471,6 +471,22 @@ static void Era_FitRail( gclient_t *client ) {
 	}
 }
 
+// Was in der alten Ära angefangen war, endet hier: geladene Schüsse und was in grapplePoint steht (Ausweichen, Sprungpausen, Ausdauer).
+// Die Ausdauer aus Enemy Territory wartet auf die Rückkehr, sonst gäbe jeder Wechsel einen frischen Sprint.
+static void EndAction( gclient_t *client, int from ) {
+	float	*state = client->ps.pm_flags & PMF_GRAPPLE_PULL ? client->toolSaved : client->ps.grapplePoint;	// am Haken steht dort sein Ort
+
+	client->ps.stats[STAT_LOAD] = 0;
+	if ( from == ERA_ET ) {
+		client->sprintUsed = Com_Clamp( 0, 4000, state[1] );
+		client->sprintTime = level.time;
+	}
+	VectorClear( state );
+	if ( BG_Era( client->ps.generic1 ) == ERA_ET ) {
+		state[1] = MAX( 0, client->sprintUsed - 0.1f * ( level.time - client->sprintTime ) );
+	}
+}
+
 // Zwei Spieler tauschen Ära und Inventar: Waffen, Munition, Rüstung, Powerups. Ort und Leben behält jeder.
 static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 	playerState_t	*p = &a->client->ps, *q = &b->client->ps, old = *p;
@@ -497,7 +513,7 @@ static void ChaosSwap( gentity_t *a, gentity_t *b ) {
 
 		ent->client->pers.era = BG_Era( ent->client->ps.generic1 );	// der Marine tauscht auch seine Gestalt
 		Era_FitRail( ent->client );
-		ent->client->ps.stats[STAT_LOAD] = 0;
+		EndAction( ent->client, BG_Era( other->client->ps.generic1 ) );
 		ent->client->ps.weaponstate = WEAPON_FIRING;
 		ent->client->ps.weaponTime = CHAOS_REST;
 		Flash( ent );
@@ -802,9 +818,11 @@ int Era_Best( const playerState_t *ps ) {
 
 static void EnterEra( gentity_t *ent, int era ) {
 	gclient_t	*client = ent->client;
+	int			from = BG_Era( client->ps.generic1 );
 
 	client->pers.era = era;
 	client->ps.generic1 = Generic( client, era );
+	EndAction( client, from );
 	Era_FitRail( client );
 	if ( bg_arsenal ) {
 		GiveArsenal( client );
@@ -877,8 +895,8 @@ static int ExileEra( int home ) {
 }
 
 // Nach der Reise zieht auch der Client erst die Waffe, die er jetzt hat
-static void Arrive( gentity_t *ent ) {
-	ent->client->ps.stats[STAT_LOAD] = 0;
+static void Arrive( gentity_t *ent, int from ) {
+	EndAction( ent->client, from );
 	ent->client->ps.weaponstate = WEAPON_FIRING;
 	ent->client->ps.weaponTime = CHAOS_REST;
 	Flash( ent );
@@ -925,14 +943,14 @@ void Era_Exile( gentity_t *ent, gentity_t *by ) {
 	c->exileEnd = ps->powerups[PW_EXILE] = level.time + EXILE_TIME;
 	c->eraHurtBy = by->s.number;	// wer vor Schreck in die Lava springt, zählt für den Schützen
 	c->eraHurtTime = level.time;
-	Arrive( ent );
+	Arrive( ent, c->home.era );
 	by->client->ps.persistant[PERS_HITS]++;		// die Waffe macht keinen Schaden, also sonst auch keinen Ton
 	trap_SendServerCommand( by - g_entities, va( "cp \"%s ^7is in exile\n2 points if you finish the job\n\"", c->pers.netname ) );
 	G_LogPrintf( "EraExile: %i %i %i %i %i\n", level.time, ent->s.number, by->s.number, c->home.era, era );
 }
 
 static void ExileFrame( void ) {
-	int	i;
+	int	i, from;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		gclient_t		*c = &level.clients[i];
@@ -941,6 +959,7 @@ static void ExileFrame( void ) {
 		if ( !Playing( i ) || !c->exileEnd || level.time < c->exileEnd ) {
 			continue;
 		}
+		from = BG_Era( ps->generic1 );
 		c->exileEnd = ps->powerups[PW_EXILE] = 0;
 		c->pers.era = c->home.era;
 		ps->generic1 = Generic( c, c->home.era );
@@ -951,7 +970,7 @@ static void ExileFrame( void ) {
 		c->slipPools = c->home.slipPools;
 		memcpy( ps->ammo, c->home.ammo, sizeof( ps->ammo ) );
 		ps->powerups[PW_SHELTER] = level.time + EXILE_SHELTER;
-		Arrive( &g_entities[i] );
+		Arrive( &g_entities[i], from );
 		G_LogPrintf( "EraHome: %i %i %i\n", level.time, i, c->home.era );
 	}
 }
@@ -969,10 +988,10 @@ static void AddPool( playerState_t *ps, int weapon, int amount ) {
 // Waffe oder Munition aufgehoben
 void Era_Give( gentity_t *item, gentity_t *other ) {
 	gclient_t	*client = other->client;
-	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, main = BG_EraItemWeapon( tag, era );
+	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, give, pool, pools;
 
 	if ( bg_arsenal != ORIGINAL ) {
-		AddPool( &client->ps, main, 0 );
+		AddPool( &client->ps, BG_EraItemWeapon( tag, era ), 0 );
 		return;
 	}
 	gun = BG_EraItemGun( type, tag, era, client->ps.stats[STAT_WEAPONS] );
@@ -980,19 +999,20 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 		client->found |= 1u << ( type == IT_WEAPON ? tag : tag + 16 );
 		client->ps.stats[STAT_WEAPONS] |= 1 << gun;
 		client->slipPools |= 1 << BG_EraPool( gun, era, &cost ) | 1 << BG_EraPool2( gun, era );
-		if ( BG_EraOrig( gun, era )->give ) {
-			AddPool( &client->ps, gun, BG_EraOrig( gun, era )->give );
+		give = BG_EraOrig( gun, era )->give;
+		if ( era == ERA_Q3 && type == IT_WEAPON && !( item->flags & FL_DROPPED_ITEM ) && g_gametype.integer != GT_TEAM ) {	// füllt nur auf, siehe Pickup_Weapon
+			give = MAX( 1, give - client->ps.ammo[BG_EraPool( gun, era, &cost )] );
+		}
+		if ( give ) {
+			AddPool( &client->ps, gun, give );
 		}
 		return;
 	}
-	// Munition, auch für Waffen mit eigenem Vorrat, für die es keine Packung gibt: Ripper, Dukes Pistole, Assault Rifle
-	AddPool( &client->ps, main, 0 );
-	gun = BG_EraItemGun( IT_AMMO, tag, era, 0 );
-	if ( gun && BG_EraPool( gun, era, &cost ) != BG_EraPool( main, era, &cost ) ) {
-		AddPool( &client->ps, gun, 0 );
-	}
-	if ( tag == WP_MACHINEGUN && ( BUILD( era ) || era == ERA_U4 || era == ERA_ET ) ) {
-		AddPool( &client->ps, WP_ERA_SIDEARM, 0 );
+	pools = BG_EraAmmoPools( tag, era );
+	for ( pool = 0 ; pool < WP_NUM_WEAPONS ; pool++ ) {
+		if ( ( pools & 1 << pool ) && client->ps.ammo[pool] >= 0 ) {
+			client->ps.ammo[pool] = MIN( BG_EraMaxAmmo( pool, era ), client->ps.ammo[pool] + AmmoGift( pool, era ) );
+		}
 	}
 }
 

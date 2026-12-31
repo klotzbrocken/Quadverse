@@ -4342,10 +4342,33 @@ static void SlipPic( const playerState_t *ps, int era, int since, float x, float
 	trap_R_DrawStretchPic( ox + x * sx, y * sy, w * sx, w * sx, 0, 0, 1, 1, trap_R_RegisterShaderNoMip( va( "models/slip/%s%i.tga", dirs[era], n ) ) );
 }
 
+// Bildschritt der Doppelflinte. Ohne den echten Takt (g_doomSSG) lädt sie im Ausgewogenen schneller
+static float SsgTic( int since ) {
+	return since / TIC * ( cgs.eraSSG || bg_arsenal == ORIGINAL ? 1 : 1.6f );
+}
+
+// Öffnen, Laden und Schließen der Doppelflinte klingen auch ohne sichtbare Waffe
+static void DoomReload( const playerState_t *ps ) {
+	static const struct { short tic; const char *snd; } steps[] = { { 21, "d/snd/dsdbopn" }, { 35, "d/snd/dsdbload" }, { 48, "d/snd/dsdbcls" } };
+	static int	last = 99;
+	int			i, tic;
+
+	if ( ps->weapon != WP_SHOTGUN || ps->stats[STAT_HEALTH] <= 0 || !cg.predictedPlayerEntity.muzzleFlashTime ) {
+		last = 99;
+		return;
+	}
+	tic = MIN( 99, SsgTic( cg.time - cg.predictedPlayerEntity.muzzleFlashTime ) );
+	for ( i = 0 ; i < ARRAY_LEN( steps ) ; i++ ) {
+		if ( last < steps[i].tic && tic >= steps[i].tic && tic < 60 ) {
+			trap_S_StartLocalSound( Snd( steps[i].snd ), CHAN_AUTO );
+		}
+	}
+	last = tic;
+}
+
 static void DoomWeapon( playerState_t *ps ) {
 	static const struct { char pic; int tics; } ssg[] = { { 'A', 7 }, { 'B', 7 }, { 'C', 7 }, { 'D', 7 }, { 'E', 7 }, { 'F', 7 }, { 'G', 6 }, { 'H', 6 }, { 'A', 3 } };
 	static const struct { char pic; int tics; } fist[] = { { 'B', 4 }, { 'C', 4 }, { 'D', 5 }, { 'C', 4 }, { 'B', 5 } };
-	static int	lastTic;
 	int			since, i;
 	float		tic, x, y, bob;
 	char		base = 'A', flash[16] = "";
@@ -4403,18 +4426,10 @@ static void DoomWeapon( playerState_t *ps ) {
 		}
 		break;
 	case WP_SHOTGUN:
-		if ( !cgs.eraSSG ) {
-			tic *= 1.6f;
-		}
+		tic = SsgTic( since );
 		if ( tic < 7 ) {
 			Com_sprintf( flash, sizeof( flash ), "d/SHT2%c0", tic < 4 ? 'I' : 'J' );
 		}
-		if ( tic < 60 ) {
-			if ( lastTic < 21 && tic >= 21 ) trap_S_StartLocalSound( Snd( "d/snd/dsdbopn" ), CHAN_AUTO );
-			if ( lastTic < 35 && tic >= 35 ) trap_S_StartLocalSound( Snd( "d/snd/dsdbload" ), CHAN_AUTO );
-			if ( lastTic < 48 && tic >= 48 ) trap_S_StartLocalSound( Snd( "d/snd/dsdbcls" ), CHAN_AUTO );
-		}
-		lastTic = tic;
 		for ( i = 0 ; i < ARRAY_LEN( ssg ) ; i++ ) {
 			if ( tic < ssg[i].tics ) {
 				base = ssg[i].pic;
@@ -4438,9 +4453,6 @@ static void DoomWeapon( playerState_t *ps ) {
 			Com_sprintf( flash, sizeof( flash ), "d/MISF%c0", tic < 3 ? 'A' : tic < 7 ? 'B' : tic < 11 ? 'C' : 'D' );
 		}
 		break;
-	}
-	if ( ps->weapon != WP_SHOTGUN ) {
-		lastTic = 99;
 	}
 	// Dooms Waffenpendeln: 16 Einheiten bei vollem Lauf, Pause beim Schießen
 	bob = since < 300 || !cg_eraBob.integer ? 0 : Com_Clamp( 0, 16, cg.xyspeed / 24 );
@@ -5355,6 +5367,7 @@ static void DoomHud( playerState_t *ps ) {
 	static const int ammoY[4] = { 173, 179, 191, 185 };
 
 	Canvas( 200 );
+	DoomReload( ps );
 	DoomWeapon( ps );
 	Backdrop( "d/GRNROCK", 168, 32 );
 	PutPic( "d/STBAR", 0, 168 );

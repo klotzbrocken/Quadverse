@@ -2802,7 +2802,7 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 			bs->attackjump_time = FloatTime() + 1;
 		}
 	}
-	if (bs->cur_ps.weapon == WP_GAUNTLET) {
+	if (bs->cur_ps.weapon == WP_GAUNTLET && !BLASTER(BG_Era(bs->cur_ps.generic1))) {
 		attack_dist = 0;
 		attack_range = 0;
 	}
@@ -3773,7 +3773,7 @@ void BotCheckAttack(bot_state_t *bs) {
 	//
 	VectorSubtract(bs->aimtarget, bs->eye, dir);
 	//
-	if (bs->weaponnum == WP_GAUNTLET) {
+	if (bs->weaponnum == WP_GAUNTLET && !BLASTER(BG_Era(bs->cur_ps.generic1))) {
 		if (VectorLengthSquared(dir) > Square(60)) {
 			return;
 		}
@@ -4948,7 +4948,7 @@ BotHearNoise
 Quadverse: an opponent made a noise. The bot learns roughly where, not who is visible. Walls muffle, nobody hears those who walk or crouch
 ==================
 */
-static void BotHearNoise(bot_state_t *bs, entityState_t *state, float range) {
+static void BotHearNoise(bot_state_t *bs, entityState_t *state, int event, float range) {
 	gentity_t *ent = &g_entities[state->number];
 	bsp_trace_t trace;
 	vec3_t dir;
@@ -4956,6 +4956,7 @@ static void BotHearNoise(bot_state_t *bs, entityState_t *state, float range) {
 
 	if (state->number >= MAX_CLIENTS || state->number == bs->client || bs->enemy >= 0) return;
 	if (!ent->client || ent->health <= 0 || BotSameTeam(bs, state->number)) return;
+	if (BG_EraSilent(event, ent->client->ps.generic1)) return;
 	//busy with another noise. The same opponent may be heard again and again
 	if (bs->noise_time > FloatTime() - 1 && bs->noise_client != state->number) return;
 	alertness = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_ALERTNESS, 0, 1);
@@ -5229,7 +5230,7 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 		case EV_FOOTSPLASH:
 		case EV_FOOTWADE:
 		case EV_SWIM:
-			BotHearNoise(bs, state, 600);
+			BotHearNoise(bs, state, event, 600);
 			break;
 		case EV_FALL_SHORT:
 		case EV_FALL_MEDIUM:
@@ -5237,10 +5238,10 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 		case EV_JUMP_PAD:
 		case EV_JUMP:
 		case EV_ITEM_PICKUP:
-			BotHearNoise(bs, state, 900);
+			BotHearNoise(bs, state, event, 900);
 			break;
 		case EV_FIRE_WEAPON:
-			BotHearNoise(bs, state, 1600);
+			BotHearNoise(bs, state, event, 1600);
 			break;
 		case EV_STEP_4:
 		case EV_STEP_8:

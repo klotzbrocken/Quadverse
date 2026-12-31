@@ -277,6 +277,9 @@ int BG_EraPool2( int weapon, int era );
 int BG_EraShots( const playerState_t *ps, int weapon );
 int BG_EraItemWeapon( int weapon, int era );
 int BG_EraMaxAmmo( int pool, int era );
+int BG_EraAmmoPools( int tag, int era );	// Vorräte, die eine Munitionspackung füllt, ein Bit je Vorrat
+qboolean BG_EraSilent( int event, int era );	// dieses Geräusch gibt es in der Ära nicht
+float BG_EraScatter( int era, int *seed );	// -1 bis 1, für eine Schrotkugel
 void BG_ShotgunAxis( const vec3_t forward, vec3_t right, vec3_t up );
 void BG_DoomMove( vec3_t velocity, const vec3_t target, float k, float dt );
 void BG_UnrealMove( vec3_t velocity, const vec3_t dir, float maxSpeed, float accel, float friction, float dt );

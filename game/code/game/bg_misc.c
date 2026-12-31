@@ -1040,7 +1040,7 @@ This needs to be the same for client side prediction and server use.
 ================
 */
 qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps ) {
-	int		pool, cost;
+	int		pool, pools;
 	gitem_t	*item;
 #ifdef MISSIONPACK
 	int		upperBound;
@@ -1067,14 +1067,16 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		return !bg_weaponStay || ent->modelindex2 || !( ps->stats[STAT_WEAPONS] & 1 << BG_EraItemGun( IT_WEAPON, item->giTag, ps->generic1, 0 ) );	// modelindex2: dropped, not from the map
 
 	case IT_AMMO:
-		pool = BG_EraPool( BG_EraItemWeapon( item->giTag, ps->generic1 ), ps->generic1, &cost );
-		if ( BG_EraPool2( BG_EraItemWeapon( item->giTag, ps->generic1 ), ps->generic1 ) && ps->ammo[WP_SHOTGUN] < ps->ammo[pool] ) {
-			pool = WP_SHOTGUN;	// both kinds of mana, one of them is lower
+		if ( BG_EraItemGun( IT_AMMO, item->giTag, ps->generic1, ps->stats[STAT_WEAPONS] ) ) {
+			return qtrue;
 		}
-		if ( ps->ammo[ pool ] >= BG_EraMaxAmmo( pool, ps->generic1 ) && !BG_EraItemGun( IT_AMMO, item->giTag, ps->generic1, ps->stats[STAT_WEAPONS] ) ) {
-			return qfalse;		// can't hold any more
+		pools = BG_EraAmmoPools( item->giTag, ps->generic1 );
+		for ( pool = 0 ; pool < WP_NUM_WEAPONS ; pool++ ) {
+			if ( ( pools & 1 << pool ) && ps->ammo[pool] < BG_EraMaxAmmo( pool, ps->generic1 ) ) {
+				return qtrue;
+			}
 		}
-		return qtrue;
+		return qfalse;		// can't hold any more
 
 	case IT_ARMOR:
 #ifdef MISSIONPACK

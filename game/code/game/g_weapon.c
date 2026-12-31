@@ -667,8 +667,8 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 
 	// generate the "random" spread pattern
 	for ( i = 0 ; i < BG_EraPellets( ent->s.weapon, ent->client->ps.generic1 ) ; i++ ) {
-		r = Q_crandom( &seed ) * spreadR * 16;
-		u = Q_crandom( &seed ) * spreadU * 16;
+		r = BG_EraScatter( ent->client->ps.generic1, &seed ) * spreadR * 16;
+		u = BG_EraScatter( ent->client->ps.generic1, &seed ) * spreadU * 16;
 		VectorMA( origin, 8192 * 16, localForward, end);
 		VectorMA (end, r, localRight, end);
 		VectorMA (end, u, localUp, end);

@@ -22,8 +22,8 @@ def partie(a):
     k=['nice',E['SERVER']]+[x for c,v in s.items() for x in ('+set',c,str(v))]+CVAR+['+devmap',karte]
     for i,b in enumerate(BOTS): k+=['+addbot',b,str(skill),'free','0',f'Bot{i}',E.get('AERA') or str((3*i+5*nr)%18)]
     with open(d+'/out.log','w') as aus: subprocess.run(k,stdin=subprocess.DEVNULL,stdout=aus,stderr=aus,env={**E,'QV_ENDE':str(int(MIN*60000))},timeout=600)
-    n=Counter(); waffen=defaultdict(Counter); alt={}
-    for z in open(d+'/quadverse/games.log',encoding='latin-1'):
+    n=Counter(); waffen=defaultdict(Counter); alt={}; log=d+'/quadverse/games.log'
+    for z in open(log,encoding='latin-1') if os.path.exists(log) else ():
         if m:=re.search(r'Bot: (.*)',z):
             t,i,sk,aera,w,sch,tr,*r=m[1].split(); v=[int(sch),int(tr),*map(int,r)]; u=alt.get(i,[0]*len(v)); alt[i]=v
             for f,x,y in zip(['shots','hits']+FELDER,v,u): n[f]+=x-y
@@ -32,12 +32,13 @@ def partie(a):
     return a,n,waffen
 if __name__=='__main__':
     auftraege=[(b,int(s),k,n) for n in range(N) for k in MAPS for s in E.get('SKILLS','12345') for b in BAU]
-    g=defaultdict(Counter); w=defaultdict(lambda:defaultdict(Counter)); einzeln=defaultdict(list)
+    g=defaultdict(Counter); w=defaultdict(lambda:defaultdict(Counter)); einzeln=defaultdict(list); fehlt=0
     with cf.ThreadPoolExecutor(int(E.get('JOBS',4))) as ex:
         for (b,s,k,nr),n,x in ex.map(partie,auftraege):
-            if not n['alive']: print('startet nicht:',b,s,k,nr); continue
+            if not n['alive']: print('FAILED startet nicht:',b,s,k,nr); fehlt+=1; continue
             g[b,s]+=n; einzeln[b,s].append(n['hits']/max(1,n['shots']))
             for c,v in x.items(): w[b,s][c]+=v
+    print(f'{MIN:g} Minuten je Partie, 16 ms je Schritt, {len(auftraege)-fehlt} von {len(auftraege)} Partien')
     print('Bau        Skill Treffer (Streuung)  Schuesse  Kills (Welt)  Blickwechsel/s (Kampf)  steht (Kampf)  >1200 Grad/s  Schritt >17 ms')
     for b in BAU:
         for s in sorted({s for _,s in g}):
@@ -46,3 +47,4 @@ if __name__=='__main__':
     if E.get('WAFFEN'):
         for c in sorted({c for x in w.values() for c in x}):
             print('Ära %2d Waffe %2d '%c,'  '.join(f"{b} {sum(w[b,s][c]['hits'] for s in range(1,6))/max(1,sum(w[b,s][c]['shots'] for s in range(1,6))):5.1%} von {sum(w[b,s][c]['shots'] for s in range(1,6)):5}" for b in BAU))
+    sys.exit(fehlt>0)

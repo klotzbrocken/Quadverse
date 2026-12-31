@@ -1,0 +1,73 @@
+// Prüft Aufheben, Fallenlassen und Ärenwechsel am echten Spielcode, nur die Engine ist nachgestellt.
+#include "../game/code/game/g_local.h"
+
+void dllEntry( intptr_t (QDECL *)( intptr_t arg, ... ) );
+static gclient_t clients[1];
+static gentity_t *ich = &g_entities[0];
+static playerState_t *ps = &clients[0].ps;
+static int fehler;
+static intptr_t QDECL Engine( intptr_t was, ... ) {
+	intptr_t a[7]; va_list l; va_start( l, was ); for ( int i = 0; i < 7; i++ ) a[i] = va_arg( l, intptr_t ); va_end( l );
+	if ( was == G_ERROR ) { printf( "FEHL G_Error: %s\n", (char *)a[0] ); exit( 1 ); }
+	if ( was == G_TRACE ) { trace_t *t = (trace_t *)a[0]; memset( t, 0, sizeof( *t ) ); t->fraction = 1; t->entityNum = ENTITYNUM_NONE; }
+	return 0;
+}
+static void Pruefe( const char *name, float ist, float soll ) {
+	if ( fabs( ist - soll ) > 0.5f ) { printf( "FEHL %-52s %8.2f (soll %.2f)\n", name, ist, soll ); fehler++; }
+}
+static void Neu( int era, int waffen ) { memset( ps, 0, sizeof( *ps ) ); ps->generic1 = clients[0].pers.era = era; ps->stats[STAT_WEAPONS] = waffen; ps->stats[STAT_HEALTH] = ich->health = 100; ps->ammo[WP_GAUNTLET] = -1; clients[0].found = clients[0].slipPools = 0; clients[0].slipTime = 0; }
+static int Darf( const char *name ) { entityState_t s = { 0 }; s.modelindex = BG_FindItem( name ) - bg_itemlist; return BG_CanItemBeGrabbed( GT_FFA, &s, ps ); }
+static void Nimm( const char *name, int liegt ) { gentity_t e; memset( &e, 0, sizeof( e ) ); e.inuse = qtrue; e.item = BG_FindItem( name ); e.flags = liegt ? 0 : FL_DROPPED_ITEM; Era_Give( &e, ich ); }
+static const char *Laesst( int waffe ) {	// was fällt, NULL: nichts
+	level.num_entities = MAX_CLIENTS; for ( int i = MAX_CLIENTS; i < MAX_GENTITIES; i++ ) g_entities[i].inuse = qfalse;
+	ich->s.weapon = ps->weapon = waffe; TossClientItems( ich );
+	return level.num_entities > MAX_CLIENTS ? g_entities[MAX_CLIENTS].classname : "nichts";
+}
+static void Heisst( const char *name, const char *ist, const char *soll ) { if ( strcmp( ist, soll ) ) { printf( "FEHL %-52s %s (soll %s)\n", name, ist, soll ); fehler++; } }
+
+int main( void ) {
+	int	seed = 1; float summe = 0;
+
+	dllEntry( Engine ); level.clients = clients; level.maxclients = 1; level.time = 100000; level.num_entities = MAX_CLIENTS;
+	ich->client = &clients[0]; ich->inuse = qtrue; g_eraWorlds.integer = ( 1 << ERA_COUNT ) - 1; bg_arsenal = ORIGINAL;
+
+	Neu( ERA_ET, 1 << WP_MACHINEGUN | 1 << WP_ERA_SIDEARM ); ps->ammo[WP_MACHINEGUN] = 120;
+	Pruefe( "ET 120/0: Kiste", Darf( "Bullets" ), 1 ); Nimm( "Bullets", 1 ); Pruefe( "  Pistole gefuellt", ps->ammo[WP_ERA_SIDEARM], 16 ); Pruefe( "  MP40 bleibt voll", ps->ammo[WP_MACHINEGUN], 120 );
+	ps->ammo[WP_ERA_SIDEARM] = 32; Pruefe( "ET 120/32: Kiste bleibt liegen", Darf( "Bullets" ), 0 );
+	Neu( ERA_DUKE, 1 << WP_MACHINEGUN ); ps->ammo[WP_MACHINEGUN] = 200; Pruefe( "Duke 200/0: Kiste", Darf( "Bullets" ), 1 );
+	Neu( ERA_HEXEN, 1 << WP_MACHINEGUN ); ps->ammo[WP_PLASMAGUN] = 90; ps->ammo[WP_SHOTGUN] = 10; Pruefe( "Hexen: ein Mana fehlt", Darf( "Bullets" ), 1 ); ps->ammo[WP_SHOTGUN] = 90; Pruefe( "  beide voll", Darf( "Bullets" ), 0 );
+	// Was sich aufheben lässt, bringt auch etwas, und umgekehrt: jede Ära, jede Regel, jede Packung, alle Waffen schon da
+	for ( bg_arsenal = 1; bg_arsenal <= ORIGINAL; bg_arsenal++ ) for ( int e = 0; e < ERA_COUNT; e++ ) for ( int i = 1; i < bg_numItems; i++ ) if ( bg_itemlist[i].giType == IT_AMMO ) for ( int voll = 0; voll < 2; voll++ ) {
+		int vorher[MAX_WEAPONS], anders = 0, darf;
+		Neu( e, -1 ); for ( int p = 1; p < WP_NUM_WEAPONS; p++ ) ps->ammo[p] = voll ? BG_EraMaxAmmo( p, e ) : 0;
+		memcpy( vorher, ps->ammo, sizeof( vorher ) ); darf = Darf( bg_itemlist[i].pickup_name ); Nimm( bg_itemlist[i].pickup_name, 1 );
+		for ( int p = 1; p < WP_NUM_WEAPONS; p++ ) anders |= vorher[p] != ps->ammo[p];
+		if ( darf != anders ) { printf( "FEHL Regel %d Aera %d %s voll %d: darf %d, bringt %d\n", bg_arsenal, e, bg_itemlist[i].pickup_name, voll, darf, anders ); fehler++; }
+	}
+	bg_arsenal = ORIGINAL;
+
+	Neu( ERA_Q3, -1 ); ps->ammo[WP_ROCKET_LAUNCHER] = 3; Nimm( "Rocket Launcher", 1 ); Pruefe( "Q3 Raketenwerfer 3", ps->ammo[WP_ROCKET_LAUNCHER], 10 );
+	ps->ammo[WP_ROCKET_LAUNCHER] = 12; Nimm( "Rocket Launcher", 1 ); Pruefe( "  12", ps->ammo[WP_ROCKET_LAUNCHER], 13 ); Nimm( "Rocket Launcher", 0 ); Pruefe( "  fallen gelassen: voll", ps->ammo[WP_ROCKET_LAUNCHER], 23 );
+	Neu( ERA_Q2, -1 ); ps->ammo[WP_ROCKET_LAUNCHER] = 12; Nimm( "Rocket Launcher", 1 ); Pruefe( "Q2 wie bisher", ps->ammo[WP_ROCKET_LAUNCHER], 17 );
+
+	Neu( ERA_DOOM, -1 ); ps->ammo[WP_SHOTGUN] = 5; Heisst( "Doom einfache Flinte faellt", Laesst( WP_ERA_SHOTGUN ), "weapon_grenadelauncher" );
+	ps->ammo[WP_SHOTGUN] = 0; ps->ammo[WP_GRENADE_LAUNCHER] = 9; Heisst( "  leer faellt sie nicht", Laesst( WP_ERA_SHOTGUN ), "nichts" );
+	ps->ammo[WP_MACHINEGUN] = 5; Heisst( "  Pistole nie", Laesst( WP_ERA_SIDEARM ), "nichts" );
+	Neu( ERA_Q3, -1 ); ps->ammo[WP_RAILGUN] = 1; Heisst( "Q3 Railgun", Laesst( WP_RAILGUN ), "weapon_railgun" );
+
+	g_eraMode.integer = 2; g_eraWorlds.integer = 1 << ERA_ET | 1 << ERA_U1;
+	Neu( ERA_U1, -1 ); ps->stats[STAT_LOAD] = 6; ps->grapplePoint[1] = 98765; Era_Slip( ich, 1 );
+	Pruefe( "Wechsel: Geladenes ist weg", ps->stats[STAT_LOAD], 0 ); Pruefe( "  Aera", ps->generic1, ERA_ET ); Pruefe( "  frisch in ET: Ausdauer voll", ps->grapplePoint[1], 0 );
+	ps->grapplePoint[1] = 3500; level.time += 1000; Era_Slip( ich, 1 ); level.time += 1000; Era_Slip( ich, 1 ); Pruefe( "  zurueck: kein geschenkter Sprint", ps->grapplePoint[1], 3400 );
+	ps->pm_flags |= PMF_GRAPPLE_PULL; VectorSet( clients[0].toolSaved, 0, 2000, 0 ); VectorSet( ps->grapplePoint, 7, 8, 9 ); level.time += 1000; Era_Slip( ich, 1 );
+	Pruefe( "  am Haken: Ort bleibt", ps->grapplePoint[1], 8 ); Pruefe( "  am Haken: Gemerktes", clients[0].toolSaved[1], 0 ); Pruefe( "  Ausdauer gemerkt", clients[0].sprintUsed, 2000 );
+
+	Pruefe( "Doom Schritt stumm", BG_EraSilent( EV_FOOTSTEP, ERA_DOOM ), 1 ); Pruefe( "Q3 Schritt hoerbar", BG_EraSilent( EV_FOOTSTEP, ERA_Q3 ), 0 ); Pruefe( "Quake platscht", BG_EraSilent( EV_FOOTSPLASH, ERA_Q1 ), 0 ); Pruefe( "Doom Schuss hoerbar", BG_EraSilent( EV_FIRE_WEAPON, ERA_DOOM ), 0 );
+	Pruefe( "Doppelflinte 51 Tics", BG_EraFireTime( WP_SHOTGUN, ERA_DOOM, 1 ), 51 * 1000 / 35.0f );
+	for ( int i = 0; i < 20000; i++ ) summe += fabs( BG_EraScatter( ERA_DOOM, &seed ) ); Pruefe( "Doom Schrot dreieckig (mal 100)", summe / 200, 33.3f );
+	summe = 0; for ( int i = 0; i < 20000; i++ ) summe += fabs( BG_EraScatter( ERA_Q3, &seed ) ); Pruefe( "Q3 Schrot gleichmaessig (mal 100)", summe / 200, 50 );
+	bg_arsenal = 1; Pruefe( "Ausgewogen: Doppelflinte wie bisher", BG_EraFireTime( WP_SHOTGUN, ERA_DOOM, 1 ), 1600 );
+	summe = 0; for ( int i = 0; i < 20000; i++ ) summe += fabs( BG_EraScatter( ERA_DOOM, &seed ) ); Pruefe( "Ausgewogen: Schrot wie bisher (mal 100)", summe / 200, 50 );
+	if ( !fehler ) puts( "ok    Aufheben, Fallenlassen, Aerenwechsel, Geraeusche, Doppelflinte" );
+	return fehler != 0;
+}

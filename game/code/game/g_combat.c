@@ -75,7 +75,7 @@ Toss the weapon and powerups for the killed player
 */
 void TossClientItems( gentity_t *self ) {
 	gitem_t		*item;
-	int			weapon;
+	int			weapon, gun;
 	float		angle;
 	int			i;
 	gentity_t	*drop;
@@ -103,12 +103,14 @@ void TossClientItems( gentity_t *self ) {
 	if ( weapon > WP_GRAPPLING_HOOK ) {	// no item of its own
 		weapon = weapon == WP_ERA_SHOTGUN && bg_arsenal != ORIGINAL ? WP_SHOTGUN : WP_NONE;
 	}
+	gun = weapon;
 	if ( bg_arsenal == ORIGINAL && self->s.weapon > WP_NONE && BG_EraShots( &self->client->ps, self->s.weapon ) ) {	// das Fundstück, aus dem in dieser Ära diese Waffe wird
 		for ( weapon = WP_BFG ; weapon >= WP_MACHINEGUN && BG_EraItemGun( IT_WEAPON, weapon, self->client->ps.generic1, 0 ) != self->s.weapon ; weapon-- ) {
 		}
+		gun = self->s.weapon;	// ihr Vorrat zählt, nicht der des Fundstücks
 	}
 	if ( weapon > WP_MACHINEGUN && weapon != WP_GRAPPLING_HOOK && 
-		BG_EraShots( &self->client->ps, weapon ) ) {
+		BG_EraShots( &self->client->ps, gun ) ) {
 		// find the item type for this weapon
 		item = BG_FindItemForWeapon( weapon );
 

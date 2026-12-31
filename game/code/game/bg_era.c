@@ -476,6 +476,49 @@ int BG_EraItemWeapon( int weapon, int era ) {
 	return era == ERA_EF && weapon == WP_LIGHTNING ? WP_ERA_SHOTGUN : weapon;	// der Phaser braucht kein Fundstück
 }
 
+// Aufheben, Gutschreiben und die Vorhersage des Clients müssen sich einig sein
+int BG_EraAmmoPools( int tag, int era ) {
+	int	cost, main = BG_EraItemWeapon( tag, era ), pools = 1 << BG_EraPool( main, era, &cost ), gun;
+
+	if ( BG_EraPool2( main, era ) ) {
+		pools |= 1 << BG_EraPool2( main, era );
+	}
+	if ( bg_arsenal == ORIGINAL ) {	// auch für Waffen mit eigenem Vorrat, für die es keine Packung gibt: Ripper, Dukes Pistole, Assault Rifle
+		gun = BG_EraItemGun( IT_AMMO, tag, era, 0 );
+		if ( gun ) {
+			pools |= 1 << BG_EraPool( gun, era, &cost );
+			if ( BG_EraPool2( gun, era ) ) {
+				pools |= 1 << BG_EraPool2( gun, era );
+			}
+		}
+		if ( tag == WP_MACHINEGUN && ( BUILD( era ) || era == ERA_U4 || era == ERA_ET ) ) {
+			pools |= 1 << BG_EraPool( WP_ERA_SIDEARM, era, &cost );
+		}
+	}
+	return pools;
+}
+
+// Wie die "null" in worldSounds (cg_era.c) und CG_EraCustomSound: Was kein Spieler hört, hört auch kein Bot
+qboolean BG_EraSilent( int event, int era ) {
+	era = BG_Era( era );
+	switch ( event ) {
+	case EV_FOOTSTEP:
+	case EV_FOOTSTEP_METAL:	return era == ERA_DOOM || era == ERA_Q1 || era == ERA_DUKE || era == ERA_HEXEN || era == ERA_BLOOD;
+	case EV_FOOTSPLASH:
+	case EV_FOOTWADE:
+	case EV_SWIM:			return era == ERA_DOOM;
+	case EV_JUMP:			return era == ERA_DOOM || era == ERA_DUKE || era == ERA_ET;
+	}
+	return qfalse;
+}
+
+// Doom zieht zwei Zufallszahlen voneinander ab, die Mitte trifft also öfter als der Rand
+float BG_EraScatter( int era, int *seed ) {
+	float	r = Q_crandom( seed );
+
+	return bg_arsenal == ORIGINAL && BG_Era( era ) == ERA_DOOM ? ( r + Q_crandom( seed ) ) / 2 : r;
+}
+
 int BG_EraMaxAmmo( int pool, int era ) {
 	int	w, cost, limit = 0;
 
@@ -497,7 +540,8 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 		[ERA_DOOM] = {	// linuxdoom 1.10, altdeath
 			[WP_GAUNTLET] = { 2, 20, 2, 0, 0, 0, 486, .start = -1 }, [WP_ERA_EXTRA] = { 2, 20, 2, 0, 0, 0, 114 },
 			[WP_ERA_SIDEARM] = { 5, 15, 5, 0, 0, 0, 400, .limit = 200, .start = 50 }, [WP_MACHINEGUN] = { 5, 15, 5, 0, 0, 0, 114, 0, 0, 20, 50, 200 },
-			[WP_ERA_SHOTGUN] = { 5, 15, 5, 7, 0, 0, 1057, 0, 0, 8, 20, 50 }, [WP_SHOTGUN] = { 5, 15, 5, 20, 0, 0, 1629, 0, 0, 8, 20, 50 },
+			[WP_ERA_SHOTGUN] = { 5, 15, 5, 7, 0, 0, 1057, 0, 0, 8, 20, 50 }, [WP_SHOTGUN] = { 5, 15, 5, 20, 0, 0, 1457, 0, 0, 8, 20, 50 },	// 51 Tics: Beim Schließen (48) schießt A_ReFire neu, dann noch 3
+
 			[WP_ROCKET_LAUNCHER] = { 148, 288, 20, 0, 128, 128, 571, 0, 0, 2, 5, 50 },	// 20 bis 160, dazu trifft die Explosion auch das direkte Ziel
 			[WP_PLASMAGUN] = { 5, 40, 5, 0, 0, 0, 86, 0, 0, 40, 20, 300 }, [WP_BFG] = { 100, 800, 100, 0, 0, 0, 1143, 0, 0, 40, 20, 300 } },
 		[ERA_Q1] = {	// QuakeC 1.01
