@@ -41,7 +41,7 @@ extension Importer {
         var b = Bild(w, h); for i in b.px.indices { let o = 54 + 4 * Int(d[von + (h - 1 - i / w) * z + i % w]); b.px[i] = Unreal.farbe(Int(d[o + 2]), Int(d[o + 1]), Int(d[o])) }; return b
     }
     func deusEx(_ u: Unreal) throws {
-        let e = "dx", teile = "DeusExItems."
+        let e = "dx", teile = "DeusExItems.", karte: Float = 0.64   // was liegt, ist so groß wie in den Maps, siehe UTKarte.mass. Was es dort nicht gab, ist etwas größer
         func ding(_ name: String, _ netz: String, _ mass: Float) throws { let m = try u.netz(teile + netz); try dxModell(name, m, [m.punkte(0).map { $0 * mass }]) }
 
         // Figuren aus dem Mehrspieler: JC Denton, UNATCO und NSF, alle so groß wie ihr Treffkasten. Die Anzüge stehen im Original in MultiSkins
@@ -69,10 +69,10 @@ extension Importer {
             try dxModell("v_" + n, m, lagen.map { $0.map { $0 + weg * 1.2 } })   // Das Original rückt sie um 90 geteilt durch seinen Blickwinkel von 75 Grad weiter weg
             let h3 = try u.netz(teile + netz + "3rd"), p = h3.punkte(0)
             for (z, lage, h, g, hoch) in figuren { try dxModell("w\(z)_" + n, h3, lage.map { let f = Unreal.hand($0, h); return p.map { f($0) * g + hoch } }) }
-            try ding("g_" + n, netz + "Pickup", 0.9)
+            try ding("g_" + n, netz + "Pickup", karte)
         }
-        for (n, q, m) in [("vial", "SoyFood", 1), ("medbox", "MedKit", 1.2), ("medbox_l", "MedKit", 1.6), ("keg", "VialAmbrosia", 2.2), ("shard", "BioCell", 1), ("thigh", "BallisticArmor", 0.6), ("armor", "BallisticArmor", 0.9), ("belt", "AdaptiveArmor", 0.9), ("udamage", "AugmentationUpgradeCannister", 2),
-                          ("a_clip", "Ammo10mm", 1), ("a_mini", "Ammo762mm", 1.2), ("a_flak", "AmmoShell", 0.8), ("a_pulse", "AmmoPlasma", 1.1), ("a_rocket", "GEPAmmo", 0.7), ("a_bio", "Ammo20mm", 1), ("a_sniper", "Ammo3006", 1), ("a_shock", "AmmoDart", 1.1), ("a_war", "DXMPAmmobox", 0.6), ("a_sun", "AmmoNapalm", 1),
+        for (n, q, m) in [("vial", "SoyFood", karte), ("medbox", "MedKit", karte), ("medbox_l", "MedKit", 0.85), ("keg", "VialAmbrosia", 1.4), ("shard", "BioCell", karte), ("thigh", "BallisticArmor", 0.5), ("armor", "BallisticArmor", karte), ("belt", "AdaptiveArmor", karte), ("udamage", "AugmentationUpgradeCannister", 1.3),
+                          ("a_clip", "Ammo10mm", karte), ("a_mini", "Ammo762mm", karte), ("a_flak", "AmmoShell", karte), ("a_pulse", "AmmoPlasma", karte), ("a_rocket", "GEPAmmo", karte), ("a_bio", "Ammo20mm", karte), ("a_sniper", "Ammo3006", karte), ("a_shock", "AmmoDart", karte), ("a_war", "DXMPAmmobox", 0.6), ("a_sun", "AmmoNapalm", karte),
                           ("rocket", "Rocket", 0.25), ("rakete", "RocketLAW", 0.6), ("grenade", "HECannister20mm", 1), ("mine", "LAMPickup", 0.9), ("dart", "Dart", 0.8), ("shell", "ShellCasing", 1), ("shell2", "ShellCasing2", 0.8),
                           ("gib1", "FleshFragment1", 1), ("gib2", "FleshFragment2", 1.2), ("gib3", "FleshFragment3", 1), ("gib4", "FleshFragment4", 2)] as [(String, String, Float)] { try ding(n, q, m) }
 

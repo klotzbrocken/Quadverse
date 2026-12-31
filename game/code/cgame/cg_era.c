@@ -35,6 +35,7 @@ typedef struct {	// Strahl, der kurz stehen bleibt
 	qhandle_t	shader;
 	float		width;
 	byte		rgb[3];
+	qboolean	gun;	// beginnt vor der eigenen Waffe, auch wenn der Rückstoß die Sicht schiebt
 } ray_t;
 
 typedef struct {
@@ -325,7 +326,7 @@ static int			numPics;
 static const genPic_t *glyphs[ERA_COUNT][128];	// Schrift jeder Ära, Bilder „f65“ für A
 static fx_t			fx[MAX_FX];
 static dot_t		dots[MAX_DOTS];
-static ray_t		rays[64];
+static ray_t		rays[256];
 static int			nextFx, nextDot, nextRay;
 int					cg_eraLook;					// EF_LOOK des Geschosses, das gerade einschlägt
 qboolean			cg_eraMarine;				// Aliens versus Predator: Das Geschoss, das gerade einschlägt, ist eines des Marines
@@ -1228,6 +1229,7 @@ static void Ray( const vec3_t from, const vec3_t to, qhandle_t shader, float wid
 	y->rgb[0] = r;
 	y->rgb[1] = g;
 	y->rgb[2] = b;
+	y->gun = qfalse;
 }
 
 // Ein Ring aus Lichtperlen, der sich dreht. lit: so viel davon leuchtet voll
@@ -1275,6 +1277,11 @@ void CG_EraAddEffects( void ) {
 	for ( i = 0 ; i < ARRAY_LEN( rays ) ; i++ ) {
 		age = rays[i].life ? (float)( cg.time - rays[i].start ) / rays[i].life : 1;
 		if ( age >= 0 && age < 1 ) {
+			if ( rays[i].gun ) {
+				VectorMA( cg.refdef.vieworg, 22, cg.refdef.viewaxis[0], rays[i].from );
+				VectorMA( rays[i].from, cg_drawGun.integer == 2 ? -1 : cg_drawGun.integer == 3 ? -5 : -9, cg.refdef.viewaxis[1], rays[i].from );
+				VectorMA( rays[i].from, -6, cg.refdef.viewaxis[2], rays[i].from );
+			}
 			Beam( rays[i].from, rays[i].to, rays[i].shader, rays[i].width, rays[i].rgb[0] * ( 1 - age ), rays[i].rgb[1] * ( 1 - age ), rays[i].rgb[2] * ( 1 - age ) );
 		}
 	}
@@ -1920,11 +1927,33 @@ static const struct {
 };
 
 // Grad je Sekunde. Quake 1: EF_ROTATE steckt im Modell, Quake 2: in g_items.c, Unreal: RotationRate
-static float ItemSpin( int era, itemType_t type ) {
+static float ItemSpin( int era, const gitem_t *item ) {
+	const itemType_t	type = item->giType;
 	static const float	spin[ERA_COUNT][4] = {	// Waffe, Rüstung, Gesundheit, Verstärker. Munition drehte sich nur in Hexen II
 		[ERA_Q1] = { 100, 100, 0, 100 }, [ERA_Q2] = { 100, 100, 0, 100 }, [ERA_UT] = { 27.5f, 0, 0, 27.5f }, [ERA_U1] = { 27.5f, 0, 0, 27.5f }, [ERA_U4] = { 180, 132, 132, 132 }, [ERA_TUROK] = { 100, 100, 100, 100 }, [ERA_HEXEN] = { 100, 100, 100, 100 }, [ERA_EF] = { 0, 150, 0, 0 } };
 
+	if ( era == ERA_U4 && type == IT_HEALTH && item->quantity == 100 ) {
+		return 11;
+	}
 	return type == IT_WEAPON ? spin[era][0] : type == IT_ARMOR ? spin[era][1] : type == IT_HEALTH ? spin[era][2] : type == IT_AMMO && era != ERA_HEXEN ? 0 : spin[era][3];
+}
+
+// So hoch über dem Boden sitzt der Nullpunkt des Modells, unten und oben sind seine Grenzen. Werte aus den Spieldateien, shortcut: Turok 2 geschätzt
+static float ItemLift( int era, const gitem_t *item, const centity_t *cent, float low, float high ) {
+	const itemType_t	type = item->giType;
+	const float			mid = ( low + high ) / 2;
+
+	switch ( era ) {
+	case ERA_Q1:	return type == IT_POWERUP ? 24 : 0;		// Waffen und Rüstungen schweben schon im Modell
+	case ERA_Q2:	return ITEM_RADIUS;
+	case ERA_HEXEN:	return 38 + 5.5f * sin( cent->lerpOrigin[0] + cent->lerpOrigin[1] + ( cg.time & 0xfffff ) * 0.003f );
+	case ERA_U4:	return type == IT_AMMO ? -low : ( type == IT_WEAPON ? 39 : type == IT_HEALTH && item->quantity == 5 ? 20 : type == IT_POWERUP || item->quantity == 100 ? 46 : 35 ) - mid;	// über ihren Sockeln
+	case ERA_EF:	return type == IT_WEAPON ? 23 : -low;
+	case ERA_TUROK:	return ( type == IT_AMMO ? 0 : 6 ) - low;
+	case ERA_UT:
+	case ERA_U1:	return ( type == IT_POWERUP ? 6 : type == IT_ARMOR && era == ERA_UT ? item->quantity == 100 ? 5 : 11 : type == IT_WEAPON ? 1 : 0 ) - low;
+	}
+	return -low;
 }
 
 static const char *DoomClip( int tag ) {	// ein einzelnes Magazin statt der Kiste
@@ -1935,10 +1964,11 @@ qboolean CG_EraItem( centity_t *cent ) {
 	int			i, era = CG_ViewEra();
 	const gitem_t *item = &bg_itemlist[cent->currentState.modelindex];
 	const char	*classname = item->classname, *art;
-	int			gun = BG_EraItemGun( item->giType, item->giTag, cg.snap->ps.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
+	int			gun = BG_ItemGun( &cent->currentState, cg.snap->ps.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
 	refEntity_t	re;
 	vec3_t		mins, maxs, feet;
-	float		scale, spin = ItemSpin( era, item->giType );
+	float		scale, spin = ItemSpin( era, item );
+	qboolean	here = era == bg_mapEra && !cent->currentState.modelindex2, hangs;
 
 	if ( item->giType == IT_TEAM ) {
 		VectorCopy( cent->lerpOrigin, feet );
@@ -1966,14 +1996,17 @@ qboolean CG_EraItem( centity_t *cent ) {
 	} else {
 		if ( item->giType == IT_AMMO && !( era == ERA_HEXEN && bg_arsenal ) ) {	// Munition, die es in dieser Welt nicht gibt, sieht aus wie die, die man dafür bekommt
 			int	cost;
-			switch ( BG_EraPool( BG_EraItemWeapon( item->giTag, cg.snap->ps.generic1 ), cg.snap->ps.generic1, &cost ) ) {
+			switch ( BG_EraPool( BG_ItemWeapon( &cent->currentState, cg.snap->ps.generic1 ), cg.snap->ps.generic1, &cost ) ) {
+			case WP_ERA_SIDEARM:
 			case WP_MACHINEGUN:			classname = "ammo_bullets"; break;
 			case WP_SHOTGUN:			classname = "ammo_shells"; break;
 			case WP_ROCKET_LAUNCHER:	classname = "ammo_rockets"; break;
 			case WP_GRENADE_LAUNCHER:	classname = "ammo_grenades"; break;
 			case WP_RAILGUN:			classname = "ammo_slugs"; break;
+			case WP_ERA_EXTRA:
 			case WP_LIGHTNING:			classname = "ammo_lightning"; break;
 			case WP_BFG:				classname = "ammo_bfg"; break;
+			case WP_ERA_SHOTGUN:		classname = era == ERA_EF ? "ammo_cells" : "ammo_shells"; break;
 			default:					classname = "ammo_cells"; break;
 			}
 		}
@@ -1990,6 +2023,9 @@ qboolean CG_EraItem( centity_t *cent ) {
 	VectorCopy( cent->lerpOrigin, feet );
 	feet[2] -= ITEM_RADIUS;
 	if ( BUILD( era ) ) {
+		if ( here && cent->currentState.time2 >> 8 ) {
+			art = va( "s%i", cent->currentState.time2 >> 8 );
+		}
 		Sprite( va( "%s/%s", dirs[era], art ), feet, qfalse, NULL, 0 );
 		return qtrue;
 	}
@@ -2003,10 +2039,14 @@ qboolean CG_EraItem( centity_t *cent ) {
 	memset( &re, 0, sizeof( re ) );
 	re.hModel = Model( era, art );
 	scale = era == ERA_Q1 && i >= 0 ? items[i].scale : 1;
-	VectorSet( mins, 0, AngleNormalize360( ( cg.time & 0xfffff ) * 0.001f * spin ), 0 );
+	hangs = here && ( UNREAL( era ) || era == ERA_DX ) && !cent->currentState.groundEntityNum;	// im Regal oder in der Luft, siehe Fund.swift
+	VectorSet( mins, 0, spin ? AngleNormalize360( ( cg.time & 0xfffff ) * 0.001f * spin ) : cent->currentState.angles[YAW], 0 );
+	if ( hangs && !spin ) {
+		VectorCopy( cent->currentState.angles, mins );
+	}
 	AnglesToAxis( mins, re.axis );
 	trap_R_ModelBounds( re.hModel, mins, maxs );
-	feet[2] += -mins[2] * scale + ( spin ? 6 : 0 );
+	feet[2] += hangs ? ITEM_RADIUS : ItemLift( era, item, cent, mins[2] * scale, maxs[2] * scale );
 	VectorCopy( feet, re.origin );
 	VectorCopy( feet, re.oldorigin );
 	VectorCopy( cent->lerpOrigin, re.lightingOrigin );
@@ -4158,7 +4198,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
 		}
 		if ( era == ERA_B2 ) {	// Düse der Spraydose
-			VectorMA( cg.refdef.vieworg, 26, cg.refdef.viewaxis[0], angles );
+			VectorMA( cg.refdef.vieworg, 22, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
 		}
@@ -6491,16 +6531,17 @@ static void DrawNotes( void ) {
 	}
 }
 
-void CG_EraPickup( const gitem_t *item ) {
+void CG_EraPickup( const entityState_t *es ) {
+	const gitem_t	*item = &bg_itemlist[es->modelindex];
 	int			era = CG_ViewEra(), cost, w = 0, q = item->quantity, n = BG_EraAmount( era, item - bg_itemlist ), type = item->giType;
 	const char	*name = item->pickup_name, *s = NULL;
 
 	if ( item->giType == IT_WEAPON || item->giType == IT_AMMO ) {
-		w = BG_EraItemGun( item->giType, item->giTag, cg.snap->ps.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
+		w = BG_ItemGun( es, cg.snap->ps.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
 		if ( w ) {
 			type = IT_WEAPON;
 		} else {
-			w = BG_EraItemWeapon( item->giTag, cg.snap->ps.generic1 );
+			w = BG_ItemWeapon( es, cg.snap->ps.generic1 );
 		}
 		name = looks[ViewArms()][w].name ? looks[ViewArms()][w].name : name;
 	}
@@ -7034,8 +7075,9 @@ void CG_EraRound( void ) {
 
 	eraDigits[0] = 0;
 	roundWinner = -1;
-	fightEnd = roundNum = roundMax = chaosTime = bg_pureDoom = 0;
-	sscanf( s, "%i %i %i %i %i %64s %i %i", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits, &chaosTime, &bg_pureDoom );
+	fightEnd = roundNum = roundMax = chaosTime = bg_pureDoom = bg_mapGuns = 0;
+	bg_mapEra = -1;
+	sscanf( s, "%i %i %i %i %i %64s %i %i %i %i", &p, &fightEnd, &roundNum, &roundMax, &roundWinner, eraDigits, &chaosTime, &bg_pureDoom, &bg_mapEra, &bg_mapGuns );
 	phase = p;
 	memset( countEra, 0, sizeof( countEra ) );
 	for ( i = 0 ; eraDigits[i] ; i++ ) {
@@ -7550,10 +7592,26 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 	return qtrue;
 }
 
+// Ein gezackter Blitz aus Stücken, die an den Knicken zusammenhängen
+static void Bolt( const vec3_t from, const vec3_t to, int parts, float jitter, float width, qhandle_t shader ) {
+	vec3_t	last, at;
+	int		i, k;
+
+	parts = Com_Clamp( 1, parts, Distance( from, to ) / ( 10 * width ) );	// kürzer gestaucht wird das Zackenbild ein Kamm, vor allem vom Schützen aus gesehen
+	VectorCopy( from, last );
+	for ( i = 1 ; i <= parts ; i++ ) {
+		for ( k = 0 ; k < 3 ; k++ ) {
+			at[k] = from[k] + ( to[k] - from[k] ) * i / parts + ( i < parts ? jitter * crandom() : 0 );
+		}
+		Ray( last, at, shader, i == 1 ? width * 0.4f : width, 500, 255, 255, 255 );	// vorn schmal, sonst steht am Lauf eine harte Kante
+		VectorCopy( at, last );
+	}
+}
+
 // Railgun: Quake 2 zieht eine blaue Spirale um einen grauen Strahl, Doom und Quake 1 sehen nur den Strahl, Unreal den violetten der Shock Rifle.
 qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	vec3_t	d, side, up, at, p;
-	float	len, i, a, step, x = 0, y = 0;
+	float	len, i, a;
 	qhandle_t	core;
 
 	if ( weapon == SLIP_GUN ) {		// in jeder Ära gleich: ein heller Strahl, um den Ringe aufgehen
@@ -7602,20 +7660,24 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	len = VectorNormalize( d );
 	PerpendicularVector( side, d );
 	CrossProduct( d, side, up );
-	if ( CG_ViewEra() == ERA_U4 && weapon == WP_RAILGUN ) {	// Lightning Gun: ein gezackter Blitz
-		for ( i = 0, a = 0 ; i < MIN( len, 3000 ) ; i += step ) {
-			step = i < 250 ? 0.8f : 4;	// nah am Auge dicht, sonst sieht man einzelne Punkte
-			if ( i >= a ) {
-				a = i + 24;
-				p[0] = 0.4f * crandom() - 0.012f * x;	// zurück zur Mitte
-				p[1] = 0.4f * crandom() - 0.012f * y;
-			}
-			x += p[0] * step;
-			y += p[1] * step;
-			VectorMA( from, i, d, at );
-			VectorMA( at, x, side, at );
-			VectorMA( at, y, up, at );
-			Dots( at, NULL, 1, 0, 0, 0, 1.2f, 450, 170, 200, 255 );
+	if ( CG_ViewEra() == ERA_U4 && weapon == WP_RAILGUN ) {	// Lightning Gun: NewLightningBolt und drei ChildLightningBolt, UT2004-Längen mal 0,72
+		const genPic_t	*g = Pic( "u4/ublitz0" );
+		trace_t			tr;
+		ray_t			*first;
+
+		if ( !g ) {
+			return qfalse;
+		}
+		first = &rays[nextRay % ARRAY_LEN( rays )];
+		Bolt( from, to, 30, 3.6f, 11, g->shader );
+		first->gun = !cg.renderingThirdPerson && Distance( from, cg.refdef.vieworg ) < 48;
+		for ( i = 0 ; i < 3 ; i++ ) {
+			VectorSet( p, crandom(), crandom(), crandom() );
+			VectorNormalize( p );
+			VectorMA( to, -4, d, at );
+			VectorMA( at, 60 + 156 * random(), p, p );
+			CG_Trace( &tr, at, NULL, NULL, p, cg.snap->ps.clientNum, MASK_SOLID );
+			Bolt( at, tr.endpos, 10, 10.8f, 5.5f, g->shader );
 		}
 		return qtrue;
 	}

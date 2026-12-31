@@ -297,7 +297,7 @@ Alle Waffen der Welt (g_arsenal). Die Waffen teilen sich die Munition wie im Ori
 schießen aus demselben Vorrat. ps.ammo[Vorrat] zählt, der Vorrat heißt wie seine Hauptwaffe.
 */
 int bg_arsenal, bg_weaponStay;
-int bg_eraHealth, bg_instagib, bg_pureDoom;
+int bg_eraHealth, bg_instagib, bg_pureDoom, bg_mapEra = -1, bg_mapGuns;
 
 #define B( w )	( 1 << WP_##w )
 #define FAIR	( B( GAUNTLET ) | B( MACHINEGUN ) | B( SHOTGUN ) | B( PLASMAGUN ) | B( ROCKET_LAUNCHER ) )
@@ -921,6 +921,35 @@ int BG_EraItemGun( int type, int tag, int era, int owned ) {
 		return owned & ( 1 << w ) ? 0 : w;
 	}
 	return bg_arsenal == ORIGINAL ? guns[arms][tag] ? guns[arms][tag] : tag : BG_EraItemWeapon( tag, era );
+}
+
+static int ExactGun( const entityState_t *es, int era ) {	// 0: Hier gilt die gemeinsame Übersetzung
+	return bg_arsenal == ORIGINAL && BG_EraArms( era ) == bg_mapEra ? es->time2 & 31 : 0;
+}
+
+int BG_ItemGun( const entityState_t *es, int era, int owned ) {
+	const gitem_t	*item = &bg_itemlist[es->modelindex];
+	const int		exact = ExactGun( es, era );
+	int				gun;
+
+	if ( exact ) {
+		return exact & 16 || ( item->giType == IT_AMMO && ( owned & 1 << exact ) ) ? 0 : exact;
+	}
+	gun = BG_EraItemGun( item->giType, item->giTag, era, owned );
+	return item->giType == IT_AMMO && BG_EraArms( era ) == bg_mapEra && ( bg_mapGuns & 1 << gun ) ? 0 : gun;	// die Waffe liegt woanders
+}
+
+int BG_ItemWeapon( const entityState_t *es, int era ) {
+	const int	exact = ExactGun( es, era );
+
+	return exact ? exact & 15 : BG_EraItemWeapon( bg_itemlist[es->modelindex].giTag, era );
+}
+
+int BG_ItemPools( const entityState_t *es, int era ) {
+	const int	exact = ExactGun( es, era ) & 15;
+	int			cost;
+
+	return !exact ? BG_EraAmmoPools( bg_itemlist[es->modelindex].giTag, era ) : 1 << BG_EraPool( exact, era, &cost ) | ( BG_EraPool2( exact, era ) ? 1 << BG_EraPool2( exact, era ) : 0 );
 }
 
 // v(t+dt) = ziel + (v - ziel) * e^(-reibung dt), unabhängig von der Bildrate. Doom: 3,445

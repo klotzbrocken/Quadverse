@@ -17,7 +17,7 @@ static void Pruefe( const char *name, float ist, float soll ) {
 }
 static void Neu( int era, int waffen ) { memset( ps, 0, sizeof( *ps ) ); ps->generic1 = clients[0].pers.era = era; ps->stats[STAT_WEAPONS] = waffen; ps->stats[STAT_HEALTH] = ich->health = 100; ps->ammo[WP_GAUNTLET] = -1; clients[0].found = clients[0].slipPools = 0; clients[0].slipTime = 0; }
 static int Darf( const char *name ) { entityState_t s = { 0 }; s.modelindex = BG_FindItem( name ) - bg_itemlist; return BG_CanItemBeGrabbed( GT_FFA, &s, ps ); }
-static void Nimm( const char *name, int liegt ) { gentity_t e; memset( &e, 0, sizeof( e ) ); e.inuse = qtrue; e.item = BG_FindItem( name ); e.flags = liegt ? 0 : FL_DROPPED_ITEM; Era_Give( &e, ich ); }
+static void Nimm( const char *name, int liegt ) { gentity_t e; memset( &e, 0, sizeof( e ) ); e.inuse = qtrue; e.item = BG_FindItem( name ); e.s.modelindex = e.item - bg_itemlist; e.flags = liegt ? 0 : FL_DROPPED_ITEM; Era_Give( &e, ich ); }
 static const char *Laesst( int waffe ) {	// was fällt, NULL: nichts
 	level.num_entities = MAX_CLIENTS; for ( int i = MAX_CLIENTS; i < MAX_GENTITIES; i++ ) g_entities[i].inuse = qfalse;
 	ich->s.weapon = ps->weapon = waffe; TossClientItems( ich );
@@ -62,16 +62,32 @@ int main( void ) {
 
 		for ( int i = 0; i < 6; i++ ) { memset( &e[i], 0, sizeof( *e ) ); e[i].inuse = qtrue; e[i].doomType = art[i]; for ( k = 1; strcmp( bg_itemlist[k].classname, name[i] ); k++ ) ; e[i].item = &bg_itemlist[k]; e[i].s.modelindex = k; Era_DoomSpawn( &e[i] ); }
 		level.num_entities = MAX_CLIENTS + 6; g_eraMode.integer = 1; clients[0].pers.connected = CON_CONNECTED; ich->takedamage = qtrue;
-		Neu( ERA_DOOM, 1 << WP_ERA_SIDEARM ); Era_DoomItems(); Pruefe( "Doom unter sich", bg_pureDoom, 1 );
+		Neu( ERA_DOOM, 1 << WP_ERA_SIDEARM ); Era_MapItems(); Pruefe( "Doom unter sich", bg_pureDoom, 1 );
 		Era_Give( &e[0], ich ); Pruefe( "  eine Rakete", ps->ammo[WP_ROCKET_LAUNCHER], 1 ); Era_Give( &e[1], ich ); Pruefe( "  Kiste dazu", ps->ammo[WP_ROCKET_LAUNCHER], 6 );
 		Era_Give( &e[2], ich ); Pruefe( "  2001 ist die einfache Flinte", ps->stats[STAT_WEAPONS], 1 << WP_ERA_SIDEARM | 1 << WP_ERA_SHOTGUN ); Era_Give( &e[3], ich ); Pruefe( "  82 die doppelte", ps->stats[STAT_WEAPONS] >> WP_SHOTGUN & 1, 1 );
 		ps->ammo[WP_ROCKET_LAUNCHER] = 50; Pruefe( "  Raketen voll", BG_CanItemBeGrabbed( GT_FFA, &e[0].s, ps ), 0 ); Pruefe( "  Rucksack geht immer", BG_CanItemBeGrabbed( GT_FFA, &e[4].s, ps ), 1 );
 		k = ps->ammo[WP_SHOTGUN]; Era_Give( &e[4], ich ); Pruefe( "  Rucksack: Raketen", ps->ammo[WP_ROCKET_LAUNCHER], 51 ); Pruefe( "  Patronen", ps->ammo[WP_SHOTGUN], k + 4 ); Pruefe( "  Zellen", ps->ammo[WP_PLASMAGUN], 20 ); Pruefe( "  doppelter Platz", BG_EraLimit( ps, WP_ROCKET_LAUNCHER ), 100 );
 		Era_Give( &e[5], ich ); Pruefe( "  Zellenpack", ps->ammo[WP_PLASMAGUN], 120 );
 		g_weaponRespawn.integer = 5; e[3].wait = 5; Touch_Item( &e[3], ich, NULL ); Pruefe( "  Flinte kommt nach 30 Sekunden", ( e[3].nextthink - level.time ) / 1000, 30 );
-		clients[0].pers.era = ERA_Q1; Era_DoomItems(); Pruefe( "mit Quake 1: gemeinsame Regeln", bg_pureDoom, 0 ); Heisst( "  Flinte", e[2].item->classname, "weapon_shotgun" ); Heisst( "  Rucksack", e[4].item->classname, "ammo_shells" );
+		clients[0].pers.era = ERA_Q1; Era_MapItems(); Pruefe( "mit Quake 1: gemeinsame Regeln", bg_pureDoom, 0 ); Heisst( "  Flinte", e[2].item->classname, "weapon_shotgun" ); Heisst( "  Rucksack", e[4].item->classname, "ammo_shells" );
 		e[2].wait = 5; e[2].r.contents = 1; Neu( ERA_Q1, -1 ); Touch_Item( &e[2], ich, NULL ); Pruefe( "  nach 5 Sekunden", ( e[2].nextthink - level.time ) / 1000, 5 ); Nimm( "Rockets", 1 ); Pruefe( "  Kiste gibt, was sie dort gibt", ps->ammo[WP_ROCKET_LAUNCHER], 5 );
-		clients[0].pers.era = ERA_DOOM; bg_arsenal = 1; Era_DoomItems(); Pruefe( "volles Arsenal: gemeinsame Regeln", bg_pureDoom, 0 ); bg_arsenal = ORIGINAL; level.doomMap = qfalse; Era_DoomItems(); Pruefe( "andere Map oder alter Import", bg_pureDoom, 0 );
+		clients[0].pers.era = ERA_DOOM; bg_arsenal = 1; Era_MapItems(); Pruefe( "volles Arsenal: gemeinsame Regeln", bg_pureDoom, 0 ); bg_arsenal = ORIGINAL; level.doomMap = qfalse; Era_MapItems(); Pruefe( "andere Map oder alter Import", bg_pureDoom, 0 );
+	}
+
+	// UT-Map mit Ripper, seiner Munition und Bio-Gel: Für UT liegt da der Ripper, für alle anderen, was dort bisher lag
+	{
+		static const char *name[] = { "weapon_shotgun", "ammo_shells", "ammo_grenades", "weapon_lightning" }; static const int gun[] = { WP_ERA_SHOTGUN, WP_ERA_SHOTGUN | 16, 0, WP_ERA_EXTRA };
+		gentity_t *e = &g_entities[MAX_CLIENTS]; int k;
+
+		for ( int i = 0; i < 4; i++ ) { memset( &e[i], 0, sizeof( *e ) ); e[i].inuse = qtrue; for ( k = 1; strcmp( bg_itemlist[k].classname, name[i] ); k++ ) ; e[i].item = &bg_itemlist[k]; e[i].s.modelindex = k; e[i].s.time2 = gun[i]; }
+		level.num_entities = MAX_CLIENTS + 4; bg_mapEra = ERA_UT; g_eraMode.integer = 0; Neu( ERA_UT, 1 << WP_ERA_SIDEARM ); Era_MapItems();
+		Pruefe( "UT-Map gemischt: diese Waffen liegen dort", bg_mapGuns, 1 << WP_ERA_SHOTGUN | 1 << WP_ERA_EXTRA ); Pruefe( "  Gel gibt keinen Ripper", BG_ItemGun( &e[2].s, ERA_UT, 0 ), 0 ); Pruefe( "  in Unreal wie bisher", BG_ItemGun( &e[2].s, ERA_U1, 0 ), BG_EraItemGun( IT_AMMO, WP_GRENADE_LAUNCHER, ERA_U1, 0 ) );
+		Era_Give( &e[0], ich ); Pruefe( "  Ripper statt Flak Cannon", ps->stats[STAT_WEAPONS], 1 << WP_ERA_SIDEARM | 1 << WP_ERA_SHOTGUN ); k = ps->ammo[WP_ERA_SHOTGUN];
+		Era_Give( &e[1], ich ); Pruefe( "  Klingen", ps->ammo[WP_ERA_SHOTGUN] > k, 1 ); Pruefe( "  keine Flak-Munition", ps->ammo[WP_SHOTGUN], 0 );
+		Neu( ERA_Q2, 1 << WP_GAUNTLET ); Era_Give( &e[0], ich ); Pruefe( "  Quake 2 findet seine Flinte", ps->stats[STAT_WEAPONS], 1 << WP_GAUNTLET | 1 << WP_SHOTGUN );
+		bg_arsenal = 0; Pruefe( "  ausgewogen: wie bisher", BG_ItemGun( &e[0].s, ERA_UT, 0 ), WP_SHOTGUN ); bg_arsenal = ORIGINAL;
+		Neu( ERA_UT, 1 << WP_ERA_SIDEARM ); g_eraMode.integer = 1; Era_MapItems(); Pruefe( "  alle in UT: keine Packung gibt Waffen", BG_ItemGun( &(entityState_t){ .modelindex = BG_FindItem( "Rockets" ) - bg_itemlist }, ERA_UT, 0 ), 0 );
+		bg_mapEra = -1; Era_MapItems();
 	}
 
 	g_eraMode.integer = 2; g_eraWorlds.integer = 1 << ERA_ET | 1 << ERA_U1;

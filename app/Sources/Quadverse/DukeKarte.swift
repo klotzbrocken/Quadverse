@@ -321,7 +321,7 @@ struct DukeKarte {
             if d.bild == 1405 { return d.marke == 0 ? Q3Bau.eintrag([("classname", "info_player_deathmatch"), ("origin", ort + "\(z + 26)"), ("angle", "\(Int(d.winkel * 180 / .pi))")]) : "" }   // Marke 1 gilt nur für das gemeinsame Spiel
             guard let (n, menge) = art[d.bild] else { return "" }
             let q = bau.frei(D3(Double(Int(d.p.x)), Double(Int(d.p.y)), Double(z + 16))) { q in let p = SIMD2(q.x, q.y); return sektoren.indices.contains { drin($0, p) && q.z > Self.hoehe(boeden[$0], p) && q.z < Self.hoehe(ebene($0, sektoren[$0].decke), p) } }
-            return Q3Bau.eintrag([("classname", n), ("origin", "\(Int(q.x)) \(Int(q.y)) \(Int(q.z))"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (menge.map { [("count", "\($0)")] } ?? []) + (mass > 1 ? [("reach", "\(Int(64 * (mass - 1)))")] : []))   // An Items auf Simsen und in Schlitzen greift man von unten oder von der Seite. Beide sind gewachsen, die Figur nicht
+            return Q3Bau.eintrag([("classname", n), ("origin", "\(Int(q.x)) \(Int(q.y)) \(Int(q.z))"), ("wait", n.hasPrefix("weapon_") ? "5" : "30")] + (duke.blut ? Fund.gun(11, "\(d.bild - Duke.ware)") : Fund.gun(5, "\(d.bild)") + [("bild", "\(d.bild)")]) + (menge.map { [("count", "\($0)")] } ?? []) + (mass > 1 ? [("reach", "\(Int(64 * (mass - 1)))")] : []))   // An Items auf Simsen und in Schlitzen greift man von unten oder von der Seite. Beide sind gewachsen, die Figur nicht
         }.joined()
     }
 }

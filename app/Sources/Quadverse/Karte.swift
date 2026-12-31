@@ -241,6 +241,7 @@ struct Q2Karte {
                 aus += "\"\(a)\" \"\(wert)\"\n"
             }
             if zug { aus += "\"spawnflags\" \"8\"\n" }
+            for (a, b) in Fund.gun(2, k) { aus += "\"\(a)\" \"\(b)\"\n" }
             if k == "item_armor_jacket" { aus += "\"tier\" \"2\"\n" }   // armorTier_t
             if let m = mengen[k] { aus += "\"count\" \"\(m)\"\n" }
             if let (_, p) = pausen.first(where: { k.hasPrefix($0.0) }), p > 0 { aus += "\"wait\" \"\(p)\"\n" }

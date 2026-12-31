@@ -597,7 +597,7 @@ void BotInitLevelItems(void)
 			if (!(AAS_PointContents(origin) & CONTENTS_WATER))
 			{
 				VectorCopy(origin, end);
-				end[2] -= 32;
+				end[2] -= 64;	// Quadverse: hanging items of the Unreal maps are up to 58 above the floor, a player still touches them
 				trace = AAS_Trace(origin, ic->iteminfo[i].mins, ic->iteminfo[i].maxs, end, ENTITYNUM_NONE, CONTENTS_SOLID|CONTENTS_PLAYERCLIP);
 				//if the item is not near the ground
 				if (trace.fraction >= 1)

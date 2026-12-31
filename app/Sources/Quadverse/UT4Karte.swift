@@ -220,7 +220,7 @@ struct UT4Karte {
                 schreib([("classname", "func_plat"), ("model", "*\(z.teile.count - 1)"), ("height", "\(Int(hub.z * Self.mass))"), ("speed", "\(Int(hub.z * Self.mass / (w.komma("MoveTime") ?? 1)))"), ("rail", "\(boden.y > 0 ? max(0, Int(b.z - boden.x / boden.y)) : 0)")])
             default:
                 let n = a.art == "xweaponbase" ? p.name(w.objekt("WeaponType") ?? 0).lowercased() : a.art; guard let (name, menge, pause) = Self.ware[n] else { continue }
-                var o = [("classname", name), ("origin", punkt(q + V3(0, 0, 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; schreib(o)
+                var o = [("classname", name), ("origin", punkt(q + V3(0, 0, 16))), ("angle", winkel(w)), ("wait", "\(pause)")] + Fund.gun(6, n); if let menge { o.append(("count", "\(menge)")) }; schreib(o)
             }
         }
         z.objekte = aus; for (n, m) in masse where m.z > 0 { bilder[n]?.mass = SIMD2(exp(m.x / m.z), exp(m.y / m.z)) }

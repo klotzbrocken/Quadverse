@@ -116,6 +116,8 @@ extension Importer {
         try bild("u4", "face", Self.teil(u.bild("PlayerPictures.cMercMaleAD", bis: 512, weich: true), 28, 10, 200, 200, auf: 64), welt: false)
         let kopf = try u.bild("UT2004PlayerSkins.skaarj_portrait", bis: 512, weich: true); try bild("u4", "face2", Self.teil(kopf, 28, 10, 200, 200, auf: 64), welt: false)
         try bild("u4", "face3", Self.teil(u.bild("PlayerPictures.cMercFemaleBC", bis: 512, weich: true), 28, 10, 200, 200, auf: 64), welt: false)
+        let zack = try u.bild("XEffects.LightningBoltT", bis: 256)   // unten im Bild liegt ein Leuchtfleck, der nicht zum Strahl gehört
+        try bild("u4", "ublitz0", Self.teil(zack, 0, 0, zack.w, zack.h / 2, auf: 256), welt: true)   // leuchtet, siehe Bolt in cg_era.c
         for (n, q) in [("bullet", "XEffects.bulletpock"), ("burn", "XEffects.rocketblastmark"), ("blood", "XEffects.BloodSplat1")] { let b = try u.bild(q, weich: true); try marke("u4", n, n == "bullet" ? b : b.abdruck) }
         for (c, b) in try u.schrift("2K4Fonts.Verdana34") { try bild("u4", "f\(c)", b, welt: false) }
         for (n, q, spalten, folge, gross) in [("uboomA", "ExplosionTex.Framed.exp7_frames", 4, [0, 1, 2, 3, 4, 5, 6, 7], 128), ("uboomB", "ExplosionTex.Framed.exp2_frames", 4, [2, 3, 4, 5, 6, 7, 9, 11], 128), ("unukex", "ExplosionTex.Framed.we1_frames", 4, [1, 2, 3, 4, 5, 6, 7, 8], 512)] {

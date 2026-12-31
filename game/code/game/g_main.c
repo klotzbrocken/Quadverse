@@ -447,7 +447,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	bg_instagib = g_rocketArena.integer == 2;
 	bg_weaponStay = g_weaponStay.integer && bg_arsenal != 1;
 	bg_eraHealth = g_eraHealth.integer && !g_rocketArena.integer;
-	bg_pureDoom = qfalse;
+	bg_pureDoom = bg_mapGuns = 0;
+	bg_mapEra = -1;
 
 	G_ProcessIPBans();
 

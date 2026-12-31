@@ -973,9 +973,18 @@ be on an entity that hasn't spawned yet.
 ============
 */
 void G_SpawnItem (gentity_t *ent, gitem_t *item) {
+	int		gun, art;
+
 	G_SpawnFloat( "random", "0", &ent->random );
 	G_SpawnFloat( "wait", "0", &ent->wait );
 	G_SpawnInt( "tier", "0", &ent->s.generic1 );	// armorTier_t, set by the importer
+	G_SpawnInt( "gun", "0", &gun );	// Fund.swift: Ära mal 100 und die Waffe, 50 mehr heißt nur ihre Munition. Siehe BG_ItemGun
+	G_SpawnInt( "bild", "0", &art );	// das Bild im Original, siehe CG_EraItem
+	if ( gun ) {
+		bg_mapEra = gun / 100;
+		gun %= 100;
+	}
+	ent->s.time2 = ( gun >= 50 ? gun - 50 | 16 : gun ) | art << 8;
 	G_SpawnFloat( "reach", "0", &ent->s.origin2[2] );	// see BG_PlayerTouchesItem
 
 	RegisterItem( item );

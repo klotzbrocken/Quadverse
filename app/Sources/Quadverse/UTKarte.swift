@@ -274,8 +274,10 @@ struct UTKarte {
                 }
             default:
                 guard let (n, menge, pause) = (aera == "dx" ? Self.wareDx : aera == "u1" ? Self.ware98 : Self.ware)[a.art], !n.isEmpty else { continue }
-                let eng = aera == "dx" && (a.art == "repairbot" || fest(q + V3(0, 0, 16)))   // Roboter stehen in niedrigen Nischen, Waffen in flachen Fächern
-                o = [("classname", n), ("origin", punkt(q + V3(0, 0, eng ? 0 : 16))), ("wait", "\(pause)")]; if let menge { o.append(("count", "\(menge)")) }; if a.art.hasSuffix("shieldbelt") { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
+                let oben = a.art.hasSuffix("bot") ? nil : Fund.haengt(q, fest), r = w.dreh("Rotation") ?? .zero
+                o = [("classname", n), ("origin", punkt(oben ?? q + V3(0, 0, a.art == "repairbot" ? 0 : 16))), ("angles", Fund.winkel { Self.voll(r, $0) }), ("wait", "\(pause)")] + Fund.gun(aera == "dx" ? 17 : aera == "u1" ? 13 : 4, a.art); if oben != nil { o.append(("spawnflags", "1")) }   // 1: schwebt. Roboter stehen in niedrigen Nischen
+                if aera == "dx" { o.append(("reach", "24")) }   // im Original greift man mit der Hand in Schränke und Nischen, hier berührt der Körper
+                if let menge { o.append(("count", "\(menge)")) }; if a.art.hasSuffix("shieldbelt") { o.append(("tier", "5")) }; schreib(o)   // armorTier_t
             }
         }
         if let (a, b) = tief { ausloeser("trigger_hurt", a, b, [("dmg", "10000"), ("spawnflags", "8")]) }

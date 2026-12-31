@@ -326,12 +326,12 @@ static float BotItemWorth(bot_state_t *bs, gentity_t *ent) {
 			return Com_Clamp(0.02, 1, gain * 0.006);
 		case IT_WEAPON:
 		case IT_AMMO:
-			gun = BG_EraItemGun(ent->item->giType, ent->item->giTag, era, ps->stats[STAT_WEAPONS]);
+			gun = BG_ItemGun(&ent->s, era, ps->stats[STAT_WEAPONS]);
 			if (gun && !(ps->stats[STAT_WEAPONS] & (1 << gun))) {
 				for (ready = 0, weapon = WP_GAUNTLET + 1; weapon < 16; weapon++) if (Era_BotCan(ps, weapon)) ready++;
 				return ready < 2 ? 1 : ready == 2 ? 0.7 : 0.45;
 			}
-			return BotAmmoWorth(ps, gun ? 1 << BG_EraPool(gun, era, &cost) : BG_EraAmmoPools(ent->item->giTag, era));
+			return BotAmmoWorth(ps, gun ? 1 << BG_EraPool(gun, era, &cost) : BG_ItemPools(&ent->s, era));
 		case IT_POWERUP:
 			return 1;
 		default:

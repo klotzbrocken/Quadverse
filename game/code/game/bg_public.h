@@ -263,6 +263,11 @@ typedef struct {
 const eraOrig_t *BG_EraOrig( int weapon, int era );		// NULL, wenn die Regel nicht gilt
 int BG_EraStart( int era );								// Waffen, mit denen man startet
 int BG_EraItemGun( int type, int tag, int era, int owned );
+extern int bg_mapEra, bg_mapGuns;	// CS_ERA, set by both. Era der Map (-1: unbekannt) und die Waffen, die dort selbst liegen, siehe Era_MapItems
+// Dasselbe für ein bestimmtes Fundstück: In der Ära der Map gilt mit Originalwaffen, was dort im Original lag. Der Import schreibt es in "gun", hier steht es in time2
+int BG_ItemGun( const entityState_t *es, int era, int owned );
+int BG_ItemWeapon( const entityState_t *es, int era );	// wie BG_EraItemWeapon
+int BG_ItemPools( const entityState_t *es, int era );	// wie BG_EraAmmoPools
 int BG_EraPause( int weapon, int era, int ammo );
 // Rüstung und Heilung bei der Regel „Health and armour: Original“. entityState_t.generic1 eines Gegenstands nennt das Teil, 0: aus seiner Menge
 typedef enum { TIER_NONE, TIER_SHARD, TIER_LIGHT, TIER_COMBAT, TIER_BODY, TIER_BELT, TIER_COUNT } armorTier_t;

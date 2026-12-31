@@ -203,7 +203,7 @@ struct Q1Karte {
                     if let a = auch[k] { let m = a[i % a.count]; if m != n { n = m; menge = nil } }
                 }
                 mit(n, []); if let teil = ["item_armor1": 2, "item_armor_amulet": 2, "item_armor_breastplate": 4][k] { z.append(("tier", "\(teil)")) }   // armorTier_t
-                if let menge { z.append(("count", "\(menge)")) }; z.append(("wait", "\(pause)"))
+                if let menge { z.append(("count", "\(menge)")) }; z.append(("wait", "\(pause)")); if !hexen { z += Fund.gun(1, k) }
                 let kiste = k == "item_spikes" || k == "item_shells" || k == "item_rockets" || k == "item_cells" || k == "item_weapon"; ort(kiste ? 16 : 0, hexen ? 0 : 16); if hexen, (Int(e["spawnflags"] ?? "") ?? 0) & 1 != 0 { z.append(("spawnflags", "1")) }   // 1: schwebt
             }
             aus += Q3Bau.eintrag(z)

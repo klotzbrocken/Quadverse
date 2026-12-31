@@ -1477,7 +1477,7 @@ qboolean CG_EraDeathView( vec3_t origin, vec3_t angles );
 void CG_EraGunLag( vec3_t angles );
 qboolean CG_EraBoardWaits( void );
 sfxHandle_t CG_EraSound( sfxHandle_t sfx, int num );
-void CG_EraPickup( const gitem_t *item );
+void CG_EraPickup( const entityState_t *es );
 qboolean CG_EraPrint( const char *text );
 qboolean CG_EraObituary( int target, int attacker, int mod, qboolean headShot );
 void CG_EraRestart( void );

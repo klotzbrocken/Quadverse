@@ -107,7 +107,7 @@ extension Q1Karte {
                 for s: Float in [1, -1] { var p = (a + b) / 2; p[i] += s * (g[i] / 2 + 32); p.z = a.z; if ort == nil, !k.fest(p), !k.fest(p + V3(0, 0, 15)) { ort = p } }
                 if let ort { aus += Q3Bau.eintrag([("classname", c == "func_recharge" ? "item_armor_body" : "item_health_large"), ("origin", text(ort)), ("wait", "60")]) }
             default:
-                if let (n, menge) = ware[c], let p = zahlen(e["origin"]) { z = [("classname", n), ("origin", text(p + V3(0, 0, 16)))]; if let menge { z.append(("count", "\(menge)")) } }
+                if let (n, menge) = ware[c], let p = zahlen(e["origin"]) { z = [("classname", n), ("origin", text(p + V3(0, 0, 16))), ("angle", e["angle"] ?? "\(Int(zahlen(e["angles"])?.y ?? 0))")] + Fund.gun(12, c); if let menge { z.append(("count", "\(menge)")) } }
                 else if c.hasPrefix("func_") || c == "momentary_rot_button", let m = nummer(e), teile[m]?.art != .unsichtbar { mit("func_static", ["model", "origin"]) } else { continue }
             }
             aus += Q3Bau.eintrag(z)
@@ -255,7 +255,7 @@ extension Importer {
         }
         for (z, n) in [("enforcer", "9mmhandgun"), ("mini", "9mmar"), ("flak", "shotgun"), ("sniper", "crossbow"), ("eight", "rpg"), ("sun", "egon"), ("pulse", "hgun"), ("war", "gauss"), ("bio", "grenade"), ("shock", "357"), ("four", "satchel"), ("ripper", "sqknest")] { try ding("g_" + z, "w_" + n) }
         try ding("g_five", "v_tripmine", teil: [0: 1, 1: 1], folge: 8); try ding("mine", "v_tripmine", teil: [0: 1, 1: 1], folge: 7); try ding("satchel", "w_satchel"); try ding("snark", "w_squeak", liegt: false)
-        for (z, n, g) in [("vial", "w_antidote", 1), ("medbox", "w_medkit", 0.8), ("medbox_l", "w_medkit", 1.1), ("keg", "w_adrenaline", 1.6), ("shard", "w_battery", 0.7), ("thigh", "w_battery", 1.1), ("armor", "w_suit", 0.7), ("udamage", "w_longjump", 0.9), ("a_mini", "w_9mmarclip", 1), ("a_flak", "w_shotbox", 1), ("a_pulse", "w_chainammo", 1), ("a_rocket", "w_rpgammo", 1), ("a_bio", "w_argrenade", 1.3), ("a_sniper", "w_crossbow_clip", 1), ("a_shock", "w_357ammobox", 1), ("a_war", "w_gaussammo", 1)] as [(String, String, Float)] { try ding(z, n, g) }
+        for (z, n, g) in [("vial", "w_antidote", 1), ("medbox", "w_medkit", 1), ("medbox_l", "w_medkit", 1.2), ("keg", "w_adrenaline", 1.6), ("shard", "w_battery", 1), ("thigh", "w_battery", 1.1), ("armor", "w_suit", 0.7), ("udamage", "w_longjump", 0.9), ("a_mini", "w_9mmarclip", 1), ("a_flak", "w_shotbox", 1), ("a_pulse", "w_chainammo", 1), ("a_rocket", "w_rpgammo", 1), ("a_bio", "w_argrenade", 1), ("a_sniper", "w_crossbow_clip", 1), ("a_shock", "w_357ammobox", 1), ("a_war", "w_gaussammo", 1)] as [(String, String, Float)] { try ding(z, n, g) }
         for (z, n, g) in [("rocket", "rpgrocket", 1), ("gel", "w_grenade", 1), ("gel2", "grenade", 0.7), ("chunk", "crossbow_bolt", 1), ("star", "hornet", 1.4), ("shell", "shell", 0.7), ("shell2", "shotgunshell", 0.8)] as [(String, String, Float)] { try ding(z, n, g, liegt: false) }
         for (i, t) in [0, 2, 4, 5].enumerated() { try ding("gib\(i + 1)", "hgibs", 0.8, teil: [0: t]) }
 

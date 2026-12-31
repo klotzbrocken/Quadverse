@@ -77,7 +77,7 @@ struct SinKarte {
             case "func_door": setze(c, 0, [("model", e["model"] ?? ""), ("angle", "\(winkel)"), ("speed", "150"), ("lip", "6"), ("wait", "2"), ("team", "tor\(Int(((ort?.y ?? 0) / 100).rounded()))")])   // zwei Flügel öffnen zusammen
             case "func_remove", "func_scriptobject", "func_explodingwall": setze("func_static", 0, [("model", e["model"] ?? "")])
             default:   // Glas gilt als zerbrochen, die Klopftür zum Hinterzimmer steht offen
-                if let (n, menge) = Self.ware[c] { setze(n, 16, [("wait", n.hasPrefix("item_q") || n.hasPrefix("item_i") ? "120" : "30")] + (menge.map { [("count", "\($0)")] } ?? [])) }
+                if let (n, menge) = Self.ware[c] { setze(n, 16, [("wait", n.hasPrefix("item_q") || n.hasPrefix("item_i") ? "120" : "30"), ("angle", "\(winkel)")] + Fund.gun(16, c) + (menge.map { [("count", "\($0)")] } ?? [])) }
             }
         }
         o[0] = Bytes(text.utf8) + [0]

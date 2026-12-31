@@ -445,24 +445,36 @@ void Era_DoomSpawn( gentity_t *ent ) {
 	gitem_t	*item = DoomItem( ent, qtrue );
 
 	level.doomMap = qtrue;
+	bg_mapEra = ERA_DOOM;
 	ent->s.generic1 = ent->doomType == 2007 || ent->doomType == 2008 || ent->doomType == 2010 || ent->doomType == 2047;	// das kleine Bild, siehe CG_EraItem
 	if ( item ) {
 		RegisterItem( item );
 	}
 }
 
-void Era_DoomItems( void ) {
-	int			i, players = 0;
-	qboolean	pure = level.doomMap && bg_arsenal == ORIGINAL && g_eraMode.integer == 1;
+/*
+In der Ära der Map gibt eine Packung Munition keine Waffe her, die dort selbst irgendwo liegt. Spielen alle in dieser Ära, gibt keine eine:
+Dann liegt nur, was im Original lag.
+*/
+void Era_MapItems( void ) {
+	int			i, players = 0, guns = 0;
+	qboolean	pure = bg_mapEra >= 0 && bg_arsenal == ORIGINAL && g_eraMode.integer == 1;
 	gitem_t		*item;
 
 	for ( i = 0 ; i < level.maxclients && pure ; i++ ) {
 		if ( Playing( i ) ) {
 			players++;
-			pure = BG_Era( level.clients[i].pers.era ) == ERA_DOOM;
+			pure = BG_Era( level.clients[i].pers.era ) == bg_mapEra;
 		}
 	}
 	pure = pure && players;
+	for ( i = MAX_CLIENTS ; i < level.num_entities && bg_mapEra >= 0 && !pure ; i++ ) {
+		if ( g_entities[i].inuse && g_entities[i].item && g_entities[i].item->giType == IT_WEAPON && !( g_entities[i].flags & FL_DROPPED_ITEM ) ) {
+			guns |= 1 << BG_ItemGun( &g_entities[i].s, bg_mapEra, 0 );
+		}
+	}
+	bg_mapGuns = pure ? -1 : guns;
+	pure = pure && level.doomMap;
 	if ( pure == bg_pureDoom ) {
 		return;
 	}
@@ -484,9 +496,9 @@ static void Publish( int players ) {
 		digits[i] = Playing( i ) ? 'a' + BG_Era( level.clients[i].pers.era ) : '-';
 	}
 	digits[i] = 0;
-	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i %i", round_.phase, round_.endTime, round_.round,
+	Com_sprintf( s, sizeof( s ), "%i %i %i %i %i %s %i %i %i %i", round_.phase, round_.endTime, round_.round,
 		g_eraMode.integer ? 0 : players == 2 ? DUEL_ROUNDS : g_eraRounds.integer, round_.winner, digits,
-		g_eraMode.integer == 3 && round_.phase == ROUND_FIGHT && level.time >= round_.chaosTime - CHAOS_WARNING ? round_.chaosTime : 0, bg_pureDoom );
+		g_eraMode.integer == 3 && round_.phase == ROUND_FIGHT && level.time >= round_.chaosTime - CHAOS_WARNING ? round_.chaosTime : 0, bg_pureDoom, bg_mapEra, bg_mapGuns );
 	if ( strcmp( s, round_.published ) ) {
 		Q_strncpyz( round_.published, s, sizeof( round_.published ) );
 		trap_SetConfigstring( CS_ERA, s );
@@ -734,7 +746,7 @@ void Era_RunFrame( void ) {
 		}
 	}
 #endif
-	Era_DoomItems();
+	Era_MapItems();
 	Publish( players );
 }
 
@@ -794,7 +806,7 @@ static int AmmoGift( int pool, int era ) {
 
 // Regel „Original“: Startwaffen der Ära und was die Fundstücke dieses Lebens in ihr bedeuten. So geht beim Wechsel der Ära nichts verloren.
 static void GiveOriginal( gclient_t *client ) {
-	int	w, cost, pool, era = client->ps.generic1, owned = BG_EraStart( era );
+	int	w, cost, pool, era = client->ps.generic1, owned = BG_EraStart( era ) | ( BG_EraArms( era ) == bg_mapEra ? client->exact : 0 );
 
 	for ( w = 0 ; w < 32 ; w++ ) {
 		if ( client->found & ( 1u << w ) ) {
@@ -843,7 +855,7 @@ static void GiveArsenal( gclient_t *client ) {
 }
 
 void Era_Loadout( gclient_t *client ) {
-	client->slipPools = client->found = 0;
+	client->slipPools = client->found = client->exact = 0;
 	if ( g_rocketArena.integer ) {
 		const int	gun = bg_instagib ? SLIP_GUN : WP_ROCKET_LAUNCHER;
 
@@ -979,12 +991,13 @@ void Era_Exile( gentity_t *ent, gentity_t *by ) {
 	c->home.weapons = ps->stats[STAT_WEAPONS];
 	c->home.rail = c->rail;
 	c->home.found = c->found;
+	c->home.exact = c->exact;
 	c->home.slipPools = c->slipPools;
 	memcpy( c->home.ammo, ps->ammo, sizeof( c->home.ammo ) );
 
 	c->pers.era = era;
 	ps->generic1 = Generic( c, era );
-	c->rail = c->found = c->slipPools = 0;
+	c->rail = c->found = c->exact = c->slipPools = 0;
 	memset( ps->ammo, 0, sizeof( ps->ammo ) );
 	ps->ammo[WP_GAUNTLET] = -1;
 	if ( bg_arsenal == ORIGINAL ) {
@@ -1025,6 +1038,7 @@ static void ExileFrame( void ) {
 		ps->stats[STAT_WEAPONS] = c->home.weapons;
 		c->rail = c->home.rail;
 		c->found = c->home.found;
+		c->exact = c->home.exact;
 		c->slipPools = c->home.slipPools;
 		memcpy( ps->ammo, c->home.ammo, sizeof( ps->ammo ) );
 		ps->powerups[PW_SHELTER] = level.time + EXILE_SHELTER;
@@ -1063,7 +1077,7 @@ static void GiveDoom( const gentity_t *item, playerState_t *ps ) {
 // Waffe oder Munition aufgehoben
 void Era_Give( gentity_t *item, gentity_t *other ) {
 	gclient_t	*client = other->client;
-	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, give, pool, pools;
+	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, give, pool, pools, i;
 
 	if ( bg_arsenal != ORIGINAL ) {
 		AddPool( &client->ps, BG_EraItemWeapon( tag, era ), 0 );
@@ -1073,10 +1087,20 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 		GiveDoom( item, &client->ps );
 		return;
 	}
-	gun = BG_EraItemGun( type, tag, era, client->ps.stats[STAT_WEAPONS] );
+	gun = BG_ItemGun( &item->s, era, client->ps.stats[STAT_WEAPONS] );
 	if ( gun ) {
 		client->found |= 1u << ( type == IT_WEAPON ? tag : tag + 16 );
 		client->ps.stats[STAT_WEAPONS] |= 1 << gun;
+		if ( item->s.time2 && BG_EraArms( era ) == bg_mapEra ) {
+			client->exact |= 1 << gun;
+			i = ( era == ERA_SIN && gun == WP_ERA_EXTRA ) || ( era == ERA_DX && gun == WP_MACHINEGUN ) ? WP_GRENADE_LAUNCHER : 0;	// das zweite Feuer von HV Gun und Sturmgewehr ist hier eine eigene Waffe
+			if ( i && !( client->ps.stats[STAT_WEAPONS] & 1 << i ) ) {
+				client->exact |= 1 << i;
+				client->ps.stats[STAT_WEAPONS] |= 1 << i;
+				client->slipPools |= 1 << BG_EraPool( i, era, &cost );
+				AddPool( &client->ps, i, BG_EraOrig( i, era )->give );
+			}
+		}
 		client->slipPools |= 1 << BG_EraPool( gun, era, &cost ) | 1 << BG_EraPool2( gun, era );
 		give = BG_EraOrig( gun, era )->give;
 		if ( era == ERA_Q3 && type == IT_WEAPON && !( item->flags & FL_DROPPED_ITEM ) && g_gametype.integer != GT_TEAM ) {	// füllt nur auf, siehe Pickup_Weapon
@@ -1087,7 +1111,7 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 		}
 		return;
 	}
-	pools = BG_EraAmmoPools( tag, era );
+	pools = BG_ItemPools( &item->s, era );
 	for ( pool = 0 ; pool < WP_NUM_WEAPONS ; pool++ ) {
 		if ( ( pools & 1 << pool ) && client->ps.ammo[pool] >= 0 ) {
 			client->ps.ammo[pool] = MIN( BG_EraMaxAmmo( pool, era ), client->ps.ammo[pool] + AmmoGift( pool, era ) );

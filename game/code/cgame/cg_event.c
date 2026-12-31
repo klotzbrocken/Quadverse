@@ -408,13 +408,29 @@ A new item was picked up this frame
 ================
 */
 static void CG_ItemPickup( int itemNum ) {
+	const entityState_t	*es;
+	entityState_t		any;
+	float				d, best = 128;
+	int					i;
+
+	memset( &any, 0, sizeof( any ) );
+	any.modelindex = itemNum;
+	for ( i = MAX_CLIENTS, es = &any ; i < MAX_GENTITIES ; i++ ) {	// das Ereignis nennt nur die Art, welches Fundstück es war, sagt der Ort
+		if ( cg_entities[i].currentState.eType == ET_ITEM && cg_entities[i].currentState.modelindex == itemNum ) {
+			d = Distance( cg_entities[i].currentState.pos.trBase, cg.predictedPlayerState.origin );
+			if ( d < best ) {
+				best = d;
+				es = &cg_entities[i].currentState;
+			}
+		}
+	}
 	cg.itemPickup = itemNum;
 	cg.itemPickupTime = cg.time;
 	cg.itemPickupBlendTime = cg.time;
-	CG_EraPickup( &bg_itemlist[itemNum] );
+	CG_EraPickup( es );
 	// see if it should be the grabbed weapon
 	if ( bg_arsenal == ORIGINAL ) {
-		int	gun = BG_EraItemGun( bg_itemlist[itemNum].giType, bg_itemlist[itemNum].giTag, cg.predictedPlayerState.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
+		int	gun = BG_ItemGun( es, cg.predictedPlayerState.generic1, cg.snap->ps.stats[STAT_WEAPONS] );
 
 		if ( cg_autoswitch.integer && gun ) {
 			cg.weaponSelectTime = cg.time;

@@ -167,8 +167,8 @@ struct Ef2Karte {
                 var flach = z - von; flach.z = 0; let zeit = max(0.05, simd_length(flach) / (Float(e["speed"] ?? "") ?? 1000)), vz = (z.z - von.z) / zeit + g0 * zeit / 2; guard vz > 0 else { continue }
                 aus += Q3Bau.eintrag([("classname", "trigger_push"), ("model", "*\(m)"), ("target", "p\(m)")]) + Q3Bau.eintrag([("classname", "target_position"), ("targetname", "p\(m)"), ("origin", punkt(von + flach / zeit * (vz / g0) + V3(0, 0, vz * vz / 2 / g0)))])
             default:
-                var ware = Self.waren[c]; if let i = Self.kisten.firstIndex(where: { c.hasPrefix($0.0) }) { ware = (Self.kisten[i].1[rest[i] % Self.kisten[i].1.count], 30); rest[i] += 1 }
-                if let (n, pause) = ware { aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(o + V3(0, 0, 30))), ("wait", "\(pause)")]) }
+                var ware = Self.waren[c], gun = Fund.gun(10, c); if let i = Self.kisten.firstIndex(where: { c.hasPrefix($0.0) }) { ware = (Self.kisten[i].1[rest[i] % Self.kisten[i].1.count], 30); gun = Fund.gun(10, Self.kisten[i].0); rest[i] += 1 }
+                if let (n, pause) = ware { aus += Q3Bau.eintrag([("classname", n), ("origin", punkt(o + V3(0, 0, 30))), ("angle", e["angle"] ?? "0"), ("wait", "\(pause)")] + gun) }
             }
         }
         g0 = 0; let blick = (lo + hi) / 2 / k - mitte; aus += Q3Bau.eintrag([("classname", "info_player_intermission"), ("origin", punkt(mitte + V3(0, 0, 120))), ("angles", "10 \(Int(atan2(blick.y, blick.x) * 180 / .pi)) 0")])

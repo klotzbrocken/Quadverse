@@ -167,8 +167,8 @@ extension Importer {
         func ding(_ name: String, _ netz: String, _ mal: Float, liegt: Bool = true) throws {
             let d = try g.ding(netz); var m = d.modell(d.shader, [try d.bilder("")[0].map { $0 * Sin.mass * mal }]); if liegt { m.zentriere() }; try dazu(name, m, d)
         }
-        for (n, q, m) in [("vial", "health_small", 1), ("medbox", "health", 1), ("medbox_l", "health_large", 1), ("keg", "health_medkit", 1), ("shard", "riothelm", 0.7), ("thigh", "flakpants", 1), ("armor", "flakjack", 1.2), ("belt", "shield", 1.2), ("udamage", "adren", 1.8),
-                          ("a_mini", "10mm", 1), ("a_flak", "shotgunclip", 1.2), ("a_pulse", "pulse_ammo", 1), ("a_rocket", "rocket", 1.3), ("a_bio", "grenade", 1.6), ("a_sniper", "sniper_ammo", 1.4), ("a_shock", "50mm", 1), ("a_war", "plasma", 1),
+        for (n, q, m) in [("vial", "health_small", 1), ("medbox", "health", 1), ("medbox_l", "health_large", 1), ("keg", "health_medkit", 1), ("shard", "riothelm", 1), ("thigh", "flakpants", 1), ("armor", "flakjack", 1), ("belt", "shield", 1.2), ("udamage", "adren", 1),
+                          ("a_mini", "10mm", 1), ("a_flak", "shotgunclip", 1), ("a_pulse", "pulse_ammo", 1), ("a_rocket", "rocket", 1.3), ("a_bio", "grenade", 1.6), ("a_sniper", "sniper_ammo", 1), ("a_shock", "50mm", 1), ("a_war", "plasma", 1),
                           ("grenade", "grenade", 1), ("mine", "spidermine", 1), ("satchel", "spidermine", 1), ("shell", "shell", 1), ("shell2", "sgshell", 1.2), ("gib1", "gibhead", 1), ("gib2", "gibarm", 1), ("gib3", "gibleg", 1), ("gib4", "gibribs", 1)] as [(String, String, Float)] { try ding(n, q, m) }
         try ding("rocket", "rocket", 1, liegt: false); try ding("spear", "spear", 0.6, liegt: false)
 
