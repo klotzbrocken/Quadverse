@@ -34,7 +34,7 @@ REGELN=[('Marker_sky|Sky\\.|Horizon|DeusExDeco|Marker$','keep'),('Glass.*(Strek|
  ('stair','R'),('Warn|Stripe|pipes|shelf|pil$|Ladr','B'),('wood|cot01','W'),('earth','G'),('CommPanel|GreenComp','P'),('CmandWall|graycncrt|GrayTrim|GrayWood|CncrtWall_C|UtilV|Rckt|A51_Wall_12|area51wall|bldng|tank','T'),('metal|mtl|HELIOS|duct|Galv','M'),('flr|floor|tile|CncrtWall_[HI]','F'),('','S')]
 ARTEN={'L':'lamp','D':'fit','K':'fit','Z':'fit','N':'fit'}
 # Genietes und Gesprenkeltes aus Quake 1 flimmert auf den grossen Flaechen der beiden Maps, das Mass fuer Unruhe (Felder zu 1/16) sieht so feine Muster nicht
-RUHIG={'wmet1_1':'cop1_8','sfloor4_8':'metal2_2','wall16_7=64':'wall14_5','wall16_7':'wbrick1_5','wizmet1_6':'wwall1_1'}
+RUHIG={'wmet1_1':'wwall1_1','sfloor4_8':'metal2_2','wall16_7=64':'wall14_5','wall16_7':'wbrick1_5','wizmet1_6':'cop1_8'}
 sauber=lambda v:'textures/dx/'+re.sub('[^a-z0-9_]','-',(v.split('.')[0]+'_'+v.split('.')[-1]).lower())
 def art(v): return next(a for r,a in REGELN if re.search(r,v,re.I))
 def reihen(m):
