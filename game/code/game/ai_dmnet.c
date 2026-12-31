@@ -409,7 +409,8 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			//update visible time
 			bs->teammatevisible_time = FloatTime();
 			VectorSubtract(entinfo.origin, bs->origin, dir);
-			if (VectorLengthSquared(dir) < Square(bs->formation_dist)) {
+			//Quadverse: goes ahead if it is not in the way
+			if (VectorLengthSquared(dir) < Square(bs->formation_dist) && !(VectorLengthSquared(dir) > Square(50) && BotEscortGoal(bs, goal) && Distance(goal->origin, bs->origin) > 100)) {
 				//
 				// if the client being followed bumps into this bot then
 				// the bot should back up
@@ -512,6 +513,7 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 		}
 		//the goal the bot should go for
 		memcpy(goal, &bs->teamgoal, sizeof(bot_goal_t));
+		BotEscortGoal(bs, goal);
 		//if the companion is NOT visible for too long
 		if (bs->teammatevisible_time < FloatTime() - 60) {
 			BotAI_BotInitialChat(bs, "accompany_cannotfind", EasyClientName(bs->teammate, netname, sizeof(netname)), NULL);
@@ -1064,7 +1066,7 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 BotLongTermGoal
 ==================
 */
-int BotLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) {
+static int BotLongTermGoal2(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) {
 	aas_entityinfo_t entinfo;
 	char teammate[MAX_MESSAGE_SIZE];
 	float squaredist;
@@ -1145,6 +1147,13 @@ int BotLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) {
 		}
 	}
 	return BotGetLongTermGoal(bs, tfl, retreat, goal);
+}
+
+int BotLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) {
+	if (!BotLongTermGoal2(bs, tfl, retreat, goal)) return qfalse;
+	memcpy(&bs->walkgoal, goal, sizeof(bot_goal_t));	//BotTool goes to the same place
+	bs->walkgoal_time = FloatTime();
+	return qtrue;
 }
 
 /*

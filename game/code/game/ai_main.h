@@ -208,6 +208,12 @@ typedef struct bot_state_s
 	float noisechase_time;							//time the bot may go after a noise again
 	float aimdrift[2], aimdrift_goal[2];			//Quadverse: how far the hand is off, to the side and up, and where it drifts to
 	float aimdrift_time;							//time the hand corrects itself
+	bot_goal_t walkgoal; float walkgoal_time;			//Quadverse: where it is running and when that was decided
+	vec3_t toolaim; bot_goal_t toolgoal; int toolaim_time;				//turns its view there before it throws hook or disc, gives up after this
+	int gun, gun_era;								//Quadverse: weapon it has chosen, the bot library does not know all of them. And in which era
+	float gun_time, gun_check, fight_time;			//chosen when, next look at the distance, last time it had an enemy
+	int special; float special_time, special_next;	//one of the rarer weapons for a while, until when, when it may think of one again
+	float alt_time, alt_next;						//uses the second fire until then, may start again after that
 	float matewait_time;							//waits until then for the attackers behind
 	float strafe_duration;							//how long the bot keeps on to one side
 	float notblocked_time;							//last time the bot was not blocked

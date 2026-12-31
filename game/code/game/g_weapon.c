@@ -503,7 +503,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
 			tent->s.eventParm = traceEnt->s.number;
 			if( LogAccuracyHit( traceEnt, ent ) ) {
-				ent->client->accuracy_hits++;
+				COUNT_HITS( ent->client, ent->s.weapon, 1 );
 			}
 		} else {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
@@ -674,7 +674,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 		VectorMA (end, u, localUp, end);
 		if( ShotgunPellet( origin, end, ent ) && !hitClient ) {
 			hitClient = qtrue;
-			ent->client->accuracy_hits++;
+			COUNT_HITS( ent->client, ent->s.weapon, 1 );
 		}
 	}
 }
@@ -946,7 +946,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
 	if ( beam ) {
-		ent->client->accuracy_hits += hits;
+		COUNT_HITS( ent->client, ent->s.weapon, hits );
 	} else if ( hits == 0 ) {
 		// complete miss
 		ent->client->accurateCount = 0;
@@ -961,7 +961,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 			ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
 			ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 		}
-		ent->client->accuracy_hits++;
+		COUNT_HITS( ent->client, ent->s.weapon, 1 );
 	}
 
 }
@@ -1079,7 +1079,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 			}
 #endif
 			if( LogAccuracyHit( traceEnt, ent ) ) {
-				ent->client->accuracy_hits++;
+				COUNT_HITS( ent->client, ent->s.weapon, 1 );
 			}
 			G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_LIGHTNING);
 		}
@@ -1683,6 +1683,9 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		}
 #else
 		ent->client->accuracy_shots++;
+#endif
+#ifdef SPUR
+		spur_arms[ent->s.number][ent->s.weapon].shots++;
 #endif
 	}
 

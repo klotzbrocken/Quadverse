@@ -40,6 +40,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime);
 void BotFreeWaypoints(bot_waypoint_t *wp);
 //choose a weapon
 void BotChooseWeapon(bot_state_t *bs);
+int BotGun(bot_state_t *bs);
 //setup movement stuff
 void BotSetupForMovement(bot_state_t *bs);
 //update the inventory
@@ -123,6 +124,7 @@ int BotLookAtNoise(bot_state_t *bs);
 //sets the opponent the bot heard as its enemy if it wants to go there
 int BotFollowNoise(bot_state_t *bs);
 int BotGuardPost(bot_state_t *bs, bot_goal_t *goal);
+int BotEscortGoal(bot_state_t *bs, bot_goal_t *goal);
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal);
 int BotEnemyFlagGoal(bot_state_t *bs, bot_goal_t *goal);
 int BotWaitForMates(bot_state_t *bs);

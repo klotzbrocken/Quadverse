@@ -51,5 +51,6 @@ test: all
 	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/rueckstoss tests/rueckstoss.c $(GOBJ) && $(OUT)/rueckstoss
 	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/streuung tests/streuung.c $(GOBJ) && $(OUT)/streuung
 	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/fundstuecke tests/fundstuecke.c $(GOBJ) && $(OUT)/fundstuecke
+	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/waffenwahl tests/waffenwahl.c $(GOBJ) && $(OUT)/waffenwahl
 	$(CC) -arch arm64 -g -fsigned-char -DQAGAME -w -o $(OUT)/sterben tests/sterben.c $(GOBJ) && $(OUT)/sterben
 	$(CC) -arch arm64 -fsigned-char -DQAGAME -w -o $(OUT)/werte tests/werte.c $(Q)/game/bg_era.c $(Q)/game/bg_misc.c $(SHARED) && $(OUT)/werte | diff - app/Sources/Quadverse/Resources/aeren.txt && echo "ok    Info-Tab zeigt die Zahlen des Spiels"

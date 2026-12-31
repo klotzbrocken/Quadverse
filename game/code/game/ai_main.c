@@ -901,6 +901,7 @@ void BotInputToUserCommand(bot_input_t *bi, usercmd_t *ucmd, int delta_angles[3]
 }
 
 #ifdef SPUR
+__typeof__( spur_arms ) spur_arms;
 /*
 ==============
 BotTrace
@@ -909,12 +910,21 @@ for tests/bots.py: how well a bot hits, how its view moves and how long it stand
 ==============
 */
 static void BotTrace(bot_state_t *bs, int time, int msec) {
-	static struct { int next, alive, stand, fight, fightstand, turns, fightturns, fast, dir, steps, longstep; float yaw, extreme; } traces[MAX_CLIENTS], *t;
+	static struct { int weapon, shots, changes, wasted, next, alive, stand, fight, fightstand, turns, fightturns, fast, dir, steps, longstep; float yaw, extreme; } traces[MAX_CLIENTS], *t;
 	gclient_t *cl = &level.clients[bs->client];
 	float yaw = bs->viewangles[YAW] + SHORT2ANGLE(cl->ps.delta_angles[YAW]), move, swing;
 	qboolean fight = bs->enemy >= 0 && bs->enemyvisible_time > FloatTime() - 0.3, stand;
+	int i;
 
 	t = &traces[bs->client];
+	if (cl->ps.weapon != t->weapon) {	//put away again without a single shot in a fight?
+		if (fight && cl->ps.stats[STAT_HEALTH] > 0) {
+			t->changes++;
+			if (cl->accuracy_shots == t->shots) t->wasted++;
+		}
+		t->weapon = cl->ps.weapon;
+		t->shots = cl->accuracy_shots;
+	}
 	if (cl->ps.stats[STAT_HEALTH] > 0 && cl->sess.sessionTeam != TEAM_SPECTATOR) {
 		stand = Square(cl->ps.velocity[0]) + Square(cl->ps.velocity[1]) < Square(40);
 		t->alive += msec;
@@ -940,8 +950,13 @@ static void BotTrace(bot_state_t *bs, int time, int msec) {
 	t->yaw = yaw;
 	if (time < t->next) return;
 	t->next = time + 1000;
-	G_LogPrintf("Bot: %i %i %g %i %i %i %i %i %i %i %i %i %i %i %i %i\n", time, bs->client, bs->settings.skill, cl->ps.generic1, cl->ps.weapon,
-		cl->accuracy_shots, cl->accuracy_hits, t->alive, t->stand, t->fight, t->fightstand, t->turns, t->fightturns, t->fast, t->steps, t->longstep);
+	G_LogPrintf("Bot: %i %i %g %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i\n", time, bs->client, bs->settings.skill, cl->ps.generic1, cl->ps.weapon,
+		cl->accuracy_shots, cl->accuracy_hits, t->alive, t->stand, t->fight, t->fightstand, t->turns, t->fightturns, t->fast, t->steps, t->longstep, t->changes, t->wasted);
+	for (i = 0; i < 32; i++) {
+		if (!spur_arms[bs->client][i].shots && !spur_arms[bs->client][i].hits) continue;
+		G_LogPrintf("Arms: %i %i %i %i %i\n", bs->client, cl->ps.generic1, i, spur_arms[bs->client][i].shots, spur_arms[bs->client][i].hits);
+		spur_arms[bs->client][i].shots = spur_arms[bs->client][i].hits = 0;
+	}
 }
 #endif
 
@@ -1096,7 +1111,7 @@ int BotAI(int client, float thinktime) {
 	//the real AI
 	BotDeathmatchAI(bs, thinktime);
 	//set the weapon selection every AI frame
-	trap_EA_SelectWeapon(bs->client, bs->weaponnum);
+	trap_EA_SelectWeapon(bs->client, BotGun(bs));
 	//subtract the delta angles
 	for (j = 0; j < 3; j++) {
 		bs->viewangles[j] = AngleMod(bs->viewangles[j] - SHORT2ANGLE(bs->cur_ps.delta_angles[j]));

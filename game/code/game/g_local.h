@@ -301,6 +301,7 @@ struct gclient_s {
 	int			toolTime, toolNext, botToolNext, botTool;	// seit wann, wann wieder; botTool: 1 Bot hält die Taste, 2 springt, 3 holt zurück
 	float		sprintUsed;		// Enemy Territory: verbrauchte Ausdauer beim Verlassen der Ära
 	int			sprintTime;
+	int			botAlt;			// mit dieser Waffe schießt der Bot gerade das zweite Feuer
 	vec3_t		toolDir, toolSaved;	// Zielrichtung eines Bots; was in grapplePoint stand, bevor der Haken es brauchte
 	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
 	struct { int era, weapon, weapons, rail, found, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
@@ -343,6 +344,13 @@ struct gclient_s {
 //
 #define	MAX_SPAWN_VARS			64
 #define	MAX_SPAWN_VARS_CHARS	4096
+
+#ifdef SPUR	// tests/bots.py: ein Treffer zählt für die Waffe, die geschossen hat, nicht für die in der Hand
+extern struct { int shots, hits; } spur_arms[MAX_CLIENTS][32];
+#define COUNT_HITS( c, w, n )	( ( c )->accuracy_hits += ( n ), spur_arms[( c ) - level.clients][( w ) & 31].hits += ( n ) )
+#else
+#define COUNT_HITS( c, w, n )	( ( c )->accuracy_hits += ( n ) )
+#endif
 
 typedef struct {
 	struct gclient_s	*clients;		// [maxclients]
@@ -522,6 +530,9 @@ void Era_DuelOver( void );
 void Era_ClientBegin( gclient_t *client );
 qboolean Era_WeaponsLocked( void );
 void Era_BotEdge( gentity_t *ent, usercmd_t *cmd );
+qboolean Era_BotCan( const playerState_t *ps, int weapon );
+void Era_BotRange( const playerState_t *ps, int weapon, int *nearest, int *farthest );
+int Era_BotAlt( const playerState_t *ps, int dist );
 qboolean Era_Friends( gentity_t *a, gentity_t *b );
 int Era_OfHit( gentity_t *attacker );
 qboolean Era_Push( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, const vec3_t dir, int damage, int mod, vec3_t push );

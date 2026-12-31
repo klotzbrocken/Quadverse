@@ -1084,7 +1084,7 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 }
 
 // shortcut: Bots legen keine Stolperdrähte und malen nicht mit dem Ion Painter, dafür müssten sie Wände und Himmel suchen
-static qboolean BotCan( const playerState_t *ps, int weapon ) {
+qboolean Era_BotCan( const playerState_t *ps, int weapon ) {
 	const int	era = BG_Era( ps->generic1 );
 	int			cost;
 
@@ -1101,11 +1101,77 @@ int Era_BotGun( const playerState_t *ps ) {
 		return 0;
 	}
 	for ( i = 0 ; i < ARRAY_LEN( guns ) ; i++ ) {
-		if ( BotCan( ps, guns[i] ) ) {
+		if ( Era_BotCan( ps, guns[i] ) ) {
 			return guns[i];
 		}
 	}
 	return 0;
+}
+
+// In welchem Abstand taugt eine Waffe? Näher trifft sich der Schütze selbst, weiter streut sie zu sehr, reicht nicht oder fliegt zu lange
+void Era_BotRange( const playerState_t *ps, int weapon, int *nearest, int *farthest ) {
+	const int	era = BG_Era( ps->generic1 );
+
+	*nearest = 0;
+	*farthest = 99999;
+	if ( BG_EraBomb( weapon, era ) ) {
+		*nearest = 200;
+		*farthest = 600;
+		return;
+	}
+	switch ( weapon ) {
+	case WP_ROCKET_LAUNCHER:
+		*nearest = 200;
+		break;
+	case WP_BFG:
+		*nearest = era == ERA_HL ? 0 : 200;	// die Tau Cannon trifft sofort
+		break;
+	case WP_GRENADE_LAUNCHER:
+		*nearest = 200;
+		*farthest = 900;
+		break;
+	case WP_LIGHTNING:
+		*farthest = FLAMES( era ) ? FLAME_RANGE : LIGHTNING_RANGE;
+		break;
+	case WP_SHOTGUN:
+		*farthest = era == ERA_ET || era == ERA_AVP ? 99999 : 900;	// Garand, Speargun und Pistole schießen eine Kugel
+		break;
+	case WP_ERA_SHOTGUN:
+		if ( era == ERA_ET ) {	// Gewehrgranate
+			*nearest = 250;
+			*farthest = 900;
+		} else if ( era == ERA_DOOM || QUAKE1( era ) || era == ERA_Q2 || era == ERA_DX ) {
+			*farthest = 900;
+		}
+		break;
+	case WP_ERA_FOUR:
+		*farthest = era == ERA_TUROK ? 900 : 99999;	// Shredder
+		break;
+	}
+}
+
+// Taugt das zweite Feuer der Waffe in der Hand für diesen Abstand? 2: ist hier das bessere
+int Era_BotAlt( const playerState_t *ps, int dist ) {
+	const int		era = BG_Era( ps->generic1 ), weapon = ps->weapon;
+	const eraAlt_t	*alt = BG_EraAlt( weapon, ps->generic1 );
+	int				cost, pool = BG_EraPool( weapon, ps->generic1, &cost );
+
+	if ( !alt || !alt->time || ( pool != WP_GAUNTLET && ps->ammo[pool] >= 0 && ps->ammo[pool] < alt->cost ) ) {
+		return 0;
+	}
+	if ( weapon == WP_SHOTGUN && ( era == ERA_HL || era == ERA_BLOOD || era == ERA_B2 ) ) {
+		return dist < 300 ? 2 : 0;	// beide Läufe
+	}
+	if ( BG_EraBomb( weapon, era ) || weapon == WP_ROCKET_LAUNCHER || weapon == WP_GRENADE_LAUNCHER || weapon == WP_BFG
+		|| ( weapon == WP_SHOTGUN && UNREAL( era ) )	// Flak-Schale
+		|| ( weapon == WP_MACHINEGUN && ( era == ERA_HL || era == ERA_B2 || era == ERA_AVP ) )	// Granate
+		|| ( era == ERA_U4 && ( weapon == WP_ERA_SIDEARM || weapon == WP_ERA_FOUR ) ) ) {
+		return dist > 220 && dist < 900;
+	}
+	if ( weapon == WP_PLASMAGUN && UNREAL( era ) && era != ERA_U1 ) {
+		return dist < LIGHTNING_RANGE;	// Strahl
+	}
+	return 1;
 }
 
 /*
@@ -1118,7 +1184,6 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	playerState_t	*ps = &ent->client->ps;
 	vec3_t			angles, forward, right, wish, v;
 	int				i, side;
-	const eraAlt_t	*alt;
 
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
 		return;
@@ -1129,24 +1194,11 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	if ( cmd->weapon == WP_MACHINEGUN && Era_BotGun( ps ) ) {
 		cmd->weapon = Era_BotGun( ps );
 	}
-	// Von den zuletzt dazugekommenen Waffen wissen Bots nichts: In einer von vier Zeitspannen zu vier Sekunden nehmen sie eine
-	if ( bg_arsenal && ( cmd->buttons & BUTTON_ATTACK || ps->weapon == ent->count ) && ( level.time / 4000 + ent->s.number ) % 4 == 0 ) {
-		static const byte	late[4] = { WP_ERA_FOUR, WP_ERA_FIVE, WP_ERA_SHOTGUN, WP_LIGHTNING };
-
-		side = late[( level.time / 16000 + ent->s.number ) % 4];
-		if ( BotCan( ps, side ) ) {
-			cmd->weapon = ent->count = side;
-		}
-	}
 	if ( bg_instagib ) {
 		cmd->weapon = SLIP_GUN;
 	}
-	// Exile: Alle acht Sekunden greift ein Bot für zwei zur Slipstream, wenn sie geladen ist
-	if ( ( ps->stats[STAT_WEAPONS] & ( 1 << SLIP_GUN ) ) && ps->powerups[PW_SLIP] <= ps->commandTime && ( level.time / 1000 + ent->s.number * 3 ) % 8 < 2 ) {
-		cmd->weapon = SLIP_GUN;
-	}
-	// Jede vierte Zeitspanne von zwei Sekunden schießen Bots mit dem Zweitfeuer, sofern sie eines haben
-	if ( ( cmd->buttons & BUTTON_ATTACK ) && ( level.time / 2000 + ent->s.number ) % 4 == 0 && ( alt = BG_EraAlt( ps->weapon, ps->generic1 ) ) != NULL && alt->time ) {
+	// Zweitfeuer: ob, entscheidet BotCheckAttack, und nur für die Waffe, die er dabei in der Hand hatte
+	if ( ( cmd->buttons & BUTTON_ATTACK ) && ent->client->botAlt == ps->weapon ) {
 		cmd->buttons ^= BUTTON_ATTACK | BUTTON_ALT;
 	}
 	if ( ps->groundEntityNum == ENTITYNUM_NONE ) {

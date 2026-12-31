@@ -9,7 +9,7 @@ from collections import Counter,defaultdict
 E=os.environ; DATEN,MIN,N=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); REST=sys.argv[4:]
 CVAR=[x for a in REST if a[0]=='+' for x in ('+set',*a[1:].split('=',1))]; BAU=dict(a.split('=',1) for a in REST if '=' in a and a[0]!='+'); MAPS=[a for a in REST if '=' not in a]
 BOTS='sarge visor keel major doom bones grunt slash'.split()
-FELDER='alive stand fight fightstand turns fightturns fast steps longstep'.split()
+FELDER='alive stand fight fightstand turns fightturns fast steps longstep changes wasted'.split()
 def ordner(bau):
     d=tempfile.mkdtemp(prefix='bots.',dir=E.get('TMP','/tmp')); q=d+'/quadverse'; os.mkdir(q); os.symlink(DATEN+'/baseq3',d+'/baseq3')
     for f in os.listdir(DATEN+'/quadverse'):
@@ -27,8 +27,8 @@ def partie(a):
         if m:=re.search(r'Bot: (.*)',z):
             t,i,sk,aera,w,sch,tr,*r=m[1].split(); v=[int(sch),int(tr),*map(int,r)]; u=alt.get(i,[0]*len(v)); alt[i]=v
             for f,x,y in zip(['shots','hits']+FELDER,v,u): n[f]+=x-y
-            waffen[int(aera),int(w)].update(shots=v[0]-u[0],hits=v[1]-u[1])
-        elif ' Kill: ' in z: n['kill']+=1; n['welt']+=' 1022 ' in z
+        elif m:=re.search(r'Arms: \d+ (\d+) (\d+) (\d+) (\d+)',z): c=[*map(int,m.groups())]; waffen[c[0],c[1]].update(shots=c[2],hits=c[3])
+        elif ' Kill: ' in z: n['kill']+=1; n['welt']+=' 1022 ' in z; c=re.search(r'Kill: (\d+) (\d+)',z); n['selbst']+=c[1]==c[2]
     return a,n,waffen
 if __name__=='__main__':
     auftraege=[(b,int(s),k,n) for n in range(N) for k in MAPS for s in E.get('SKILLS','12345') for b in BAU]
@@ -39,11 +39,11 @@ if __name__=='__main__':
             g[b,s]+=n; einzeln[b,s].append(n['hits']/max(1,n['shots']))
             for c,v in x.items(): w[b,s][c]+=v
     print(f'{MIN:g} Minuten je Partie, 16 ms je Schritt, {len(auftraege)-fehlt} von {len(auftraege)} Partien')
-    print('Bau        Skill Treffer (Streuung)  Schuesse  Kills (Welt)  Blickwechsel/s (Kampf)  steht (Kampf)  >1200 Grad/s  Schritt >17 ms')
+    print('Bau        Skill Treffer (Streuung)  Schuesse  Kills (Welt, selbst)  Blickwechsel/s (Kampf)  steht (Kampf)  >1200 Grad/s  Schritt >17 ms  Waffenwechsel je Kampfminute (ohne Schuss)')
     for b in BAU:
         for s in sorted({s for _,s in g}):
             n=g[b,s]; e=einzeln[b,s]; m=sum(e)/len(e); st=(sum((x-m)**2 for x in e)/max(1,len(e)-1)/len(e))**.5; sek=n['alive']/1000; f=max(1,n['fight'])
-            print(f"{b:10} {s:5} {n['hits']/max(1,n['shots']):7.1%} (±{st:.1%})  {n['shots']:9} {n['kill']:6} ({n['welt']:3}) {n['turns']/sek:14.2f} ({n['fightturns']/f*1000:.2f}) {n['stand']/n['alive']:12.1%} ({n['fightstand']/f:.1%}) {n['fast']/n['steps']:12.2%} {n['longstep']/n['steps']:14.2%}")
+            print(f"{b:10} {s:5} {n['hits']/max(1,n['shots']):7.1%} (±{st:.1%})  {n['shots']:9} {n['kill']:6} ({n['welt']:3}, {n['selbst']:3}) {n['turns']/sek:14.2f} ({n['fightturns']/f*1000:.2f}) {n['stand']/n['alive']:12.1%} ({n['fightstand']/f:.1%}) {n['fast']/n['steps']:12.2%} {n['longstep']/n['steps']:14.2%} {n['changes']/f*60000:12.1f} ({n['wasted']/max(1,n['changes']):.0%})")
     if E.get('WAFFEN'):
         for c in sorted({c for x in w.values() for c in x}):
             print('Ära %2d Waffe %2d '%c,'  '.join(f"{b} {sum(w[b,s][c]['hits'] for s in range(1,6))/max(1,sum(w[b,s][c]['shots'] for s in range(1,6))):5.1%} von {sum(w[b,s][c]['shots'] for s in range(1,6)):5}" for b in BAU))
