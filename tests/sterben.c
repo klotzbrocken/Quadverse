@@ -4,12 +4,12 @@
 void dllEntry( intptr_t (QDECL *)( intptr_t arg, ... ) );
 static gclient_t clients[1];
 static gentity_t *ich = &g_entities[0], *leiche;
-static int fehler, knopf, fest;	// fest: ab hier nur Ereignisse, die niemand abholt
+static int fehler, wand, knopf, fest;	// fest: ab hier nur Ereignisse, die niemand abholt
 static const char *N[] = { "Doom", "Q1", "Q2", "Q3", "UT", "Duke", "UT2004", "Turok 2", "Hexen II", "ET", "Elite Force II", "Blood", "Half-Life", "Unreal", "Blood II", "AvP", "SiN", "Deus Ex" };
 static intptr_t QDECL Engine( intptr_t was, ... ) {
 	intptr_t a[7]; va_list l; va_start( l, was ); for ( int i = 0; i < 7; i++ ) a[i] = va_arg( l, intptr_t ); va_end( l );
 	if ( was == G_ERROR ) { printf( "FEHL G_Error: %s\n", (char *)a[0] ); exit( 1 ); }
-	if ( was == G_TRACE ) { trace_t *t = (trace_t *)a[0]; memset( t, 0, sizeof( *t ) ); t->fraction = 1; t->entityNum = ENTITYNUM_NONE; VectorCopy( (float *)a[4], t->endpos ); }
+	if ( was == G_TRACE ) { trace_t *t = (trace_t *)a[0]; memset( t, 0, sizeof( *t ) ); t->fraction = 1; t->entityNum = ENTITYNUM_NONE; VectorCopy( (float *)a[4], t->endpos ); if ( wand ) { t->fraction = 0.5f; t->entityNum = ENTITYNUM_WORLD; t->plane.normal[0] = -1; } }
 	if ( was == G_GET_USERINFO ) *(char *)a[1] = 0;
 	if ( was == G_GET_USERCMD ) { usercmd_t *c = (usercmd_t *)a[1]; memset( c, 0, sizeof( *c ) ); c->serverTime = level.time; c->buttons = knopf; }
 	return 0;
@@ -54,6 +54,14 @@ int main( void ) {
 		memset( leiche, 0, sizeof( *leiche ) ); leiche->s.number = leiche - g_entities; leiche->s.eType = ET_PLAYER; leiche->takedamage = qtrue; leiche->s.generic1 = e; leiche->health = -300; body_die( leiche, ich, ich, 30, MOD_MACHINEGUN );
 		{ int bleibt = e == ERA_UT || e == ERA_U1 || e == ERA_DUKE || e == ERA_BLOOD || e == ERA_HL; Pruefe( "Kugel auf Leiche", e, leiche->s.eType != ET_INVISIBLE, bleibt ); if ( bleibt ) { Pruefe( "  Health ueber der Grenze", e, leiche->health > BG_EraGibHealth( e ), 1 ); leiche->health = -300; body_die( leiche, ich, ich, 60, MOD_ROCKET_SPLASH ); Pruefe( "  Rakete", e, leiche->s.eType, ET_INVISIBLE ); } }
 	}
+	// Deus Ex: Ein geworfenes LAM zündet nach LAM_FUSE, eines an der Wand bleibt als Mine kleben
+	for ( wand = 0; wand < 2; wand++ ) {
+		vec3_t vor = { 1, 0, 0 }, ort = { 0, 0, 0 }; gentity_t *lam;
+		Lebt( ERA_DX ); ich->health = 100; clients[0].ps.weapon = ich->s.weapon = WP_ERA_FOUR; Era_ThrowBomb( ich, ort, vor, 1 ); for ( lam = g_entities; !lam->inuse || !lam->classname || strcmp( lam->classname, "bomb" ); lam++ ) ;
+		Pruefe( wand ? "LAM klebt" : "LAM fliegt", ERA_DX, lam->s.pos.trType == TR_STATIONARY, wand ); level.time += LAM_FUSE - 100; G_RunThink( lam ); Pruefe( "LAM noch da", ERA_DX, lam->s.eType == ET_MISSILE, 1 );
+		level.time += 200; G_RunThink( lam ); Pruefe( "LAM danach noch da", ERA_DX, lam->s.eType == ET_MISSILE, wand ); lam->inuse = qfalse;
+	}
+	wand = 0;
 	{ int k[] = { ERA_UT, ERA_U1, ERA_DUKE, ERA_BLOOD, ERA_HL }; for ( int i = 0; i < 5; i++ ) Pruefe( "Kugel zerreisst nie", k[i], Stirbt( k[i], -300, 300, MOD_SHOTGUN ), 0 ); }
 	Pruefe( "Explosion immer", ERA_DUKE, Stirbt( ERA_DUKE, -1, 20, MOD_ROCKET_SPLASH ), 1 ); Pruefe( "Explosion ab 9", ERA_BLOOD, Stirbt( ERA_BLOOD, -1, 9, MOD_GRENADE_SPLASH ), 1 ); Pruefe( "  darunter", ERA_BLOOD, Stirbt( ERA_BLOOD, -1, 8, MOD_GRENADE_SPLASH ), 0 );
 	Pruefe( "unter -40: sechs von zehn", ERA_UT, fabs( Anteil( ERA_UT, -60, 100, MOD_ROCKET ) - 0.6f ) < 0.05f, 1 ); Pruefe( "ueber -40 nie", ERA_UT, Anteil( ERA_UT, -40, 100, MOD_ROCKET ), 0 );

@@ -235,6 +235,7 @@ int BG_EraPellets( int weapon, int era );
 int BG_EraGibHealth( int era );
 // Gelegtes und Geworfenes, siehe g_bomb.c: Annäherung, Fernzünder, Stolperdraht, Snark. entityState_t.frame: 0 fliegt, 1 liegt, 2 scharf
 typedef enum { BOMB_NONE, BOMB_PROX, BOMB_REMOTE, BOMB_WIRE, BOMB_SNARK } bomb_t;
+#define	LAM_FUSE	1500	// Deus Ex: fuseLength im Mehrspieler
 #define	BOMB_REACH	72		// so nah muss die Wand für einen Stolperdraht sein
 #define	DETONATE	100		// Parameter von EV_FIRE_WEAPON: der Fernzünder
 bomb_t BG_EraBomb( int weapon, int era );

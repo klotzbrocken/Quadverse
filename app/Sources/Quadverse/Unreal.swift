@@ -189,6 +189,34 @@ final class Unreal {
         return z
     }
 
+    /// Feuer hat kein Bild in der Datei, nur Funken und Farben: Das Spiel rechnet es. Hier brennt es kurz vor, dann kommen `bilder` Aufnahmen.
+    /// Nachgebaut sind ruhende Funken und die Quelle (Art 13), deren Teilchen treiben und verglühen. Das Abkühlen ist nach Augenmaß gewählt.
+    func feuer(_ n: String, bilder: Int) throws -> [Bild] {
+        let (p, e) = try offenes(n), (w, start) = p.werte(e); var o = start, wurf = 1
+        for _ in 0..<(try p.anzahl(&o)) { o += 4; o += p.ci(&o); o += 10 }
+        let zahl = try p.anzahl(&o), funken = o, b = w.zahl("USize") ?? 0, h = w.zahl("VSize") ?? 0
+        guard b > 0, h > 0, b * h <= 1 << 16, zahl <= 1024, let pi = w.objekt("Palette"), pi > 0, pi <= p.exporte.count else { throw ImportFehler(text: "Unreal Tournament: texture \(e.name) cannot be read.") }
+        var q = p.werte(p.exporte[pi - 1]).1; let farben = try p.anzahl(&q); guard farben == 256 else { throw p.kaputt }
+        let kalt = Float(255 - (w.zahl("RenderHeat") ?? 255)) / 16; var glut = [Float](repeating: 0, count: b * h), teile: [(x: Float, y: Float, dx: Float, dy: Float, heiss: Int, ab: Int)] = [], fertig: [Bild] = []
+        for lauf in 1...(80 + 4 * bilder) {
+            for i in 0..<zahl {
+                let s = (0..<8).map { p.b(funken + 8 * i + $0) }; guard s[2] < b, s[3] < h else { continue }
+                if s[0] != 13 { glut[s[3] * b + s[2]] = Float(s[1]); continue }
+                wurf = wurf * 16807 % 2147483647   // immer dieselbe Folge, damit jeder Import gleich ist
+                if wurf >> 8 & 255 < s[1] { teile.append((Float(s[2]), Float(s[3]), Float(s[4] - 128) / 128, Float(s[5] - 128) / 128, s[6], max(1, s[7]))) }
+            }
+            for i in teile.indices {
+                glut[(Int(teile[i].y) + h) % h * b + (Int(teile[i].x) + b) % b] = Float(teile[i].heiss)
+                teile[i].x += teile[i].dx; teile[i].y += teile[i].dy; teile[i].heiss -= teile[i].ab
+            }
+            teile.removeAll { $0.heiss <= 0 }
+            let alt = glut
+            for y in 0..<h { let u = (y + 1) % h * b, uu = (y + 2) % h * b; for x in 0..<b { glut[y * b + x] = max(0, (alt[u + (x + b - 1) % b] + alt[u + x] + alt[u + (x + 1) % b] + alt[uu + x]) / 4 - kalt) } }
+            if lauf > 80, lauf % 4 == 0 { var z = Bild(b, h); z.px = glut.map { let f = q + 4 * min(255, Int($0)); return Self.farbe(p.b(f), p.b(f + 1), p.b(f + 2)) }; fertig.append(z) }
+        }
+        return fertig
+    }
+
     /// Eine Lichtseite aus einer Map von UT2004: DXT1 (3), DXT3 (7) oder DXT5 (8) ohne eigenen Eintrag im Paket
     func dxt(_ p: UPaket, _ ort: Int, _ w: Int, _ h: Int, _ art: Int, _ laenge: Int) throws -> Bild {
         guard [3, 7, 8].contains(art), laenge >= (w + 3) / 4 * ((h + 3) / 4) * (art > 3 ? 16 : 8) else { throw p.kaputt }; var z = Bild(w, h); bloecke(p, ort, art, false, false, true, &z); return z

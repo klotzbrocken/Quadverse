@@ -50,7 +50,8 @@ extension Importer {
                            ("2", "MPCharacters.mp_jumpsuit", ["MiscTex1", "UNATCOTroopTex1", "UNATCOTroopTex2", "MiscTex1", "MiscTex1", "PinkMaskTex", "UNATCOTroopTex3", "PinkMaskTex"]),
                            ("3", "MPCharacters.mp_jumpsuit", ["TerroristTex0", "TerroristTex2", "TerroristTex1", "TerroristTex0", "TerroristTex0", "GrayMaskTex", "GogglesTex1", "PinkMaskTex"])].map { z, netz, anzug in
             let f = try u.netz(netz), lage = try u.stellungen(f, Array(zip(folgen, Self.figur.map(\.1)))).map(f.punkte), hoehen = lage[0].map(\.z), g = 56.5 / (hoehen.max()! - hoehen.min()!), hoch = V3(0, 0, -24 - hoehen.min()! * g)
-            try dxModell("player" + z, f, lage.map { $0.map { $0 * g + hoch } }, anzug: anzug.map { c + $0 })
+            // Der Tod im Wasser schwebt im Original, hier liegt auch er auf dem Boden
+            try dxModell("player" + z, f, lage.enumerated().map { i, l in let tief = i >= lage.count - 13 ? max(0, -24 - hoch.z - g * l.map(\.z).min()!) : 0; return l.map { $0 * g + hoch + V3(0, 0, tief) } }, anzug: anzug.map { c + $0 })
             guard let h = f.hand else { throw ImportFehler(text: "Deus Ex: the player model is damaged.") }
             return (z, lage, h, g, hoch)
         }
@@ -59,12 +60,13 @@ extension Importer {
         let waffen: [(String, String, V3, String, Int, Bool)] = [
             ("hammer", "NanoSword", V3(21, -16, -27), "Attack", 10, false), ("enforcer", "Glock", V3(22, -10, -14), "Shoot", 5, true), ("mini", "AssaultGun", V3(16, -5, -11.5), "Shoot", 8, true),
             ("flak", "Shotgun", V3(11, -4, -13), "Shoot", 20, true), ("shock", "MiniCrossbow", V3(25, -8, -14), "Shoot", 16, true), ("bio", "AssaultGun", V3(16, -5, -11.5), "Shoot", 8, true),
-            ("pulse", "PlasmaRifle", V3(18, 0, -7), "Shoot", 8, true), ("eight", "GEPGun", V3(46, -22, -10), "Shoot", 8, true), ("sniper", "SniperRifle", V3(20, -2, -30), "Shoot", 8, true),
-            ("war", "LAW", V3(18, -18, -7), "Shoot", 14, false), ("ripper", "AssaultShotgun", V3(30, -10, -12), "Shoot", 8, true), ("four", "LAM", V3(24, -15, -17), "Attack", 10, false), ("sun", "Flamethrower", V3(20, -14, -12), "Shoot", 8, true)]
+            ("pulse", "PlasmaRifle", V3(18, 0, -7), "Shoot", 8, true), ("eight", "GEPGun", V3(36, -22, -10), "Shoot", 8, true), ("sniper", "SniperRifle", V3(20, -2, -30), "Shoot", 8, true),
+            ("war", "LAW", V3(13, -18, -7), "Shoot", 14, false), ("ripper", "AssaultShotgun", V3(30, -10, -12), "Shoot", 8, true), ("four", "LAM", V3(24, -15, -17), "Attack", 10, false), ("sun", "Flamethrower", V3(20, -14, -12), "Shoot", 8, true)]
+        // GEP Gun und LAW stehen im Original bei 46 und 18. Im Breitbild sähe man dort ihr offenes Ende neben dem Spieler, deshalb sitzen sie näher am Auge
         for (n, netz, weg, schuss, bilder, laedt) in waffen {
             let m = try u.netz(teile + netz)
             let lagen = try u.stellungen(m, [(schuss, bilder), ("Idle1", 1), ("Select", 5), ("Down", 5)]).map(m.punkte) + u.ruhe(m, "idle1") + (laedt ? u.stellungen(m, [("ReloadBegin", 5), ("Reload", 10), ("ReloadEnd", 5)]).map(m.punkte) : [])
-            try dxModell("v_" + n, m, lagen.map { $0.map { $0 + weg } })
+            try dxModell("v_" + n, m, lagen.map { $0.map { $0 + weg * 1.2 } })   // Das Original rückt sie um 90 geteilt durch seinen Blickwinkel von 75 Grad weiter weg
             let h3 = try u.netz(teile + netz + "3rd"), p = h3.punkte(0)
             for (z, lage, h, g, hoch) in figuren { try dxModell("w\(z)_" + n, h3, lage.map { let f = Unreal.hand($0, h); return p.map { f($0) * g + hoch } }) }
             try ding("g_" + n, netz + "Pickup", 0.9)
@@ -79,6 +81,7 @@ extension Importer {
         for (n, q, gross) in [("puff", 10...13, 48), ("mittel", 14...19, 96), ("boom", 20...27, 160), ("blitz", 31...37, 32)] { for (i, k) in q.enumerated() { try pic("\(n)\(i)", u.bild("DeusExItems.Skins.FlatFXTex\(k)"), gross) } }
         for (i, k) in [41, 43, 44].enumerated() { try pic("welle\(i)", u.bild("DeusExItems.Skins.FlatFXTex\(k)"), 128) }
         try pic("licht0", u.bild("Effects.Corona.Corona_D"), 32); try pic("kugel0", dxSchein("Effects.Fire.OneFlame_G"), 32); try pic("feuer0", dxSchein("Effects.Fire.OneFlame_J"), 32)
+        for (i, b) in try u.feuer("Effects.Fire.flame_b", bilder: 4).enumerated() { try pic("flamme\(i)", b, 32) }
         for (n, k) in [("bullet", 9), ("burn", 39), ("blood", 6)] { try marke(e, n, u.bild("DeusExItems.Skins.FlatFXTex\(k)").abdruck) }
 
         /// Bild der Anzeige. `farbe`: durchsichtig ist, was die Vorlage dazu erklärt, sonst Schwarz
@@ -100,7 +103,7 @@ extension Importer {
 
         for (n, q) in [("hammer", "NanoSword"), ("enforcer", "Pistol"), ("mini", "AssaultGun"), ("flak", "SawedOffShotgun"), ("shock", "MiniCrossbow"), ("pulse", "PlasmaRifle"), ("eight", "GEPGun"), ("sniper", "Rifle"), ("war", "LAW"), ("ripper", "AssaultShotgun"), ("sun", "Flamethrower")] { try klang(e, n, u.klang("DeusExSounds.Weapons.\(q)Fire"), schuss: true) }
         try klang(e, "bio", u.klang("DeusExSounds.Weapons.AssaultGunFire20mm"), schuss: true); try klang(e, "four", u.klang("DeusExSounds.Weapons.LAMSelect"), schuss: true)
-        var laute = [("rocketfly", "Special.RocketLoop"), ("plasmahit", "Weapons.PlasmaRifleHit"), ("nuke", "Generic.LargeExplosion2"), ("dart", "Generic.WoodHit1"), ("arm", "Weapons.LAMSelect"), ("detonate", "Weapons.LAMAmbient"), ("stick", "Generic.MetalHit1"), ("fist", "Weapons.NanoSwordHitFlesh"), ("fistwall", "Weapons.NanoSwordHitHard"), ("bounce", "Generic.MetalBounce1"), ("shell", "Generic.ShellHit"), ("shell2", "Generic.ShellHit"),
+        var laute = [("beep", "Generic.Beep4"), ("rocketfly", "Special.RocketLoop"), ("plasmahit", "Weapons.PlasmaRifleHit"), ("nuke", "Generic.LargeExplosion2"), ("dart", "Generic.WoodHit1"), ("arm", "Weapons.LAMSelect"), ("detonate", "Weapons.LAMAmbient"), ("stick", "Generic.MetalHit1"), ("fist", "Weapons.NanoSwordHitFlesh"), ("fistwall", "Weapons.NanoSwordHitHard"), ("bounce", "Generic.MetalBounce1"), ("shell", "Generic.ShellHit"), ("shell2", "Generic.ShellHit"),
                      ("boom", "Generic.LargeExplosion1"), ("boom2", "Generic.MediumExplosion1"), ("boom3", "Generic.SmallExplosion1"), ("tele", "Augmentation.CloakUp"), ("w_pkup", "Generic.WeaponPickup"), ("am_pkup", "Generic.DropSmallWeapon"), ("ar_pkup", "Pickup.PickupActivate"), ("health", "Generic.MedicalHiss"), ("bighealth", "Generic.BioElectricHiss"), ("amp", "Augmentation.AugActivate"), ("ampout", "Augmentation.AugDeactivate"), ("quad", "Augmentation.AugActivate"), ("respawn", "Augmentation.CloakDown"),
                      ("flagtk", "UserInterface.LogGoalAdded"), ("flagcap", "UserInterface.LogGoalCompleted"), ("flagret", "UserInterface.LogSkillPoints"), ("change", "Weapons.PistolSelect"), ("empty", "Generic.DryFire"), ("reload", "Weapons.AssaultGunReload"), ("reloadend", "Weapons.AssaultGunReloadEnd"),
                      ("gib", "Generic.FleshHit2"), ("gasp", "Player.MaleGasp"), ("land", "Player.MaleLand"), ("jump", "Player.MaleJump"), ("taunt", "Player.MaleLaugh"), ("button", "Special.Switch1Click"), ("pad", "Generic.WindGust1"), ("splash", "Generic.SplashSmall"), ("waterin", "Generic.SplashMedium"), ("waterout", "Generic.WaterOut")]

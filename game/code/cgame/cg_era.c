@@ -379,7 +379,8 @@ static int Slot( int weapon ) {
 static qboolean Flashes( int weapon, int era ) {
 	int	cost;
 
-	return Slot( weapon ) && !BG_EraBomb( weapon, era ) && BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET && !( era == ERA_U4 && weapon == WP_ERA_FIVE );
+	return Slot( weapon ) && !BG_EraBomb( weapon, era ) && BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET && !( era == ERA_U4 && weapon == WP_ERA_FIVE )
+		&& !( era == ERA_DX && ( weapon == WP_PLASMAGUN || weapon == WP_ROCKET_LAUNCHER || weapon == WP_BFG || weapon == WP_ERA_EXTRA ) );	// im Original ohne Mündungsfeuer
 }
 
 // Der Purifier aus Hexen II hat zwei Läufe, die abwechselnd feuern: gezählt werden die eigenen Schüsse
@@ -1793,7 +1794,7 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 			}
 		} else if ( MESH( era ) ) {
 			if ( dead ) {
-				r = utdeath[era != ERA_HEXEN ? ( es->clientNum + ( legs >> 1 ) ) % 3 : es->frame == 100 ? 2 : ( es->clientNum + ( legs >> 1 ) ) & 1];
+				r = utdeath[era == ERA_DX ? ( CG_PointContents( cent->lerpOrigin, -1 ) & MASK_WATER ) ? 2 : ( es->clientNum + ( legs >> 1 ) ) & 1 : era != ERA_HEXEN ? ( es->clientNum + ( legs >> 1 ) ) % 3 : es->frame == 100 ? 2 : ( es->clientNum + ( legs >> 1 ) ) & 1];
 				frame = Once( r, sinceDeath, 10 );
 				frame = frame < 0 ? r.last : frame;
 			} else if ( sincePain < 150 ) {
@@ -2681,6 +2682,15 @@ static qboolean Bomb( centity_t *cent, const vec3_t from, bomb_t kind, int era )
 			Beam( at, es->origin2, dotShader, 1, red ? 255 : 0, red ? 30 : 214, red ? 20 : 198 );
 		}
 	}
+	if ( es->generic1 == ERA_DX ) {
+		const int	left = LAM_FUSE - ( cg.time - es->time2 ), pause = left < 750 ? 100 : 300;
+
+		if ( VectorLengthSquared( es->origin2 ) > 0.5f ) {
+			VectorCopy( es->origin2, normal );
+		} else if ( left > 0 && left / pause != ( left + cg.frametime ) / pause ) {	// geworfen piept sie, am Ende schneller
+			trap_S_StartSound( NULL, es->number, CHAN_AUTO, Snd( "dx/snd/beep" ) );
+		}
+	}
 	if ( era == ERA_DUKE && kind == BOMB_WIRE ) {
 		VectorMA( at, 2, normal, at );
 		Sprite( "duke/s27", at, qfalse, NULL, 0 );
@@ -2731,6 +2741,13 @@ static qboolean Bomb( centity_t *cent, const vec3_t from, bomb_t kind, int era )
 		}
 		CrossProduct( re.axis[2], re.axis[0], re.axis[1] );
 		VectorMA( at, era == ERA_TUROK ? 2 : 0, normal, at );
+		if ( era == ERA_DX ) {	// das LAM liegt flach auf seiner X-Achse
+			VectorCopy( re.axis[2], ahead );
+			VectorCopy( re.axis[0], re.axis[2] );
+			VectorCopy( ahead, re.axis[0] );
+			VectorNegate( re.axis[1], re.axis[1] );
+			VectorMA( at, 1.1f, normal, at );
+		}
 	}
 	VectorCopy( at, re.origin );
 	VectorCopy( at, re.oldorigin );
@@ -3380,7 +3397,7 @@ static void DxHit( int weapon, int slot, const vec3_t origin, const vec3_t at, c
 		Mark( ERA_DX, "burn", origin, dir, 10 );
 	} else if ( slot == 7 ) {
 		if ( rand() % 4 == 0 ) {
-			Glow( "dx/feuer0", at, 10, 14, 250, 1, 0.8f, 0.5f );
+			Glow( va( "dx/flamme%i", rand() & 3 ), at, 10, 14, 250, 1, 1, 1 );
 		}
 	} else {
 		snd = weapon == WP_ERA_EXTRA ? "dart" : random() < 0.35f ? name : NULL;
@@ -4070,6 +4087,22 @@ static const char *LeftGun( int era, int weapon ) {
 	return era == ERA_UT && weapon == WP_ERA_FIVE ? "v_five" : era == ERA_U4 && weapon == WP_ERA_FOUR ? "v_four" : era == ERA_AVP && weapon == WP_ERA_SIDEARM ? "v_menforcer2" : NULL;
 }
 
+// Deus Ex zeigt Waffen mit 75 Grad Blickwinkel im Format 4:3. So viel breiter und höher sehen sie hier genauso groß aus
+static float DxWide( void ) {
+	return tan( cg.refdef.fov_y * M_PI / 360 ) / ( 0.75f * tan( 37.5f * M_PI / 180 ) );
+}
+
+// Mündung im Bild, auf 34 Einheiten Abstand herangeholt. Vorn, links und oben am Modell in Ruhe gemessen
+static void DxMuzzle( int weapon, vec3_t at ) {
+	static const vec3_t	muzzle[ARSENAL] = { [WP_ERA_SIDEARM] = { 50.6f, -7.8f, -9.6f }, [WP_MACHINEGUN] = { 40, -4.5f, -10.3f }, [WP_SHOTGUN] = { 49.6f, -9.6f, -9 }, [WP_ERA_SHOTGUN] = { 58.8f, -10.5f, -7.7f },
+		[WP_RAILGUN] = { 81.2f, -5.1f, -12.9f }, [WP_LIGHTNING] = { 65.8f, -5, -6.7f } };
+	const float			*m = muzzle[weapon][0] ? muzzle[weapon] : muzzle[WP_MACHINEGUN], k = 34 / m[0] * DxWide();
+
+	VectorMA( cg.refdef.vieworg, 34, cg.refdef.viewaxis[0], at );
+	VectorMA( at, k * m[1], cg.refdef.viewaxis[1], at );
+	VectorMA( at, k * m[2], cg.refdef.viewaxis[2], at );
+}
+
 qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	static lerp_t	lerp;
 	// So weit sitzt die Waffe in Unreal rechts, siehe die Lage in Importer.swift
@@ -4135,6 +4168,9 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( angles, -16.5f, cg.refdef.viewaxis[1], angles );
 			VectorMA( angles, -18, cg.refdef.viewaxis[2], angles );
 		}
+		if ( era == ERA_DX ) {
+			DxMuzzle( WP_LIGHTNING, angles );
+		}
 		if ( era == ERA_EF ) {
 			EfMuzzle( WP_LIGHTNING, angles );
 		}
@@ -4163,7 +4199,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	up = era >= ERA_UT && era != ERA_DUKE ? 0 : -24 * WeaponDrop( ps );
 	if ( QUAKE1( era ) ) {
 		up += 2;	// wie im Original bei voller Statusleiste, sonst verschwinden die Schrotflinten dahinter
-	} else if ( cg_fov.integer > 90 ) {
+	} else if ( cg_fov.integer > 90 && era != ERA_DX ) {
 		up -= 0.1f * ( cg_fov.integer - 90 );
 	}
 	VectorMA( re.origin, up, cg.refdef.viewaxis[2], re.origin );
@@ -4172,6 +4208,11 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	}
 	VectorCopy( re.origin, re.oldorigin );
 	AnglesToAxis( angles, re.axis );
+	if ( era == ERA_DX ) {
+		VectorScale( re.axis[1], DxWide(), re.axis[1] );
+		VectorScale( re.axis[2], DxWide(), re.axis[2] );
+		re.nonNormalizedAxes = qtrue;
+	}
 	re.hModel = Model( era, hand == HAND_LEFT ? va( "%s_l", look->view ) : look->view );
 	if ( era == ERA_ET || ( era == ERA_HEXEN && ps->weapon == WP_GAUNTLET ) ) {
 		re.hModel = FigureModel( era, look->view, &cg.predictedPlayerEntity.currentState );
@@ -4226,9 +4267,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 		Card( slot == 3 ? "si/puls0" : "si/blitz0", angles, slot == 1 ? 9 : 13, cg.predictedPlayerEntity.muzzleFlashTime, 1, 1, 1 );
 	}
 	if ( era == ERA_DX && since < 60 && Flashes( ps->weapon, era ) && ps->weapon != WP_LIGHTNING && slot != 4 && slot != 5 ) {
-		VectorMA( cg.refdef.vieworg, 34, cg.refdef.viewaxis[0], angles );
-		VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
-		VectorMA( angles, -5.5f, cg.refdef.viewaxis[2], angles );
+		DxMuzzle( ps->weapon, angles );
 		Card( va( "dx/blitz%i", cg.predictedPlayerEntity.muzzleFlashTime % 7 ), angles, slot == 1 ? 5 : 8, 0, 1, 1, 1 );
 	}
 	if ( era == ERA_AVP && !IS_MARINE( ps->generic1 ) && since < 80 && ( slot == 1 || ps->weapon == WP_PLASMAGUN ) ) {	// die Schulterkanone sitzt neben dem Kopf
@@ -7421,6 +7460,27 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 		}
 		return qtrue;
 	}
+	if ( CG_ViewEra() == ERA_DX ) {	// einzelne Flammen, die nach der Formel aus Fireball.uc wachsen und verblassen, auf die Reichweite hier gestreckt
+		const float	way = cg.time % 72000 * 0.9f;
+		float		i, t, size, glow;
+		int			n = way / 18;
+		vec3_t		at;
+
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		for ( i = way - n * 18 ; i < len ; i += 18, n-- ) {
+			t = 1 + 0.5f * i / FLAME_RANGE;
+			size = 72 * 0.01f * ( 51 - 50 / ( t * t ) );
+			glow = 1 / ( t * t * t );
+			VectorMA( from, i, d, at );
+			VectorMA( at, i * 0.03f * sin( n * 2.4f ), cg.refdef.viewaxis[1], at );
+			VectorMA( at, i * 0.03f * sin( n * 5.1f ), cg.refdef.viewaxis[2], at );
+			Card( va( "dx/flamme%i", ( cg.time / 80 + n ) & 3 ), at, MAX( 2, size ), 0, glow, glow, glow );
+		}
+		VectorMA( from, len * 0.6f, d, at );
+		trap_R_AddLightToScene( at, 220 + ( rand() & 31 ), 1, 0.6f, 0.2f );
+		return qtrue;
+	}
 	if ( FLAMES( CG_ViewEra() ) ) {	// Flammenwerfer: Feuerbälle, die zum Ende hin wachsen
 		vec3_t	right, at;
 		float	i, size;
@@ -7430,7 +7490,7 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 		len = VectorNormalize( d );
 		VectorNegate( cg.refdef.viewaxis[1], right );
 		for ( i = fmod( cg.time * 0.6f, 14 ) ; i < len ; i += 14 ) {
-			const genPic_t	*g = Pic( CG_ViewEra() == ERA_BLOOD ? va( "bl/FLAM%c0", 'A' + MIN( 13, (int)( 12 * i / FLAME_RANGE ) ) ) : CG_ViewEra() == ERA_TUROK ? va( "tk/uboom%c%i", ( cg.time / 80 ) & 1 ? 'A' : 'B', MIN( 7, (int)( 8 * i / FLAME_RANGE ) ) ) : CG_ViewEra() == ERA_AVP ? va( "av/flamme%i", (int)( i / 14 ) % 3 ) : CG_ViewEra() == ERA_DX ? va( "dx/mittel%i", MIN( 5, (int)( 6 * i / FLAME_RANGE ) ) ) : va( "et/feuer%i", 1 + (int)( 9 * i / FLAME_RANGE ) ) );	// dieselben Bilder wie die Explosion, sie verglühen auf dem Weg. Das erste ist fast leer
+			const genPic_t	*g = Pic( CG_ViewEra() == ERA_BLOOD ? va( "bl/FLAM%c0", 'A' + MIN( 13, (int)( 12 * i / FLAME_RANGE ) ) ) : CG_ViewEra() == ERA_TUROK ? va( "tk/uboom%c%i", ( cg.time / 80 ) & 1 ? 'A' : 'B', MIN( 7, (int)( 8 * i / FLAME_RANGE ) ) ) : CG_ViewEra() == ERA_AVP ? va( "av/flamme%i", (int)( i / 14 ) % 3 ) : va( "et/feuer%i", 1 + (int)( 9 * i / FLAME_RANGE ) ) );	// dieselben Bilder wie die Explosion, sie verglühen auf dem Weg. Das erste ist fast leer
 
 			size = 3 + i * 0.1f;
 			c[0] = c[1] = c[2] = ( CG_ViewEra() == ERA_TUROK ? 90 : 255 ) *

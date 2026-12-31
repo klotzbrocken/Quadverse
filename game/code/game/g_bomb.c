@@ -153,13 +153,20 @@ void Era_ThrowBomb( gentity_t *ent, vec3_t muzzle, vec3_t forward, float quad ) 
 	trace_t				tr;
 	int					i, n = 0;
 
-	if ( kind == BOMB_WIRE ) {
+	const qboolean		lam = era == ERA_DX;		// Deus Ex: an die Wand geklebt eine Mine, geworfen eine Handgranate
+	qboolean			wall = kind == BOMB_WIRE;
+
+	if ( wall || lam ) {
 		VectorCopy( ent->client->ps.origin, dir );
 		dir[2] += ent->client->ps.viewheight;
 		VectorMA( dir, BOMB_REACH + 8, forward, end );
 		trap_Trace( &tr, dir, NULL, NULL, end, ent->s.number, MASK_SOLID );
-		if ( tr.fraction == 1 || tr.entityNum != ENTITYNUM_WORLD ) {
-			return;
+		if ( tr.fraction == 1 || tr.entityNum != ENTITYNUM_WORLD || ( lam && ( tr.surfaceFlags & SURF_NOIMPACT ) ) ) {
+			if ( wall ) {
+				return;
+			}
+		} else {
+			wall = qtrue;
 		}
 	}
 	for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
@@ -191,7 +198,11 @@ void Era_ThrowBomb( gentity_t *ent, vec3_t muzzle, vec3_t forward, float quad ) 
 	SnapVector( m->s.pos.trDelta );
 	m->think = Boom;
 	m->nextthink = level.time + 60000;	// fällt nirgends hin
-	switch ( kind ) {
+	if ( lam && !wall ) {
+		m->nextthink = level.time + LAM_FUSE;
+		return;
+	}
+	switch ( wall ? BOMB_WIRE : kind ) {
 	case BOMB_WIRE:
 		VectorAdd( tr.endpos, tr.plane.normal, end );
 		SnapVectorTowards( end, muzzle );
@@ -199,8 +210,11 @@ void Era_ThrowBomb( gentity_t *ent, vec3_t muzzle, vec3_t forward, float quad ) 
 		VectorCopy( tr.plane.normal, m->movedir );
 		vectoangles( tr.plane.normal, m->s.angles );
 		m->s.frame = LYING;
-		m->think = Wire_Think;
+		m->think = lam ? Prox_Think : Wire_Think;
 		m->nextthink = level.time + 1500;
+		if ( lam ) {
+			VectorCopy( tr.plane.normal, m->s.origin2 );	// so liegt sie an, siehe Bomb in cg_era.c
+		}
 		Vulnerable( m );
 		break;
 	case BOMB_SNARK:
@@ -270,7 +284,8 @@ qboolean Era_BombHit( gentity_t *m, trace_t *tr ) {
 	if ( m->s.pos.trType == TR_STATIONARY && m->s.frame == FLYING ) {
 		m->s.frame = LYING;
 		Vulnerable( m );
-		if ( Kind( m ) == BOMB_PROX ) {
+		if ( m->s.generic1 == ERA_DX ) {	// die Zeit läuft schon
+		} else if ( Kind( m ) == BOMB_PROX ) {
 			m->think = Prox_Think;
 			m->nextthink = level.time + 1000;
 		} else {
