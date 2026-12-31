@@ -1947,7 +1947,7 @@ static float ItemLift( int era, const gitem_t *item, const centity_t *cent, floa
 	case ERA_Q1:	return type == IT_POWERUP ? 24 : 0;		// Waffen und Rüstungen schweben schon im Modell
 	case ERA_Q2:	return ITEM_RADIUS;
 	case ERA_HEXEN:	return 38 + 5.5f * sin( cent->lerpOrigin[0] + cent->lerpOrigin[1] + ( cg.time & 0xfffff ) * 0.003f );
-	case ERA_U4:	return type == IT_AMMO ? -low : ( type == IT_WEAPON ? 39 : type == IT_HEALTH && item->quantity == 5 ? 20 : type == IT_POWERUP || item->quantity == 100 ? 46 : 35 ) - mid;	// über ihren Sockeln
+	case ERA_U4:	return type == IT_AMMO ? -low : ( type == IT_WEAPON ? 30 : type == IT_HEALTH && item->quantity == 5 ? 18 : type == IT_POWERUP || item->quantity == 100 ? 36 : 28 ) - mid;	// über ihren Sockeln, ein Viertel tiefer als im Original
 	case ERA_EF:	return type == IT_WEAPON ? 23 : -low;
 	case ERA_TUROK:	return ( type == IT_AMMO ? 0 : 6 ) - low;
 	case ERA_UT:
@@ -1956,8 +1956,58 @@ static float ItemLift( int era, const gitem_t *item, const centity_t *cent, floa
 	return -low;
 }
 
+#define CLEAR	10		// so hoch schwebt auf fremden Maps alles mindestens, sonst verdecken es Sockel und Unebenheiten
+
+// Auf fremden Maps wächst, was dort neben den anderen Funden unterginge
+static float ItemGrow( const gitem_t *item, float size ) {	// size: die zwei längsten Seiten zusammen
+	const float	want = item->giType == IT_WEAPON ? 50 : item->giType == IT_POWERUP || item->quantity == 100 ? 40 : 24;
+
+	return size > 0 ? Com_Clamp( 1, item->giType == IT_WEAPON ? 2.5f : 3.5f, want / size ) : 1;
+}
+
+static void ItemSprite( const char *name, const gitem_t *item, const centity_t *cent, vec3_t feet, qboolean bright, qboolean home ) {
+	const genPic_t	*g = Pic( name );
+	float			low;
+
+	if ( !g ) {
+		return;
+	}
+	spriteSize = home ? 1 : ItemGrow( item, g->w + g->h );
+	low = ( g->top - g->h ) * spriteSize;
+	if ( home ) {
+		feet[2] -= MIN( 0, low );
+	} else if ( cent->currentState.groundEntityNum ) {
+		feet[2] += CLEAR - low;
+	} else {
+		feet[2] += ITEM_RADIUS - low - g->h * spriteSize / 2;
+	}
+	Sprite( name, feet, bright, NULL, 0 );
+	spriteSize = 1;
+}
+
 static const char *DoomClip( int tag ) {	// ein einzelnes Magazin statt der Kiste
 	return tag == WP_MACHINEGUN ? "CLIPA" : tag == WP_SHOTGUN ? "SHELA" : tag == WP_ROCKET_LAUNCHER ? "ROCKA" : "CELLA";
+}
+
+// Auf fremden Maps: groß genug, frei über dem Boden, dreht sich um die eigene Mitte. Was flach liegt, steht auf
+static void ItemAway( int era, const gitem_t *item, const centity_t *cent, refEntity_t *re, const vec3_t mins, const vec3_t maxs, float *scale, vec3_t feet ) {
+	const float	lift = ItemLift( era, item, cent, mins[2] * *scale, maxs[2] * *scale ) + ( mins[2] + maxs[2] ) / 2 * *scale;
+	vec3_t		size, old;
+	int			i, up = 2;
+
+	VectorSubtract( maxs, mins, size );
+	*scale *= ItemGrow( item, ( size[0] + size[1] + size[2] - MIN( size[0], MIN( size[1], size[2] ) ) ) * *scale );
+	i = size[0] < size[1] ? 0 : 1;
+	if ( size[2] < size[i] / 2 ) {
+		up = i;
+		VectorCopy( re->axis[i], old );
+		VectorCopy( re->axis[2], re->axis[i] );
+		VectorNegate( old, re->axis[2] );
+	}
+	feet[2] += cent->currentState.groundEntityNum ? MAX( lift, MAX( item->giType == IT_WEAPON ? 22 : 0, CLEAR + size[up] * *scale / 2 ) ) : ITEM_RADIUS;
+	for ( i = 0 ; i < 3 ; i++ ) {
+		VectorMA( feet, -( mins[i] + maxs[i] ) / 2 * *scale, re->axis[i], feet );
+	}
 }
 
 qboolean CG_EraItem( centity_t *cent ) {
@@ -1968,7 +2018,7 @@ qboolean CG_EraItem( centity_t *cent ) {
 	refEntity_t	re;
 	vec3_t		mins, maxs, feet;
 	float		scale, spin = ItemSpin( era, item );
-	qboolean	here = era == bg_mapEra && !cent->currentState.modelindex2, hangs;
+	qboolean	home = era == bg_mapEra, here = home && !cent->currentState.modelindex2, hangs;
 
 	if ( item->giType == IT_TEAM ) {
 		VectorCopy( cent->lerpOrigin, feet );
@@ -2026,27 +2076,34 @@ qboolean CG_EraItem( centity_t *cent ) {
 		if ( here && cent->currentState.time2 >> 8 ) {
 			art = va( "s%i", cent->currentState.time2 >> 8 );
 		}
-		Sprite( va( "%s/%s", dirs[era], art ), feet, qfalse, NULL, 0 );
+		ItemSprite( va( "%s/%s", dirs[era], art ), item, cent, feet, qfalse, home );
 		return qtrue;
 	}
 	if ( era == ERA_DOOM ) {
 		const char	*seq = art;
 		char		name[16];
 		Com_sprintf( name, sizeof( name ), "d/%.4s%c0", seq, seq[4 + (int)( cg.time / ( 6 * TIC ) ) % ( strlen( seq ) - 4 )] );
-		Sprite( name, feet, seq[0] == 'S' && seq[1] == 'O', NULL, 0 );
+		ItemSprite( name, item, cent, feet, seq[0] == 'S' && seq[1] == 'O', home );
 		return qtrue;
 	}
 	memset( &re, 0, sizeof( re ) );
 	re.hModel = Model( era, art );
 	scale = era == ERA_Q1 && i >= 0 ? items[i].scale : 1;
 	hangs = here && ( UNREAL( era ) || era == ERA_DX ) && !cent->currentState.groundEntityNum;	// im Regal oder in der Luft, siehe Fund.swift
+	if ( !home && !spin ) {
+		spin = 100;
+	}
 	VectorSet( mins, 0, spin ? AngleNormalize360( ( cg.time & 0xfffff ) * 0.001f * spin ) : cent->currentState.angles[YAW], 0 );
 	if ( hangs && !spin ) {
 		VectorCopy( cent->currentState.angles, mins );
 	}
 	AnglesToAxis( mins, re.axis );
 	trap_R_ModelBounds( re.hModel, mins, maxs );
-	feet[2] += hangs ? ITEM_RADIUS : ItemLift( era, item, cent, mins[2] * scale, maxs[2] * scale );
+	if ( home ) {
+		feet[2] += hangs ? ITEM_RADIUS : ItemLift( era, item, cent, mins[2] * scale, maxs[2] * scale );
+	} else {
+		ItemAway( era, item, cent, &re, mins, maxs, &scale, feet );
+	}
 	VectorCopy( feet, re.origin );
 	VectorCopy( feet, re.oldorigin );
 	VectorCopy( cent->lerpOrigin, re.lightingOrigin );
@@ -4198,7 +4255,7 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
 		}
 		if ( era == ERA_B2 ) {	// Düse der Spraydose
-			VectorMA( cg.refdef.vieworg, 22, cg.refdef.viewaxis[0], angles );
+			VectorMA( cg.refdef.vieworg, 26, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, -7, cg.refdef.viewaxis[1], angles );
 			VectorMA( angles, -5, cg.refdef.viewaxis[2], angles );
 		}
