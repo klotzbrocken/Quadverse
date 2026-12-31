@@ -710,8 +710,9 @@ struct Kachel: ButtonStyle {
 
 let spielname = "Quadverse"
 struct StarterApp: App {
+    @State private var l = Lage()   // einmal hier: im body erzeugt, meldet jede Prüfung eine Änderung und baut die nächste Lage, ohne Ende
     var body: some Scene {
-        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
+        Window(spielname, id: "starter") { StarterView(lage: l).task { _ = Updates.da.dienst } }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
             .commands { CommandGroup(after: .appInfo) { if let d = Updates.da.dienst { Button("Check for Updates …") { d.checkForUpdates(nil) } } } }
     }
 }
