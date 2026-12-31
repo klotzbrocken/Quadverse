@@ -18,7 +18,7 @@ extension Spielstart {
     static var standard: Spielstart {
         let fm = FileManager.default, k = Bundle.main.bundleURL.appending(path: "Contents/Resources/portable")
         guard fm.fileExists(atPath: k.appending(path: "starter.json").path) else { return Spielstart(ordner: .applicationSupportDirectory.appending(path: "Quadverse")) }
-        let o = URL.applicationSupportDirectory.appending(path: "Quadverse Portable")
+        let o = URL.applicationSupportDirectory.appending(path: Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Quadverse Portable")   // eine Testfassung unter eigenem Namen behält ihre eigenen Einstellungen
         if !fm.fileExists(atPath: o.appending(path: "starter.json").path) {
             try? fm.createDirectory(at: o, withIntermediateDirectories: true)
             for n in ["settings", "covers", "starter.json"] { try? fm.copyItem(at: k.appending(path: n), to: o.appending(path: n)) }

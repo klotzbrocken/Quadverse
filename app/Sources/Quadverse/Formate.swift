@@ -69,6 +69,13 @@ struct Bild {
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
     }
+    /// Weniger Kontrast um die mittlere Farbe, für Bilder in den Farben von Unreal.palette
+    func gedaempft(_ k: Float) -> Bild {
+        let voll = px.filter { $0 >= 0 }.map(Int.init); guard !voll.isEmpty else { return self }
+        func anteil(_ c: Int, _ s: Int) -> Float { Float(c >> s & 31) * 255 / 31 }
+        let m = [10, 5, 0].map { s in voll.reduce(Float(0)) { $0 + anteil($1, s) } / Float(voll.count) }; var z = self
+        z.px = px.map { p in guard p >= 0 else { return p }; let c = [10, 5, 0].enumerated().map { Int(m[$0] + (anteil(Int(p), $1) - m[$0]) * k) }; return Unreal.farbe(c[0], c[1], c[2]) }; return z
+    }
     /// Dasselbe Bild in einem anderen Farbton, jeder Punkt behält seine Helligkeit. Ergebnis in den Farben von Unreal.palette
     func getoent(_ pal: Bytes, _ ton: V3) -> Bild {
         var z = self; z.hd = nil; let l = 0.3 * ton.x + 0.59 * ton.y + 0.11 * ton.z

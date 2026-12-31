@@ -82,7 +82,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 48; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 49; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -461,7 +461,7 @@ final class Importer {
         }
         // Quake 1 hat keine Texturdatei, die Texturen stecken in den Maps.
         func suche(_ p: Paks, _ spiel: Spiel) -> [String: Bild] {
-            let gesucht = Set(zeilen.flatMap { $0[6 + spiel.rawValue].replacingOccurrences(of: "!", with: "").split(separator: "+").map(String.init) }).subtracting(["-"]); var da: [String: Bild] = [:]
+            let gesucht = Set(zeilen.flatMap { Self.mass($0[6 + spiel.rawValue].replacingOccurrences(of: "!", with: "")).name.split(separator: "+").map(String.init) }).subtracting(["-"]); var da: [String: Bild] = [:]
             for n in p.inhalt.keys.sorted() where n.hasPrefix("maps/") && n.hasSuffix(".bsp") && da.count < gesucht.count {
                 guard let b = try? p.lies(n) else { continue }; let o = b.i32(20)
                 for i in 0..<max(0, b.i32(o)) { let q = b.i32(o + 4 + 4*i); if q >= 0, gesucht.contains(b.name(o + q, 16).lowercased()), let (s, bi) = try? miptex(b, o + q), da[s] == nil { da[s] = spiel == .hexen ? hd["h2"]?.hexenWand(bi, s, String(n.dropFirst(5).dropLast(4))) ?? bi : bi } }
@@ -500,7 +500,7 @@ final class Importer {
             let breite: Float = Float(z[3]) ?? eigen?.weltW ?? 0, hoehe: Float = Float(z[4]) ?? eigen?.weltH ?? 0, ziel: Float = Float(z[5]) ?? eigen?.helligkeit(pal[heim]!) ?? 0
             let l = z.count > 6 + Self.kuerzel.count ? z[6 + Self.kuerzel.count].split(separator: ":").compactMap { Float($0) } : [], lage = l.count == 4 ? l : [1, 0, 1, 0]
             for ((e, da), quelle) in zip(zip(Self.kuerzel, Spiel.allCases.map(daten.spiele.contains)), z[6...]) {
-                let motiv = quelle.hasSuffix("!"), quelle = motiv ? String(quelle.dropLast()) : quelle
+                let motiv = quelle.hasSuffix("!"), (quelle, fest, kontrast) = Self.mass(motiv ? String(quelle.dropLast()) : quelle)
                 if gitter, da, e != heim, let eigen, let text = try eigenText() {   // Form und Helligkeit bleiben, damit jeder gleich viel hindurch sieht. Nur das Metall ist das der Ära.
                     let alt = Self.eigenBild(heim, z[0]), neu = "gen/\(e)/tex/\(alt.split(separator: "/").last!)", sh = "gen/\(e)/w/\(nummer)/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"
                     if erledigt[neu] == nil { erledigt[neu] = neu; try schreib(neu, eigen.getoent(pal[heim]!, Self.gitterTon[e]!).tga(Unreal.palette, mal: Self.fein(heim) ? 1 : 4).0) }
@@ -509,7 +509,7 @@ final class Importer {
                 if quelle == "-" || !da { namen.append("-"); continue }
                 if e == "q3", art == "sky" { namen.append("textures/" + quelle); continue }
                 let teile = quelle.hasPrefix("+") ? quelle.split(separator: "+").map(String.init) : [], stoff = teile.count == 3 ? teile[1] : quelle   // selbst gebaut, siehe Bauform
-                let rein = teile.count == 3 ? teile.map { String($0.split(whereSeparator: { "./".contains($0) }).last!) }.joined(separator: "_").lowercased() : quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "-").lowercased()
+                let rein = teile.count == 3 ? teile.map { String($0.split(whereSeparator: { "./".contains($0) }).last!) }.joined(separator: "_").lowercased() : quelle.replacingOccurrences(of: "~", with: "").replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "-").lowercased() + (kontrast < 1 ? "_k\(Int(kontrast * 100))" : "")
                 let sh = "gen/\(e)/w/\(nummer)/\(z[0].split(separator: "/").suffix(2).joined(separator: "_"))"; namen.append(sh)
                 shader += "\(sh)\n{\n"
                 if art == "sky", e == "et" { shader += try stoffE(wolf!, quelle, .karte).text + "}\n"; continue }
@@ -553,7 +553,9 @@ final class Importer {
                     }
                     return try miptexWal(p2.lies("textures/\(q).wal"))
                 }
-                let b = try lade(quelle), hell = hd[e]?.helligkeit(b, pal[e]!) ?? b.helligkeit(pal[e]!)   // HD-Pakete sind oft heller als das Original
+                var b = try lade(quelle); if fest > 0 { b.weltH *= fest / b.weltW; b.weltW = fest }
+                if kontrast < 1 { guard Self.fein(e) else { throw ImportFehler(text: "Texture table: \(quelle) cannot be softened in \(e).") }; b = b.gedaempft(kontrast) }
+                let hell = hd[e]?.helligkeit(b, pal[e]!) ?? b.helligkeit(pal[e]!)   // HD-Pakete sind oft heller als das Original
                 let f = art == "water" ? min(2, max(1, 60 / max(1, hell))) : angleich(ziel, hell), gleich = (Self.fein(e) || b.hd != nil) && art != "water" && art != "lava", stufe = gleich ? 1 : (f * 10).rounded() / 10   // große Bilder nur einmal und Dateien des Spielers unverändert schreiben, die Helligkeit macht der Shader
                 func datei(_ b: Bild, _ n: String) throws -> String {
                     let d = "gen/\(e)/tex/\(n)_\(Int(stufe * 10))"; if erledigt[d] == nil { erledigt[d] = d; try schreibBild(e, d, b, mal: Self.fein(e) ? 1 : 4, faktor: stufe) }; return d + ".tga"
@@ -633,6 +635,11 @@ final class Importer {
         if erledigt[datei] == nil { erledigt[datei] = datei; try schreib(datei, d.tga(pal[e]!, mal: 1, faktor: 127.5 / max(1, d.helligkeit(pal[e]!))).0) }
         let x = s.mal > 0 ? breite / b.weltW * s.mal : breite / d.weltW, y = s.mal > 0 ? hoehe / b.weltH * s.mal : hoehe / d.weltH
         return " {\n  map \(datei)\n  detail\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n  rgbGen identity\n  tcMod scale \(x) \(y)\n }\n"
+    }
+    /// „Name=Breite%Kontrast“ aus der Tabelle: feste Breite einer Wiederholung in Einheiten statt der eigenen (0), Kontrast in Prozent
+    static func mass(_ q: String) -> (name: String, breite: Float, kontrast: Float) {
+        guard let i = q.lastIndex(of: "=") else { return (q, 0, 1) }; let t = q[q.index(after: i)...].split(separator: "%")
+        return (String(q[..<i]), t.first.flatMap { Float($0) } ?? 0, t.count > 1 ? (Float(t[1]) ?? 100) / 100 : 1)
     }
     /// Passt die Wiederholung in das Raster der Map ein: Größen in Einheiten, `lage` = größtes Motiv und Anfang je Achse in Wiederholungen des Originals.
     /// Ein Motiv geht in die Flächen der Map auf und wird nirgends angeschnitten. Alles andere behält seine Größe und beginnt nur auf derselben Kante.
