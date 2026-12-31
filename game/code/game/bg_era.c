@@ -636,9 +636,10 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_ROCKET_LAUNCHER] = { 60, 80, 1, 0, 70, 210, 750, 0, 0, 15, 15, 75 }, [WP_GRENADE_LAUNCHER] = { 30, 50, 1, 0, 40, 105, 1000, 0, 0, 5, 5, 20 }, [WP_LIGHTNING] = { 40, 60, 1, 0, 0, 0, 250, 0, 0, 20, 20, 50 },
 			[WP_RAILGUN] = { 100, 125, 1, 0, 0, 0, 1000, 0, 0, 10, 10, 60 }, [WP_ERA_EXTRA] = { 50, 60, 1, 0, 0, 0, 200, 0, 0, 50, 50, 300 }, [WP_BFG] = { 100, 100, 1, 0, 150, 350, 2000, 0, 0, 100, 50, 300 },
 			[WP_ERA_FOUR] = { 120, 120, 1, 0, 120, 180, 900, 0, 0, 5, 5, 20 }, [WP_ERA_FIVE] = { 120, 120, 1, 0, 120, 180, 900, 0, 0, 5, 5, 20 } },
-		// Aliens versus Predator: Schaden aus avp-Daten halbiert, weil dort Predatoren mit rund doppelt so viel Leben kämpfen. Geschätzt: Handgelenkklingen, Energie je Schuss, Zahl der Discs
+		// Aliens versus Predator: Schaden aus avp-Daten halbiert, weil der Predator dort 450 Leben hat und hier 100. Das Halbe ist gegriffen. Geschätzt: Handgelenkklingen, Energie je Schuss, Zahl der Discs.
+		// Nur die Speargun ist genau umgerechnet: 240 (200 durchschlagend, ein Zehntel dazu, 20 elektrisch) bei 450 Leben des Predators sind 53 bei 100
 		[ERA_AVP] = {
-			[WP_GAUNTLET] = { 35, 45, 1, 0, 0, 0, 500, .start = -1 }, [WP_MACHINEGUN] = { 25, 25, 1, 0, 0, 0, 500, 0, 0, 50, 50, 200, 100 }, [WP_SHOTGUN] = { 110, 110, 1, 0, 0, 0, 500, 0, 0, 30, 30, 99 },
+			[WP_GAUNTLET] = { 35, 45, 1, 0, 0, 0, 500, .start = -1 }, [WP_MACHINEGUN] = { 25, 25, 1, 0, 0, 0, 500, 0, 0, 50, 50, 200, 100 }, [WP_SHOTGUN] = { 53, 53, 1, 0, 0, 0, 500, 0, 0, 30, 30, 99 },
 			[WP_PLASMAGUN] = { 60, 60, 1, 0, 0, 0, 500, 0, 0, 50, 50, 200 }, [WP_ROCKET_LAUNCHER] = { 150, 150, 1, 0, 60, 120, 500, 0, 0, 5, 5, 20 }, [WP_ERA_FIVE] = { 60, 60, 1, 0, 0, 0, 700 } },
 		// SiN: alles geschätzt, die Werte stehen im Programm und nicht in den Dateien. Anhalt sind die Waffen von Quake 2, Längen mal 0,78
 		[ERA_SIN] = {
@@ -864,7 +865,7 @@ qboolean BG_EraFades( int era ) {
 }
 
 // Regel „Original“: Tempo mal Schaden, die schwächste Ära zuerst. tests/werte.c rechnet die Reihenfolge nach.
-const byte bg_eraWeakest[ERA_COUNT] = { ERA_DX, ERA_EF, ERA_HL, ERA_SIN, ERA_ET, ERA_TUROK, ERA_U1, ERA_Q2, ERA_U4, ERA_B2, ERA_DUKE, ERA_BLOOD, ERA_Q3, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_DOOM, ERA_AVP };
+const byte bg_eraWeakest[ERA_COUNT] = { ERA_DX, ERA_EF, ERA_HL, ERA_SIN, ERA_ET, ERA_TUROK, ERA_U1, ERA_Q2, ERA_U4, ERA_B2, ERA_DUKE, ERA_BLOOD, ERA_Q3, ERA_UT, ERA_HEXEN, ERA_Q1, ERA_AVP, ERA_DOOM };
 
 int BG_EraStart( int era ) {
 	int	w, start = 0;
