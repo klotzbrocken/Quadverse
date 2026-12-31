@@ -5388,7 +5388,7 @@ static void DoomHud( playerState_t *ps ) {
 	PutPic( "d/STTPRCNT", 221, 171 );
 	for ( i = 0 ; i < 4 ; i++ ) {
 		PutNum( "d/STYSNUM", ps->ammo[ammoWeapons[i]], 288, ammoY[i], 4, 3 );
-		PutNum( "d/STYSNUM", 200, 314, ammoY[i], 4, 3 );
+		PutNum( "d/STYSNUM", BG_EraLimit( ps, ammoWeapons[i] ), 314, ammoY[i], 4, 3 );
 	}
 	level = Com_Clamp( 0, 4, ( 100 - health ) / 20 );
 	look = ( cg.time / 500 * 7 ) % 3;
