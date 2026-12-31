@@ -563,6 +563,7 @@ static DWORD WINAPI bediene( LPVOID mit ) {
 
 	if ( !strcmp( wo, "lade" ) ) { DWORD g; char *d = lies( pfad( p, ordner, L"starter.json" ), &g ); snprintf( z, 65536, "%s", d ? d : "{}" ); free( d ); }
 	else if ( !strcmp( wo, "sichere" ) ) { if ( !schreib( pfad( p, ordner, L"starter.json" ), rumpf, l ) ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; } }
+	else if ( !strcmp( wo, "groesse" ) ) schreib( pfad( p, profil, L"groesse.txt" ), rumpf, l );	// zuletzt gewählte Fenstergröße
 	else if ( ( k = nummer( wo, "cover", "" ) ) >= 0 ) {	// JPEG für eine Kachel, ohne Inhalt gilt wieder das Original
 		_snwprintf( w, 80, L"covers\\%d", k ); CreateDirectoryW( pfad( p, ordner, L"covers" ), NULL ); pfad( p, ordner, w );
 		if ( l ? l < 3 || memcmp( rumpf, "\xff\xd8\xff", 3 ) || !schreib( p, rumpf, l ) : !DeleteFileW( p ) && GetLastError() != ERROR_FILE_NOT_FOUND ) { sende( s, "500 Error", "text/plain", "", 0 ); goto zu; }
@@ -643,7 +644,13 @@ int WINAPI wWinMain( HINSTANCE i, HINSTANCE j, PWSTR befehl, int zeige ) {
 	_snwprintf( url, 200, L"http://127.0.0.1:%d/?t=%hs", port, schluessel );
 	if ( !probe ) {
 		if ( browser( L"msedge.exe", exe ) || browser( L"chrome.exe", exe ) ) {
-			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=1200,830 --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, profil );
+			int		breit = 1200, hoch = 830;
+			DWORD	n;
+			char	*t = lies( pfad( z, profil, L"groesse.txt" ), &n );
+			if ( t && sscanf( t, "%d %d", &breit, &hoch ) != 2 ) { breit = 1200; hoch = 830; }
+			free( t );
+			breit = breit < 980 ? 980 : breit > 1640 ? 1640 : breit; hoch = hoch < 750 ? 750 : hoch > 1080 ? 1080 : hoch;
+			_snwprintf( z, LANG * 3, L"\"%ls\" --app=%ls --user-data-dir=\"%ls\\fenster\" --window-size=%d,%d --no-first-run --no-default-browser-check --disable-background-mode --disable-sync", exe, url, profil, breit, hoch );
 			h = starte( z, app, NULL, FALSE );
 		}
 		if ( !h ) ShellExecuteW( NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL );

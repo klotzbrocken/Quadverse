@@ -132,13 +132,17 @@ struct StarterView: View {
         static let einstellungen = [allgemein, spiele, hd, ueber]
         var titel: String { switch self { case .arena: "Arena"; case .bots: "Bots"; case .regeln: "Rules"; case .freunde: "Invite friends"; case .aeren: "Eras and weapons"; default: "Settings" } }
     }
-    static let breite = 1160, hoehe = 710   // dazu kommen 28 Punkte Titelleiste. Breiter statt höher: Eine dritte Reihe Hüllen passt nicht auf ein MacBook Air (833 Punkte nutzbar).
+    static let breite: CGFloat = 1160, hoehe: CGFloat = 710   // beim ersten Öffnen, dazu kommen 28 Punkte Titelleiste. Danach merkt sich macOS die Größe.
+    static let kleinste = CGSize(width: 940, height: 644), groesste = CGSize(width: 1600, height: 972)
     @State private var l: Lage
     @State private var offen: Teil?; @State private var weg: [Teil?] = []; @State private var zeigtAuf: Spiel?   // weg: wohin Back führt
-    private let gross: CGSize   // andere Größen nur für Tests
+    @State private var gross: CGSize   // so groß ist das Fenster gerade
     @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var blick: Spiel
-    @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); self.gross = gross; _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
+    @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); _gross = State(initialValue: gross); _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
     private var rand: CGFloat { gross.width < 860 ? 20 : 28 }
+
+    /// So viele Hüllen in einer Reihe, dass zwei Reihen in die Höhe passen und die Breite füllen. 419: alles auf der Startseite außer den Hüllen.
+    nonisolated static func spalten(_ spiele: Int, breit: CGFloat, hoch: CGFloat) -> Int { max(10, (spiele + 1) / 2, Int(((breit + 7) / ((hoch - 419) / 2 * 104 / 142 + 7)).rounded(.up))) }
 
     private func geh(_ t: Teil) {
         if t == .aeren { blick = l.e.aera }
@@ -154,7 +158,8 @@ struct StarterView: View {
             if let offen { inhalt(offen).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { rollend { startansicht } }
             fuss.padding(.horizontal, rand).padding(.vertical, 14).background(.black.opacity(0.35))
         }
-        .frame(width: gross.width, height: gross.height)   // auf jeder Seite gleich groß
+        .frame(minWidth: Self.kleinste.width, maxWidth: Self.groesste.width, minHeight: Self.kleinste.height, maxHeight: Self.groesste.height)   // auf jeder Seite gleich groß
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { gross = $0 }
         .background(Color(red: 0.085, green: 0.082, blue: 0.09))
         .tint(l.e.aera.farbe).preferredColorScheme(.dark)
         .disabled(l.fortschritt != nil || l.laeuft)
@@ -184,8 +189,8 @@ struct StarterView: View {
     }
     @ViewBuilder private var startansicht: some View {
         block("Your era", l.e.aera.gefuehl) {
-            let spiele = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }   // immer zwei Reihen: bis 20 Spiele in voller Größe, danach werden die Hüllen schmaler
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: max(10, (spiele.count + 1) / 2)), spacing: 7) { ForEach(spiele) { karte($0) } }
+            let spiele = Spiel.nachJahr.filter { l.start.koffer == nil || !fehlt($0) }   // höchstens zwei Reihen
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: Self.spalten(spiele.count, breit: gross.width - 2 * rand, hoch: gross.height)), spacing: 7) { ForEach(spiele) { karte($0) } }
         } neben: {
             Button("Weapons and speed") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline()
             Picker("Your character", selection: $l.e.figur) { ForEach(0..<3, id: \.self) { Text(Einstellungen.figuren(l.e.aera, openArena: l.openArena)[$0]).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Your character")
@@ -233,7 +238,7 @@ struct StarterView: View {
         .shadow(color: .black, radius: 6)
         .padding(.horizontal, rand).padding(.bottom, offen == nil ? 14 : 8).frame(height: h, alignment: offen == nil ? .bottom : .center)
         .background {   // reicht unter die Titelleiste
-            Color.black.overlay { Image(decorative: Raum.bild(l.e.aera, breite: Self.breite * 2, hoehe: 352), scale: 1).resizable().interpolation(l.e.aera == .q3 ? .high : .none).scaledToFill().id(l.e.aera).transition(.opacity) }
+            Color.black.overlay { Image(decorative: Raum.bild(l.e.aera, breite: Int(Self.breite) * 2, hoehe: 352), scale: 1).resizable().interpolation(l.e.aera == .q3 ? .high : .none).scaledToFill().id(l.e.aera).transition(.opacity) }
                 .overlay { LinearGradient(colors: [.black.opacity(0.75), .black.opacity(0.1), .black.opacity(0.6)], startPoint: .leading, endPoint: .trailing) }.clipped().ignoresSafeArea(edges: .top)
         }.animation(.easeOut(duration: 0.25), value: l.e.aera)
     }
@@ -274,7 +279,7 @@ struct StarterView: View {
         Color.clear.overlay {
             if da, let t = l.titel[s] {
                 Image(nsImage: l.eigenes.contains(s) ? t : l.weich[s] ?? t).resizable().interpolation(.high).scaledToFill()
-            } else { RaumBild(spiel: s, breite: 104, hoehe: 142).opacity(da ? 1 : 0.3) }
+            } else { RaumBild(spiel: s, breite: 160, hoehe: 219).opacity(da ? 1 : 0.3) }
         }.overlay(alignment: .top) {
             if da, !l.eigenes.contains(s), let t = l.titel[s] {
                 Image(nsImage: t).resizable().interpolation(.high).scaledToFit().scaleEffect(s == .hl ? 1.5 : 1, anchor: .topTrailing).clipped()   // Half-Life: ohne das angeschnittene „LOADING“
@@ -729,7 +734,7 @@ struct Kachel: ButtonStyle {
 let spielname = "Quadverse"
 struct StarterApp: App {
     var body: some Scene {
-        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
+        Window(spielname, id: "starter") { StarterView().task { _ = Updates.da.dienst } }.defaultSize(width: StarterView.breite, height: StarterView.hoehe + 28).windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
             .commands { CommandGroup(after: .appInfo) { if let d = Updates.da.dienst { Button("Check for Updates …") { d.checkForUpdates(nil) } } } }
     }
 }
