@@ -6226,7 +6226,7 @@ static void DxHud( playerState_t *ps ) {
 	const char	*gun = ps->weapon > WP_NONE && ps->weapon < ARSENAL && looks[ERA_DX][ps->weapon].view ? looks[ERA_DX][ps->weapon].view + 2 : NULL;
 	const eraOrig_t	*o = BG_EraOrig( ps->weapon, ERA_DX );
 	const int	ammo = PoolAmmo( ps );
-	const int	top = 36;	// darüber stehen die Meldungen der Engine, im Original beginnt die Anzeige ganz oben
+	const int	top = 64;	// darüber stehen die Meldungen der Engine, im Original beginnt die Anzeige ganz oben
 	int			i;
 
 	Blood2Pic( "dx/treffer_grund", 11, top + 11 );
