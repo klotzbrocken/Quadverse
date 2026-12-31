@@ -265,7 +265,7 @@ H: reds/trimskulls reds/bloodhand greys/cath3
 N: reds/biohazard1 reds/warning reds/steamdanger blueyellow/toxic blueyellow/radiation greys/cathfigure1 greys/skeletons1''',
 'av':'''S: escape/heirotile fall/concrete fall/granite furyall/brick statue/heiroglf statue/heirotile subway/conc temple/heirotile temple/pave predmulti/supports temple/temstone temple/wirefloor subway/sewerwall temple/oldtech subway/wallout fall/chipwall leadworks/furybrick03 office/flagstones1 office/redbrick1 subway/subwall subway/compbuild1 office/stone
 M: als-dm/metal1 als-dm/liftmtl furyall/metal7 escape/metal escape/panel02 sulaco/panel02 furyall/morgpanl2 predmulti/meatwalls sulaco/metal leadworks/metaltank leadworks/furywall06 leadworks/fury_roof sulaco/metalceiling derelict/etile02 derelict/xcolony7 furyall/messwall nost03/plastic1 caverns/door e3demo/wall4
-T: als-dm/pipewall01 als-dm/pipewall02 als-dm/pipewall04 als-dm/pipewall06 als-dm/pipewall07 breakout/panel01 breakout/panel06 breakout/panel03 breakout/tunnel02 breakout/tunnel021 breakout/tunnel022 e3demo/pipewall01 e3demo/pipewall02 e3demo/pipewall04 e3demo/pipewall06 e3demo/wall1 e3demo/wall2 nost03/cwall01 nost03/cflr01 nost03/tester01 sulaco/detwall sulaco/indswall01 fall/tekwall escape/wall breakout/wall011 area52/ska area52/lc-01 area52/medwall battle/hive01 battle/hive03 escape/biogrn1 compound/newhive1
+T: als-dm/pipewall01 als-dm/pipewall02 als-dm/pipewall04 als-dm/pipewall06 breakout/panel03 sulaco/panel02 leadworks/metaltank breakout/panel01 breakout/panel06 breakout/tunnel02 breakout/tunnel021 breakout/tunnel022 e3demo/pipewall01 e3demo/pipewall02 e3demo/pipewall04 e3demo/pipewall06 e3demo/wall1 e3demo/wall2 nost03/cwall01 nost03/cflr01 nost03/tester01 sulaco/detwall sulaco/indswall01 fall/tekwall escape/wall breakout/wall011 area52/ska area52/lc-01 area52/medwall battle/hive01 battle/hive03 escape/biogrn1 compound/newhive1
 P: caverns/comp01 breakout/comp01 escape/console escape/machinery jockey/machine02 fall/screen vaults/machine01 nost03/brij
 F: area52/metal1x fall/grid breakout/dockflr04a predmulti/floor sulaco/metalfloors predmulti/grilltrim escape/floorwall area52/floorb nost03/gflr01 escape/rubberflr area52/gantfloor escape/toiletflr vaults/vfloor01 fall/crazypave area52/medfloor temple/heirotile statue/mosaic leadworks/furyfloor01 meat_factory/meatfloora meat_factory/tilefloor
 C: area52/medceil escape/ceiling breakout/ceil01 nost03/ceil03 vaults/vceila sulaco/metalceiling furyall/metal9 meat_factory/offceil
@@ -713,7 +713,7 @@ C: greys/ceiling3 greys/dinerceiling greys/freezerceiling1
 B: greys/labtrim3 greys/metaltrim3 reds/woodtrim1 blueyellow/pipes''',
 ('av','tech'):'''S: fall/concrete e3demo/wall2 escape/wall predmulti/supports
 M: als-dm/metal1 als-dm/liftmtl escape/metal furyall/morgpanl2 predmulti/meatwalls sulaco/metal
-T: als-dm/pipewall01 als-dm/pipewall02 als-dm/pipewall04 als-dm/pipewall06 als-dm/pipewall07 breakout/panel01 breakout/panel06 breakout/tunnel02 breakout/tunnel021 breakout/tunnel022 nost03/cwall01 nost03/cflr01 breakout/wall011 area52/ska area52/lc-01
+T: als-dm/pipewall01 als-dm/pipewall02 als-dm/pipewall04 als-dm/pipewall06 breakout/panel03 sulaco/panel02 leadworks/metaltank breakout/panel01 breakout/panel06 breakout/tunnel02 breakout/tunnel021 breakout/tunnel022 nost03/cwall01 nost03/cflr01 breakout/wall011 area52/ska area52/lc-01
 F: area52/metal1x fall/grid breakout/dockflr04a predmulti/floor sulaco/metalfloors predmulti/grilltrim escape/floorwall nost03/gflr01
 C: area52/medceil breakout/ceil01 nost03/ceil03 furyall/metal9 meat_factory/offceil
 B: als-dm/girdgrid escape/girdgrid fall/metallic als-dm/girderwall01 station/mechtrack''',
@@ -755,12 +755,24 @@ SONDER={  # Art: Textur je Welt
 'lava':('~LAVA1','*lava1','e1u2/brlava','liquids/lavahell:128','GenFluid.Lava1','1082','SC_Volcano_T.SC_Lava1_T','lav*','*lava000','temperate_sd/rock_grayvar:256:80:1 0.3 0.04','liquids/lavapool2:256','528','!fluid2b','NaliFX.WLAVA','reds/waterblood','envrnmts/furyall/molten','geotherm/_moltenm'),'slime':('~NUKAGE1','*slime0','e1u1/sewer1','liquids/slime7:128','GenFluid.Goopm','200','CorrosionTextures.GreenSlime1','swamp*','*rtex346','temperate_sd/rock_grayvar:256:80:0.35 0.6 0.1','liquids/slime1:256:67:0.3 0.42 0.05','1120','!toxicgrn','HubEffects.Goop3','blueyellow/wateracid','envrnmts/compoundcoop/molten:0.05 0.12 0.01','waterbase/wa_sewer1'),
 'tele':('BFALL1','*teleport','e1u1/bluwter','liquids/pool2:64','GenFluid.water6','336','SC_Animated.SC_Water5','bluerefl','*lowlight','liquids_sd/siwa_water:64','liquids/pool3d_3b:64:62:0.12 0.3 0.42','2915','!c2a5','SpaceFX.worm3a','wasser','envrnmts/compoundcoop/molten:0.04 0.08 0.1','waterbase/wa_wawa'),'flame':('FIRE','-','-','-','-','-','-','-','-','-','-','-','-','-','-','-','-'),'cloth':('FIREMAG1','azwall1_5','e1u1/tram01_1','-','city.Danger','787','XGameShaders.TeamBannerRed','redrefl','rtex158','-','drull_ruins2_interior/drullflag2:0','847','-','SkyCity.sTapRe4','-','-','-')}
 # Elite Force II, von Hand: Anzeigen (P) auf Maps ohne Geraete, blauer Teppich (1) auf den Hauptboeden, grauer (2), wo sonst ein Wandpaneel am Boden laege. Bei buntem oder grellem Licht bleibt er grau.
-HAND={('q2dm1','av'):{   # The Edge ist rostbraun. Nach Messwerten allein kamen hier hellblaue Rohrecken und weiße Platten heraus: Textur der Welt -> Texturen der Map in textures/
-'breakout/panel03!':'e2u3/blum10_2 e2u3/blum12_1 e2u3/blum13_1 e2u3/blum14_1 e2u3/blum15_1 e2u3/blume7_1 e2u3/blume9_2','sulaco/panel02!':'e2u3/blume4_2 e2u3/blume6_1','leadworks/metaltank!':'e2u3/blume7_2','vaults/pipewall!':'e2u3/blum11_1',
-'sulaco/panel01!':'e2u3/blum15_2 e2u3/metl10_2','leadworks/fury_roof':'e2u3/metl12_1 e2u3/metal2_2 e2u3/metal5_1 e2u3/metal17_1 e2u3/metal3_1 e2u3/metal14_1 e2u3/metal24_3 e2u3/lead1_2 e2u3/floor3_5 e2u3/florr1_4 e2u3/floor1_2 e2u3/floor3_2',
-'sulaco/metalfloors':'e2u3/floor1_6 e2u3/floor2_5 e2u3/floor2_6 e2u3/floor2_7 e2u3/floor2_8','als-dm/floor':'e2u3/floor2_4 e2u3/grnx2_5','als-dm/floor!':'e2u3/floor1_4',
-'leadworks/lead!':'e2u3/green0_1 e2u3/green2_1 e2u3/green2_2 e2u3/green3_1 e2u3/green3_2','leadworks/tracks!':'e2u3/green3_3 e2u3/green3_4','predship/lava1':'e2u3/rocks19_1',
-'sulaco/panel01':'e1u2/box1_5 e1u2/box3_2 e1u2/box3_3 e1u2/box4_1 e2u3/dump1_2 e2u3/dump3_1 e2u3/dump3_2','sulaco/panel02':'e1u2/box1_6 e1u2/box3_5 e1u2/box4_3 e2u3/dump1_1'}}
+HAND={('q2dm1','av'):{   # The Edge ist rostbraun. Nach Messwerten allein kamen hier hellblaue Rohrecken und weiße Platten heraus: Textur der Welt -> Texturen der Map
+'breakout/panel03!':'blum10_2 blum12_1 blum13_1 blum14_1 blum15_1 blume7_1 blume9_2','sulaco/panel02!':'blume4_2 blume6_1','leadworks/metaltank!':'blume7_2','vaults/pipewall!':'blum11_1',
+'sulaco/panel01!':'blum15_2 metl10_2','leadworks/fury_roof':'metl12_1 metal2_2 metal5_1 metal17_1 metal3_1 metal14_1 metal24_3 lead1_2 floor3_5 florr1_4 floor1_2 floor3_2',
+'sulaco/metalfloors':'floor1_6 floor2_5 floor2_6 floor2_7 floor2_8','als-dm/floor':'floor2_4 grnx2_5','als-dm/floor!':'floor1_4',
+'leadworks/lead!':'green0_1 green2_1 green2_2 green3_1 green3_2','leadworks/tracks!':'green3_3 green3_4','predship/lava1':'rocks19_1',
+'sulaco/panel01':'box1_5 box3_2 box3_3 box4_1 dump1_2 dump3_1 dump3_2','sulaco/panel02':'box1_6 box3_5 box4_3 dump1_1'},
+# Das automatische Rohreckstück als-dm/pipewall07 taugt nicht als Wand und ist aus dem Vorrat raus. Hier die großen Flächen, wo es lag. Muster für den letzten Teil des Namens
+('ctf-coret','av'):{'sulaco/metalceiling!':'coret_fx_a_wal2.*','genshd1/xcolony7!':'playrshp_hullrib2','fall/tekwall!':'playrshp_panel(s1b|6b|6c)','furyall/morgpanl2!':'coret_fx_apanel(2|_b)','breakout/tunnel022!':'coret_fx_(apanel1|apanel_a|a_wal1.*) playrshp_pnl1_30'},
+('ctf2','av'):{'sulaco/panel02!':'tech04_[34]'},
+('dm3','av'):{'sulaco/panel02!':'tech(04_[1357]|07_[12])'},
+('dm-deck16','av'):{'sulaco/panel02!':'uttech2_rclfwl(2|1a)'},
+('dm-deck17','av'):{'sulaco/detwall!':'x_cp_evil3_cp_(15nwallg3|16nwallf|evilswallg1|evilswallgplain)','sulaco/metalceiling!':'dm-deck17_fut_deck16_wallwithrust1'},
+('dm_kirk','av'):{'sulaco/metalceiling!':'ascrwall[125]'},('dm_ctf_station','av'):{'sulaco/metalceiling!':'ascrwall[1-5]','sulaco/detwall!':'ascrterm[12]'},
+('map01','av'):{'fall/tekwall!':'tekgren[125]'},
+('q2ctf2','av'):{'leadworks/metaltank!':'metal2_1','leadworks/tracks!':'ggrat4_2'},('q2ctf5','av'):{'sulaco/panel02!':'florr1_4','leadworks/metaltank!':'bmetal13_2','sulaco/detwall!':'pow3_2'},
+('q2dm3','av'):{'leadworks/tracks!':'grate2_7 ggrat12_2','leadworks/fury_roof!':'metal1[57]_2'},
+('q3ctf4','av'):{'sulaco/metalceiling!':'c_met5_2','sulaco/detwall!':'metalfloor_wall_15 metaltech12darkfinal'},('q3dm17','av'):{'sulaco/metalceiling!':'c_met5_2','sulaco/detwall!':'metalfloor_wall_15 metaltech06final metalblack03'}}
+
 TREK={'map01':{'1':'doom/f_floor0_1 doom/f_floor1_1'},'dm3':{'1':'q1/sfloor4_2'},'q2dm1':{'P':'e2u3/blum10_2 e2u3/blum15_1'},'q2dm3':{'P':'e1u1/wndow1_2 e1u1/color1_3'},'dm2':{'P':'q1/rune2_2 q1/rune2_5 q1/metalt2_1'},
 'q3dm17':{'P':'base_wall/metaltech12final base_wall/atech1_e','1':'base_floor/diamond2c base_floor/diamond2c_ow','2':'base_wall/metalfloor_wall_15'},'dm-deck16':{'P':'ut/uttech2_rclfwl1a'},
 'dm-deck17':{'P':'u4/dm-deck17_fut_deck16_wallwithrust1'}}
@@ -1097,8 +1109,9 @@ for m,w in MAPS.items():
     for x in WELTEN:
         for c,l in HAND.get((m,x),{}).items():
             for n in l.split():
-                if ('textures/'+n,x) not in wahl: raise SystemExit(f'{m}: {n} gibt es nicht')
-                wahl['textures/'+n,x]=avname(c.rstrip('!'))+'!'*c.endswith('!')
+                k=[r[0] for r in roh if (r[0],x) in wahl and re.fullmatch(n,r[0].split('/')[-1])]
+                if not k: raise SystemExit(f'{m}: {n} gibt es nicht')
+                wahl|={(r,x):avname(c.rstrip('!'))+'!'*c.endswith('!') for r in k}
     TEAM=mannschaft(m,w,{x[0].lower():x[5][2] for x in roh})
     for name,art,licht,b,h,v,_,lagen in roh:
         ton=TEAM.get(name.lower(),'')
