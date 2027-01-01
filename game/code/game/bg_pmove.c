@@ -1991,8 +1991,35 @@ PM_Weapon
 Generates weapon events and modifes the weapon counter
 ==============
 */
+/*
+Chaingun_Fire aus Quake 2, ein Bild je 100 ms: vier Bilder mit einem Schuss, fünf mit zwei, dann drei. Einmal angetippt läuft sie bis dahin weiter,
+danach läuft sie aus. STAT_SPIN: Bild mal 4 plus die Schüsse, die in diesem noch kommen. Gibt die Zeit bis zum nächsten Schuss, 0 heißt: steht.
+*/
+static int PM_Chaingun( void ) {
+	int			*spin = &pm->ps->stats[STAT_SPIN], frame = *spin >> 2, left = *spin & 3;
+	qboolean	held = ( pm->cmd.buttons & BUTTON_ATTACK ) != 0;
+
+	if ( !left ) {
+		if ( frame == 17 ) {
+			*spin = 0;
+			pm->ps->weaponTime = 900;
+			return 0;
+		}
+		if ( ( frame == 0 || frame == 9 ) && !held ) {
+			*spin = 0;
+			return 0;
+		}
+		frame = frame == 16 && held ? 10 : frame + 1;
+	}
+	if ( !left ) {
+		left = frame <= 4 || ( frame <= 9 && !held ) ? 1 : frame <= 9 ? 2 : 3;
+	}
+	*spin = frame << 2 | ( left - 1 );
+	return frame <= 4 || ( frame <= 9 && !held ) ? 100 : frame <= 9 ? 50 : 33;
+}
+
 static void PM_Weapon( void ) {
-	int		addTime, cost, pool, parm = 0, rest = 0;
+	int		spin = 0, addTime, cost, pool, parm = 0, rest = 0;
 	bomb_t	bomb;
 	const eraAlt_t	*alt = NULL;
 
@@ -2059,7 +2086,7 @@ static void PM_Weapon( void ) {
 	if ( !alt || !alt->load ) {
 		pm->ps->stats[STAT_LOAD] = 0;	// Ära gewechselt
 	}
-	if ( !pm->ps->stats[STAT_LOAD] && ( pm->ps->weaponTime <= 0 || pm->ps->weaponstate != WEAPON_FIRING ) ) {
+	if ( !pm->ps->stats[STAT_LOAD] && !pm->ps->stats[STAT_SPIN] && ( pm->ps->weaponTime <= 0 || pm->ps->weaponstate != WEAPON_FIRING ) ) {
 		if ( pm->ps->weapon != pm->cmd.weapon ) {
 			PM_BeginWeaponChange( pm->cmd.weapon );
 		}
@@ -2072,6 +2099,17 @@ static void PM_Weapon( void ) {
 	}
 	if ( pm->ps->weaponTime > 0 ) {
 		return;
+	}
+
+	if ( bg_arsenal != ORIGINAL || BG_Era( pm->ps->generic1 ) != ERA_Q2 || pm->ps->weapon != WP_ERA_SIDEARM || pm->ps->weaponstate == WEAPON_DROPPING
+		|| pm->ps->weaponstate == WEAPON_RAISING || !BG_EraShots( pm->ps, pm->ps->weapon ) ) {
+		pm->ps->stats[STAT_SPIN] = 0;
+	} else {
+		spin = PM_Chaingun();
+		if ( !spin ) {
+			pm->ps->weaponstate = pm->ps->weaponTime > 0 ? WEAPON_FIRING : WEAPON_READY;
+			return;
+		}
 	}
 
 	// change weapon if time
@@ -2092,7 +2130,7 @@ static void PM_Weapon( void ) {
 
 	// check for fire
 	bomb = BG_EraBomb( pm->ps->weapon, pm->ps->generic1 );
-	if ( ( alt ? !alt->time : !( pm->cmd.buttons & BUTTON_ATTACK ) ) || pm->ps->powerups[PW_SHRUNK] > pm->ps->commandTime || ( bomb == BOMB_WIRE && !PM_WallAhead() ) ) {
+	if ( ( alt ? !alt->time : !spin && !( pm->cmd.buttons & BUTTON_ATTACK ) ) || pm->ps->powerups[PW_SHRUNK] > pm->ps->commandTime || ( bomb == BOMB_WIRE && !PM_WallAhead() ) ) {
 		pm->ps->weaponTime = 0;
 		pm->ps->weaponstate = WEAPON_READY;
 		return;
@@ -2162,7 +2200,7 @@ static void PM_Weapon( void ) {
 	}
 
 	// fire weapon
-	BG_AddPredictableEventToPlayerstate( EV_FIRE_WEAPON, parm, pm->ps );	// 0 = erstes Feuer, 1 = zweites, mehr = geladene Schüsse + 1
+	BG_AddPredictableEventToPlayerstate( WINDUP( pm->ps->weapon, BG_Era( pm->ps->generic1 ) ) && pm->ps->weapon == WP_ROCKET_LAUNCHER ? EV_ERA_LOAD : EV_FIRE_WEAPON, parm, pm->ps );	// 0 = erstes Feuer, 1 = zweites, mehr = geladene Schüsse + 1
 
 	switch( pm->ps->weapon ) {
 	default:
@@ -2194,6 +2232,12 @@ static void PM_Weapon( void ) {
 
 	if ( alt ) {
 		addTime = alt->time;
+	}
+	if ( spin ) {
+		addTime = spin;
+	}
+	if ( WINDUP( pm->ps->weapon, BG_Era( pm->ps->generic1 ) ) && BG_Era( pm->ps->generic1 ) == ERA_ET ) {	// in Dooms Takt steckt es schon
+		addTime += 750;
 	}
 
 #ifdef MISSIONPACK

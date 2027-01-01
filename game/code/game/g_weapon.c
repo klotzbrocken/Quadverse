@@ -29,6 +29,7 @@ static	float	s_quadFactor;
 static	vec3_t	forward, right, up;
 static	vec3_t	muzzle;
 static	int		s_alt;		// Zweitfeuer: 1, geladen: Schüsse + 1
+static	qboolean	s_loaded;	// der Schuss nach G_Windup
 
 #define NUM_NAILSHOTS 15
 
@@ -1780,26 +1781,34 @@ static void FireAlt( gentity_t *ent ) {
 	}
 }
 
-// Dooms BFG hat fertig geladen. Die Kugel merkt sich ihre Richtung, in die später die Strahlen gehen, siehe Era_Bfg
-static void DoomBfg( gentity_t *load ) {
+// BFG, Mörser und Panzerfaust haben fertig geladen
+static void Loaded( gentity_t *load ) {
 	gentity_t	*ent = load->parent;
 
 	load->think = G_FreeEntity;
 	load->nextthink = level.time;
 	if ( !ent->inuse || ent->health <= 0 || ent->client->ps.persistant[PERS_SPAWN_COUNT] != load->count
-		|| ent->client->ps.weapon != WP_BFG || BG_Era( ent->client->ps.generic1 ) != ERA_DOOM ) {
+		|| ent->client->ps.weapon != load->s.weapon || BG_Era( ent->client->ps.generic1 ) != load->s.generic1 ) {
 		return;
 	}
-	s_alt = 0;
-	s_quadFactor = ent->client->ps.powerups[PW_QUAD] ? g_quadfactor.value : 1;
-	AngleVectors( ent->client->ps.viewangles, forward, right, up );
-	CalcMuzzlePoint( ent, forward, right, up, muzzle );
-	if ( bg_pureDoom == 2 ) {
-		DoomAim( ent );
+	if ( load->s.weapon == WP_ROCKET_LAUNCHER ) {	// bei den anderen klang und blitzte es schon beim Drücken
+		G_AddEvent( ent, EV_FIRE_WEAPON, 0 );
 	}
-	load = BFG_Fire( ent );
-	load->spawnflags = ent->client->ps.persistant[PERS_SPAWN_COUNT];	// count bestimmt bei Geschossen die Explosion
-	VectorCopy( forward, load->movedir );
+	s_loaded = qtrue;
+	FireWeapon( ent, 0 );
+	s_loaded = qfalse;
+}
+
+void G_Windup( gentity_t *ent ) {
+	gentity_t	*load = G_Spawn();
+
+	load->classname = "windup";
+	load->parent = ent;
+	load->count = ent->client->ps.persistant[PERS_SPAWN_COUNT];
+	load->s.weapon = ent->s.weapon;
+	load->s.generic1 = BG_Era( ent->client->ps.generic1 );
+	load->think = Loaded;
+	load->nextthink = level.time + ( load->s.generic1 == ERA_DOOM ? 857 : 750 );	// A_BFGsound bis A_FireBFG: 30 Tics. fireDelayTime in ammoTableMP
 }
 
 /*
@@ -1835,6 +1844,8 @@ static void Weapon_Slipstream_Fire( gentity_t *ent ) {
 }
 
 void FireWeapon( gentity_t *ent, int alt ) {
+	gentity_t	*m;
+
 	s_alt = alt == DETONATE || ( alt && BG_EraAlt( ent->s.weapon, ent->client->ps.generic1 ) ) ? alt : 0;
 	if (ent->client->ps.powerups[PW_QUAD] ) {
 		s_quadFactor = g_quadfactor.value;
@@ -1848,7 +1859,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 #endif
 
 	// track shots taken for accuracy tracking.  Grapple is not a weapon and gauntet is just not tracked
-	if( ent->s.weapon != WP_GRAPPLING_HOOK && ent->s.weapon != WP_GAUNTLET ) {
+	if( ent->s.weapon != WP_GRAPPLING_HOOK && ent->s.weapon != WP_GAUNTLET && !( s_loaded && ent->s.weapon == WP_BFG ) ) {
 #ifdef MISSIONPACK
 		if( ent->s.weapon == WP_NAILGUN ) {
 			ent->client->accuracy_shots += NUM_NAILSHOTS;
@@ -1872,7 +1883,7 @@ void FireWeapon( gentity_t *ent, int alt ) {
 	CalcMuzzlePointOrigin ( ent, ent->client->oldOrigin, forward, right, up, muzzle );
 
 	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN || ent->s.weapon == WP_ERA_SHOTGUN || ent->s.weapon == WP_ERA_SIDEARM
-		|| ( bg_pureDoom == 2 && ( ent->s.weapon == WP_ROCKET_LAUNCHER || ent->s.weapon == WP_PLASMAGUN ) ) ) ) {
+		|| ( bg_pureDoom == 2 && ( ent->s.weapon == WP_ROCKET_LAUNCHER || ent->s.weapon == WP_PLASMAGUN || ent->s.weapon == WP_BFG ) ) ) ) {
 		DoomAim( ent );
 	}
 
@@ -2014,14 +2025,14 @@ void FireWeapon( gentity_t *ent, int alt ) {
 			weapon_railgun_fire( ent );
 			break;
 		}
-		if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && Orig( ent ) ) {	// A_BFGsound bis A_FireBFG: 30 Tics
-			gentity_t	*load = G_Spawn();
-
-			load->classname = "bfg loading";
-			load->parent = ent;
-			load->count = ent->client->ps.persistant[PERS_SPAWN_COUNT];
-			load->think = DoomBfg;
-			load->nextthink = level.time + 857;
+		if ( WINDUP( WP_BFG, BG_Era( ent->client->ps.generic1 ) ) ) {
+			if ( !s_loaded ) {
+				G_Windup( ent );
+				break;
+			}
+			m = BFG_Fire( ent );
+			m->spawnflags = ent->client->ps.persistant[PERS_SPAWN_COUNT];	// count bestimmt bei Geschossen die Explosion
+			VectorCopy( forward, m->movedir );	// in diese Richtung gehen später die Strahlen, siehe Era_Bfg
 			break;
 		}
 		BFG_Fire( ent );

@@ -573,6 +573,12 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 			G_Damage (ent, NULL, NULL, NULL, NULL, damage, 0, MOD_FALLING);
 			break;
 
+		case EV_ERA_LOAD:
+			if ( WINDUP( ent->s.weapon, BG_Era( client->ps.generic1 ) ) ) {
+				G_Windup( ent );
+			}
+			break;
+
 		case EV_FIRE_WEAPON:
 			FireWeapon( ent, client->ps.eventParms[i & (MAX_PS_EVENTS-1)] );
 			break;

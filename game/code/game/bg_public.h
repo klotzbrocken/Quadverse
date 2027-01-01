@@ -243,6 +243,7 @@ typedef enum { BOMB_NONE, BOMB_PROX, BOMB_REMOTE, BOMB_WIRE, BOMB_SNARK } bomb_t
 bomb_t BG_EraBomb( int weapon, int era );
 #define SCOPED( weapon, era )	( ( weapon ) == WP_RAILGUN ? UNREAL( era ) || ( SNIPER( era ) && ( era ) != ERA_BLOOD ) : \
 	( ( weapon ) == WP_ERA_SHOTGUN && ( era ) == ERA_U4 ) || ( ( weapon ) == WP_ERA_EXTRA && ( era ) == ERA_HL ) || ( ( weapon ) == WP_PLASMAGUN && ( era ) == ERA_ET ) )	// Zweitfeuer ist ein Zielfernrohr
+#define WINDUP( weapon, era )	( bg_arsenal == ORIGINAL && ( ( ( weapon ) == WP_BFG && ( ( era ) == ERA_DOOM || ( era ) == ERA_ET ) ) || ( ( weapon ) == WP_ROCKET_LAUNCHER && ( era ) == ERA_ET ) ) )	// BFG, Mörser, Panzerfaust: der Schuss fällt erst nach dem Aufladen, siehe G_Windup
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
@@ -358,6 +359,7 @@ typedef enum {
 	STAT_TOOL,						// Capture the Flag: Haken oder Scheibe ist unterwegs
 	STAT_ARMOR_KIND,				// rule "Original": armour pieces worn, 1 << armorTier_t
 	STAT_PACK,						// Dooms Rucksack: doppelt so viel Munition
+	STAT_SPIN,						// Quake 2, Original: die Chaingun läuft an, siehe PM_Chaingun
 	STAT_BOMB						// Ladungen mit Fernzünder, die draußen liegen: Dann zündet das erste Feuer
 } statIndex_t;
 

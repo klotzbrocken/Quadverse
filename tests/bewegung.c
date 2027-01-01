@@ -85,6 +85,12 @@ int main( void ) {
 		int d = 0; for ( int k = 0; k < MAX_PS_EVENTS; k++ ) if ( ps.events[k] == EV_FALL_MEDIUM || ps.events[k] == EV_FALL_FAR ) d = ps.eventParms[k];
 		char b[64]; Com_sprintf( b, sizeof( b ), "%s Fallschaden aus %i", N[F[i].era], F[i].hoehe ); PRUEFE( b, d, F[i].schaden, 1 ); }
 	bg_pureDoom = 2; Neu( 0 ); ps.delta_angles[PITCH] = 9000; Lauf( 1, 200, 8, 0, 0, 127 ); PRUEFE( "Strenges Doom ohne Sprung", ps.origin[2], 24.125, 0.2 ); PRUEFE( "Strenges Doom blickt geradeaus", ps.viewangles[PITCH], 0, 0 ); bg_pureDoom = 0;
+	// Chaingun aus Quake 2 mit Originalwaffen: 4 Bilder zu 1, 5 zu 2, dann 3 Schuss. Angetippt läuft sie neun Bilder, danach steht sie. Voll gelaufen läuft sie aus
+	bg_arsenal = 2; nimm = WP_ERA_SIDEARM; for ( int f = 0; f < 3; f++ ) { int cost, pool = BG_EraPool( nimm, ERA_Q2, &cost ); Neu( ERA_Q2 ); ps.weapon = nimm; ps.stats[STAT_WEAPONS] = 1 << nimm; ps.ammo[pool] = 200; knopf = BUTTON_ATTACK; Lauf( 1, f == 0 ? 1500 : f == 1 ? 50 : 2500, 2, 0, 0, 0 ); knopf = 0;
+		if ( f ) Lauf( 1, 3000, 2, 0, 0, 0 ); PRUEFE( f == 0 ? "Q2 Chaingun laeuft an" : f == 1 ? "Q2 Chaingun angetippt" : "Q2 Chaingun laeuft aus", 200 - ps.ammo[pool], f == 0 ? 32 : f == 1 ? 9 : 80, 2 ); PRUEFE( "  steht danach", ps.stats[STAT_SPIN] > 0, f == 0, 0 ); }
+	// Panzerfaust aus Enemy Territory: erst das Aufladen, der Schuss kommt vom Server
+	nimm = WP_ROCKET_LAUNCHER; Neu( ERA_ET ); ps.weapon = nimm; ps.stats[STAT_WEAPONS] = 1 << nimm; ps.ammo[nimm] = 4; knopf = BUTTON_ATTACK; Lauf( 1, 100, 8, 0, 0, 0 ); PRUEFE( "Panzerfaust laedt erst auf", Schuss(), -1, 0 ); PRUEFE( "  und braucht 2,75 s", ps.weaponTime, 2650, 20 );
+	knopf = 0; nimm = WP_MACHINEGUN; bg_arsenal = 0;
 	// Quake 2: Nach der Landung 144 ms kein Sprung. Quake 3 darf sofort.
 	for ( int e = 2; e < 4; e++ ) { Neu( e ); Lauf( 1, 8, 8, 0, 0, 127 ); while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 0, 127 );
 		PRUEFE( e == 2 ? "Q2 Sprung direkt nach Landung" : "Q3 Sprung direkt nach Landung", ps.groundEntityNum == ENTITYNUM_NONE, e == 3, 0 ); }

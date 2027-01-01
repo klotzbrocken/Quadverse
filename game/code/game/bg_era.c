@@ -601,7 +601,7 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_ERA_SHOTGUN] = { 10, 10, 1, 0, 0, 0, 500, 0, 0, 25, 15, 90 }, [WP_ERA_SIDEARM] = { 10, 10, 1, 0, 0, 0, 150, 0, 0, 25, 15, 90 }, [WP_ERA_EXTRA] = { 30, 50, 1, 0, 0, 0, 350, 0, 0, 25, 15, 90 },
 			[WP_ERA_FOUR] = { 20, 30, 1, 0, 0, 0, 500 }, [WP_ERA_FIVE] = { 15, 25, 1, 0, 0, 0, 500, .start = -1 } },	// Vorpal Sword: mit zwei blauem Mana zehn bis zwanzig mehr, siehe CheckGauntletAttack
 		// Enemy Territory 2.60: bg_misc.c, g_weapon.c. Die Pause ist die Zeit zum Nachladen, sie kommt von selbst, wenn das Magazin leer ist.
-		// shortcut: keine halb leeren Magazine, keine Aufladezeit vor Panzerfaust und Mörser, MG 42 überhitzt nicht. K43 rechnet mit dem Magazin des Garand.
+		// shortcut: keine halb leeren Magazine, MG 42 überhitzt nicht. K43 rechnet mit dem Magazin des Garand.
 		[ERA_ET] = {
 			[WP_GAUNTLET] = { 10, 14, 1, 0, 0, 0, 200, .start = -1 }, [WP_ERA_SIDEARM] = { 18, 18, 1, 0, 0, 0, 400, 8, 1100, 0, 16, 32, 32 }, [WP_MACHINEGUN] = { 18, 18, 1, 0, 0, 0, 150, 30, 2250, 30, 30, 120, 60 },
 			[WP_SHOTGUN] = { 34, 34, 1, 0, 0, 0, 400, 8, 1100, 24, 8, 32 }, [WP_PLASMAGUN] = { 15, 15, 1, 0, 0, 0, 100, 20, 1900, 60, 20, 80 }, [WP_ROCKET_LAUNCHER] = { 400, 400, 1, 0, 400, 300, 2000, 0, 0, 4, 1, 4 },

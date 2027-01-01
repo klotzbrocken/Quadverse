@@ -559,6 +559,7 @@ void Era_Give( gentity_t *item, gentity_t *other );
 void Era_DoomSpawn( gentity_t *ent );
 void Era_MapItems( void );
 int Era_BotGun( const playerState_t *ps );
+void G_Windup( gentity_t *ent );
 void Era_Bfg( gentity_t *ball, qboolean exploded );
 int Era_Best( const playerState_t *ps );
 // g_bomb.c

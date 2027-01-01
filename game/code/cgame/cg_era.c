@@ -547,7 +547,7 @@ static const char *allSounds =
 	"pain1 pain2 pain3 pain4 death1b death2b death3b death4b pain1b pain2b pain3b pain4b jumpb landb gaspb beheadb",
 *etSounds =
 	"hammer hammer2 hammer3 mini mini2 flak flak2 pulse eight bio sun flame sniper sniper2 war ripper ripper2 enforcer enforcer2 shock boom nuke gelhit bounce fist fistwall "
-	"rocketfly shellfly tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land death1 death2 death3 death4 pain1 pain2 pain3 pain4 stein1 stein2 stein3 stein4",
+	"spin rocketfly shellfly tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land death1 death2 death3 death4 pain1 pain2 pain3 pain4 stein1 stein2 stein3 stein4",
 *efSounds =
 	"four fouralt five fivealt disfly stafffly hammer mini minialt flak flakalt pulse pulsealt eight bio sun sunalt sundown sniper war waralt ripper ripperalt enforcer enforceralt shock shockalt boom gelhit photonhit nuke goo "
 	"rocketfly shellfly gelfly bounce ballbounce fist fistwall tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land jump jumpb jumpc death1 death2 death3 death4 "
@@ -5075,6 +5075,10 @@ void CG_EraLoad( int num ) {
 		return;
 	}
 
+	if ( era == ERA_ET && HasEra( era ) ) {	// die Panzerfaust lädt auf, 0,75 s
+		trap_S_StartSound( NULL, num, CHAN_WEAPON, Snd( "et/snd/spin" ) );
+		return;
+	}
 	if ( era == ERA_HL && HasEra( era ) ) {	// die Tau Cannon läuft an
 		if ( first ) {
 			trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( "hl/snd/spin" ) );
