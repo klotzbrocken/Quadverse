@@ -523,6 +523,7 @@ typedef struct {
 	// zoom key
 	qboolean	zoomed;
 	int			zoomTime;
+	float		scopeFov;			// Zielfernrohr aus den Unreal-Spielen: So weit ist es gerade. 0: cg_zoomFov
 	float		zoomSensitivity;
 
 	// information screen text during loading

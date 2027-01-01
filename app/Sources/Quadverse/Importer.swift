@@ -86,7 +86,7 @@ extension Spiel {
 }
 
 final class Importer {
-    static let version = 55; static var nur: Set<String>?   // nur diese Maps, für Tests
+    static let version = 56; static var nur: Set<String>?   // nur diese Maps, für Tests
     var teamhaut: [String: [String]] = [:]   // Bild einer Figur, dazu das rote und das blaue
     var ohne: Set<String> = []   // Maps, die der Spieler nicht hat
     private var gebaut: [String: Bild] = [:]; private(set) var hd: [String: HDPaket] = [:]
@@ -374,8 +374,12 @@ final class Importer {
             ("shock", "ASMD2M", 2, V3(4.4, -1.7, -1.6), [("fire1", 7), ("still2", 1)], "ASMD2hand", 1, "ASMD2pick"),
             ("four", "chainsawM", 1, V3(2, -1.1, -0.9), [("jab2", 6), ("swipe", 10), ("idle", 1)], "CSHand", 1, "ChainSawPick"),   // Sägen, dahinter der Hieb des zweiten Feuers
             ("five", "AutoML", 1, V3(3.3, 2, -3), [("shoot", 4), ("sway", 1)], "AutoHand", 1, "MagPick")]   // der zweite Enforcer in der linken Hand
+        // Bewegungen des zweiten Feuers, 20 Bilder je Sekunde. Wie sie ablaufen, steht in seconds in cg_era.c
+        let quer = [("t1", 3), ("shot2", 4), ("t2", 3)], zweites: [String: [(String, Int)]] = ["enforcer": quer, "five": quer, "pulse": [("boltloop", 10)], "flak": [("altfire", 4), ("loading", 6)], "shock": [("fire2", 10)], "bio": [("charging", 20)],
+            "eight": [("load1", 8)] + (2...6).flatMap { [("rotate\($0 - 1)", 4), ("load\($0)", 4)] }]
         for (n, netz, gross, weg, folgen, hand, klein, boden) in waffen {
             let spiel = folgen.last!.0; try nimm("v_" + n, netz, folgen + [("select", 5), ("down", 5)], mass: 8 * gross, weg: weg * 8, ruhe: spiel == "still" || ["pulse", "eight"].contains(n) ? nil : spiel)
+            if let zwei = zweites[n] { try nimm("v_\(n)a", netz, zwei, mass: 8 * gross, weg: weg * 8) }
             for (z, lage, h) in figuren { try nimm("w\(z)_" + n, hand, mass: klein, ort: { i in let g = Unreal.hand(lage[i], h); return { g($0) * mass + hoch } }) }
             if let boden { try nimm("g_" + n, boden) }
         }
@@ -399,7 +403,7 @@ final class Importer {
                        ("splash", "UnrealShare.LSplash"), ("waterin", "UnrealShare.DSplash"), ("waterout", "UnrealShare.LSplash"), ("gasp", "MaleSounds.hgasp1"),
                        ("three", "Announcer.cd3"), ("two", "Announcer.cd2"), ("one", "Announcer.cd1"), ("prepare", "Announcer.prepare"), ("lead", "Announcer.takenlead"), ("lost", "Announcer.lostlead"), ("min1", "Announcer.cd1min"), ("min5", "Announcer.cd5min"), ("first", "Announcer.firstblood"),
                        ("multi1", "Announcer.doublekill"), ("multi2", "Announcer.multikill"), ("multi3", "Announcer.ultrakill"), ("multi4", "Announcer.monsterkill"),
-                       ("spree1", "Announcer.killingspree"), ("spree2", "Announcer.rampage"), ("spree3", "Announcer.dominating"), ("spree4", "Announcer.unstoppable"), ("spree5", "Announcer.godlike"), ("headshot", "Announcer.headshot"), ("shell", "UnrealShare.shell2"), ("ampout", "Botpack.AmpOut")] { try beiwerk("ut", n, u.klang(q)) }
+                       ("spree1", "Announcer.killingspree"), ("spree2", "Announcer.rampage"), ("spree3", "Announcer.dominating"), ("spree4", "Announcer.unstoppable"), ("spree5", "Announcer.godlike"), ("headshot", "Announcer.headshot"), ("shell", "UnrealShare.shell2"), ("ampout", "Botpack.AmpOut"), ("rload", "UnrealShare.Loading"), ("rturn", "UnrealShare.BarrelMove"), ("gload", "UnrealI.GelLoad")] { try beiwerk("ut", n, u.klang(q)) }
     }
     /// Bilder der Figur in dieser Reihenfolge, 10 je Sekunde. cg_era.c kennt die Grenzen. Nach dem Treffer: rückwärts, links, rechts, schwimmen, fallen, dann die Tode
     static let figur = [("breath1l", 7), ("runlg", 6), ("runlgfr", 6), ("stilllgfr", 3), ("jumplgfr", 1), ("guthit", 1), ("backrun", 6), ("strafel", 6), ("strafer", 6), ("swimlg", 6), ("landlgfr", 1), ("dead1", 13), ("dead2", 12), ("dead3", 13)]

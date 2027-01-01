@@ -225,7 +225,8 @@ const eraPhysics_t *BG_EraPhysics( int era, int real );
 int BG_EraFall( int era, float speed );		// Schaden beim Aufprall
 int BG_EraFireTime( int weapon, int era, int ssg );
 // Zweitfeuer: Abstand der Schüsse (0: wird nur gehalten, wie Schild und Zielfernrohr), Kosten, wie viele Schüsse sich laden lassen und wie lange einer dauert
-#define	EF_LOOK		torsoAnim	// entityState_t: Geschoss aus Elite Force II, 1 Plasmakugel, 2 Kompressionsbolzen, 3 Tetryonkugel, 4 Gaskanister
+#define	EF_LOOK		torsoAnim	// entityState_t: Geschoss aus Elite Force II, 1 Plasmakugel, 2 Kompressionsbolzen, 3 Tetryonkugel, 4 Gaskanister. COMBO_LOOK: Shock Combo
+#define	COMBO_LOOK	7
 #define	ERA_SHELL	255		// entityState_t.frame eines Geschosses: Flak-Schale oder Granate, kein Bio-Gel. Sonst zählt es geladenes Gel.
 typedef struct { int time, cost, load, loadTime; } eraAlt_t;
 const eraAlt_t *BG_EraAlt( int weapon, int era );

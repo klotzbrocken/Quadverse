@@ -285,6 +285,31 @@ static void ProximityMine_Player( gentity_t *mine, gentity_t *player ) {
 }
 #endif
 
+// Ein geladener Klumpen der Bio Rifle zerplatzt an der Wand in Tropfen. Eine Hälfte des Schadens bleibt beim Klumpen, die andere teilen sich die Tropfen
+static void SplitGel( gentity_t *m, trace_t *trace ) {
+	const int	n = m->s.frame + 2, damage = m->damage / 2 / n;
+	gentity_t	*drop, *owner = &g_entities[m->r.ownerNum];
+	vec3_t		start, dir;
+	int			i;
+
+	VectorMA( trace->endpos, 6, trace->plane.normal, start );
+	for ( i = 0 ; i < n && owner->inuse ; i++ ) {
+		VectorSet( dir, crandom(), crandom(), crandom() );
+		VectorMA( dir, 1, trace->plane.normal, dir );
+		drop = fire_grenade( owner, start, dir );
+		drop->s.generic1 = m->s.generic1;
+		drop->damage = drop->splashDamage = damage;
+		drop->splashRadius = 60;
+		drop->nextthink = level.time + 1500 + rand() % 1000;
+		VectorScale( dir, 200 + 200 * random(), drop->s.pos.trDelta );
+		SnapVector( drop->s.pos.trDelta );
+	}
+	m->splashDamage /= 2;
+	VectorCopy( trace->endpos, m->s.pos.trBase );
+	m->s.pos.trType = TR_STATIONARY;
+	G_ExplodeMissile( m );
+}
+
 /*
 ================
 G_MissileImpact
@@ -301,6 +326,11 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 	other = &g_entities[trace->entityNum];
 
 	if ( Era_BombHit( ent, trace ) ) {
+		return;
+	}
+
+	if ( !other->takedamage && ent->s.weapon == WP_GRENADE_LAUNCHER && ent->s.frame > 0 && ent->s.frame != ERA_SHELL && UNREAL( ent->s.generic1 ) ) {
+		SplitGel( ent, trace );
 		return;
 	}
 

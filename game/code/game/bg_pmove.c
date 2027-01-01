@@ -1992,7 +1992,7 @@ Generates weapon events and modifes the weapon counter
 ==============
 */
 static void PM_Weapon( void ) {
-	int		addTime, cost, pool, parm = 0;
+	int		addTime, cost, pool, parm = 0, rest = 0;
 	bomb_t	bomb;
 	const eraAlt_t	*alt = NULL;
 
@@ -2065,6 +2065,11 @@ static void PM_Weapon( void ) {
 		}
 	}
 
+	// Geladenes fliegt beim Loslassen sofort. Der Rest des Ladens hängt hinter dem Schuss, sonst schösse Tippen schneller als Laden
+	if ( pm->ps->stats[STAT_LOAD] && !( pm->cmd.buttons & BUTTON_ALT ) && pm->ps->weaponTime > 0 ) {
+		rest = pm->ps->weaponTime;
+		pm->ps->weaponTime = 0;
+	}
 	if ( pm->ps->weaponTime > 0 ) {
 		return;
 	}
@@ -2205,7 +2210,7 @@ static void PM_Weapon( void ) {
 		addTime /= 1.3;
 	}
 
-	pm->ps->weaponTime += addTime;
+	pm->ps->weaponTime += addTime + rest;
 }
 
 /*

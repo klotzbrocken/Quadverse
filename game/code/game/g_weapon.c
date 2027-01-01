@@ -32,6 +32,16 @@ static	int		s_alt;		// Zweitfeuer: 1, geladen: Schüsse + 1
 
 #define NUM_NAILSHOTS 15
 
+// Was sofort trifft, geht dorthin, wo das Fadenkreuz steht: aus Augenhöhe der Ära. Geschosse starten in jeder Ära auf derselben Höhe, sonst änderten sich Raketensprünge
+void CalcMuzzlePointOrigin( gentity_t *ent, vec3_t origin, vec3_t localForward, vec3_t localRight, vec3_t localUp, vec3_t muzzlePoint );
+
+static void EyeMuzzle( gentity_t *ent ) {
+	CalcMuzzlePointOrigin( ent, ent->client->oldOrigin, forward, right, up, muzzle );
+	if ( ent->client->ps.viewheight > 0 ) {
+		muzzle[2] += ent->client->ps.viewheight - DEFAULT_VIEWHEIGHT;
+	}
+}
+
 /*
 ================
 G_BounceProjectile
@@ -470,6 +480,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 	gentity_t	*traceEnt;
 	int			i, passent;
 
+	EyeMuzzle( ent );
 	damage = Hurt( ent, damage ) * s_quadFactor;
 
 	if ( !EraSpread( ent, &r, &u ) ) {
@@ -684,6 +695,7 @@ void weapon_supershotgun_fire (gentity_t *ent) {
 	gentity_t		*tent;
 
 	// send shotgun blast
+	EyeMuzzle( ent );
 	tent = G_TempEntity( muzzle, EV_SHOTGUN );
 	VectorScale( forward, 4096, tent->s.origin2 );
 	SnapVector( tent->s.origin2 );
@@ -824,7 +836,8 @@ static void ShockCombo( gentity_t *ent, vec3_t end ) {
 	}
 	if ( combo ) {
 		combo->count = WP_ROCKET_LAUNCHER;
-		combo->splashDamage = Alt( 100, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 200 : 247 ) * s_quadFactor;
+		combo->s.EF_LOOK = COMBO_LOOK;
+		combo->splashDamage = Alt( 150, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 200 : 247 ) * s_quadFactor;
 		combo->splashRadius = 200;
 	}
 }
@@ -844,6 +857,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 	int			passent;
 	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
 
+	EyeMuzzle( ent );
 	combo = NULL;
 	damage = ( s_alt ? Alt( 75, 60 ) : Hurt( ent, beam ? ent->s.weapon == WP_PLASMAGUN ? 32 : ent->s.weapon == WP_ERA_SHOTGUN ? 12 : 40 : ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) ) * s_quadFactor;	// UT shock rifle
 
@@ -1034,6 +1048,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	gentity_t	*traceEnt, *tent;
 	int			damage, i, passent;
 
+	EyeMuzzle( ent );
 	damage = ( s_alt ? BG_Era( ent->client->ps.generic1 ) == ERA_EF ? Alt( 12, 3 ) : Alt( 16, BG_Era( ent->client->ps.generic1 ) == ERA_U4 ? 8 : 11 ) : Hurt( ent, 8 ) ) * s_quadFactor;		// the beam of the Pulse and Link Gun hurts every 100 ms
 
 	passent = ent->s.number;
@@ -1425,15 +1440,13 @@ static qboolean FireLate( gentity_t *ent ) {
 		if ( weapon == WP_ERA_FOUR ) {
 			CheckGauntletAttack( ent );
 		} else if ( s_alt ) {
-			Bullet_Fire( ent, 700, Alt( 12, 25 ), MOD_MACHINEGUN );
+			Bullet_Fire( ent, 1000, Alt( 9, 17 ), MOD_MACHINEGUN );
 		} else {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, 17, MOD_MACHINEGUN );
 		}
 		break;
-	case ERA_U4:	// zwei Assault Rifles, Ion Painter
-		if ( weapon == WP_ERA_FIVE ) {
-			Era_Paint( ent, s_quadFactor );
-		} else if ( s_alt ) {
+	case ERA_U4:	// zwei Assault Rifles
+		if ( s_alt ) {
 			Shell( ent, forward, 800, 70, Alt( 110, 158 ), qtrue )->nextthink = level.time + 1500;
 		} else {
 			Bullet_Fire( ent, 500, MACHINEGUN_DAMAGE, MOD_MACHINEGUN );
@@ -1555,7 +1568,7 @@ static void FireAlt( gentity_t *ent ) {
 		if ( era == ERA_U4 ) {
 			Shell( ent, forward, 800, 70, Alt( 110, 158 ), qtrue )->nextthink = level.time + 1500;
 		} else {	// Enforcer quer gehalten
-			Bullet_Fire( ent, 700, Alt( 12, era == ERA_U1 ? 17 : 25 ), MOD_MACHINEGUN );
+			Bullet_Fire( ent, 1000, Alt( 9, 17 ), MOD_MACHINEGUN );
 		}
 		break;
 	case WP_MACHINEGUN:

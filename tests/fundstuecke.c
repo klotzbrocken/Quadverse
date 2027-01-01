@@ -15,7 +15,7 @@ static intptr_t QDECL Engine( intptr_t was, ... ) {
 static void Pruefe( const char *name, float ist, float soll ) {
 	if ( fabs( ist - soll ) > 0.5f ) { printf( "FEHL %-52s %8.2f (soll %.2f)\n", name, ist, soll ); fehler++; }
 }
-static void Neu( int era, int waffen ) { memset( ps, 0, sizeof( *ps ) ); ps->generic1 = clients[0].pers.era = era; ps->stats[STAT_WEAPONS] = waffen; ps->stats[STAT_HEALTH] = ich->health = 100; ps->ammo[WP_GAUNTLET] = -1; clients[0].found = clients[0].slipPools = 0; clients[0].slipTime = 0; }
+static void Neu( int era, int waffen ) { memset( ps, 0, sizeof( *ps ) ); ps->generic1 = clients[0].pers.era = era; ps->stats[STAT_WEAPONS] = waffen; ps->stats[STAT_HEALTH] = ich->health = 100; ps->ammo[WP_GAUNTLET] = -1; clients[0].found = clients[0].foundMap = clients[0].exact = clients[0].slipPools = 0; clients[0].slipTime = 0; }
 static int Darf( const char *name ) { entityState_t s = { 0 }; s.modelindex = BG_FindItem( name ) - bg_itemlist; return BG_CanItemBeGrabbed( GT_FFA, &s, ps ); }
 static void Nimm( const char *name, int liegt ) { gentity_t e; memset( &e, 0, sizeof( e ) ); e.inuse = qtrue; e.item = BG_FindItem( name ); e.s.modelindex = e.item - bg_itemlist; e.flags = liegt ? 0 : FL_DROPPED_ITEM; Era_Give( &e, ich ); }
 static const char *Laesst( int waffe ) {	// was fällt, NULL: nichts
@@ -84,6 +84,26 @@ int main( void ) {
 		Pruefe( "UT-Map gemischt: diese Waffen liegen dort", bg_mapGuns, 1 << WP_ERA_SHOTGUN | 1 << WP_ERA_EXTRA ); Pruefe( "  Gel gibt keinen Ripper", BG_ItemGun( &e[2].s, ERA_UT, 0 ), 0 ); Pruefe( "  in Unreal wie bisher", BG_ItemGun( &e[2].s, ERA_U1, 0 ), BG_EraItemGun( IT_AMMO, WP_GRENADE_LAUNCHER, ERA_U1, 0 ) );
 		Era_Give( &e[0], ich ); Pruefe( "  Ripper statt Flak Cannon", ps->stats[STAT_WEAPONS], 1 << WP_ERA_SIDEARM | 1 << WP_ERA_SHOTGUN ); k = ps->ammo[WP_ERA_SHOTGUN];
 		Era_Give( &e[1], ich ); Pruefe( "  Klingen", ps->ammo[WP_ERA_SHOTGUN] > k, 1 ); Pruefe( "  keine Flak-Munition", ps->ammo[WP_SHOTGUN], 0 );
+		for ( int m = 0; m < 2; m++ ) {
+			g_eraMode.integer = m; Era_MapItems(); Neu( ERA_UT, 1 << WP_ERA_SIDEARM | 1 << WP_ERA_SHOTGUN | 1 << WP_GRENADE_LAUNCHER ); ps->ammo[WP_ERA_SHOTGUN] = 15;
+			Pruefe( m ? "  alle in UT: Gel aufheben" : "  Gel aufheben", BG_CanItemBeGrabbed( GT_FFA, &e[2].s, ps ), 1 ); Era_Give( &e[2], ich ); Pruefe( "    fuellt die Bio Rifle", ps->ammo[WP_GRENADE_LAUNCHER] > 0, 1 ); Pruefe( "    und keine Klingen", ps->ammo[WP_ERA_SHOTGUN], 15 );
+			ps->ammo[WP_GRENADE_LAUNCHER] = BG_EraMaxAmmo( WP_GRENADE_LAUNCHER, ERA_UT ); Pruefe( "    volles Gel, leere Klingen: bleibt liegen", BG_CanItemBeGrabbed( GT_FFA, &e[2].s, ps ), 0 );
+		}
+		// Ärenwechsel: Aus einem Fund wird in jeder Ära genau eine Waffe
+		{
+			const int welten = g_eraWorlds.integer, start = BG_EraStart( ERA_UT ) & ~1;
+			gentity_t flak = e[0]; flak.s.time2 = WP_SHOTGUN;
+			g_eraMode.integer = 2; g_eraWorlds.integer = 1 << ERA_UT | 1 << ERA_Q3; Era_MapItems();
+			#define REISE	for ( int r = 0; r < 4; r++ ) { level.time += 5000; Era_Slip( ich, 1 ); }
+			Neu( ERA_UT, start ); Era_Give( &e[0], ich ); ps->ammo[WP_ERA_SHOTGUN] = 3; REISE Pruefe( "Ripper, zweimal hin und zurueck", ps->stats[STAT_WEAPONS], start | 1 << WP_ERA_SHOTGUN ); Pruefe( "  kein neues Magazin", ps->ammo[WP_ERA_SHOTGUN], 3 );
+			Neu( ERA_UT, start ); Era_Give( &e[0], ich ); level.time += 5000; Era_Slip( ich, 1 ); Pruefe( "  in Quake 3 seine Flinte", ps->stats[STAT_WEAPONS] >> WP_SHOTGUN & 1, 1 );
+			Neu( ERA_UT, start ); Era_Give( &flak, ich ); REISE Pruefe( "Flak allein", ps->stats[STAT_WEAPONS], start | 1 << WP_SHOTGUN );
+			Neu( ERA_UT, start ); Era_Give( &flak, ich ); Era_Give( &e[0], ich ); REISE Pruefe( "Flak und Ripper", ps->stats[STAT_WEAPONS], start | 1 << WP_SHOTGUN | 1 << WP_ERA_SHOTGUN );
+			Neu( ERA_UT, start ); Era_Give( &e[0], ich ); Era_Give( &flak, ich ); REISE Pruefe( "Ripper und Flak", ps->stats[STAT_WEAPONS], start | 1 << WP_SHOTGUN | 1 << WP_ERA_SHOTGUN );
+			Neu( ERA_Q3, BG_EraStart( ERA_Q3 ) & ~1 ); Era_Give( &e[0], ich ); level.time += 5000; Era_Slip( ich, 1 ); Pruefe( "Ripper in Quake 3 aufgehoben, dann UT", ps->stats[STAT_WEAPONS], start | 1 << WP_ERA_SHOTGUN );
+			Neu( ERA_Q3, BG_EraStart( ERA_Q3 ) & ~1 ); Era_Give( &e[2], ich ); level.time += 5000; Era_Slip( ich, 1 ); Pruefe( "Gel in Quake 3 aufgehoben, dann UT: keine Waffe", ps->stats[STAT_WEAPONS], start );
+			g_eraMode.integer = 0; g_eraWorlds.integer = welten; Era_MapItems();
+		}
 		Neu( ERA_Q2, 1 << WP_GAUNTLET ); Era_Give( &e[0], ich ); Pruefe( "  Quake 2 findet seine Flinte", ps->stats[STAT_WEAPONS], 1 << WP_GAUNTLET | 1 << WP_SHOTGUN );
 		bg_arsenal = 0; Pruefe( "  ausgewogen: wie bisher", BG_ItemGun( &e[0].s, ERA_UT, 0 ), WP_SHOTGUN ); bg_arsenal = ORIGINAL;
 		Neu( ERA_UT, 1 << WP_ERA_SIDEARM ); g_eraMode.integer = 1; Era_MapItems(); Pruefe( "  alle in UT: keine Packung gibt Waffen", BG_ItemGun( &(entityState_t){ .modelindex = BG_FindItem( "Rockets" ) - bg_itemlist }, ERA_UT, 0 ), 0 );

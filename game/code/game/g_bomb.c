@@ -1,5 +1,5 @@
 /*
-Gelegtes und Geworfenes: Annäherungsminen (Blood, Turok 2), Ladungen mit Fernzünder (Blood, Half-Life), Stolperdraht (Duke, Half-Life), Snarks, dazu der Ion Painter und das Schrumpfen.
+Gelegtes und Geworfenes: Annäherungsminen (Blood, Turok 2), Ladungen mit Fernzünder (Blood, Half-Life), Stolperdraht (Duke, Half-Life), Snarks, dazu das Schrumpfen.
 Alles ist ein Geschoss (ET_MISSILE). s.weapon und s.generic1 sagen, was es ist (BG_EraBomb), s.frame, was es tut: FLYING, LYING, ARMED. s.origin2 ist das Ende des Strahls.
 shortcut: Bomben hängen nur an festen Wänden. Was auf einem Aufzug landet, bleibt in der Luft stehen, wenn er wegfährt.
 */
@@ -249,7 +249,7 @@ void Era_ClearBombs( gentity_t *ent, qboolean all ) {
 	for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
 		bomb_t	kind = Kind( &g_entities[i] );
 
-		if ( g_entities[i].parent == ent && ( kind == BOMB_REMOTE || ( all && ( kind || ( g_entities[i].classname && !strcmp( g_entities[i].classname, "ion" ) ) ) ) ) ) {
+		if ( g_entities[i].parent == ent && ( kind == BOMB_REMOTE || ( all && kind ) ) ) {
 			G_FreeEntity( &g_entities[i] );
 		}
 	}
@@ -297,94 +297,11 @@ qboolean Era_BombHit( gentity_t *m, trace_t *tr ) {
 
 // Was liegt, braucht G_RunMissile nicht: Es stieße immer wieder an seine eigene Wand
 qboolean Era_BombRests( gentity_t *m ) {
-	if ( m->s.pos.trType != TR_STATIONARY || !( Kind( m ) || ( m->s.weapon == WP_ERA_FIVE && m->s.generic1 == ERA_U4 ) ) ) {
+	if ( m->s.pos.trType != TR_STATIONARY || !Kind( m ) ) {
 		return qfalse;
 	}
 	G_RunThink( m );
 	return qtrue;
-}
-
-/*
-Ion Painter: Wer 1,2 Sekunden auf dieselbe Stelle unter freiem Himmel hält, ruft den Satelliten. s.frame: 0 malt, 1 feuert.
-Lässt man vorher los, ist der Schuss nicht verbraucht. Danach sechs Wellen, jede weiter als die vorige.
-*/
-static void Ion_Think( gentity_t *m ) {
-	static const float	reach[6] = { 0.125f, 0.3f, 0.475f, 0.65f, 0.825f, 1 };
-	gentity_t			*ent = m->parent, *blast;
-	const eraOrig_t		*o = BG_EraOrig( WP_ERA_FIVE, ERA_U4 );
-	vec3_t				eye, dir, end;
-	trace_t				tr;
-	int					cost;
-
-	m->nextthink = level.time + 50;
-	if ( m->s.frame ) {
-		VectorCopy( m->r.currentOrigin, end );
-		end[2] += 100;
-		G_RadiusDamage( end, ent, ( o ? o->splash : 40 ) * m->random, ( o ? o->radius : 600 ) * reach[m->count], NULL, MOD_BFG_SPLASH );
-		if ( !m->count ) {
-			blast = G_TempEntity( m->r.currentOrigin, EV_MISSILE_MISS );
-			blast->r.svFlags |= SVF_BROADCAST;
-			blast->s.eventParm = DirToByte( axisDefault[2] );
-			blast->s.weapon = WP_BFG;
-			blast->s.generic1 = ERA_U4;
-		}
-		m->nextthink = level.time + 200;
-		if ( ++m->count == ARRAY_LEN( reach ) ) {
-			G_FreeEntity( m );
-		}
-		return;
-	}
-	if ( !( ent->client->buttons & BUTTON_ATTACK ) || ent->health <= 0 || ent->client->ps.weapon != WP_ERA_FIVE || BG_Era( ent->client->ps.generic1 ) != ERA_U4 ) {
-		ent->client->ps.ammo[BG_EraPool( WP_ERA_FIVE, ERA_U4, &cost )]++;
-		G_FreeEntity( m );
-		return;
-	}
-	VectorCopy( ent->client->ps.origin, eye );
-	eye[2] += ent->client->ps.viewheight;
-	AngleVectors( ent->client->ps.viewangles, dir, NULL, NULL );
-	VectorMA( eye, 7200, dir, end );
-	trap_Trace( &tr, eye, NULL, NULL, end, ent->s.number, MASK_SHOT );
-	if ( Distance( tr.endpos, m->r.currentOrigin ) > 50 ) {
-		m->timestamp = level.time;
-	}
-	if ( level.time - m->timestamp < 1200 ) {
-		if ( m->timestamp == level.time ) {
-			SnapVectorTowards( tr.endpos, eye );
-			G_SetOrigin( m, tr.endpos );
-			trap_LinkEntity( m );
-		}
-		return;
-	}
-	VectorMA( m->r.currentOrigin, 8, tr.plane.normal, eye );
-	VectorCopy( eye, end );
-	end[2] += 16384;
-	trap_Trace( &tr, eye, NULL, NULL, end, m->s.number, MASK_SOLID );
-	if ( !( tr.surfaceFlags & SURF_SKY ) ) {
-		return;		// unter einem Dach
-	}
-	VectorCopy( tr.endpos, m->s.origin2 );
-	m->s.frame = 1;
-	m->count = 0;
-	m->nextthink = level.time + 500;
-}
-
-void Era_Paint( gentity_t *ent, float quad ) {
-	gentity_t	*m = G_Spawn();
-
-	m->classname = "ion";
-	m->s.eType = ET_MISSILE;
-	m->s.weapon = WP_ERA_FIVE;
-	m->s.generic1 = ERA_U4;
-	m->s.otherEntityNum = ent->s.number;
-	m->r.ownerNum = ent->s.number;
-	m->r.svFlags = SVF_USE_CURRENT_ORIGIN | SVF_BROADCAST;
-	m->parent = ent;
-	m->random = quad;
-	m->timestamp = level.time;
-	m->think = Ion_Think;
-	m->nextthink = level.time + 50;
-	G_SetOrigin( m, ent->client->ps.origin );
-	trap_LinkEntity( m );
 }
 
 // Geschrumpfte lassen sich zertreten

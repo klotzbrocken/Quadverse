@@ -1683,8 +1683,8 @@ void CG_OutOfAmmoChange( void ) {
 	const int	era = CG_ViewEra();
 
 	for ( i = 0 ; i < ARRAY_LEN( order ) ; i++ ) {
-		// weder Bomben noch der Ion Painter kommen von allein in die Hand
-		if ( CG_WeaponSelectable( order[i] ) && !BG_EraBomb( order[i], era ) && !( era == ERA_U4 && order[i] == WP_ERA_FIVE ) ) {
+		// Bomben kommen nicht von allein in die Hand
+		if ( CG_WeaponSelectable( order[i] ) && !BG_EraBomb( order[i], era ) ) {
 			cg.weaponSelect = order[i];
 			break;
 		}

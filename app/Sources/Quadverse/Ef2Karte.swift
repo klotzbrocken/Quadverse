@@ -92,7 +92,10 @@ struct Ef2Karte {
             for r in 1...3 { for z in -r...r { for y in -r...r { for x in -r...r { for (o, c) in feld[m &+ SIMD3(Int32(x), Int32(y), Int32(z))] ?? [] { let w = o - p, a = 1 / (simd_dot(w, w) + 2500); s += c * a; g += a } } } }; if g > 0 { return s / g } }
             return V3(repeating: 60)
         }
-        var teile: [Int: V3] = [:]; for e in dinge { if let m = e["model"], m.hasPrefix("*"), let n = Int(m.dropFirst()), n > 0 { teile[n] = Self.ort(e) ?? V3() } }   // Bauteile liegen um ihren eigenen Ursprung, hier rücken sie an ihren Platz
+        // Aufzüge: dort Türen, die nach oben fahren, sobald jemand in den Auslöser an ihrem Fuß tritt. Quake 3 zeichnet sie oben, und nur als Aufzug kennen die Bots den Weg hinauf
+        let gerufen = Set(dinge.filter { $0["classname"] == "trigger_multiple" }.compactMap { $0["target"] }); var hub: [Int: Float] = [:]
+        for e in dinge where e["classname"] == "func_door" && e["angle"] == "-1" && gerufen.contains(e["targetname"] ?? "-") { if let n = Int((e["model"] ?? "").dropFirst()) { let q = l[15].0 + 40 * n; hub[n] = vek(q + 12).z - vek(q).z - (Float(e["lip"] ?? "") ?? 8) } }
+        var teile: [Int: V3] = [:]; for e in dinge { if let m = e["model"], m.hasPrefix("*"), let n = Int(m.dropFirst()), n > 0 { teile[n] = (Self.ort(e) ?? V3()) + V3(0, 0, hub[n] ?? 0) } }   // Bauteile liegen um ihren eigenen Ursprung, hier rücken sie an ihren Platz
         var weg = [V3](repeating: V3(), count: zahl(5, 132)); for (n, v) in teile { let o = l[15].0 + 40 * n; for i in 0..<d.i32(o + 28) { weg[d.i32(o + 24) + i] = v } }
         // Leitern: Dort klettert man in einem Auslöser, Quake 3 kennt Leitern an der Oberfläche (8). Das bekommt alles, was in den Auslöser ragt: der unsichtbare Körper, die Sprossen und die Holme
         let leitern = dinge.filter { $0["classname"] == "trigger_ladder" }.compactMap { e -> (V3, V3)? in guard let m = Int((e["model"] ?? "").dropFirst()), let o = Self.ort(e) else { return nil }; let q = l[15].0 + 40 * m; return (vek(q) + o - 12, vek(q + 12) + o + 12) }
@@ -152,13 +155,14 @@ struct Ef2Karte {
         guard let erster = arena.first, let mitte = start.first.flatMap(Self.ort) else { throw ImportFehler(text: "Elite Force II: \(id) has no start points.") }
         let lo = arena.reduce(erster.min) { simd_min($0, $1.min) } * k, hi = arena.reduce(erster.max) { simd_max($0, $1.max) } * k, g = V3(64, 64, 96)
         var aus = Q3Bau.eintrag([("classname", "worldspawn"), ("message", titel), ("gridsize", "64 64 96")] + (id == "dm_kirk" ? [("gravity", "500")] : []))   // Schwerkraft aus dem Skript der Map
-        let tore = dinge.filter { $0["classname"] == "func_door" }; var rest = [Int](repeating: 0, count: Self.kisten.count), g0: Float = id == "dm_kirk" ? 500 : 800
+        let tore = dinge.filter { $0["classname"] == "func_door" && $0["angle"] != "-1" }; var rest = [Int](repeating: 0, count: Self.kisten.count), g0: Float = id == "dm_kirk" ? 500 : 800
         for e in dinge {
             let c = (e["classname"] ?? "").lowercased(), o = Self.ort(e) ?? V3(), m = Int((e["model"] ?? "").dropFirst()) ?? 0
             switch c {
             case "info_player_deathmatch": aus += Q3Bau.eintrag([("classname", c), ("origin", punkt(o + V3(0, 0, 40))), ("angle", e["angle"] ?? "0")])
             case "item_ctf_redflag", "item_ctf_blueflag": aus += Q3Bau.eintrag([("classname", "team_CTF_\(c.hasSuffix("redflag") ? "red" : "blue")flag"), ("origin", punkt(o + V3(0, 0, 30)))])
             case "trigger_hurt": aus += Q3Bau.eintrag([("classname", c), ("model", "*\(m)"), ("dmg", e["damage"] ?? "1000")])
+            case "func_door" where hub[m] != nil: aus += Q3Bau.eintrag([("classname", "func_plat"), ("model", "*\(m)"), ("height", "\(Int((hub[m]! * k).rounded()))"), ("speed", "\(Int((Float(e["speed"] ?? "") ?? 400) * k))")])
             case "func_door":   // zwei Flügel nebeneinander gehen zusammen auf
                 let paar = (tore.firstIndex { Self.ort($0) == o } ?? 0), zu = tore.firstIndex { simd_distance(Self.ort($0) ?? V3(), o) < 250 } ?? paar
                 aus += Q3Bau.eintrag([("classname", c), ("model", "*\(m)"), ("angle", e["angle"] ?? "0"), ("lip", "\(Int((Float(e["lip"] ?? "") ?? 8) * k))"), ("wait", e["wait"] ?? "2"), ("speed", "300"), ("team", "tor\(zu)")])

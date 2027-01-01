@@ -297,7 +297,7 @@ struct gclient_s {
 	int			lastkilled_client;	// last client that this client killed
 	int			lasthurt_client;	// last client that damaged this client
 	int			lasthurt_mod;		// type of damage the client did
-	int			slipTime, slipPools, found, exact, rail;	// rail: holds a railgun its era does not know. slipstream: last change, ammo pools already handed out (bits)
+	int			slipTime, slipPools, found, foundMap, exact, rail;	// foundMap: Fundstücke, für die in der Ära der Map exact gilt. rail: holds a railgun its era does not know. slipstream: last change, ammo pools already handed out (bits)
 	qboolean	toolHeld, toolSpent;	// Haken und Scheibe: Taste liegt unten, dieser Druck hat schon etwas bewirkt
 	int			toolTime, toolNext, botToolNext, botTool;	// seit wann, wann wieder; botTool: 1 Bot hält die Taste, 2 springt, 3 holt zurück
 	float		sprintUsed;		// Enemy Territory: verbrauchte Ausdauer beim Verlassen der Ära
@@ -305,7 +305,7 @@ struct gclient_s {
 	int			botAlt;			// mit dieser Waffe schießt der Bot gerade das zweite Feuer
 	vec3_t		toolDir, toolSaved;	// Zielrichtung eines Bots; was in grapplePoint stand, bevor der Haken es brauchte
 	int			exileEnd;			// Exile: Ende der Verbannung, 0 = nicht verbannt
-	struct { int era, weapon, weapons, rail, found, exact, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
+	struct { int era, weapon, weapons, rail, found, foundMap, exact, slipPools, ammo[MAX_WEAPONS]; } home;	// was dabei zu Hause wartet
 	int			burst, burstKind, burstTime, aimWeapon;	// shots in a row, from which weapon, when the last one was. See EraSpread
 	float		aimSpread;			// Enemy Territory: 0 steady, 255 shaky
 	int			eraHurtBy, eraHurtTime;	// letzter Treffer eines Gegners
@@ -562,7 +562,6 @@ void Era_Detonate( gentity_t *ent );
 void Era_ClearBombs( gentity_t *ent, qboolean all );
 qboolean Era_BombHit( gentity_t *m, trace_t *tr );
 qboolean Era_BombRests( gentity_t *m );
-void Era_Paint( gentity_t *ent, float quad );
 void Era_Stomp( void );
 void G_ExplodeMissile( gentity_t *ent );
 void G_BounceMissile( gentity_t *ent, trace_t *trace );

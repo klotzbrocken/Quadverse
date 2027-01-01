@@ -55,7 +55,7 @@ typedef struct {
 	vec3_t		trail;
 	int			trailTime;
 	int			loop;		// laufende Schleife der Waffe, Stelle in fireLoops + 1
-	int			bomb, bombTime;	// s.frame einer Bombe oder des Ion Painter im letzten Bild, wann das war
+	int			bomb, bombTime;	// s.frame einer Bombe im letzten Bild, wann das war
 	qboolean	small;		// war im letzten Bild geschrumpft
 } entAnim_t;
 
@@ -140,7 +140,7 @@ static const look_t looks[ARMS_COUNT][ARSENAL] = {
 		[WP_GAUNTLET] = { "Shield Gun", "v_hammer", NULL, "u4/snd/hammer", "w_hammer", { 0, 9 }, { 10, 10 }, .extra = SWAY },
 		[WP_MACHINEGUN] = { "Minigun", "v_mini", "g_mini", "u4/snd/mini", "w_mini", { 0, 9 }, { 10, 10 }, { 0, 0 }, 10, .extra = SWAY },
 		[WP_SHOTGUN] = { "Flak Cannon", "v_flak", "g_flak", "u4/snd/flak", "w_flak", { 0, 16 }, { 17, 17 }, .extra = SWAY },
-		[WP_PLASMAGUN] = { "Link Gun", "v_pulse", "g_pulse", "u4/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, { 0, 0 }, 8, .extra = SWAY },
+		[WP_PLASMAGUN] = { "Link Gun", "v_pulse", "g_pulse", "u4/snd/pulse", "w_pulse", { 0, 7 }, { 8, 8 }, .extra = SWAY },
 		[WP_ROCKET_LAUNCHER] = { "Rocket Launcher", "v_eight", "g_eight", "u4/snd/eight", "w_eight", { 0, 12 }, { 13, 13 }, .extra = SWAY },
 		[WP_GRENADE_LAUNCHER] = { "Bio-Rifle", "v_bio", "g_bio", "u4/snd/bio", "w_bio", { 0, 6 }, { 7, 7 }, .extra = SWAY },
 		[WP_RAILGUN] = { "Lightning Gun", "v_sniper", "g_sniper", "u4/snd/sniper", "w_sniper", { 0, 39 }, { 40, 40 }, .extra = SWAY },
@@ -149,7 +149,6 @@ static const look_t looks[ARMS_COUNT][ARSENAL] = {
 		[WP_ERA_EXTRA] = { "Shock Rifle", "v_shock", "g_shock", "u4/snd/shock", "w_shock", { 0, 8 }, { 9, 9 }, .extra = SWAY },
 		[WP_ERA_SHOTGUN] = { "Sniper Rifle", "v_ripper", "g_ripper", "u4/snd/ripper", "w_ripper", { 0, 13 }, { 14, 14 }, .extra = SWAY },
 		[WP_ERA_FOUR] = { "Dual Assault Rifles", "v_enforcer", "g_four", "u4/snd/enforcer", "w_four", { 0, 8 }, { 9, 9 }, .extra = SWAY },	// links v_four
-		[WP_ERA_FIVE] = { "Ion Painter", "v_five", "g_five", "u4/snd/five", "w_five", { 0, 8 }, { 9, 9 }, .extra = SWAY },
 	},
 	{	// Turok 2: Namen und Bilder wie bei UT2004 (Importer.turok)
 		[WP_GAUNTLET] = { "War Blade", "v_hammer", NULL, "tk/snd/hammer", NULL, { 0, 17 }, { 18, 18 }, .extra = SWAY },
@@ -376,11 +375,11 @@ static int Slot( int weapon ) {
 	return 1;
 }
 
-// Blitzt es an der Mündung? Nicht im Nahkampf, beim Werfen und beim Ion Painter
+// Blitzt es an der Mündung? Nicht im Nahkampf und beim Werfen
 static qboolean Flashes( int weapon, int era ) {
 	int	cost;
 
-	return Slot( weapon ) && !BG_EraBomb( weapon, era ) && BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET && !( era == ERA_U4 && weapon == WP_ERA_FIVE )
+	return Slot( weapon ) && !BG_EraBomb( weapon, era ) && BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET
 		&& !( era == ERA_DX && ( weapon == WP_PLASMAGUN || weapon == WP_ROCKET_LAUNCHER || weapon == WP_BFG || weapon == WP_ERA_EXTRA ) );	// im Original ohne Mündungsfeuer
 }
 
@@ -532,9 +531,9 @@ static const char *allSounds =
 	"q2/snd/weapons_machgf2b q2/snd/weapons_machgf3b q2/snd/weapons_machgf4b q2/snd/weapons_machgf5b q2/snd/weapons_hyprbl1a q2/snd/weapons_hyprbd1a q2/snd/weapons_rockfly q2/snd/weapons_rg_hum "
 	"d/snd/dssawidl q2/snd/weapons_chngnl1a q2/snd/weapons_chngnu1a q2/snd/weapons_chngnd1a q2/snd/weapons_bfg__l1a "
 	"ut/snd/hammeralt ut/snd/eightalt ut/snd/ripperalt ut/snd/pulsedown ut/snd/bladefly u4/snd/enforceralt "
-	"ut/snd/four ut/snd/sawidle u4/snd/five u4/snd/ionlock u4/snd/ion",
+	"ut/snd/four ut/snd/sawidle u4/snd/zoomin u4/snd/zoomout",
 *utSounds /* ohne Ordner */ =
-	"hammer mini flak pulse eight bio sniper war ripper enforcer shock minialt minidown pulsealt flakalt shockalt nukefly "
+	"hammer mini flak pulse eight bio sniper war ripper enforcer shock minialt minidown pulsealt flakalt shockalt nukefly rload rturn gload "
 	"boom nuke plasmahit shockhit gelhit bladehit w_pkup am_pkup ar_pkup health "
 	"bighealth amp tele gib jump land death1 death2 death3 death4 "
 	"pain1 pain2 pain3 pain4 death1b death2b death3b death4b pain1b pain2b pain3b pain4b jumpb landb rocketfly",
@@ -561,7 +560,7 @@ static const char *allSounds =
 	"four five ripper trip charge snark snarkbite hammer enforcer mini mini2 minialt flak flakalt sniper eight sun sunrun sundown pulse war bio shock boom boom2 boom3 gelhit nuke rocketfly bounce fist fistwall fistwall2 bolthit boltbody fly sting cock "
 	"tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp land jump pain1 pain2 pain3 pain4 death1 death2 death3 death4 ric1 ric2 ric3 ric4 shell shell2",
 *unrealSounds =
-	"hammer hammeralt mini minialt minidown flak flakalt pulse pulsealt pulsedown eight eightalt bio sniper ripper ripperalt enforcer shock shockalt boom plasmahit shockhit gelhit bladehit starhit bounce "
+	"hammer hammeralt mini minialt minidown flak flakalt pulse pulsealt pulsedown eight eightalt bio sniper ripper ripperalt enforcer shock shockalt boom plasmahit shockhit gelhit bladehit starhit bounce rload rturn gload "
 	"rocketfly bladefly dispfly shell tele w_pkup am_pkup ar_pkup health bighealth amp gib gasp gaspb gaspc land landb landc jump jumpb jumpc death1 death2 death3 death4 "
 	"death1b death2b death3b death4b death1c death2c death3c death4c pain1 pain2 pain3 pain4 pain1b pain2b pain3b pain4b pain1c pain2c pain3c pain4c",
 *blood2Sounds =
@@ -2860,41 +2859,6 @@ static qboolean Bomb( centity_t *cent, const vec3_t from, bomb_t kind, int era )
 	return qtrue;
 }
 
-// Ion Painter: erst der rote Zielstrahl, dann der Satellit. In jeder Ära gleich
-static void Ion( centity_t *cent ) {
-	const entityState_t	*es = &cent->currentState;
-	entAnim_t			*a = &anims[es->number];
-	vec3_t				from;
-	float				k;
-
-	if ( !es->frame ) {
-		if ( es->otherEntityNum == cg.snap->ps.clientNum && !cg.renderingThirdPerson ) {
-			VectorMA( cg.refdef.vieworg, 30, cg.refdef.viewaxis[0], from );
-			VectorMA( from, -6, cg.refdef.viewaxis[1], from );
-			VectorMA( from, -6, cg.refdef.viewaxis[2], from );
-		} else {
-			VectorCopy( cg_entities[es->otherEntityNum & ( MAX_GENTITIES - 1 )].lerpOrigin, from );
-			from[2] += 18;
-		}
-		Beam( from, cent->lerpOrigin, dotShader, 1.2f, 255, 30, 20 );
-		trap_R_AddLightToScene( cent->lerpOrigin, 60, 1, 0.1f, 0.1f );
-		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, vec3_origin, Snd( "u4/snd/ionlock" ) );
-		a->bomb = 0;
-		return;
-	}
-	if ( !a->bomb ) {
-		a->bomb = 1;
-		a->bombTime = cg.time;
-		trap_S_StartSound( NULL, es->number, CHAN_AUTO, Snd( "u4/snd/ion" ) );
-	}
-	k = Com_Clamp( 0, 1, ( cg.time - a->bombTime ) / 500.0f );	// er wird breiter, bis es einschlägt
-	VectorCopy( es->origin2, from );
-	from[2] += 1500;	// weiter als die unsichtbare Decke unter dem Himmel
-	Beam( from, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 6 + 50 * k, 70, 130, 255 );
-	Beam( from, cent->lerpOrigin, trap_R_RegisterShader( "railCore" ), 2 + 20 * k, 230, 240, 255 );
-	trap_R_AddLightToScene( cent->lerpOrigin, 200 + 500 * k, 0.4f, 0.6f, 1 );
-}
-
 qboolean CG_EraMissile( centity_t *cent ) {
 	entityState_t	*es = &cent->currentState;
 	int				era = CG_ViewEra(), slot = Slot( es->weapon );
@@ -2906,10 +2870,6 @@ qboolean CG_EraMissile( centity_t *cent ) {
 	const bomb_t	bomb = BG_EraBomb( es->weapon, es->generic1 );
 	const int		since = cg.time - ( bomb ? es->time2 : es->pos.trTime );	// Bomben prallen ab, dabei beginnt ihre Bahn von vorn
 
-	if ( es->weapon == WP_ERA_FIVE && es->generic1 == ERA_U4 ) {
-		Ion( cent );
-		return qtrue;
-	}
 	if ( bomb ) {
 		slot = 5;
 	}
@@ -3615,6 +3575,17 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 		}
 		return qtrue;
 	}
+	if ( UNREAL( era ) && cg_eraLook == COMBO_LOOK ) {	// Shock Combo: eine Kugel aus Licht, so groß wie ihre Wirkung
+		const char	*pic = era == ERA_UT ? "ut/ushock0" : era == ERA_U4 ? "u4/ushock0" : "u1/ushock0";
+
+		Mark( era, "burn", origin, dir, 90 );
+		Glow( pic, at, 110, 260, 500, 0.7f, 0.45f, 1 )->light = 700;
+		Glow( pic, at, 160, 60, 350, 1, 0.9f, 1 );
+		Dots( at, NULL, 220, 380, 0, 0, 3, 700, 190, 120, 255 );
+		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "%s/snd/boom", dirs[era] ) ) );
+		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( va( "%s/snd/shockhit", dirs[era] ) ) );
+		return qtrue;
+	}
 	if ( MESH( era ) ) {
 		static const char	*snd[9] = { "plasmahit", NULL, NULL, "plasmahit", "boom", "gelhit", "nuke", "shockhit", "shockhit" };
 
@@ -4204,6 +4175,88 @@ static void DxMuzzle( int weapon, vec3_t at ) {
 	VectorMA( at, k * m[2], cg.refdef.viewaxis[2], at );
 }
 
+// Bewegung des zweiten Feuers aus den Unreal-Spielen, Modell v_…a (Importer.swift, 20 Bilder je Sekunde). qfalse: gerade keine
+static qboolean AltFrame( refEntity_t *re, const playerState_t *ps, const char *view, int since ) {
+	enum { NONE, SHOT, HOLD, TURN, LOAD };	// nach dem Schuss, solange gedrückt, seitlich halten, Laden
+	static const struct { int kind, frames, step; }	moves[3][ARSENAL] = {
+		{ [WP_ERA_SIDEARM] = { TURN }, [WP_ERA_FIVE] = { TURN }, [WP_PLASMAGUN] = { HOLD, 10 }, [WP_SHOTGUN] = { SHOT, 10 }, [WP_ERA_EXTRA] = { SHOT, 10 }, [WP_GRENADE_LAUNCHER] = { LOAD, 20, 4 }, [WP_ROCKET_LAUNCHER] = { LOAD, 48, 8 } },
+		{ [WP_ERA_SIDEARM] = { SHOT, 9 }, [WP_ERA_FOUR] = { SHOT, 9 }, [WP_PLASMAGUN] = { HOLD, 4 }, [WP_SHOTGUN] = { SHOT, 16 }, [WP_ERA_EXTRA] = { SHOT, 15 }, [WP_GRENADE_LAUNCHER] = { LOAD, 20, 4 }, [WP_ROCKET_LAUNCHER] = { LOAD, 12, 12 } },
+		{ [WP_ERA_SIDEARM] = { TURN }, [WP_PLASMAGUN] = { SHOT, 7 }, [WP_SHOTGUN] = { SHOT, 15 }, [WP_ERA_EXTRA] = { SHOT, 10 }, [WP_ERA_SHOTGUN] = { SHOT, 14 }, [WP_GRENADE_LAUNCHER] = { LOAD, 20, 4 }, [WP_ROCKET_LAUNCHER] = { LOAD, 48, 8 }, [WP_GAUNTLET] = { LOAD, 20, 4 } } };
+	static int		gun, load, loadTime, held, heldTime;
+	const int		era = BG_Era( ps->generic1 ), row = era == ERA_UT ? 0 : era == ERA_U4 ? 1 : 2, now = ps->stats[STAT_LOAD], hold = ( ps->eFlags & EF_ALTFIRE ) != 0;
+	const eraAlt_t	*alt = BG_EraAlt( ps->weapon, ps->generic1 );
+	int				first = 0, last = moves[row][ps->weapon].frames - 1, kind = moves[row][ps->weapon].kind, step = moves[row][ps->weapon].step;
+	float			at;
+	qhandle_t		model;
+
+	if ( gun != era * ARSENAL + ps->weapon ) {
+		gun = era * ARSENAL + ps->weapon;
+		load = held = 0;
+		heldTime = -1000;
+	}
+	if ( now != load ) {
+		load = now;
+		loadTime = cg.time;
+	}
+	if ( hold != held ) {
+		held = hold;
+		heldTime = cg.time;
+	}
+	if ( !UNREAL( era ) || !kind || !alt || WeaponDrop( ps ) > 0 ) {
+		return qfalse;
+	}
+	at = since * 0.02f;
+	if ( kind == TURN ) {
+		if ( cg.time - heldTime < 150 ) {
+			at = ( cg.time - heldTime ) * 0.02f;
+			first = held ? 0 : 7;
+			last = first + 2;
+		} else if ( !held ) {
+			return qfalse;
+		} else if ( at < 4 ) {
+			first = 3;
+			last = 6;
+		} else {
+			first = last = 2;
+			at = 0;
+		}
+	} else if ( kind == HOLD ) {
+		if ( !hold ) {
+			return qfalse;
+		}
+		at = fmod( cg.time * 0.02f, last + 1 );
+	} else if ( kind == LOAD && load ) {
+		first = ( ( load - 1 ) * step ) % ( last + 1 );
+		last = first + step - 1;
+		at = MIN( step - 1, (float)( cg.time - loadTime ) * step / alt->loadTime );
+	} else if ( era == ERA_U4 && ps->weapon == WP_ROCKET_LAUNCHER && since >= 350 ) {	// lädt nach jedem Schuss hörbar die nächste Rakete nach
+		static int	shot, sounds;
+
+		at = ( since - 350 ) * 0.02f;
+		if ( at > last ) {
+			return qfalse;
+		}
+		if ( shot != shots ) {
+			shot = shots;
+			sounds = 0;
+		}
+		if ( sounds < ( at < 4 ? 1 : 2 ) ) {
+			trap_S_StartSound( NULL, ps->clientNum, CHAN_ITEM, Snd( sounds++ ? "u4/snd/rload" : "u4/snd/rturn" ) );
+		}
+	} else if ( kind == LOAD || !shotKind || at > last ) {
+		return qfalse;
+	}
+	model = Model( era, va( cg_eraHand.integer == HAND_LEFT ? "%sa_l" : "%sa", view ) );
+	if ( !model ) {
+		return qfalse;
+	}
+	re->hModel = model;
+	re->oldframe = MIN( last, first + (int)at );
+	re->frame = MIN( last, re->oldframe + 1 );
+	re->backlerp = 1 - ( at - (int)at );
+	return qtrue;
+}
+
 qboolean CG_EraViewWeapon( playerState_t *ps ) {
 	static lerp_t	lerp;
 	// So weit sitzt die Waffe in Unreal rechts, siehe die Lage in Importer.swift
@@ -4248,6 +4301,11 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 		if ( ps->weapon == WP_PLASMAGUN && hand != HAND_CENTER ) {	// der Strahl beginnt an der Mündung
 			VectorMA( angles, 14, cg.refdef.viewaxis[0], angles );
 			VectorMA( angles, hand == HAND_LEFT ? 8 : -8, cg.refdef.viewaxis[1], angles );
+		}
+		if ( era == ERA_U4 && ps->weapon == WP_PLASMAGUN ) {	// Mündung der Link Gun, sie sitzt höher und weiter außen
+			VectorMA( cg.refdef.vieworg, 30, cg.refdef.viewaxis[0], angles );
+			VectorMA( angles, hand == HAND_CENTER ? 0 : hand == HAND_LEFT ? 10.5f : -10.5f, cg.refdef.viewaxis[1], angles );
+			VectorMA( angles, -3.5f, cg.refdef.viewaxis[2], angles );
 		}
 		if ( era == ERA_ET ) {	// Mündung des Flammenwerfers
 			VectorMA( cg.refdef.vieworg, 23, cg.refdef.viewaxis[0], angles );
@@ -4326,12 +4384,16 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 
 		other.hModel = Model( era, hand == HAND_LEFT ? va( "%s_l", left ) : left );
 		other.renderfx = RF_DEPTHHACK | RF_FIRST_PERSON | RF_MINLIGHT;
-		U4Frame( &other, look, ps, cg.time - shotTime[( shots & 1 ? shots : shots - 1 ) & 7] );
+		if ( !AltFrame( &other, ps, left, cg.time - shotTime[( shots & 1 ? shots : shots - 1 ) & 7] ) ) {
+			U4Frame( &other, look, ps, cg.time - shotTime[( shots & 1 ? shots : shots - 1 ) & 7] );
+		}
 		CG_AddRefEntityWithPowerups( &other, &cg.predictedPlayerEntity.currentState, TEAM_FREE );
 		since = cg.time - shotTime[( shots & 1 ? shots - 1 : shots ) & 7];
 	}
 	if ( MESH( era ) ) {	// auch Turok 2 und Hexen II
-		U4Frame( &re, look, ps, since );
+		if ( !AltFrame( &re, ps, look->view, since ) ) {
+			U4Frame( &re, look, ps, since );
+		}
 	} else {
 		Lerp( &lerp, &re, era * ARSENAL + ps->weapon, frame );
 		if ( since < 100 ) {
@@ -4875,7 +4937,22 @@ void CG_EraGunLag( vec3_t angles ) {
 
 // Ein Schuss mehr geladen
 void CG_EraLoad( int num ) {
-	int		era = EntEra( num );
+	static int	last[MAX_GENTITIES];
+	int			era = EntEra( num ), weapon = cg_entities[num].currentState.weapon;
+	qboolean	first = cg.time - last[num] > 600 || cg.time < last[num];
+
+	last[num] = cg.time;
+	if ( UNREAL( era ) && HasEra( era ) && weapon == WP_ROCKET_LAUNCHER ) {	// erst dreht sich der Lauf, dann rutscht die Rakete hinein
+		trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( va( "%s/snd/rturn", dirs[era] ) ) );
+		trap_S_StartSound( NULL, num, CHAN_BODY, Snd( va( "%s/snd/rload", dirs[era] ) ) );
+		return;
+	}
+	if ( UNREAL( era ) && HasEra( era ) && weapon == WP_GRENADE_LAUNCHER ) {	// ein einziges Geräusch für das ganze Laden
+		if ( first ) {
+			trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( va( "%s/snd/gload", dirs[era] ) ) );
+		}
+		return;
+	}
 
 	if ( era == ERA_U1 && cg_entities[num].currentState.weapon == WP_GAUNTLET ) {
 		trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( "u1/snd/hammeralt" ) );
@@ -5128,6 +5205,59 @@ static void Plus( float x, float y, float size, float thick, const float *color 
 	trap_R_SetColor( NULL );
 }
 
+static void Tile( const genPic_t *g, float x, float y, float w, float h, float sx, float sy, float sw, float sh ) {	// Ausschnitt in Punkten der Vorlage mit 512 x 512, negativ: gespiegelt
+	trap_R_DrawStretchPic( x, y, w, h, sx / 512 * g->s, sy / 512 * g->t, ( sx + sw ) / 512 * g->s, ( sy + sh ) / 512 * g->t, g->shader );
+}
+
+// Zielfernrohre aus UT2004: die Lightning Gun (SniperRifle.uc) und das alte Gewehr (ClassicSniperRifle.uc), dazu die Anzeige, wie weit der nächste Schuss ist
+static void U4Scope( const playerState_t *ps ) {
+	const float		w = cgs.glconfig.vidWidth, h = cgs.glconfig.vidHeight, k = h / 480, cx = w / 2, cy = h / 2;
+	const float		ready = Com_Clamp( 0, 1, 1 - ( ps->weaponstate == WEAPON_FIRING ? ps->weaponTime : 0 ) / (float)MAX( 1, BG_EraFireTime( ps->weapon, ps->generic1, qfalse ) ) );
+	vec4_t			blue = { 0.28f, 0.35f, 0.49f, 1 }, red = { 1, 0, 0, 1 }, bar = { ready, 0, 1, 0.8f };
+	int				i;
+
+	if ( ps->weapon == WP_RAILGUN ) {
+		const float	part = MIN( 0.5f, 0.25f * ( w / h ) / ( 4 / 3.0f ) );
+
+		trap_R_DrawStretchPic( 0, 0, w, h, 0.5f - part, 0.25f, 0.5f + part, 0.75f, trap_R_RegisterShaderNoMip( "gen/u4/pic/zoom" ) );
+		for ( i = 0 ; i < 4 ; i++ ) {	// vier Winkel um die Mitte und ein roter Strich an jeder Seite
+			const int	sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1;
+
+			trap_R_SetColor( blue );
+			trap_R_DrawStretchPic( cx + sx * 135 * k - ( sx > 0 ? 40 * k : 0 ), cy + sy * 105 * k - k, 40 * k, 2 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+			trap_R_DrawStretchPic( cx + sx * 135 * k - k, cy + sy * 105 * k - ( sy > 0 ? 40 * k : 0 ), 2 * k, 40 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+			trap_R_SetColor( red );
+			if ( i & 1 ) {
+				trap_R_DrawStretchPic( cx - k, cy + sy * 36 * k - 6 * k, 2 * k, 12 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+			} else {
+				trap_R_DrawStretchPic( cx + sy * 36 * k - 6 * k, cy - k, 12 * k, 2 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+			}
+		}
+	} else {
+		const genPic_t	*g = Pic( "u4/scope2" );
+		const float		s = h / 768, b = 160 * s;
+
+		Tile( g, cx - 169 * s, cy - 155 * s, 169 * s, 310 * s, 164, 35, 169, 310 );
+		Tile( g, cx, cy - 155 * s, 169 * s, 310 * s, 332, 345, -169, -310 );
+		for ( i = 0 ; i < 4 ; i++ ) {
+			const int	right = i & 1, low = i >> 1;
+
+			Tile( g, right ? w - b - 111 * s : b, low ? h - b - 111 * s : b, 111 * s, 111 * s, right ? 111 : 0, low ? 111 : 0, right ? -111 : 111, low ? -111 : 111 );
+			Tile( g, right ? w - b : 0, low ? h - b : 0, b, b, right ? 159 : 0, low ? 116 : 274, right ? -159 : 159, low ? 158 : -158 );
+		}
+		Tile( g, b, 0, w - 2 * b, b, 284, 512, 32, -160 );
+		Tile( g, b, h - b, w - 2 * b, b, 284, 352, 32, 160 );
+		Tile( g, 0, b, b, h - 2 * b, 0, 308, 160, 32 );
+		Tile( g, w - b, b, b, h - 2 * b, 160, 308, -160, 32 );
+	}
+	if ( ready >= 1 ) {
+		VectorSet( bar, 0, 1, 0 );
+	}
+	trap_R_SetColor( bar );
+	trap_R_DrawStretchPic( cx - 135 * k, cy + 112 * k, 270 * k * ready, 4 * k, 0, 0, 0, 0, cgs.media.whiteShader );
+	trap_R_SetColor( NULL );
+}
+
 // qfalse: Quake 3 zeichnet sein eigenes Fadenkreuz
 qboolean CG_EraCrosshair( void ) {
 	static const vec4_t	green = { 0, 0.94f, 0, 1 }, orange = { 1, 0.55f, 0.1f, 1 }, gold = { 0.8f, 0.68f, 0.36f, 1 }, red = { 0.9f, 0.1f, 0.08f, 1 };
@@ -5135,6 +5265,10 @@ qboolean CG_EraCrosshair( void ) {
 	float				cx = cg.refdef.x + cg.refdef.width / 2.0f, cy = cg.refdef.y + cg.refdef.height / 2.0f, k = cgs.glconfig.vidHeight / 240.0f;
 	const genPic_t		*g = NULL;
 
+	if ( cg.zoomed && CG_ViewEra() == ERA_U4 && SCOPED( cg.predictedPlayerState.weapon, ERA_U4 ) && Pic( "u4/scope2" ) ) {
+		U4Scope( &cg.predictedPlayerState );
+		return qtrue;
+	}
 	if ( cg.zoomed && SCOPED( cg.predictedPlayerState.weapon, CG_ViewEra() ) && ( UNREAL( CG_ViewEra() ) || CG_ViewEra() == ERA_DX ) && ( g = Pic( CG_ViewEra() == ERA_DX ? "dx/fadenkreuz" : va( "%s/scope", dirs[CG_ViewEra()] ) ) ) != NULL ) {	// Zielfernrohr, auf 640 x 480 gerechnet. Es ersetzt das Fadenkreuz
 		k = cgs.glconfig.vidHeight / 480.0f;
 		trap_R_DrawStretchPic( cx - 128 * k, cy - 128 * k, 256 * k, 256 * k, 0, 0, g->s, g->t, g->shader );
@@ -5843,10 +5977,10 @@ static void U4HitBars( void ) {
 }
 
 static void U4Hud( playerState_t *ps ) {
-	static const short	icon[13][4] = { { 169, 39, 241, 77 }, { 245, 39, 329, 79 }, { 179, 127, 241, 175 }, { 250, 110, 330, 145 }, { 169, 78, 244, 124 }, { 246, 80, 332, 106 }, { 169, 172, 245, 208 }, { 253, 146, 333, 181 }, { 246, 182, 331, 210 }, { 4, 350, 110, 395 }, { 169, 39, 241, 77 }, { 429, 179, 506, 207 }, { 18, 410, 99, 442 } };
-	static const short	ammoIcon[13][4] = { { 0 }, { 336, 82, 382, 125 }, { 383, 82, 412, 129 }, { 400, 130, 426, 179 }, { 413, 82, 457, 125 }, { 338, 40, 393, 79 }, { 394, 40, 457, 81 }, { 458, 34, 511, 78 }, { 458, 82, 491, 133 }, { 0 }, { 336, 82, 382, 125 }, { 458, 82, 491, 133 }, { 0 } };
-	// Schieber im Original: 1 Schild, 2 Sturmgewehr, 3 Bio, 4 Shock, 5 Link, 6 Minigun, 7 Flak, 8 Raketen, 9 Blitz, 0 Redeemer. Dahinter: zwei Sturmgewehre, altes Scharfschützengewehr, Ion Painter
-	static const byte	slots[13] = { WP_GAUNTLET, WP_ERA_SIDEARM, WP_GRENADE_LAUNCHER, WP_ERA_EXTRA, WP_PLASMAGUN, WP_MACHINEGUN, WP_SHOTGUN, WP_ROCKET_LAUNCHER, WP_RAILGUN, WP_BFG, WP_ERA_FOUR, WP_ERA_SHOTGUN, WP_ERA_FIVE };
+	static const short	icon[12][4] = { { 169, 39, 241, 77 }, { 245, 39, 329, 79 }, { 179, 127, 241, 175 }, { 250, 110, 330, 145 }, { 169, 78, 244, 124 }, { 246, 80, 332, 106 }, { 169, 172, 245, 208 }, { 253, 146, 333, 181 }, { 246, 182, 331, 210 }, { 4, 350, 110, 395 }, { 169, 39, 241, 77 }, { 429, 179, 506, 207 } };
+	static const short	ammoIcon[12][4] = { { 0 }, { 336, 82, 382, 125 }, { 383, 82, 412, 129 }, { 400, 130, 426, 179 }, { 413, 82, 457, 125 }, { 338, 40, 393, 79 }, { 394, 40, 457, 81 }, { 458, 34, 511, 78 }, { 458, 82, 491, 133 }, { 0 }, { 336, 82, 382, 125 }, { 458, 82, 491, 133 } };
+	// Schieber im Original: 1 Schild, 2 Sturmgewehr, 3 Bio, 4 Shock, 5 Link, 6 Minigun, 7 Flak, 8 Raketen, 9 Blitz, 0 Redeemer. Dahinter: zwei Sturmgewehre, altes Scharfschützengewehr
+	static const byte	slots[12] = { WP_GAUNTLET, WP_ERA_SIDEARM, WP_GRENADE_LAUNCHER, WP_ERA_EXTRA, WP_PLASMAGUN, WP_MACHINEGUN, WP_SHOTGUN, WP_ROCKET_LAUNCHER, WP_RAILGUN, WP_BFG, WP_ERA_FOUR, WP_ERA_SHOTGUN };
 	int		health = ps->stats[STAT_HEALTH], ammo = PoolAmmo( ps ), i, n = 0, count = 0;
 	float	right = 480.0f * cgs.glconfig.vidWidth / cgs.glconfig.vidHeight, x;
 
@@ -5859,10 +5993,10 @@ static void U4Hud( playerState_t *ps ) {
 	U4Part( 0, 452, 0.53f, 0, 110, 166, 163, 1, 1, 1, 0.78f );
 	U4Part( 3, 453, 0.53f, 74, 165, 123, 216, 1, 1, 1, 0.78f );
 	U4Number( 85, 466, health > 0 ? health : 0, qtrue, health <= 25 );
-	for ( i = 0 ; i < 13 ; i++ ) {
+	for ( i = 0 ; i < 12 ; i++ ) {
 		count += ( ps->stats[STAT_WEAPONS] & ( 1 << slots[i] ) ) != 0;
 	}
-	for ( i = 0 ; i < 13 ; i++ ) {
+	for ( i = 0 ; i < 12 ; i++ ) {
 		const short	*c = icon[i], *a = ammoIcon[i];
 		qboolean	on = ps->weapon == slots[i];
 		float		k = i == 9 ? 0.4f : 0.53f;
@@ -7361,19 +7495,42 @@ qboolean CG_EraDeathView( vec3_t origin, vec3_t angles ) {
 }
 
 void CG_EraFrame( void ) {
-	static qboolean	scope;
-	int				era = CG_ViewEra();
+	static qboolean	scope, held;
+	static int		gun;			// Spieler, Ära und Waffe zum Zielfernrohr
+	static float	zoom;			// Unreal: 0 bis 1, wächst, solange man beim Öffnen gedrückt hält
+	int				era = CG_ViewEra(), now;
 	const playerState_t	*ps = &cg.predictedPlayerState;
-	qboolean		want = ( ps->eFlags & EF_ALTFIRE ) && SCOPED( ps->weapon, era ) && ps->stats[STAT_HEALTH] > 0;	// Zielfernrohr aus Unreal und Enemy Territory
+	qboolean		down = ( ps->eFlags & EF_ALTFIRE ) && SCOPED( ps->weapon, era );
 
 	Watch( ps );
-	if ( want != scope ) {
-		scope = want;
-		if ( cg.zoomed != want ) {
-			cg.zoomed = want;
-			cg.zoomTime = cg.time;
+	now = ( ps->clientNum * ERA_COUNT + era ) * WP_NUM_WEAPONS + ps->weapon;
+	if ( scope && ( gun != now || ps->stats[STAT_HEALTH] <= 0 || !cg.zoomed || ( down && !held ) ) ) {	// noch ein Druck beendet es, auch Waffenwechsel, Tod und Ärawechsel
+		if ( cg.zoomed ) {
+			cg.zoomTime = cg.scopeFov ? 0 : cg.time;	// in Unreal springt das Bild sofort zurück
+			if ( era == ERA_U4 && gun == now ) {
+				trap_S_StartLocalSound( Snd( "u4/snd/zoomout" ), CHAN_LOCAL_SOUND );
+			}
 		}
+		scope = cg.zoomed = qfalse;
+		cg.scopeFov = 0;
+	} else if ( !scope && down && !held && gun == now && ps->stats[STAT_HEALTH] > 0 ) {
+		scope = cg.zoomed = qtrue;
+		cg.zoomTime = cg.time;
+		zoom = 0;
+		if ( era == ERA_U4 ) {
+			trap_S_StartLocalSound( Snd( "u4/snd/zoomin" ), CHAN_LOCAL_SOUND );
+		}
+	} else if ( !down ) {
+		zoom = -fabs( zoom );	// losgelassen: Die Vergrößerung bleibt
 	}
+	if ( scope && UNREAL( era ) ) {
+		if ( down && zoom >= 0 ) {
+			zoom = MIN( 1, zoom + cg.frametime / 900.0f );
+		}
+		cg.scopeFov = cg_fov.value * ( 1 - 0.88f * MAX( 0.02f, fabs( zoom ) ) );	// 90 bis 10,8 Grad, gut achtfach
+	}
+	held = down;
+	gun = now;
 
 	// shortcut: Wechsel in einem einzigen Bild; aufteilen, falls 86 Remaps messbar haken
 	if ( era != worldEra ) {
@@ -7414,7 +7571,7 @@ int CG_EraWeaponKey( int key ) {
 		[ERA_ET] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_MACHINEGUN }, { WP_SHOTGUN, WP_RAILGUN }, { WP_PLASMAGUN }, { WP_GRENADE_LAUNCHER, WP_ERA_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING }, { WP_ERA_EXTRA }, { WP_BFG } },
 		[ERA_EF] = { { WP_GAUNTLET, WP_ERA_FIVE }, { WP_LIGHTNING }, { WP_PLASMAGUN, WP_MACHINEGUN }, { WP_ERA_EXTRA, WP_ERA_FOUR }, { WP_SHOTGUN }, { WP_GRENADE_LAUNCHER }, { WP_RAILGUN }, { WP_ERA_SHOTGUN, WP_ERA_SIDEARM }, { WP_ROCKET_LAUNCHER }, { WP_BFG } },
 		[ERA_BLOOD] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_ROCKET_LAUNCHER }, { WP_GRENADE_LAUNCHER, WP_ERA_FOUR, WP_ERA_FIVE }, { WP_LIGHTNING }, { WP_PLASMAGUN }, { WP_BFG }, { WP_RAILGUN } },
-		[ERA_U4] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM, WP_ERA_FOUR }, { WP_GRENADE_LAUNCHER }, { WP_ERA_EXTRA }, { WP_PLASMAGUN }, { WP_ERA_SHOTGUN, WP_ERA_FIVE }, { WP_MACHINEGUN }, { WP_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_RAILGUN, WP_BFG } },
+		[ERA_U4] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM, WP_ERA_FOUR }, { WP_GRENADE_LAUNCHER }, { WP_ERA_EXTRA }, { WP_PLASMAGUN }, { WP_ERA_SHOTGUN }, { WP_MACHINEGUN }, { WP_SHOTGUN }, { WP_ROCKET_LAUNCHER }, { WP_RAILGUN, WP_BFG } },
 		[ERA_U1] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_PLASMAGUN }, { WP_ERA_EXTRA }, { WP_ROCKET_LAUNCHER }, { WP_SHOTGUN }, { WP_ERA_SHOTGUN }, { WP_GRENADE_LAUNCHER }, { WP_RAILGUN }, { WP_MACHINEGUN } },
 		[ERA_B2] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN, WP_ERA_SHOTGUN }, { WP_MACHINEGUN }, { WP_RAILGUN }, { WP_GRENADE_LAUNCHER, WP_ERA_FOUR, WP_ERA_FIVE }, { WP_ROCKET_LAUNCHER }, { WP_LIGHTNING }, { WP_PLASMAGUN, WP_ERA_EXTRA }, { WP_BFG } },
 		[ERA_SIN] = { { WP_GAUNTLET }, { WP_ERA_SIDEARM }, { WP_SHOTGUN }, { WP_MACHINEGUN }, { WP_ERA_EXTRA, WP_GRENADE_LAUNCHER }, { WP_PLASMAGUN }, { WP_ROCKET_LAUNCHER }, { WP_ERA_SHOTGUN, WP_ERA_FOUR }, { WP_RAILGUN }, { WP_BFG } },
@@ -7519,6 +7676,39 @@ qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon ) {
 		}
 		VectorMA( to, -4, d, at );
 		Card( va( "ut/%s%i", pieces * len > LIGHTNING_RANGE - 30 ? "ucap" : "uhit", frame % 4 ), at, MIN( 33, 0.5f * Distance( at, cg.refdef.vieworg ) ), 0, 1, 1, 1 );
+		trap_R_AddLightToScene( to, 120, 0.3f, 1, 0.3f );
+		return qtrue;
+	}
+	if ( CG_ViewEra() == ERA_U4 && weapon == WP_PLASMAGUN && Pic( "u4/link" ) ) {	// Link Gun: ein grünes Band, das in sich schwingt
+		const genPic_t		*g = Pic( "u4/link" );
+		static const byte	white[4] = { 255, 255, 255, 255 };
+		vec3_t				side, up, eye, a, b, step;
+		int					i, pieces;
+
+		VectorSubtract( to, from, d );
+		len = VectorNormalize( d );
+		VectorSubtract( cg.refdef.vieworg, from, eye );
+		CrossProduct( d, eye, side );
+		if ( len < 1 || !VectorNormalize( side ) ) {
+			return qtrue;
+		}
+		CrossProduct( d, side, up );
+		pieces = 1 + len / 20;
+		VectorCopy( from, a );
+		for ( i = 1 ; i <= pieces ; i++ ) {
+			const float	at = (float)i / pieces, swing = MIN( 4, len * 0.02f ) * sin( at * M_PI ), turn = cg.time * 0.012f - i * 0.55f, wide = MIN( 7, 1 + i * 1.5f );	// dicht vor dem Auge schmal
+			float		l;
+
+			VectorMA( from, at * len, d, b );
+			VectorMA( b, swing * sin( turn ), side, b );
+			VectorMA( b, swing * cos( turn * 0.7f ), up, b );
+			VectorSubtract( b, a, step );
+			l = VectorNormalize( step );
+			Quad( g->shader, a, side, step, -wide, wide, 0, l, 0, g->s, g->t, white );
+			Quad( g->shader, a, side, step, -wide / 2, wide / 2, 0, l, 0, g->s, g->t, white );
+			VectorCopy( b, a );
+		}
+		Card( va( "u4/uplasm%i", 1 + ( cg.time / 60 ) % 4 ), to, MIN( 20, 0.4f * Distance( to, cg.refdef.vieworg ) ), cg.time * 0.01f, 1, 1, 1 );
 		trap_R_AddLightToScene( to, 120, 0.3f, 1, 0.3f );
 		return qtrue;
 	}

@@ -16,7 +16,7 @@ extension Spiel {
         ["Gauntlet", "Machine gun", "Shotgun", "Plasma gun", "Rocket launcher", "Railgun", "Lightning gun"],
         ["Impact Hammer", "Minigun", "Flak Cannon", "Pulse Gun", "Rocket Launcher", "Sniper Rifle", "Shock Rifle, Ripper, Redeemer, Chainsaw, double Enforcers"],
         ["Mighty Foot", "Chaingun Cannon", "Shotgun", "Freezethrower", "RPG", "", "Pipe bombs, Devastator, Shrinker, Expander, Laser Tripbomb"],
-        ["Shield Gun", "Minigun", "Flak Cannon", "Link Gun", "Rocket Launcher", "Lightning Gun", "Shock Rifle, Bio-Rifle, Redeemer, dual Assault Rifles, classic Sniper Rifle, Ion Painter"],
+        ["Shield Gun", "Minigun", "Flak Cannon", "Link Gun", "Rocket Launcher", "Lightning Gun", "Shock Rifle, Bio-Rifle, Redeemer, dual Assault Rifles, classic Sniper Rifle"],
         ["War Blade", "Mag 60", "Shotgun", "Firestorm Cannon", "Scorpion Launcher", "Cerebral Bore", "Plasma Rifle, Razor Wind, Grenade Launcher, Nuke, Shredder, PFM Layer, Flamethrower"],
         ["Gauntlets", "Purifier", "Bone Shards", "Magic Missile", "Meteor Staff", "Set Staff", "The weapons of all four classes, from the Crossbow to the Raven Staff"],
         ["Knife", "Thompson or MP40", "Garand or K43", "FG42", "Panzerfaust", "Scoped rifle", "Flamethrower, mortar, rifle grenade, mobile MG42"],

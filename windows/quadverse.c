@@ -374,14 +374,14 @@ aus:
 // ---- „Make portable“: ein Ordner, der die umgewandelten Spiele schon enthält. Gegenstück zu app/Sources/Quadverse/Koffer.swift
 
 typedef struct { ULONGLONG voll, fertig, block; BOOL kopiere; } koffer_t;
-static BOOL trage( const wchar_t *von, const wchar_t *nach, koffer_t *k ) {	// Datei oder ganzer Ordner. Erster Durchgang zählt, zweiter kopiert. Was fehlt, fehlt eben.
+static BOOL trage( const wchar_t *von, const wchar_t *nach, koffer_t *k ) {	// Datei oder ganzer Ordner. Erster Durchgang zählt, zweiter kopiert. Was fehlt, ist ein Fehler, auch wenn mittendrin ein Stick abgezogen wird
 	WIN32_FILE_ATTRIBUTE_DATA	a;
 	WIN32_FIND_DATAW			d;
 	wchar_t						q[LANG], z[LANG];
 	char						t[120];
 	HANDLE						h;
 	BOOL						ok = TRUE;
-	if ( !GetFileAttributesExW( von, 0, &a ) ) return TRUE;
+	if ( !GetFileAttributesExW( von, 0, &a ) ) return FALSE;
 	if ( !( a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) ) {
 		ULONGLONG n = (ULONGLONG)a.nFileSizeHigh << 32 | a.nFileSizeLow;
 		if ( !k->kopiere ) { k->voll += ( n + k->block - 1 ) / k->block * k->block; return TRUE; }	// auf einem Stick belegt jede Datei ganze Blöcke
@@ -405,22 +405,31 @@ static DWORD WINAPI packen( LPVOID wohin ) {
 	static const wchar_t	*spiel[] = { L"data\\baseq3", L"data\\quadverse", L"covers", L"settings\\quadverse\\q3config.cfg" };
 	wchar_t		ziel[LANG], neu[LANG], innen[LANG], a[LANG], b[LANG];
 	char		t[200] = "";
+	const int	programm = sizeof( teile ) / sizeof( *teile );
 	koffer_t	k = { 0 };
 	DWORD		sektoren, bytes, x, y;
 	ULARGE_INTEGER	frei;
 
-	pfad( ziel, wohin, L"Quadverse Portable" ); pfad( neu, wohin, L"Quadverse Portable (copying)" ); pfad( innen, neu, L"portable" ); free( wohin );
+	pfad( ziel, wohin, L"Quadverse Portable" ); pfad( b, wohin, L"Quadverse Portable (copying" ); free( wohin );
 	if ( da( ziel ) ) { melde( "There is already a Quadverse Portable in this folder. Please delete or rename it first." ); goto aus; }
 	if ( !bereite() ) goto aus;
-	loesche( neu );
-	if ( !CreateDirectoryW( neu, NULL ) || !GetDiskFreeSpaceExW( neu, &frei, NULL, NULL ) ) { melde( "This folder cannot be written." ); goto aus; }
+	for ( int n = 0; n < programm; n++ ) if ( !da( pfad( a, app, teile[n] ) ) ) {	// sonst entstünde eine Kopie, die nicht startet
+		snprintf( t, sizeof( t ), "The file %ls is missing from this copy of Quadverse. Please unpack the download again.", teile[n] ); melde( t ); goto aus;
+	}
+	for ( int n = 1; ; n++ ) {	// immer ein neuer Ordner: Was schon da ist, gehört jemand anderem oder einer zweiten Kopie
+		_snwprintf( neu, LANG, n > 1 ? L"%ls %i)" : L"%ls)", b, n );
+		if ( CreateDirectoryW( neu, NULL ) ) break;
+		if ( GetLastError() != ERROR_ALREADY_EXISTS || n == 99 ) { melde( "This folder cannot be written." ); goto aus; }
+	}
+	pfad( innen, neu, L"portable" );
+	if ( !GetDiskFreeSpaceExW( neu, &frei, NULL, NULL ) ) { strcpy( t, "This folder cannot be written." ); goto weg; }
 	k.block = GetDiskFreeSpaceW( neu, &sektoren, &bytes, &x, &y ) && sektoren && bytes ? (ULONGLONG)sektoren * bytes : 1 << 17;	// kennt nur Laufwerke und Einhängepunkte
 	for ( int i = 0; i < 2; i++ ) {
 		BOOL ok = TRUE;
 		k.kopiere = i;
 		if ( i ) for ( int o = 0; o < 4; o++ ) CreateDirectoryW( o ? pfad( a, innen, ( (const wchar_t *[]){ L"data", L"settings", L"settings\\quadverse" } )[o - 1] ) : innen, NULL );
-		for ( int n = 0; ok && n < 12; n++ ) ok = trage( pfad( a, app, teile[n] ), pfad( b, neu, teile[n] ), &k );
-		for ( int n = 0; ok && n < 4; n++ ) ok = trage( pfad( a, ordner, spiel[n] ), pfad( b, innen, spiel[n] ), &k );
+		for ( int n = 0; ok && n < programm; n++ ) ok = trage( pfad( a, app, teile[n] ), pfad( b, neu, teile[n] ), &k );
+		for ( int n = 0; ok && n < 4; n++ ) if ( da( pfad( a, ordner, spiel[n] ) ) || n < 2 ) ok = trage( a, pfad( b, innen, spiel[n] ), &k );	// Bilder und Tasten hat nicht jeder
 		if ( !i && frei.QuadPart < k.voll + 20000000 ) { snprintf( t, sizeof( t ), "The portable folder needs %.1f GB, but only %.1f GB are free there.", k.voll / 1e9, frei.QuadPart / 1e9 ); goto weg; }
 		if ( !ok ) { strcpy( t, "Copying stopped. Is the drive still connected?" ); goto weg; }
 	}

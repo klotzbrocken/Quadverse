@@ -282,7 +282,7 @@ A second set of weapons shares keys with the first. Press the key again to get t
 | Era | On key | Weapons |
 |---|---|---|
 | Unreal Tournament | 1, 2 | Chainsaw, double Enforcers |
-| Unreal Tournament 2004 | 2, 6 | dual Assault Rifles, the classic Sniper Rifle, Ion Painter |
+| Unreal Tournament 2004 | 2, 6 | dual Assault Rifles, the classic Sniper Rifle |
 | Duke Nukem 3D | 7, 9 | Shrinker and Expander, Laser Tripbomb |
 | Turok 2 | 3, 5, 9 | Shredder, PFM Layer, Flamethrower |
 | Hexen II | 1 | Katar for the Assassin and Sickle for the Necromancer, Warhammer, Vorpal Sword |
@@ -295,7 +295,6 @@ A second set of weapons shares keys with the first. Press the key again to get t
 
 - **Shrinker:** whoever it hits is tiny, slow and unarmed for ten seconds. Walk into them to squash them.
 - **Bombs:** press fire again to set off Remote TNT, Remote Bombs, Satchel Charges and Spider Mines, and the secondary fire to throw another one. Tripmine and Tripbomb need a wall within reach and go off when someone crosses the beam.
-- **Ion Painter:** hold the red beam still on a spot under the open sky until the satellite fires.
 
 Both Unreal Tournaments also get their **secondary fire** on the right mouse button (`+button12` if you want another key). It never deals more damage per second than the primary fire:
 

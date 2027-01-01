@@ -88,10 +88,12 @@ final class Skelett {
     }
     /// Bild 0 ist die Grundstellung, dann folgen alle Bewegungen hintereinander. „a+b“ nimmt die Beine aus a und den Oberkörper aus b.
     /// „a@k“ dreht den Knochen k während der Folge a einmal um die Längsachse der Waffe, das macht im Original der Programmcode.
+    /// „a%k“ dreht den Knochen k vor der Folge a in vier Bildern um ein Drittel weiter.
     private func lagen(_ f: Int, _ plan: [(a: Int, b: Int?, start: Int, zahl: Int, lauf: Int?)]) -> [Pose] {
         guard let s = plan.last(where: { f >= $0.start }) else { return kette(knochen.map(\.lage)) }
-        var l = stellung(folgen[s.a], f - s.start); if let b = s.b { let h = stellung(folgen[b], (f - s.start) % folgen[b].bilder); for k in oben { l[k] = h[k] } }
-        if let k = s.lauf { let achse = (dreh * kette(l)[k].q).inverse.act(V3(1, 0, 0)); l[k].q = l[k].q * simd_quatf(angle: Float(f - s.start) / Float(s.zahl) * 2 * .pi, axis: simd_normalize(achse)) }
+        let vor = s.b == -1 ? 4 : 0, drittel = vor == 0 ? nil : Float(min(f - s.start + 1, vor)) / Float(vor) / 3
+        var l = stellung(folgen[s.a], max(0, f - s.start - vor)); if let b = s.b, b >= 0 { let h = stellung(folgen[b], (f - s.start) % folgen[b].bilder); for k in oben { l[k] = h[k] } }
+        if let k = s.lauf { let achse = (dreh * kette(l)[k].q).inverse.act(V3(1, 0, 0)); l[k].q = l[k].q * simd_quatf(angle: (drittel ?? Float(f - s.start) / Float(s.zahl)) * 2 * .pi, axis: simd_normalize(achse)) }
         return kette(l)
     }
     /// In Unreal-Einheiten, Blick nach +x, y nach links wie in Quake.
@@ -100,6 +102,8 @@ final class Skelett {
         for (i, f) in folgen.enumerated() { plan.append((i, nil, n, f.bilder, nil)); namen[f.name] = (n, f.bilder); n += f.bilder }
         for m in mischung where m.contains("@") { let t = m.split(separator: "@").map(String.init); guard let a = folgen.firstIndex(where: { $0.name == t[0] }), let k = knochen.firstIndex(where: { $0.name == t[1] }) else { continue }
             plan.append((a, nil, n, folgen[a].bilder, k)); namen[m] = (n, folgen[a].bilder); n += folgen[a].bilder }
+        for m in mischung where m.contains("%") { let t = m.split(separator: "%").map(String.init); guard let a = folgen.firstIndex(where: { $0.name == t[0] }), let k = knochen.firstIndex(where: { $0.name == t[1] }) else { continue }
+            plan.append((a, -1, n, folgen[a].bilder + 4, k)); namen[m] = (n, folgen[a].bilder + 4); n += folgen[a].bilder + 4 }
         for m in mischung { let t = m.split(separator: "+").map(String.init); guard t.count == 2, let a = folgen.firstIndex(where: { $0.name == t[0] }), let b = folgen.firstIndex(where: { $0.name == t[1] }) else { continue }
             plan.append((a, b, n, folgen[a].bilder, nil)); namen[m] = (n, folgen[a].bilder); n += folgen[a].bilder }
         func welt(_ v: V3) -> V3 { let a = dreh.act((v - mitte) * mass); return V3(a.x, -a.y, a.z) }

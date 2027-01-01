@@ -80,24 +80,25 @@ extension Importer {
             ("enforcer", "NewWeapons2004.AssaultRifle", 0.8, V3(13, 12, -10), Dreh(400, 0, 0), 70, ("fire", 9), "NewWeapons2004.NewAssaultRifle_3rd", 0.3, Dreh(32768, 0, 0), "NewWeaponPickups.AssaultPickupSM", 0.5),
             ("shock", "NewWeapons2004.ShockRifle", 0.7, V3(11, 11.5, -4), Dreh(-1000, 0, 0), 70, ("fire", 9), "NewWeapons2004.NewShockRifle_3rd", 0.4, Dreh(32768, 0, 0), "NewWeaponPickups.ShockPickupSM", 0.55),
             ("ripper", "SniperAnims.SniperRifle_1st", 0.48, V3(36.9, 10, -14), Dreh(0, 16384, 0), 60, ("fire1", 14), "NewWeapons2004.Sniper3rd", 0.16, Dreh(32768, 0, 0), "NewWeaponStatic.newsniperpickup", 0.21),
-            ("four", "NewWeapons2004.AssaultRifle", 0.8, V3(13, 12, -10), Dreh(400, 0, 0), 70, ("fire", 9), "NewWeapons2004.NewAssaultRifle_3rd", 0.3, Dreh(32768, 0, 0), "NewWeaponPickups.AssaultPickupSM", 0.5),   // das zweite in der linken Hand, gespiegelt
-            ("five", "Weapons.Painter_1st", 1, V3(37, 8, -7), Dreh(0, 0, 1000), 60, ("idle", 9), "Weapons.Painter_3rd", 1, Dreh(), "WeaponStaticMesh.PainterPickup", 0.6)]
+            ("four", "NewWeapons2004.AssaultRifle", 0.8, V3(13, 12, -10), Dreh(400, 0, 0), 70, ("fire", 9), "NewWeapons2004.NewAssaultRifle_3rd", 0.3, Dreh(32768, 0, 0), "NewWeaponPickups.AssaultPickupSM", 0.5)] // das zweite in der linken Hand, gespiegelt
+        // Bewegungen des zweiten Feuers, wie in Importer.ut
+        let zweites: [String: [(String, Int)]] = ["enforcer": [("altfire", 9)], "four": [("altfire", 9)], "flak": [("altfire", 16)], "shock": [("altfire", 15)], "bio": [("altfire", 20)], "pulse": (0..<4).map { _ in ("idle", 1) }, "eight": [("load%bone_barrel", 12)]]
         for (n, vorn, gross, weg, dreh, winkel, schuss, dritte, klein, anbau, boden, bodenMass) in waffen {
             let t = vorn.split(separator: ".").map(String.init), p = try u.paket(t[0]); guard let e = p.export(t[1], "SkeletalMesh") else { throw ImportFehler(text: "Unreal Tournament 2004: \(vorn) is missing.") }
-            let (m, _, ort) = try Skelett(p, e, u).netz(["fireloop@bone barrels"]), d = Pose.dreh(dreh), breit = 1 / tan(winkel * .pi / 360)
+            let (m, _, ort) = try Skelett(p, e, u).netz(["fireloop@bone barrels", "load%bone_barrel"]), d = Pose.dreh(dreh), breit = 1 / tan(winkel * .pi / 360)
             func lage(_ a: V3) -> V3 { let v = d.act(V3(a.x, -a.y, a.z) * gross) + weg * (90 / winkel); return V3(v.x, (n == "four" ? v.y : -v.y) * breit, v.z * breit) * 3 }   // Pawn.CalcDrawOffset; der engere Blickwinkel steckt in der Breite
             // Schuss, Ruhe, Ziehen, Wegstecken, Ruhebewegung: So zählt sie CG_EraViewWeapon ab.
             let bilder = try u.stellungen(m, [schuss, ("idle", 1), (m.folgen["select"] == nil ? "pickup" : "select", 5), ("putdown", 5), ("idle", Self.spiel)])
-            var blitz: [Modell.Flaeche] = []
-            if let (art, knochen, r) = Self.blitze4[n] {
+            func feuer(_ bilder: [Int], _ an: (Int) -> Bool) -> [Modell.Flaeche] {   // nur kurz nach dem Schuss zu sehen, sonst auf einen Punkt geschrumpft
+                guard let (art, knochen, r) = Self.blitze4[n] else { return [] }
                 let sh = "gen/u4/m_muz_" + art; if erledigt[sh] == nil { erledigt[sh] = sh; shader += "\(sh)\n{\n cull disable\n {\n  map \(sh).tga\n  blendFunc add\n  rgbGen identity\n }\n}\n" }
                 var f = Modell.Flaeche(shader: sh, tri: [0, 1, 2, 0, 2, 3], st: [(0, 0), (1, 0), (1, 1), (0, 1)])
-                f.bilder = bilder.enumerated().map { i, b in   // nur kurz nach dem Schuss zu sehen, sonst auf einen Punkt geschrumpft
-                    let mitte = lage(ort(knochen, b) ?? V3()), an = schuss.0 == "fire" && n != "pulse" ? i < 2 : i < schuss.1 && i % 3 == 0
-                    return (0..<4).map { let w = (Float($0) + 0.5) * .pi / 2 + Float(i); return mitte + (an ? V3(0, cos(w), sin(w)) * r * mitte.x : V3()) } }
-                blitz = [f]
+                f.bilder = bilder.enumerated().map { i, b in
+                    let mitte = lage(ort(knochen, b) ?? V3()); return (0..<4).map { let w = (Float($0) + 0.5) * .pi / 2 + Float(i); return mitte + (an(i) ? V3(0, cos(w), sin(w)) * r * mitte.x : V3()) } }
+                return [f]
             }
-            try baue("v_" + n, p, m, bilder.map { m.punkte($0).map(lage) }, blitz)
+            try baue("v_" + n, p, m, bilder.map { m.punkte($0).map(lage) }, feuer(bilder) { schuss.0 == "fire" && n != "pulse" ? $0 < 2 : $0 < schuss.1 && $0 % 3 == 0 })
+            if let zwei = zweites[n] { let b = try u.stellungen(m, zwei); try baue("v_\(n)a", p, m, b.map { m.punkte($0).map(lage) }, feuer(b) { n == "pulse" || (!["bio", "eight"].contains(n) && $0 < 2) }) }
             let (q, w) = try netz(dritte), r = Pose.dreh(anbau), ruhe = w.punkte(0).map { a in let v = r.act(V3(a.x, -a.y, a.z) * klein); return V3(v.x, -v.y, v.z) }
             try baue("w_" + n, q, w, haltung.map { i in let g = hand(i); return ruhe.map { g($0) * mass + hoch } }); for (z, hand, lagen, _, hoch) in andere { try baue("w\(z)_" + n, q, w, lagen.map { i in let g = hand(i); return ruhe.map { g($0) * mass + hoch } }) }
             if let boden { try nimm("g_" + n, boden, bodenMass) }
@@ -131,15 +132,21 @@ extension Importer {
             for k in b.deck.indices { let r = simd_length(SIMD2(Float(k % 48) - 23.5, Float(k / 48) - 23.5)) / 24; b.deck[k] = UInt8(Float(b.deck[k]) * max(0, min(1, (1 - r) * 4)) * (1 - Float(i) / 5)) }
             try bild("u4", "uplasm\(i + 1)", b, welt: true)
         }
+        // Zielfernrohre: das der Lightning Gun füllt den Bildschirm, das des alten Gewehrs liegt im Spiel viermal gespiegelt
+        try bild("u4", "scope", u.bild("XGameShaders.ZoomFB", bis: 512, weich: true), welt: false)
+        shader += "gen/u4/pic/zoom\n{\n nopicmip\n {\n  clampmap gen/u4/pic/scope.tga\n  blendFunc GL_DST_COLOR GL_SRC_COLOR\n }\n}\n"   // Grau lässt das Bild, wie es ist
+        try bild("u4", "scope2", u.bild("newsniperrifle.COGAssaultZoomedCrosshair", bis: 512, weich: true), welt: false)
+        try bild("u4", "link", u.bild("XEffectMat.Link.link_beam_green", bis: 256), welt: true)
         for i in 0..<12 { try bild("u4", "ushock\(i)", Self.teil(blitz, 0, 0, blitz.w, blitz.h, auf: 96, hell: 1 - Float(i) / 12), welt: true) }
 
         for (n, q) in [("hammer", "BShieldGunFire"), ("mini", "NewWeaponSounds.NewMinigunFire"), ("flak", "BFlakCannonFire"), ("pulse", "BPulseRifleFire"), ("eight", "BRocketLauncherFire"), ("bio", "BBioRifleFire"), ("sniper", "BLightningGunFire"), ("war", "redeemer_shoot"), ("enforcer", "BAssaultRifleFire"), ("shock", "BShockRifleFire"),
-                       ("minialt", "minialtfireb"), ("flakalt", "BFlakCannonAltFire"), ("pulsealt", "BLinkGunBeam1"), ("enforceralt", "NewWeaponSounds.NewGrenadeShoot"), ("shockalt", "BShockRifleAltFire"), ("ripper", "NewWeaponSounds.NewSniperShot"), ("five", "TAGFireB")] { try klang("u4", n, u.klang(q.contains(".") ? q : "WeaponSounds." + q), schuss: true) }
-        for (n, q) in [("boom", "WeaponSounds.BExplosion3"), ("nuke", "WeaponSounds.redeemer_explosionsound"), ("ionlock", "WeaponSounds.TAGTargetAquired"), ("ion", "WeaponSounds.IonCannonBlast"), ("plasmahit", "WeaponSounds.BBioRifleGoo2"), ("shockhit", "WeaponSounds.ShockRifleExplosion"), ("gelhit", "WeaponSounds.BBioRifleGoo1"), ("bladehit", "WeaponSounds.BGrenfloor1"), ("tele", "WeaponSounds.item_respawn"),
+                       ("minialt", "minialtfireb"), ("flakalt", "BFlakCannonAltFire"), ("pulsealt", "BLinkGunBeam1"), ("enforceralt", "NewWeaponSounds.NewGrenadeShoot"), ("shockalt", "BShockRifleAltFire"), ("ripper", "NewWeaponSounds.NewSniperShot")] { try klang("u4", n, u.klang(q.contains(".") ? q : "WeaponSounds." + q), schuss: true) }
+        for (n, q) in [("boom", "WeaponSounds.BExplosion3"), ("nuke", "WeaponSounds.redeemer_explosionsound"), ("plasmahit", "WeaponSounds.BBioRifleGoo2"), ("shockhit", "WeaponSounds.ShockRifleExplosion"), ("gelhit", "WeaponSounds.BBioRifleGoo1"), ("bladehit", "WeaponSounds.BGrenfloor1"), ("tele", "WeaponSounds.item_respawn"),
                        ("w_pkup", "PickupSounds.FlakCannonPickup"), ("am_pkup", "PickupSounds.FlakAmmoPickup"), ("ar_pkup", "PickupSounds.ShieldPack"), ("health", "PickupSounds.HealthPack"), ("bighealth", "PickupSounds.LargeHealthPickup"), ("amp", "PickupSounds.UDamagePickup"),
                        ("gib", "PlayerSounds.NewGib1"), ("jump", "PlayerSounds.MaleJump1"), ("land", "PlayerSounds.BFootstepMetal1"), ("death1", "NewDeath.mm_death04"), ("death2", "NewDeath.mm_death05"), ("death3", "NewDeath.mm_death09"), ("death4", "NewDeath.mm_death10"), ("pain1", "NewDeath.mm_hit01"), ("pain2", "NewDeath.mm_hit03"), ("pain3", "NewDeath.mm_hit04"), ("pain4", "NewDeath.mm_hit05"),
                        ("death1b", "NewDeath.mn_death01"), ("death2b", "NewDeath.mn_death02"), ("death3b", "NewDeath.mn_death03"), ("death4b", "NewDeath.mn_death04"), ("pain1b", "NewDeath.mn_hit02"), ("pain2b", "NewDeath.mn_hit03"), ("pain3b", "NewDeath.mn_hit04"), ("pain4b", "NewDeath.mn_hit05"), ("jumpb", "PlayerSounds.MaleJump1"), ("landb", "PlayerSounds.BFootstepMetal1"), ("rocketfly", "WeaponSounds.RocketLauncherProjectile"), ("death1c", "NewDeath.fm_death01"), ("death2c", "NewDeath.fm_death03"), ("death3c", "NewDeath.fm_death04"), ("death4c", "NewDeath.fm_death05"), ("pain1c", "NewDeath.fm_hit02"), ("pain2c", "NewDeath.fm_hit03"), ("pain3c", "NewDeath.fm_hit05"), ("pain4c", "NewDeath.fm_hit06"), ("jumpc", "PlayerSounds.FemaleJump1"), ("landc", "PlayerSounds.BFootstepMetal1")] { try klang("u4", n, u.klang(q)) }
-        for (n, q) in [("door", "CustomMovers.Mover_14a_Start"), ("doorend", "CustomMovers.Mover_14c_End"), ("button", "IndoorAmbience.clank1"), ("minidown", "WeaponSounds.miniempty"), ("nukefly", "WeaponSounds.redeemer_flight"), ("pad", "GameSounds.ComboActivated"), ("quad", "GameSounds.UDamageFire"), ("splash", "PlayerSounds.FootstepWater1"), ("waterin", "GeneralImpacts.ImpactSplash1"), ("waterout", "GeneralImpacts.WaterExit"),
+        let laden = try u.klang("WeaponSounds.biorifle_charge"); try beiwerk("u4", "gload", (Array(laden.0.prefix(laden.1 * 8 / 5)), laden.1))   // so lange lädt man
+        for (n, q) in [("door", "CustomMovers.Mover_14a_Start"), ("doorend", "CustomMovers.Mover_14c_End"), ("button", "IndoorAmbience.clank1"), ("minidown", "WeaponSounds.miniempty"), ("rload", "WeaponSounds.BRocketLauncherLoad"), ("rturn", "WeaponSounds.RocketLauncherPlunger"), ("zoomin", "WeaponSounds.BZoomIn1"), ("zoomout", "WeaponSounds.BZoomOut1"), ("nukefly", "WeaponSounds.redeemer_flight"), ("pad", "GameSounds.ComboActivated"), ("quad", "GameSounds.UDamageFire"), ("splash", "PlayerSounds.FootstepWater1"), ("waterin", "GeneralImpacts.ImpactSplash1"), ("waterout", "GeneralImpacts.WaterExit"),
                        ("three", "announcermale2k4.three"), ("two", "announcermale2k4.two"), ("one", "announcermale2k4.one"), ("play", "announcermale2k4.Play"), ("prepare", "AnnouncerClassic.prepare"), ("lead", "AnnouncerClassic.takenlead"), ("lost", "AnnouncerClassic.lostlead"),
                        ("min1", "announcermale2k4.1_minute_remains"), ("min5", "announcermale2k4.5_minute_warning"), ("overtime", "announcermale2k4.sudden_death"), ("denied", "announcermale2k4.Denied"), ("first", "announcermale2k4.first_blood"),
                        ("multi1", "announcermale2k4.Double_Kill"), ("multi2", "announcermale2k4.MultiKill"), ("multi3", "announcermale2k4.MegaKill"), ("multi4", "announcermale2k4.UltraKill"), ("multi5", "announcermale2k4.MonsterKill_F"), ("multi6", "announcermale2k4.LudicrousKill_F"), ("multi7", "announcermale2k4.HolyShit_F"),

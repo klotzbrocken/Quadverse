@@ -122,7 +122,7 @@ int main( void ) {
 	// Elite Force II: Der Phaser lädt sich nach, solange er nicht schießt
 	bg_arsenal = 1; Neu( ERA_EF ); ps.weapon = nimm = WP_LIGHTNING; ps.stats[STAT_WEAPONS] = -1; ps.ammo[WP_LIGHTNING] = 20; Lauf( 1, 1000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser laedt nach", ps.ammo[WP_LIGHTNING], 80, 3 ); Lauf( 1, 4000, 8, 0, 0, 0 ); PRUEFE( "EF Phaser voll", ps.ammo[WP_LIGHTNING], 200, 0 ); nimm = WP_MACHINEGUN;
 	// Alle Waffen der Welt: Jede hat einen Vorrat, jedes Fundstück füllt etwas, das die Welt auch verschießen kann
-	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 13, 11, 13, 13, 14, 12, 14, 12, 14, 10, 14, 6, 12, 13 }, cost, luecken = 0;
+	int waffen[ERA_COUNT] = { 9, 8, 11, 9, 13, 11, 12, 13, 14, 12, 14, 12, 14, 10, 14, 6, 12, 13 }, cost, luecken = 0;
 	for ( int e = 0; e < ERA_COUNT; e++ ) {
 		bg_arsenal = 0; int rail = e != ERA_DOOM && e != ERA_Q1 && e != ERA_DUKE && e != ERA_AVP; luecken += BG_EraWeapons( e ) != ( 0x12e | rail << WP_RAILGUN );
 		luecken += BG_EraItemWeapon( WP_RAILGUN, e ) != ( rail ? WP_RAILGUN : WP_ROCKET_LAUNCHER ) || BG_EraItemGun( IT_WEAPON, WP_RAILGUN, e, 0 ) != BG_EraItemWeapon( WP_RAILGUN, e ) || BG_EraItemWeapon( WP_SHOTGUN, e ) != WP_SHOTGUN;	// keine Railgun in Doom, Quake 1, Duke und AvP

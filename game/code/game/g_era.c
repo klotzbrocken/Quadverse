@@ -806,11 +806,20 @@ static int AmmoGift( int pool, int era ) {
 
 // Regel „Original“: Startwaffen der Ära und was die Fundstücke dieses Lebens in ihr bedeuten. So geht beim Wechsel der Ära nichts verloren.
 static void GiveOriginal( gclient_t *client ) {
-	int	w, cost, pool, era = client->ps.generic1, owned = BG_EraStart( era ) | ( BG_EraArms( era ) == bg_mapEra ? client->exact : 0 );
+	int				w, cost, pool, gun, era = client->ps.generic1, owned = BG_EraStart( era );
+	const qboolean	home = BG_EraArms( era ) == bg_mapEra;
+	const unsigned	found = client->found | ( home ? 0 : client->foundMap );
 
+	if ( home ) {
+		owned |= client->exact;
+	}
 	for ( w = 0 ; w < 32 ; w++ ) {
-		if ( client->found & ( 1u << w ) ) {
-			owned |= 1 << BG_EraItemGun( w < 16 ? IT_WEAPON : IT_AMMO, w & 15, era, 0 );
+		if ( found & ( 1u << w ) ) {
+			gun = BG_EraItemGun( w < 16 ? IT_WEAPON : IT_AMMO, w & 15, era, 0 );
+			if ( w >= 16 && home && ( bg_mapGuns & 1 << gun ) ) {
+				continue;	// wie in BG_ItemGun
+			}
+			owned |= 1 << gun;
 		}
 	}
 	client->ps.stats[STAT_WEAPONS] = owned &= ~1;
@@ -855,7 +864,7 @@ static void GiveArsenal( gclient_t *client ) {
 }
 
 void Era_Loadout( gclient_t *client ) {
-	client->slipPools = client->found = client->exact = 0;
+	client->slipPools = client->found = client->foundMap = client->exact = 0;
 	if ( g_rocketArena.integer ) {
 		const int	gun = bg_instagib ? SLIP_GUN : WP_ROCKET_LAUNCHER;
 
@@ -991,13 +1000,14 @@ void Era_Exile( gentity_t *ent, gentity_t *by ) {
 	c->home.weapons = ps->stats[STAT_WEAPONS];
 	c->home.rail = c->rail;
 	c->home.found = c->found;
+	c->home.foundMap = c->foundMap;
 	c->home.exact = c->exact;
 	c->home.slipPools = c->slipPools;
 	memcpy( c->home.ammo, ps->ammo, sizeof( c->home.ammo ) );
 
 	c->pers.era = era;
 	ps->generic1 = Generic( c, era );
-	c->rail = c->found = c->exact = c->slipPools = 0;
+	c->rail = c->found = c->foundMap = c->exact = c->slipPools = 0;
 	memset( ps->ammo, 0, sizeof( ps->ammo ) );
 	ps->ammo[WP_GAUNTLET] = -1;
 	if ( bg_arsenal == ORIGINAL ) {
@@ -1038,6 +1048,7 @@ static void ExileFrame( void ) {
 		ps->stats[STAT_WEAPONS] = c->home.weapons;
 		c->rail = c->home.rail;
 		c->found = c->home.found;
+		c->foundMap = c->home.foundMap;
 		c->exact = c->home.exact;
 		c->slipPools = c->home.slipPools;
 		memcpy( ps->ammo, c->home.ammo, sizeof( ps->ammo ) );
@@ -1077,7 +1088,7 @@ static void GiveDoom( const gentity_t *item, playerState_t *ps ) {
 // Waffe oder Munition aufgehoben
 void Era_Give( gentity_t *item, gentity_t *other ) {
 	gclient_t	*client = other->client;
-	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, give, pool, pools, i;
+	int			era = client->ps.generic1, tag = item->item->giTag, type = item->item->giType, cost, gun, give, pool, pools, exact, i;
 
 	if ( bg_arsenal != ORIGINAL ) {
 		AddPool( &client->ps, BG_EraItemWeapon( tag, era ), 0 );
@@ -1089,13 +1100,14 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 	}
 	gun = BG_ItemGun( &item->s, era, client->ps.stats[STAT_WEAPONS] );
 	if ( gun ) {
-		client->found |= 1u << ( type == IT_WEAPON ? tag : tag + 16 );
+		exact = bg_mapEra >= 0 ? item->s.time2 & 31 : 0;	// was es in der Ära der Map ist, auch wenn eine andere es aufhebt
+		*( exact ? &client->foundMap : &client->found ) |= 1u << ( type == IT_WEAPON ? tag : tag + 16 );
 		client->ps.stats[STAT_WEAPONS] |= 1 << gun;
-		if ( item->s.time2 && BG_EraArms( era ) == bg_mapEra ) {
-			client->exact |= 1 << gun;
-			i = ( era == ERA_SIN && gun == WP_ERA_EXTRA ) || ( era == ERA_DX && gun == WP_MACHINEGUN ) ? WP_GRENADE_LAUNCHER : 0;	// das zweite Feuer von HV Gun und Sturmgewehr ist hier eine eigene Waffe
-			if ( i && !( client->ps.stats[STAT_WEAPONS] & 1 << i ) ) {
-				client->exact |= 1 << i;
+		if ( exact && exact < 16 ) {
+			client->exact |= 1 << exact;
+			i = ( bg_mapEra == ERA_SIN && exact == WP_ERA_EXTRA ) || ( bg_mapEra == ERA_DX && exact == WP_MACHINEGUN ) ? WP_GRENADE_LAUNCHER : 0;	// das zweite Feuer von HV Gun und Sturmgewehr ist hier eine eigene Waffe
+			client->exact |= i ? 1 << i : 0;
+			if ( i && BG_EraArms( era ) == bg_mapEra && !( client->ps.stats[STAT_WEAPONS] & 1 << i ) ) {
 				client->ps.stats[STAT_WEAPONS] |= 1 << i;
 				client->slipPools |= 1 << BG_EraPool( i, era, &cost );
 				AddPool( &client->ps, i, BG_EraOrig( i, era )->give );
@@ -1160,6 +1172,24 @@ void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 	}
 }
 
+// Der Grund vieler Abgründe ist fest: Himmel, oder Boden in einer Todeszone. Beides rettet niemanden
+static qboolean Era_Deadly( gentity_t *ent, const trace_t *tr ) {
+	int		touch[MAX_GENTITIES], i;
+	vec3_t	mins, maxs;
+
+	if ( tr->surfaceFlags & SURF_SKY ) {
+		return qtrue;
+	}
+	VectorAdd( tr->endpos, ent->r.mins, mins );
+	VectorAdd( tr->endpos, ent->r.maxs, maxs );
+	for ( i = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES ) - 1 ; i >= 0 ; i-- ) {
+		if ( g_entities[touch[i]].damage >= 100 && !Q_stricmp( g_entities[touch[i]].classname, "trigger_hurt" ) && trap_EntityContact( mins, maxs, &g_entities[touch[i]] ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
 static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 	vec3_t	v, p, next;
 	trace_t	tr;
@@ -1172,8 +1202,11 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 		VectorMA( p, 0.1f, v, next );
 		v[2] -= ent->client->ps.gravity * 0.1f;
 		trap_Trace( &tr, p, ent->r.mins, ent->r.maxs, next, ent->s.number, MASK_PLAYERSOLID );
-		if ( tr.startsolid || ( tr.fraction < 1 && tr.plane.normal[2] >= 0.7f ) ) {
+		if ( tr.startsolid ) {
 			return qfalse;
+		}
+		if ( tr.fraction < 1 && tr.plane.normal[2] >= 0.7f ) {
+			return Era_Deadly( ent, &tr );
 		}
 		VectorCopy( tr.endpos, p );
 		if ( tr.fraction < 1 ) {
@@ -1183,15 +1216,15 @@ static qboolean Era_Abyss( gentity_t *ent, const vec3_t start ) {
 	VectorCopy( p, next );
 	next[2] -= 1500;
 	trap_Trace( &tr, p, ent->r.mins, ent->r.maxs, next, ent->s.number, MASK_PLAYERSOLID );
-	return tr.fraction == 1;
+	return tr.fraction == 1 || Era_Deadly( ent, &tr );
 }
 
-// shortcut: Bots legen keine Stolperdrähte und malen nicht mit dem Ion Painter, dafür müssten sie Wände und Himmel suchen
+// shortcut: Bots legen keine Stolperdrähte, dafür müssten sie Wände suchen
 qboolean Era_BotCan( const playerState_t *ps, int weapon ) {
 	const int	era = BG_Era( ps->generic1 );
 	int			cost;
 
-	return ( ps->stats[STAT_WEAPONS] & 1 << weapon ) && BG_EraShots( ps, weapon ) && BG_EraBomb( weapon, era ) != BOMB_WIRE && !( era == ERA_U4 && weapon == WP_ERA_FIVE )
+	return ( ps->stats[STAT_WEAPONS] & 1 << weapon ) && BG_EraShots( ps, weapon ) && BG_EraBomb( weapon, era ) != BOMB_WIRE
 		&& ( weapon < WP_ERA_FOUR || BG_EraPool( weapon, era, &cost ) != WP_GAUNTLET );
 }
 
@@ -1289,7 +1322,7 @@ shooting bots off a tower has to work.
 */
 void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	playerState_t	*ps = &ent->client->ps;
-	vec3_t			angles, forward, right, wish, v;
+	vec3_t			angles, forward, right, wish, v, slow;
 	int				i, side;
 
 	if ( !( ent->r.svFlags & SVF_BOT ) || ps->pm_type != PM_NORMAL ) {
@@ -1333,6 +1366,8 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 	VectorCopy( ps->velocity, v );
 	if ( cmd->upmove > 0 ) {
 		v[2] = BG_EraPhysics( ps->generic1, g_eraPhysics.integer )->jump;
+	} else {
+		VectorMA( v, 0.15f, wish, v );	// the speed after this step: from a stand he falls off an edge that he leaps at a run
 	}
 	if ( Era_Abyss( ent, v ) || ( cmd->upmove <= 0 && Era_Abyss( ent, wish ) ) ) {
 		cmd->forwardmove = cmd->rightmove = cmd->upmove = 0;
@@ -1341,7 +1376,8 @@ void Era_BotEdge( gentity_t *ent, usercmd_t *cmd ) {
 		side = ( level.time / 3000 + ent->s.number ) & 1 ? 1 : -1;
 		for ( i = 1 ; i < 7 && VectorLengthSquared( wish ) > 1 ; i++ ) {
 			RotatePointAroundVector( v, axisDefault[2], wish, ( i & 1 ? side : -side ) * ( i + 1 ) / 2 * 50 );
-			if ( !Era_Abyss( ent, v ) ) {
+			VectorScale( v, 0.15f, slow );
+			if ( !Era_Abyss( ent, v ) && !Era_Abyss( ent, slow ) ) {
 				cmd->forwardmove = 127 * DotProduct( v, forward ) / ps->speed;
 				cmd->rightmove = 127 * DotProduct( v, right ) / ps->speed;
 				break;
