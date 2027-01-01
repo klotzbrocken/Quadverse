@@ -1285,7 +1285,7 @@ void CG_EraGunLights( const refEntity_t *gun, int era, const entityState_t *es )
 	re.customShader = re.customSkin = 0;
 	re.frame = re.oldframe = 0;
 	if ( cent->muzzleFlashTime && cg.time - cent->muzzleFlashTime < 90 ) {
-		VectorMA( gun->origin, 30, gun->axis[0], at );
+		VectorMA( gun->origin, 22, gun->axis[0], at );
 		trap_R_AddLightToScene( at, 220, 1, 0.6f, 0.25f );
 		if ( era != ERA_HEXEN ) {
 			VectorMA( at, 3, gun->axis[2], re.origin );
@@ -4393,11 +4393,11 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 				CG_EraGunLights( &re, era, &cg.predictedPlayerEntity.currentState );
 				return qtrue;
 			}
-			VectorMA( re.origin, 13 - ( bg_instagib ? 2.5f : 5 ) * Com_Clamp( 0, 1, 1 - since / 350.0f ), re.axis[0], re.origin );
+			VectorMA( re.origin, ( bg_instagib && era != ERA_HEXEN ? 9.5f : 13 ) - ( bg_instagib ? 2.5f : 5 ) * Com_Clamp( 0, 1, 1 - since / 350.0f ), re.axis[0], re.origin );
 			VectorMA( re.origin, hand == HAND_LEFT ? 7 : hand == HAND_CENTER ? 0 : -7, re.axis[1], re.origin );
 			VectorMA( re.origin, ( bg_instagib && era == ERA_HEXEN ? -4 : -7 ) - 24 * WeaponDrop( ps ), re.axis[2], re.origin );
 			re.renderfx = RF_DEPTHHACK | RF_FIRST_PERSON | RF_MINLIGHT;
-			SlipGun( &re, era, !bg_instagib ? 0.7f : era == ERA_HEXEN ? 0.55f : 0.62f, &cg.predictedPlayerEntity.currentState );
+			SlipGun( &re, era, !bg_instagib ? 0.7f : era == ERA_HEXEN ? 0.55f : 0.5f, &cg.predictedPlayerEntity.currentState );
 		}
 		return qtrue;
 	}

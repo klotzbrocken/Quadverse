@@ -425,6 +425,21 @@ def impuls(s, d, g, r, l, z=None, text="QV", ohne=(), breit=1, rippen=9, gr=2.2)
     anzeige(d)
 
 
+def kurz(x):
+    """Die Gewehre entstehen in der Länge des Vorbilds (47 Einheiten). Im Spiel wirken sie so zu lang, also rücken Kolben und Lauf auf die Hälfte zusammen. Griff, Anzeige und Mündungskopf behalten ihre Maße"""
+    for (a, b), (c, d) in zip(KURZ, KURZ[1:]):
+        if x <= c or c == KURZ[-1][0]: return b + (x - a) * (d - b) / (c - a)
+
+
+KURZ = ((-17, -9.5), (-2, -2), (9, 9), (25, 17), (30.3, 22.3))
+
+
+def kuerze():
+    for o in teile:
+        m = o.matrix_world.copy(); r = m.inverted()
+        for v in o.data.vertices: w = m @ v.co; w.x = kurz(w.x); v.co = r @ w
+
+
 def anzeige(m):
     """Dunkles Fenster auf der hinteren Schräge, zum Schützen hin. Die Bilder von Doom, Duke und Blood malen den Balken selbst (male)"""
     kasten((-0.3, 0, 6.05), (2.1, 3.6, 0.5), m, 0.1, dreh=(0, -43, 0)); kasten((-0.42, 0, 6.18), (1.1, 3, 0.4), stoff("fenster", (0.07, 0.012, 0.01), leucht=1), 0, dreh=(0, -43, 0))
@@ -664,7 +679,7 @@ def male(name):
     s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"
     perlen = []; aus = stoff("aus", (0.10, 0.02, 0.015) if neu else (0.03, 0.10, 0.13), leucht=1)
     for i in range(4 if neu else 0): perlen.append(kasten((ANZEIGE[0], 1.12 - 0.75 * i, ANZEIGE[2]), (0.9, 0.6, 0.3), aus, 0, dreh=(0, -43, 0)))
-    if neu: blitz = [drehteil((30, 0, 3.4), (33, 0, 3.4), [(0, r), (1, 0.2)], stoff(n, f, leucht=1), 7) for r, n, f in ((4.6, "feuer1", (1, 0.45, 0.06)), (2.6, "feuer2", (1, 0.92, 0.55)))]; blitz[1].location.x = -0.4
+    if neu: blitz = [drehteil((kurz(30), 0, 3.4), (kurz(30) + 3, 0, 3.4), [(0, r), (1, 0.2)], stoff(n, f, leucht=1), 7) for r, n, f in ((4.6, "feuer1", (1, 0.45, 0.06)), (2.6, "feuer2", (1, 0.92, 0.55)))]; blitz[1].location.x = -0.4
     for i in range(0 if neu else 12):
         a = 2 * math.pi * (3 - i) / 12; perlen.append(rohr(am_ring(Vector((0, math.cos(a), math.sin(a))), 3.5, -0.7), am_ring(Vector((0, math.cos(a), math.sin(a))), 3.5, 0.7), 0.85, aus, seiten=8))
     for stufe in range(6):
@@ -769,4 +784,5 @@ for name, (bau, st) in WELTEN.items():
     if NUR and name not in NUR: continue
     bpy.ops.wm.read_factory_settings(use_empty=True); teile.clear(); stil.clear(); stil.update(st); random.seed(name)
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.samples = 24; s.cycles.use_denoising = False; s.view_settings.view_transform = "Standard"; bau()
+    if name.startswith("i_") and name not in ("i_h2", "i_balken", "i_blitz"): bpy.context.view_layer.update(); kuerze()
     male(name) if st.get("bild") else backe(name)
