@@ -241,7 +241,8 @@ typedef enum { BOMB_NONE, BOMB_PROX, BOMB_REMOTE, BOMB_WIRE, BOMB_SNARK } bomb_t
 #define	BOMB_REACH	72		// so nah muss die Wand für einen Stolperdraht sein
 #define	DETONATE	100		// Parameter von EV_FIRE_WEAPON: der Fernzünder
 bomb_t BG_EraBomb( int weapon, int era );
-#define SCOPED( weapon, era )	( ( weapon ) == WP_RAILGUN || ( ( weapon ) == WP_ERA_SHOTGUN && ( era ) == ERA_U4 ) )	// Zweitfeuer ist ein Zielfernrohr
+#define SCOPED( weapon, era )	( ( weapon ) == WP_RAILGUN ? UNREAL( era ) || ( SNIPER( era ) && ( era ) != ERA_BLOOD ) : \
+	( ( weapon ) == WP_ERA_SHOTGUN && ( era ) == ERA_U4 ) || ( ( weapon ) == WP_ERA_EXTRA && ( era ) == ERA_HL ) || ( ( weapon ) == WP_PLASMAGUN && ( era ) == ERA_ET ) )	// Zweitfeuer ist ein Zielfernrohr
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2

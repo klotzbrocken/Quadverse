@@ -138,7 +138,7 @@ struct StarterView: View {
     @State private var l: Lage
     @State private var offen: Teil?; @State private var weg: [Teil?] = []; @State private var zeigtAuf: Spiel?   // weg: wohin Back führt
     @State private var gross: CGSize   // so groß ist das Fenster gerade
-    @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var blick: Spiel
+    @State private var filterSpiel: Spiel?; @State private var passend = false; @State private var mischt = false; @State private var blick: Spiel
     @MainActor init(lage: Lage? = nil, offen: Teil? = nil, gross: CGSize = .init(width: breite, height: hoehe)) { let l = lage ?? Lage(); _l = State(initialValue: l); _offen = State(initialValue: offen); _gross = State(initialValue: gross); _blick = State(initialValue: l.e.aera); if offen != nil { _weg = State(initialValue: [nil]) } }
     private var rand: CGFloat { gross.width < 860 ? 20 : 28 }
 
@@ -457,12 +457,6 @@ struct StarterView: View {
     private var breit: [GridItem] { [GridItem(.adaptive(minimum: 300), spacing: 32, alignment: .top)] }
     @ViewBuilder private var regeln: some View {
         let karten = [GridItem(.adaptive(minimum: 205), spacing: 8)]
-        block("Style", l.e.stil != nil ? "Sets weapons, speed, knockback, health and armour in one go." : "Your own mix. Pick one of these to start over.") {
-            HStack(spacing: 8) {
-                wahlkarte("Balanced", "Five fair weapons, and all eras are about equally fast.", l.e.stil == false) { l.e.setze(original: false) }
-                wahlkarte("Like the originals", "Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.", l.e.stil == true) { l.e.setze(original: true) }
-            }.fixedSize(horizontal: false, vertical: true)
-        }
         block("Weapons") {
             LazyVGrid(columns: karten, spacing: 8) {
                 ForEach(Einstellungen.Waffen.allCases.filter { l.e.spielart != .exil && l.e.spielart != .flaggen || $0 != .raketen && $0 != .instagib }, id: \.self) { w in
@@ -471,7 +465,15 @@ struct StarterView: View {
             }
         } neben: { Button("Compare the eras") { geh(.aeren) }.buttonStyle(.link).foregroundStyle(.primary).underline() }
         block("Match") { LazyVGrid(columns: breit, alignment: .leading, spacing: 14) { partieregeln } }
-        block("Balanced or original") { LazyVGrid(columns: breit, alignment: .leading, spacing: 14) { ausgleich } }
+        block("Speed, knockback and health") {
+            let s = mischt ? nil : l.e.stil
+            HStack(spacing: 8) {
+                wahlkarte("Balanced", "All eras are about equally fast. Knockback, health and armour as in Quake III.", s == false) { mischt = false; l.e.setze(original: false) }
+                wahlkarte("Like the originals", "Every era runs, pushes and heals as its game did, with the dodge of Unreal Tournament. Not balanced.", s == true) { mischt = false; l.e.setze(original: true) }
+                wahlkarte("Your own mix", "You choose speed, knockback and health yourself.", s == nil) { mischt = true }
+            }.fixedSize(horizontal: false, vertical: true)
+            if s == nil { LazyVGrid(columns: breit, alignment: .leading, spacing: 14) { ausgleich } }
+        }
     }
     @ViewBuilder private var ausgleich: some View {
             regel("Speed", l.e.echtesTempo ? "Every era moves as in the original." : "All eras are about equally fast.") {

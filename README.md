@@ -367,17 +367,41 @@ And Aliens versus Predator:
 | Plasma Caster | charged shot that explodes |
 | Pulse Rifle (Marine) | grenade |
 
-In Half-Life, the Glock fires faster, the MP5 launches a grenade, the shotgun fires both barrels and the Crossbow has its scope. In SiN and Deus Ex, the Sniper Rifle has its scope. In Blood, the Sawed-off fires both barrels.
+And the first Blood:
+
+| Weapon | Secondary fire |
+|---|---|
+| Flare Pistol | starburst: one flare that splits into eight |
+| Sawed-off Shotgun | both barrels |
+| Tommy Gun | sweeps from side to side |
+| Napalm Launcher | bouncing fireball that splits twice |
+| Aerosol Can | throws the can, it explodes |
+| Tesla Cannon | ball lightning that explodes |
+| Voodoo Doll | hurts every enemy in view; with **Original** it takes all your pins |
+
+And Half-Life:
+
+| Weapon | Secondary fire |
+|---|---|
+| Glock | faster, less accurate |
+| .357 Magnum | zoom |
+| MP5 | grenade |
+| Shotgun | both barrels |
+| Crossbow | scope |
+| Tau Cannon | hold to charge a stronger beam; with **Original** it kicks you back |
+| Hivehand | faster hornets that fly straight, only with **Original** |
+
+In SiN and Deus Ex, the Sniper Rifle has its scope, in Enemy Territory the sniper rifle and the FG42.
 
 ### Original
 
-**Like the originals** at the top of **Rules** sets weapons, speed, knockback, health and armour to the originals in one go, **Balanced** next to it goes back. Change one of the four and the launcher calls it your own mix. That is the way to get the dodge of Unreal Tournament and all the sniper scopes.
+**Rules** asks two things. **Weapons** picks the guns, and with **Original** you get the head shots and the values of each game. **Speed, knockback and health** is either **Balanced** or **Like the originals**, which also brings the dodge of Unreal Tournament. **Your own mix** opens the three settings one by one.
 
 Switch **Weapons** to **Original** and every era fights with the damage, fire rate, ammo and splash of its own deathmatch. You start with what your game gave you: fist and pistol in Doom II, axe and shotgun in Quake, only the blaster in Quake II, gauntlet and machine gun in Quake III, Impact Hammer and Enforcer in Unreal Tournament, only the War Blade in Turok 2, only the Gauntlets in Hexen II, knife, pistol, submachine gun and grenades in Enemy Territory, Bat'leth and phaser in Elite Force II, only the pitchfork in Blood, crowbar and Glock in Half-Life, only the Dispersion Pistol in Unreal, knife and Beretta in Blood II, Wrist Blades and Plasma Pistol for the Predator, Cudgel and Pistol for the Marine in Aliens versus Predator, fists and Magnum in SiN, Dragon's Tooth and Pistol in Deus Ex. Everything else lies on the map, and one pickup is a different weapon for each era. A box of bullets, for example, is the chaingun for a Doom player who does not have one yet. If you change your era, your finds come along as the matching weapons of the new one.
 
 Play a Doom II map in **Stay in Era** with only Doom II players and it works as in Doom II's altdeath: the shotgun and the Super Shotgun are separate finds, a single rocket is one rocket, the backpack doubles what you can carry, and everything comes back after 30 seconds. As soon as someone from another era joins, the shared rules above apply again.
 
-The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life the Tau Cannon does not charge up and a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, in Aliens versus Predator damage is halved because everyone here has 100 health and the Predator there had 450, only the Speargun is scaled exactly, the energy does not recharge, the disc does not come back and there is no cloak and no thermal vision, the Smartgun does not aim by itself, the Minigun deals less than in the original because no weapon here fires 100 shots a second, the grenades of the Pulse Rifle cost bullets, in SiN all damage and fire rates are estimates, the grenades of the HV Gun are a weapon of their own and the Spider Mines do not crawl, in Deus Ex a hit counts the same everywhere on the body, there are no augmentations and no skills, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
+The eras are not balanced here: a Doom II rocket hits much harder than one from Quake III. **Weapons and speed** on the start page compares the running speed and the weapons of all eras and names the most unfair match-up. Unreal Tournament uses its hardcore setting (damage times 1.5), as its tournament did. Some things are simplified: damage over distance falls off in a straight line, the Impact Hammer and the Shield Gun do not charge up, Hexen II has no levels and no Tome of Power, in Blood the Voodoo Doll does not aim by itself and there is one kind of armour instead of three, in Half-Life a magazine is reloaded only when it is empty, in Turok 2 the values of the Shredder, PFM Layer and Flamethrower are estimates, in Aliens versus Predator damage is halved because everyone here has 100 health and the Predator there had 450, only the Speargun is scaled exactly, the energy does not recharge, the disc does not come back and there is no cloak and no thermal vision, the Smartgun does not aim by itself, the Minigun deals less than in the original because no weapon here fires 100 shots a second, the grenades of the Pulse Rifle cost bullets, in SiN all damage and fire rates are estimates, the grenades of the HV Gun are a weapon of their own and the Spider Mines do not crawl, in Deus Ex a hit counts the same everywhere on the body, there are no augmentations and no skills, and in Enemy Territory there are no classes or objectives, and the Panzerfaust and mortar fire without the delay.
 
 Bullets also spread as in each game. In Doom II they stray only sideways, and the first shot of the pistol and the first two of the chaingun go exactly where you aim, so short bursts pay off. The AutoMag, the Enforcers and the UT2004 Assault Rifle get worse the longer you hold the button, in the case of the AutoMag and the Enforcers only with the secondary fire. In Enemy Territory turning quickly, firing and jumping spoil your aim, holding still and ducking bring it back. Quake III is unchanged, and Turok 2 uses the same spread because its real values are not known. The kick of Quake II's machine gun is left out.
 

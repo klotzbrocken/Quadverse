@@ -1302,6 +1302,15 @@ int Era_BotAlt( const playerState_t *ps, int dist ) {
 	if ( weapon == WP_SHOTGUN && ( era == ERA_HL || era == ERA_BLOOD || era == ERA_B2 ) ) {
 		return dist < 300 ? 2 : 0;	// beide Läufe
 	}
+	if ( era == ERA_BLOOD && ( weapon == WP_MACHINEGUN || weapon == WP_RAILGUN ) ) {
+		return weapon == WP_MACHINEGUN && dist < 200;	// der Schwenk trifft nur nah, die Puppe wäre danach leer
+	}
+	if ( era == ERA_HL && weapon == WP_BFG ) {
+		return 0;	// der Rückstoß würfe sie in Abgründe
+	}
+	if ( era == ERA_BLOOD && ( weapon == WP_PLASMAGUN || weapon == WP_LIGHTNING ) ) {
+		return dist > 220 && dist < 600;	// explodiert
+	}
 	if ( BG_EraBomb( weapon, era ) || weapon == WP_ROCKET_LAUNCHER || weapon == WP_GRENADE_LAUNCHER || weapon == WP_BFG
 		|| ( weapon == WP_SHOTGUN && UNREAL( era ) )	// Flak-Schale
 		|| ( weapon == WP_MACHINEGUN && ( era == ERA_HL || era == ERA_B2 || era == ERA_AVP ) )	// Granate

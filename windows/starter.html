@@ -354,13 +354,11 @@ function bots() {
       liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...nachJahr((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
       wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.')]
 }
+let mischt = false   // die einzelnen Regeln stehen nur da, wenn jemand sie mischen will
 function regeln() {
-  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), echt = e.echtesTempo + e.echterRueckstoss + e.echteHeilung, stil = w0 === 2 && echt === 3 ? 1 : w0 === 0 && !echt ? 0 : 2, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))'
-  const stile = an => setze({ instagib: false, raketen: false, original: an, arsenal: false, echtesTempo: an, echterRueckstoss: an, echteHeilung: an }), grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
+  const ueb = e.spielart === 0, w0 = waffen(), eins = einsGegenEins(), gleich = e.echtesTempo === e.echterRueckstoss && (w0 > 2 || e.echteHeilung === e.echtesTempo), stil = mischt || !gleich ? 2 : +e.echtesTempo, bo = [[false, 'Balanced'], [true, 'Original']], breit = 'grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))'
+  const stile = an => { mischt = false; setze({ echtesTempo: an, echterRueckstoss: an, echteHeilung: an }) }, grenze = (id, t, z, einheit, jetzt, tu) => liste(id, t, [...z.map(n => [n, n + ' ' + einheit]), [0, 'No limit']], jetzt, tu)
   return [
-    h('section', {}, titel('Style', stil === 2 ? 'Your own mix. Pick one of these to start over.' : 'Sets weapons, speed, knockback, health and armour in one go.'), h('div', { class: 'karten', style: breit },
-      kachel('stilFair', '', stil === 0, () => stile(false), {}, h('b', {}, 'Balanced'), h('span', {}, 'Five fair weapons, and all eras are about equally fast.')),
-      kachel('wieOriginal', '', stil === 1, () => stile(true), {}, h('b', {}, 'Like the originals'), h('span', {}, 'Only then do the eras differ as much as the games did, with the dodge of Unreal Tournament and all sniper scopes. Not balanced.')))),
     h('section', {}, titel('Weapons', '', knopf('zuAeren2', 'Compare the eras', () => geh('aeren'), { class: 'link' })), h('div', { class: 'karten', style: breit }, WAFFEN.map(([t, d], w) => (w < 3 || e.spielart < 6) && kachel('waffen' + w, '', w0 === w, () => setze({ instagib: w === 4, raketen: w === 3, original: w === 2, arsenal: w === 1 }), {}, h('b', {}, t), h('span', {}, d))))),
     h('section', {}, titel('Match', ''), h('div', { class: 'regeln' },
       ctf() ? zeile('Capture limit', 'The first team to get there wins.', grenze('tore', 'Capture limit', [3, 5, 8, 10], 'captures', e.eroberungen, w => setze({ eroberungen: w })))
@@ -371,7 +369,11 @@ function regeln() {
       e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
       w0 === 3 && zeile('One on one', 'Two play, the others watch and wait. The winner stays.' + (e.spielart === 1 ? '' : ' Changes the game mode to Stay in Era.'), schalter('einzeln', 'One on one', eins, w => { if (w) spielartWahl(1); setze({ einzeln: w }) })),
       (w0 === 0 || w0 === 2) && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', schalter('bleiben', 'Weapon stay', e.waffenBleiben, w => setze({ waffenBleiben: w }))))),
-    h('section', {}, titel('Balanced or original', ''), h('div', { class: 'regeln' },
+    h('section', {}, titel('Speed, knockback and health', ''), h('div', { class: 'karten', style: breit },
+      kachel('stilFair', '', stil === 0, () => stile(false), {}, h('b', {}, 'Balanced'), h('span', {}, 'All eras are about equally fast. Knockback, health and armour as in Quake III.')),
+      kachel('wieOriginal', '', stil === 1, () => stile(true), {}, h('b', {}, 'Like the originals'), h('span', {}, 'Every era runs, pushes and heals as its game did, with the dodge of Unreal Tournament. Not balanced.')),
+      kachel('eigeneMischung', '', stil === 2, () => { mischt = true; setze({}) }, {}, h('b', {}, 'Your own mix'), h('span', {}, 'You choose speed, knockback and health yourself.'))),
+      stil === 2 && h('div', { class: 'regeln', style: 'margin-top:14px' },
       zeile('Speed', e.echtesTempo ? 'Every era moves as in the original.' : 'All eras are about equally fast.', wahl('Speed', 'tempo', bo, e.echtesTempo, w => setze({ echtesTempo: w }))),
       zeile('Knockback', e.echterRueckstoss ? 'Every hit pushes as in the game of the shooter. Doom II and Duke Nukem 3D have no rocket jump.' : 'Every hit pushes as in Quake III.', wahl('Knockback', 'stoss', bo, e.echterRueckstoss, w => setze({ echterRueckstoss: w }))),
       w0 < 3 && zeile('Health and armour', e.echteHeilung ? 'Healing, limits and armour of each original. Only Quake III starts with 125 health, all others with 100.' : 'Quake III rules for everyone. You start with 125 health.', wahl('Health and armour', 'heilung', bo, e.echteHeilung, w => setze({ echteHeilung: w })))))]

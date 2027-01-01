@@ -150,7 +150,7 @@ int BG_EraPause( int weapon, int era, int ammo ) {
 
 // Nur mit allen Waffen (g_arsenal). NULL: Die Waffe hat keines. Der Schaden je Sekunde steht in g_weapon.c und bleibt bei dem des ersten Feuers.
 const eraAlt_t *BG_EraAlt( int weapon, int era ) {
-	static const eraAlt_t	alt[14][WP_NUM_WEAPONS] = {
+	static const eraAlt_t	alt[16][WP_NUM_WEAPONS] = {
 		{	// Unreal Tournament
 			[WP_GAUNTLET] = { 250 }, [WP_ERA_SIDEARM] = { 190, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 100, 1 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 900, 1 }, [WP_ERA_EXTRA] = { 800, 1 },
@@ -166,9 +166,11 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 			[WP_GAUNTLET] = { 950 }, [WP_ERA_SIDEARM] = { 330, 5 }, [WP_MACHINEGUN] = { 750, 6 }, [WP_SHOTGUN] = { 750, 7 }, [WP_PLASMAGUN] = { 550, 5 }, [WP_ROCKET_LAUNCHER] = { 1500, 20 },
 			[WP_LIGHTNING] = { 50, 2 }, [WP_ERA_SHOTGUN] = { 1000, 20 }, [WP_ERA_EXTRA] = { 1000, 6 }, [WP_RAILGUN] = { 0 }, [WP_ERA_FOUR] = { 330, 12, 4, 625 }, [WP_ERA_FIVE] = { 250, 20 }
 		}, {	// Half-Life: Glock schnell, Granate der MP5, beide Läufe, Zielfernrohr der Armbrust. shortcut: Die Granaten der MP5 kosten Patronen, einen eigenen Vorrat haben sie nicht
-			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_RAILGUN] = { 0 }, [WP_ERA_FOUR] = { 700, 1 }	// noch ein Satchel, das erste Feuer zündet
-		}, {	// Blood: beide Läufe. Balanced verdoppelt mit dem Schaden auch den Abstand
-			[WP_SHOTGUN] = { 2000, 2 }, [WP_ERA_FIVE] = { 900, 1 }	// noch ein Bündel, das erste Feuer zündet
+			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_ERA_FOUR] = { 700, 1 },	// noch ein Satchel, das erste Feuer zündet
+			[WP_BFG] = { 500, 1, 5, 300 }	// shortcut: voll geladen schießt die Tau Cannon von selbst, im Original hielt man sie bis zu zehn Sekunden
+		}, {	// Blood: beide Läufe, Balanced verdoppelt mit dem Schaden auch den Abstand. Tommy Gun im Schwenk, Starburst, hüpfendes Napalm, Kugelblitz, geworfene Dose, Puppe gegen alle in Sicht
+			[WP_SHOTGUN] = { 2000, 2 }, [WP_ERA_FIVE] = { 900, 1 },	// noch ein Bündel, das erste Feuer zündet
+			[WP_MACHINEGUN] = { 100, 1 }, [WP_ERA_SIDEARM] = { 1600, 3 }, [WP_ROCKET_LAUNCHER] = { 1600, 3 }, [WP_PLASMAGUN] = { 800, 8 }, [WP_LIGHTNING] = { 1000, 20 }, [WP_RAILGUN] = { 1500, 2 }
 		}, {	// Unreal: Dispersion Pistol lädt auf, AutoMag quer gehalten, Stinger mit fünf Splittern, die Klinge des Razorjack folgt dem Blick
 			[WP_GAUNTLET] = { 600, 0, 5, 350 }, [WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 60, 1 }, [WP_SHOTGUN] = { 1000, 1 }, [WP_PLASMAGUN] = { 800, 5 },
 			[WP_GRENADE_LAUNCHER] = { 800, 1, 5, 300 }, [WP_ROCKET_LAUNCHER] = { 500, 1, 6, 700 }, [WP_ERA_SHOTGUN] = { 700, 1 }, [WP_ERA_EXTRA] = { 700, 1 },
@@ -189,12 +191,20 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 			[WP_MACHINEGUN] = { 1000, 15 }
 		}, {
 			[WP_MACHINEGUN] = { 1000, 20 }
+		}, {	// Half-Life mit Takt und Kosten des Originals, samt den schnellen Hornissen
+			[WP_ERA_SIDEARM] = { 200, 1 }, [WP_MACHINEGUN] = { 1000, 15 }, [WP_SHOTGUN] = { 1500, 2 }, [WP_ERA_FOUR] = { 700, 1 }, [WP_PLASMAGUN] = { 100, 1 }, [WP_BFG] = { 500, 3, 5, 300 }
+		}, {	// Blood ebenso. Die Schrotflinte: ein Schuss und das Nachladen. Die Puppe verbraucht alles, siehe FireAltBlood
+			[WP_SHOTGUN] = { 916, 2 }, [WP_ERA_FIVE] = { 900, 1 },
+			[WP_MACHINEGUN] = { 67, 1 }, [WP_ERA_SIDEARM] = { 533, 8 }, [WP_ROCKET_LAUNCHER] = { 1000, 12 }, [WP_PLASMAGUN] = { 800, 35 }, [WP_LIGHTNING] = { 1000, 80 }, [WP_RAILGUN] = { 1500, 1 }
 		}
 	};
-	static const eraAlt_t	barrels = { 916, 2 };	// im Original: ein Schuss und das Nachladen
+	static const eraAlt_t	scope = { 0 };
 	const int				row = IS_MARINE( era ) ? 12 : 9;
 
 	era = BG_Era( era );
+	if ( SCOPED( weapon, era ) && bg_arsenal && ( BG_EraWeapons( era ) & 1 << weapon ) ) {
+		return &scope;
+	}
 	if ( era == ERA_EF ) {
 		return bg_arsenal && ( alt[2][weapon].time || weapon == WP_RAILGUN ) ? &alt[bg_arsenal == ORIGINAL ? 3 : 2][weapon] : NULL;
 	}
@@ -211,10 +221,9 @@ const eraAlt_t *BG_EraAlt( int weapon, int era ) {
 		return bg_arsenal && ( weapon == WP_RAILGUN || weapon == WP_ERA_FOUR ) ? &alt[11][weapon] : NULL;
 	}
 	if ( era == ERA_HL || era == ERA_BLOOD ) {
-		if ( !bg_arsenal || !( alt[era == ERA_HL ? 4 : 5][weapon].time || ( era == ERA_HL && weapon == WP_RAILGUN ) ) ) {
-			return NULL;
-		}
-		return era == ERA_HL ? &alt[4][weapon] : bg_arsenal == ORIGINAL && weapon == WP_SHOTGUN ? &barrels : &alt[5][weapon];
+		const eraAlt_t	*a = &alt[( bg_arsenal == ORIGINAL ? 14 : 4 ) + ( era == ERA_BLOOD )][weapon];
+
+		return bg_arsenal && a->time ? a : NULL;
 	}
 	return ( UNREAL( era ) || ( era == ERA_ET && weapon == WP_RAILGUN ) ) && bg_arsenal && ( BG_EraWeapons( era ) & 1 << weapon ) ? &alt[era == ERA_U1 ? 6 : era == ERA_U4][weapon] : NULL;
 }
@@ -614,7 +623,7 @@ const eraOrig_t *BG_EraOrig( int weapon, int era ) {
 			[WP_GRENADE_LAUNCHER] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 }, [WP_LIGHTNING] = { 4, 4, 1, 0, 0, 0, 50, 0, 0, 80, 80, 480 }, [WP_BFG] = { 40, 40, 1, 0, 30, 60, 542, 0, 0, 35, 10, 100 },
 			[WP_RAILGUN] = { 9, 34, 1, 0, 0, 0, 708, 0, 0, 100, 25, 100 }, [WP_ERA_FOUR] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 }, [WP_ERA_FIVE] = { 120, 120, 1, 0, 120, 180, 708, 0, 0, 5, 5, 50 } },
 		// Half-Life: Werte des Mehrspielers aus dem SDK. Die Pause ist das Nachladen, es kommt von selbst, wenn das Magazin leer ist.
-		// shortcut: keine halb leeren Magazine, die Schrotflinte lädt alle Patronen auf einmal, die Tau Cannon lädt nicht auf. Die Armbrust schießt wie durch ihr Zielfernrohr. Geschätzt: Tempo der Rakete
+		// shortcut: keine halb leeren Magazine, die Schrotflinte lädt alle Patronen auf einmal. Die Armbrust schießt wie durch ihr Zielfernrohr. Geschätzt: Tempo der Rakete
 		[ERA_HL] = {
 			[WP_GAUNTLET] = { 25, 25, 1, 0, 0, 0, 500, .start = -1 }, [WP_ERA_SIDEARM] = { 12, 12, 1, 0, 0, 0, 300, 17, 1500, 17, 17, 250, 85 }, [WP_MACHINEGUN] = { 12, 12, 1, 0, 0, 0, 100, 50, 1500, 25, 50, 250 },
 			[WP_SHOTGUN] = { 20, 20, 1, 4, 0, 0, 750, 8, 3000, 12, 12, 125 }, [WP_PLASMAGUN] = { 10, 10, 1, 0, 0, 0, 250, 0, 0, 8, 8, 8 }, [WP_ROCKET_LAUNCHER] = { 120, 120, 1, 0, 120, 300, 1500, 1, 2000, 2, 2, 5 },

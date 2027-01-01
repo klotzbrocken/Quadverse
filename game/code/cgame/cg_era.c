@@ -2585,7 +2585,19 @@ static void BloodMissile( centity_t *cent, const vec3_t at, int slot ) {
 		{ "TNTBABCD", 90 }, { "LEEBAB", 80, 0.6f, 1, 0.4f }, { "FLARABCDEF", 60, 1, 0.4f, 0.3f }, { "FLARABCDEF", 60, 1, 0.4f, 0.3f } };
 	const entityState_t	*es = &cent->currentState;
 	const char			*seq = shots[slot].seq;
+	const qboolean		ball = slot == 3 && es->frame == 1;
 
+	if ( slot == 5 && es->EF_LOOK == 1 ) {	// die geworfene Spraydose
+		Sprite( "bl/s618", at, qfalse, NULL, 0 );
+		return;
+	}
+	if ( slot == 5 && es->EF_LOOK == 2 ) {	// Napalm
+		slot = 4;
+		seq = shots[4].seq;
+	}
+	if ( ball ) {	// der Kugelblitz ist dreimal so groß
+		spriteSize = 3;
+	}
 	if ( slot == 5 ) {
 		trap_S_AddLoopingSound( es->number, cent->lerpOrigin, es->pos.trDelta, Snd( "bl/snd/fuse" ) );
 	} else {
@@ -2595,6 +2607,7 @@ static void BloodMissile( centity_t *cent, const vec3_t at, int slot ) {
 		Trail( cent, at, ERA_Q1, qfalse );
 	}
 	Sprite( va( "bl/%.4s%c0", seq, seq[4 + ( es->pos.trType == TR_STATIONARY ? 0 : cg.time / shots[slot].ms ) % ( strlen( seq ) - 4 )] ), at, slot != 5, NULL, 0 );
+	spriteSize = 1;
 }
 
 // Geschosse aus Hexen II, je Waffe ein eigenes Modell
@@ -3947,6 +3960,10 @@ qboolean CG_EraFireSound( centity_t *cent ) {
 	if ( era == ERA_SIN && weapon == WP_GAUNTLET && rand() & 1 ) {
 		snd = va( "%salt", snd );
 	}
+	if ( era == ERA_BLOOD && alt && weapon == WP_LIGHTNING ) {	// die Dose fliegt
+		snd = "bl/snd/toss";
+		weapon = WP_GRENADE_LAUNCHER;
+	}
 	if ( era == ERA_HL && ( weapon == WP_MACHINEGUN || weapon == WP_SHOTGUN ) && ( alt || ( weapon == WP_MACHINEGUN && rand() & 1 ) ) ) {
 		snd = va( "%s%s", snd, alt ? "alt" : "2" );
 	}
@@ -4959,6 +4976,12 @@ void CG_EraLoad( int num ) {
 		return;
 	}
 
+	if ( era == ERA_HL && HasEra( era ) ) {	// die Tau Cannon läuft an
+		if ( first ) {
+			trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( "hl/snd/spin" ) );
+		}
+		return;
+	}
 	if ( era == ERA_U1 && cg_entities[num].currentState.weapon == WP_GAUNTLET ) {
 		trap_S_StartSound( NULL, num, CHAN_ITEM, Snd( "u1/snd/hammeralt" ) );
 		return;
@@ -7527,6 +7550,9 @@ void CG_EraFrame( void ) {
 		}
 	} else if ( !down ) {
 		zoom = -fabs( zoom );	// losgelassen: Die Vergrößerung bleibt
+	}
+	if ( scope && era == ERA_HL && ps->weapon == WP_ERA_EXTRA ) {	// die Magnum zoomte nur halb so weit wie die Armbrust, von 90 auf 40 Grad
+		cg.scopeFov = cg_fov.value * 4 / 9;
 	}
 	if ( scope && UNREAL( era ) ) {
 		if ( down && zoom >= 0 ) {

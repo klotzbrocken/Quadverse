@@ -859,7 +859,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	EyeMuzzle( ent );
 	combo = NULL;
-	damage = ( s_alt ? Alt( 75, 60 ) : Hurt( ent, beam ? ent->s.weapon == WP_PLASMAGUN ? 32 : ent->s.weapon == WP_ERA_SHOTGUN ? 12 : 40 : ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) ) * s_quadFactor;	// UT shock rifle
+	damage = ( s_alt ? BG_Era( ent->client->ps.generic1 ) == ERA_HL ? 40 * MAX( 1, s_alt - 1 ) : Alt( 75, 60 ) : Hurt( ent, beam ? ent->s.weapon == WP_PLASMAGUN ? 32 : ent->s.weapon == WP_ERA_SHOTGUN ? 12 : 40 : ent->s.weapon == WP_ERA_EXTRA ? 40 : 100 ) ) * s_quadFactor;	// UT shock rifle
 
 	VectorMA (muzzle, 8192, forward, end);
 	if ( ent->s.weapon == WP_ERA_EXTRA && !beam ) {
@@ -1517,6 +1517,120 @@ static void FireAltB2( gentity_t *ent ) {
 	}
 }
 
+// Feuert aus dem Flug weiter: von dort in diese Richtung, mit dem Schaden des Geschosses, das sich teilt
+static void FromMissile( gentity_t *m, const vec3_t dir ) {
+	s_alt = 1;		// keine Werte des ersten Feuers
+	s_quadFactor = 1;	// steckt schon im Schaden
+	VectorCopy( m->r.currentOrigin, muzzle );
+	VectorCopy( dir, forward );
+}
+
+// Starburst: Die Leuchtkugel zerspringt nach einer Viertelsekunde in acht
+static void StarBurst( gentity_t *m ) {
+	vec3_t		dir, side, up, d;
+	gentity_t	*b;
+	int			i;
+
+	VectorNormalize2( m->s.pos.trDelta, dir );
+	PerpendicularVector( side, dir );
+	CrossProduct( dir, side, up );
+	for ( i = 0 ; i < 8 ; i++ ) {
+		VectorMA( dir, 0.12f * cos( i * M_PI / 4 ), side, d );
+		VectorMA( d, 0.12f * sin( i * M_PI / 4 ), up, d );
+		VectorNormalize( d );
+		FromMissile( m, d );
+		b = EraBolt( m->parent, WP_ERA_SIDEARM, 0, MOD_PLASMA );
+		b->s.generic1 = m->s.generic1;
+		b->damage = m->damage;
+	}
+	G_FreeEntity( m );
+}
+
+// Napalm aus Blood: Jede Explosion wirft zwei neue Kugeln hoch. shortcut: dreimal, also sieben Explosionen, im Original teilt sich die Munition bis zum letzten Schuss
+static void NapalmSplit( gentity_t *m ) {
+	vec3_t		d;
+	gentity_t	*b;
+	int			i;
+
+	for ( i = 0 ; i < 2 && m->timestamp > 0 ; i++ ) {
+		VectorSet( d, crandom(), crandom(), 1.2f );
+		VectorNormalize( d );
+		FromMissile( m, d );
+		b = Shell( m->parent, d, 260, m->damage, m->splashRadius, qtrue );
+		b->s.generic1 = m->s.generic1;
+		b->s.EF_LOOK = 2;
+		b->timestamp = m->timestamp - 1;
+		b->think = NapalmSplit;
+		b->nextthink = level.time + 600 + 100 * i;
+	}
+	G_ExplodeMissile( m );
+}
+
+// Zweitfeuer aus Blood, Längen durch 16. Geschätzt: Schaden von Starburst, Napalm und Kugelblitz.
+// shortcut: Dynamit und Life Leech haben keins, der Life Leech wurde dort zum selbst schießenden Wächter
+static void FireAltBlood( gentity_t *ent ) {
+	gentity_t	*m, *t;
+	vec3_t		d;
+	float		dist;
+	trace_t		tr;
+	int			i, *ammo = &ent->client->ps.ammo[WP_RAILGUN];
+
+	switch ( ent->s.weapon ) {
+	case WP_MACHINEGUN:	// schwenkt in 15 Schüssen knapp zehn Grad nach beiden Seiten
+		VectorMA( forward, 0.0246f * ( level.time / MAX( 1, BG_EraAlt( WP_MACHINEGUN, ERA_BLOOD )->time ) % 15 - 7 ), right, forward );
+		VectorNormalize( forward );
+		Bullet_Fire( ent, 200, Alt( MACHINEGUN_DAMAGE, 12 ), MOD_MACHINEGUN );
+		break;
+	case WP_ERA_SIDEARM:
+		m = EraBolt( ent, WP_ERA_SIDEARM, 20, MOD_PLASMA );
+		m->think = StarBurst;
+		m->nextthink = level.time + 250;
+		break;
+	case WP_ROCKET_LAUNCHER:
+		m = Shell( ent, forward, 600, Alt( 40, 50 ), Alt( 110, 150 ), qtrue );
+		m->s.EF_LOOK = 2;
+		m->timestamp = 2;
+		m->think = NapalmSplit;
+		m->nextthink = level.time + 900;
+		break;
+	case WP_PLASMAGUN:
+		m = EraBolt( ent, WP_PLASMAGUN, Alt( 90, 120 ), MOD_PLASMA );
+		m->s.frame = 1;
+		m->splashDamage = m->damage;
+		m->splashRadius = 150;
+		break;
+	case WP_LIGHTNING:
+		m = Shell( ent, forward, 700, 100, Alt( 120, 150 ), qfalse );
+		m->s.EF_LOOK = 1;
+		m->count = WP_GRENADE_LAUNCHER;
+		break;
+	case WP_RAILGUN:	// alle in Sicht. Im Original wird mit der Entfernung schwächer, was die Puppe noch hergibt, und danach ist sie leer
+		for ( i = 0 ; i < level.maxclients ; i++ ) {
+			t = &g_entities[i];
+			if ( t == ent || !t->inuse || !t->r.linked || !t->takedamage || t->health <= 0 ) {
+				continue;
+			}
+			VectorSubtract( t->r.currentOrigin, muzzle, d );
+			dist = VectorNormalize( d );
+			if ( dist >= 3200 || DotProduct( d, forward ) < 0.8f ) {
+				continue;
+			}
+			trap_Trace( &tr, muzzle, NULL, NULL, t->r.currentOrigin, ent->s.number, CONTENTS_SOLID );
+			if ( tr.fraction < 1 ) {
+				continue;
+			}
+			if ( LogAccuracyHit( t, ent ) ) {
+				COUNT_HITS( ent->client, WP_RAILGUN, 1 );
+			}
+			G_Damage( t, ent, ent, d, t->r.currentOrigin, Alt( 60, 2 * ( *ammo + 1 ) * ( 1 - dist / 3200 ) ) * s_quadFactor, 0, MOD_RAILGUN );
+		}
+		if ( bg_arsenal == ORIGINAL && *ammo > 0 ) {
+			*ammo = 0;
+		}
+		break;
+	}
+}
+
 static void FireAlt( gentity_t *ent ) {
 	int			era = BG_Era( ent->client->ps.generic1 ), n = s_alt - 1, i;
 	gentity_t	*m;
@@ -1535,8 +1649,19 @@ static void FireAlt( gentity_t *ent ) {
 			s_alt = 0;		// jeder mit dem Schaden des ersten Feuers
 			weapon_supershotgun_fire( ent );
 			weapon_supershotgun_fire( ent );
+		} else if ( era == ERA_BLOOD ) {
+			FireAltBlood( ent );
 		} else if ( ent->s.weapon == WP_MACHINEGUN ) {
 			Shell( ent, forward, 800, 100, Alt( 130, 250 ), qfalse );
+		} else if ( ent->s.weapon == WP_PLASMAGUN ) {	// schnelle Hornissen, die geradeaus fliegen
+			m = EraBolt( ent, WP_PLASMAGUN, 10, MOD_PLASMA );
+			VectorScale( forward, 1200, m->s.pos.trDelta );
+			SnapVector( m->s.pos.trDelta );
+		} else if ( ent->s.weapon == WP_BFG ) {	// Tau Cannon, geladen. Im Original stößt sie den Schützen zurück
+			weapon_railgun_fire( ent );
+			if ( bg_arsenal == ORIGINAL ) {
+				VectorMA( ent->client->ps.velocity, -200 * n, forward, ent->client->ps.velocity );
+			}
 		} else {
 			Bullet_Fire( ent, 700, Alt( 9, 12 ), MOD_MACHINEGUN );
 		}
