@@ -50,6 +50,7 @@ vmCvar_t	g_rocketArena;
 vmCvar_t	g_eraDuel;
 vmCvar_t	g_weaponStay;
 vmCvar_t	g_doomStrict;
+vmCvar_t	g_eraReturn;
 vmCvar_t	g_eraZones;
 vmCvar_t	g_arsenal;
 vmCvar_t	g_eraKnockback;
@@ -168,6 +169,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_eraZones, "g_eraZones", "0", CVAR_LATCH, 0, qfalse  },	// eras at once in multiverse, up to 4, 0 picks by the size of the map
 	{ &g_weaponStay, "g_weaponStay", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },
 	{ &g_doomStrict, "g_doomStrict", "0", CVAR_LATCH, 0, qfalse  },	// see bg_pureDoom
+	{ &g_eraReturn, "g_eraReturn", "0", CVAR_LATCH, 0, qfalse  },	// a duel in Stay in Era has a second half with swapped eras
 	{ &g_rocketArena, "g_rocketArena", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// 1 rockets only, no items, no self damage, 2 instagib
 	{ &g_eraDuel, "g_eraDuel", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	// two play, the others wait, the winner stays. Only with g_eraMode 1
 	{ &g_eraStep, "g_eraStep", "0", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },

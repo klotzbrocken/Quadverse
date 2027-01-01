@@ -3593,6 +3593,29 @@ int BotEnemyCubeCarrierVisible(bot_state_t *bs) {
 
 /*
 ==================
+BotCatchSight
+
+Quadverse: 0 at skill 5 to 1 at skill 1. The bots of Quake 3 think before they shoot at their first opponent, but not when they turn to
+the next one or when one comes back into view. The weaker, the longer they take for that
+==================
+*/
+#define BOT_SLOW(bs)	((5 - Com_Clamp(1, 5, (bs)->settings.skill)) / 4)
+#define BOT_LATE	1.0f	// seconds at skill 1
+#define BOT_MISS	2.5f	// so much more the hand is off at skill 1
+
+static void BotCatchSight(bot_state_t *bs) {
+	float ready;
+
+	if (bs->enemyseen != bs->enemy || bs->enemyseen_time < FloatTime() - 0.5 || bs->enemyseen_time > FloatTime()) {
+		ready = FloatTime() + BOT_LATE * BOT_SLOW(bs) - trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_REACTIONTIME, 0, 1);
+		if (bs->enemysight_time < ready) bs->enemysight_time = ready;
+	}
+	bs->enemyseen = bs->enemy;
+	bs->enemyseen_time = FloatTime();
+}
+
+/*
+==================
 BotAimDrift
 
 Quadverse: a hand on the mouse is off for a moment and corrects itself. It does not tremble anew ten times a second.
@@ -3769,6 +3792,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	enemyvisible = BotEntityVisible(bs->entitynum, bs->eye, bs->viewangles, 360, bs->enemy);
 	//if the enemy is visible
 	if (enemyvisible) {
+		BotCatchSight(bs);
 		//
 		VectorCopy(entinfo.origin, bestorigin);
 		bestorigin[2] += 8;
@@ -3932,6 +3956,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	vectoangles(dir, angles);
 	AngleVectors(angles, NULL, right, up);
 	f = 20 / dist + (aim_accuracy < 0.8 ? AIM_DRIFT(aim_skill) : 0);
+	f *= 1 + BOT_MISS * BOT_SLOW(bs);
 	if (gametype == GT_CTF) f *= CTF_AIM_ERROR;
 	VectorMA(dir, f * drift * bs->aimdrift[0], right, dir);
 	VectorMA(dir, f * 0.6 * drift * bs->aimdrift[1], up, dir);

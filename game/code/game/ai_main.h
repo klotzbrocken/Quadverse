@@ -210,6 +210,7 @@ typedef struct bot_state_s
 	float noise_time;								//time the bot reacts to it
 	float noisechase_time;							//time the bot may go after a noise again
 	float aimdrift[2], aimdrift_goal[2];			//Quadverse: how far the hand is off, to the side and up, and where it drifts to
+	float enemyseen_time; int enemyseen;			//Quadverse: when this enemy was last in view, see BotCatchSight
 	float aimdrift_time;							//time the hand corrects itself
 	bot_goal_t walkgoal; float walkgoal_time;			//Quadverse: where it is running and when that was decided
 	vec3_t toolaim; bot_goal_t toolgoal; int toolaim_time;				//turns its view there before it throws hook or disc, gives up after this

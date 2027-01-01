@@ -1138,17 +1138,15 @@ BotScheduleBotThink
 ==================
 */
 void BotScheduleBotThink(void) {
-	int i, botnum;
-
-	botnum = 0;
+	int i;
 
 	for( i = 0; i < MAX_CLIENTS; i++ ) {
 		if( !botstates[i] || !botstates[i]->inuse ) {
 			continue;
 		}
-		//initialize the bot think residual time
-		botstates[i]->botthink_residual = bot_thinktime.integer * botnum / numbots;
-		botnum++;
+		//Quadverse: all in the same frame, right after the library has looked at everybody. They used to take turns, and whoever
+		//came later aimed at where the others had been. In a duel of equals the first seat won two out of three
+		botstates[i]->botthink_residual = 0;
 	}
 }
 

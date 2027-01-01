@@ -7,6 +7,7 @@
 #define ROUND_BONUS		3
 #define DUEL_ROUNDS		15
 #define DUEL_PAUSE		1500	// ms vom Tod bis zum nächsten Paar, kürzer als die Sperre vor dem Wiedereinstieg
+#define RETURN_PAUSE	4000	// ms zwischen Hinrunde und Rückspiel
 #define SLIP_PAUSE		400		// ms zwischen zwei Wechseln
 #define ZONE_LARGE		3400	// ab dieser Länge der Map sind drei Ären zugleich voreingestellt, sonst zwei
 #define ZONE_PAUSE		2000	// ms bis zum nächsten Wechsel, sonst flackert die Map im Kampf an der Grenze
@@ -24,6 +25,7 @@ static struct {
 	int				winner;
 	int				matchEnd;	// g_eraDuel: Ende der Partie, sie läuft über alle Duelle
 	int				turns;		// g_eraDuel: die nächste Nummer in der Schlange
+	int				before[MAX_CLIENTS];	// g_eraReturn: Punkte aus der Hinrunde
 	int				chaosTime;	// nächster Tausch in Absolute Chaos
 	qboolean		contested;	// waren in dieser Runde schon mindestens zwei Ären im Spiel?
 	char			published[MAX_INFO_STRING];
@@ -357,8 +359,14 @@ static void ResetItems( void ) {
 	}
 }
 
+// Zu zweit, jeder in seiner Ära: Nach der Hinrunde tauschen beide die Ären, am Ende zählt die Summe
+static qboolean Return( int players ) {
+	return g_eraReturn.integer && g_eraMode.integer == 1 && g_gametype.integer == GT_FFA && !Era_Duel() && players == 2;
+}
+
 static void StartRound( void ) {
-	int	i;
+	int	i, count[ERA_COUNT], other = -1;
+	qboolean	back = round_.round == 1 && Return( CountEras( count ) );
 
 	round_.phase = ROUND_COUNTDOWN;
 	round_.endTime = level.time + COUNTDOWN_TIME;
@@ -374,6 +382,15 @@ static void StartRound( void ) {
 		}
 		if ( c->pers.startEra >= 0 ) {
 			c->pers.era = c->pers.startEra;
+		}
+		round_.before[i] = Era_Score( c );
+		if ( back && other < 0 ) {
+			other = i;
+		} else if ( back ) {
+			int	era = c->pers.era;
+
+			c->pers.era = level.clients[other].pers.era;
+			level.clients[other].pers.era = level.clients[other].pers.bonusEra = era;
 		}
 		c->pers.bonusEra = c->pers.era;
 		c->eraHurtTime = 0;
@@ -632,7 +649,7 @@ static int ChaosRound( void ) {
 
 // Ende eines Deathmatchs (g_eraMode 1 bis 6): Fraglimit, oder Zeitlimit mit einem alleinigen Ersten. Capture the Flag: dasselbe mit den Flaggen der Teams
 static qboolean MatchDecided( void ) {
-	int	i, score, best = -9999, leaders = 0;
+	int	i, score, best = -9999, leaders = 0, leg = 0, count[ERA_COUNT];
 
 	if ( g_gametype.integer == GT_CTF ) {
 		best = MAX( level.teamScores[TEAM_RED], level.teamScores[TEAM_BLUE] );
@@ -649,6 +666,10 @@ static qboolean MatchDecided( void ) {
 			leaders = 0;
 		}
 		leaders += score == best;
+		leg = MAX( leg, score - round_.before[i] );
+	}
+	if ( Return( CountEras( count ) ) ) {	// die Hinrunde darf unentschieden enden, die Summe nicht
+		return ( ( g_fraglimit.integer > 0 && leg >= g_fraglimit.integer ) || ( round_.endTime && level.time >= round_.endTime ) ) && ( round_.round == 1 || leaders == 1 );
 	}
 	return ( g_fraglimit.integer > 0 && best >= g_fraglimit.integer )
 		|| ( round_.endTime && level.time >= round_.endTime && leaders == 1 );
@@ -704,7 +725,12 @@ void Era_RunFrame( void ) {
 		break;
 	case ROUND_FIGHT:
 		if ( g_eraMode.integer ) {
-			if ( MatchDecided() ) {
+			if ( MatchDecided() && round_.round == 1 && Return( players ) ) {
+				round_.phase = ROUND_RESULT;
+				round_.endTime = level.time + RETURN_PAUSE;
+				G_LogPrintf( "EraReturn:\n" );
+				trap_SendServerCommand( -1, "cp \"Return match\nYou swap eras, both scores count\n\"" );
+			} else if ( MatchDecided() ) {
 				LogExit( "Deathmatch decided." );
 			} else if ( Era_Duel() && DuelDecided() ) {
 				round_.phase = ROUND_RESULT;

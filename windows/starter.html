@@ -151,6 +151,13 @@ function botAeren() {
   const n = A.spiele.map((_, i) => da(i) ? (i === e.aera) + e.bots.filter(b => b.aera === i).length : Infinity)
   return e.bots.map(b => { if (b.aera != null) return b.aera; const i = n.indexOf(Math.min(...n)); n[i]++; return i })
 }
+/// Wie Einstellungen.rivale
+function rivale() {
+  const w = A.rivalen[e.map], N = A.spiele.length, quote = (w, b) => { const a = e.aera, k = Math.min(a, b), g = Math.max(a, b), q = a === b ? -1 : w[k * (2 * N - k - 1) / 2 + g - k - 1] ?? -1; return q < 0 ? null : a < b ? q : 100 - q }
+  if (!w || e.modus !== 'allein' || e.bots.length !== 1 || e.spielart !== 1 || waffen() !== 2 || !e.echtesTempo || !e.echterRueckstoss || !e.echteHeilung || e.waffenBleiben) return null
+  const fern = b => { const q = Object.values(A.rivalen).map(w => quote(w, b)).filter(q => q != null); return q.length ? Math.abs(Math.trunc(q.reduce((x, y) => x + y, 0) * 10 / q.length) - 500) : 100 }
+  return A.spiele.map((_, i) => ({ aera: i, quote: da(i) ? quote(w, i) : null })).filter(r => r.quote != null).sort((x, y) => Math.abs(x.quote - 50) - Math.abs(y.quote - 50) || fern(x.aera) - fern(y.aera) || x.aera - y.aera)[0] ?? null
+}
 function partieHindernis(p) {
   const w = p.werte, welten = A.spiele.reduce((z, _, i) => z | (da(i) ? 1 << i : 0), 0)
   if (w.game !== 'quadverse') return `${p.adresse} is not a Quadverse game.`
@@ -345,14 +352,16 @@ function arenen() {
       (filterSpiel == null ? !sicht.length : !n(filterSpiel)) && h('p', { class: 'g' }, 'No arena fits. Switch the filter off to see all.')))
 }
 function bots() {
-  const aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) }), st = A.staerken.map((s, i) => [i + 1, s]), dick = 'font-size:22px;width:48px;padding:0'
+  const rv = rivale(), aeren = botAeren(), n = e.bots.length, tu = (i, neu) => setze({ bots: e.bots.map((b, k) => k === i ? { ...b, ...neu } : b) }), st = A.staerken.map((s, i) => [i + 1, s]), dick = 'font-size:22px;width:48px;padding:0'
   return [h('div', { class: 'filter', style: 'margin:0' },
       knopf('botWeg', '−', () => setze({ bots: e.bots.slice(0, -1) }), { 'aria-label': 'Remove a bot', disabled: n === 0, style: dick }), h('b', { style: 'font-size:20px;min-width:74px;text-align:center' }, n === 1 ? '1 bot' : n + ' bots'),
       knopf('botNeu', '+', () => setze({ bots: [...e.bots, { skill: e.bots.at(-1)?.skill ?? 3 }] }), { 'aria-label': 'Add a bot', disabled: n >= A.maxBots, style: dick }),
       n > 1 && h('span', { style: 'margin-left:auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center' }, 'Skill for all', wahl('Skill for all', 'alle', st, e.bots.every(b => b.skill === e.bots[0].skill) ? e.bots[0].skill : 0, w => setze({ bots: e.bots.map(b => ({ ...b, skill: w })) })))),
     n ? h('div', {}, e.bots.map((b, i) => h('div', { class: 'bot' }, h('b', {}, punkt(aeren[i]), A.botNamen[i]),
       liste('bAera' + i, 'Era of ' + A.botNamen[i], [[null, b.aera == null ? `Automatic (${spiel(aeren[i]).kurz})` : 'Automatic'], ...nachJahr((s, k) => [k, s.titel]).filter(([k]) => da(k) || k === b.aera)], b.aera ?? null, w => tu(i, { aera: w })),
-      wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.')]
+      wahl('Skill of ' + A.botNamen[i], `bSkill${i}-`, st, b.skill, w => tu(i, { skill: w }))))) : h('p', { class: 'g' }, 'You are on your own.'),
+    rv && h('div', { class: 'bot' }, h('span', { style: 'flex:1' }, h('b', {}, `${rv.quote >= 40 && rv.quote <= 60 ? 'Rival' : 'Challenge'}: ${spiel(rv.aera).titel}. `), `In measured duels ${spiel(e.aera).titel} won ${rv.quote} % on this map.`),
+      knopf('rival', 'Play against ' + spiel(rv.aera).kurz, () => tu(0, { aera: rv.aera }), { disabled: e.bots[0].aera === rv.aera }))]
 }
 let mischt = false   // die einzelnen Regeln stehen nur da, wenn jemand sie mischen will
 function regeln() {
@@ -369,6 +378,7 @@ function regeln() {
       e.spielart === 4 && zeile('Eras at a time', e.zonen === 0 ? 'Two eras at a time, three in the largest arenas.' : 'Every place moves on to another era after about three minutes.', liste('zonen', 'Eras at a time', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4']], e.zonen, w => setze({ zonen: w }))),
       w0 === 3 && zeile('One on one', 'Two play, the others watch and wait. The winner stays.' + (e.spielart === 1 ? '' : ' Changes the game mode to Stay in Era.'), schalter('einzeln', 'One on one', eins, w => { if (w) spielartWahl(1); setze({ einzeln: w }) })),
       (w0 === 0 || w0 === 2) && zeile('Weapon stay', e.waffenBleiben ? 'Weapons stay on the map. You can take each one once per life, ammo lies elsewhere.' : 'A weapon you take is gone for a few seconds.', schalter('bleiben', 'Weapon stay', e.waffenBleiben, w => setze({ waffenBleiben: w }))),
+      e.spielart === 1 && !eins && e.bots.length < 2 && zeile('Return match', 'With exactly two players a second half follows with swapped eras. Both scores count, each half has the full limits.', schalter('rueck', 'Return match', e.rueckspiel, w => setze({ rueckspiel: w }))),
       w0 === 2 && zeile('Strict Doom', 'No jumping, no looking up or down, every weapon aims up and down by itself. Only on the maps of Doom II, when everyone plays Doom II in Stay in Era.', schalter('streng', 'Strict Doom', e.strengesDoom, w => setze({ strengesDoom: w }))))),
     h('section', {}, titel('Speed, knockback and health', ''), h('div', { class: 'karten', style: breit },
       kachel('stilFair', '', stil === 0, () => stile(false), {}, h('b', {}, 'Balanced'), h('span', {}, 'All eras are about equally fast. Knockback, health and armour as in Quake III.')),

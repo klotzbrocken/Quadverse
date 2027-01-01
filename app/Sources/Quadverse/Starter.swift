@@ -437,6 +437,14 @@ struct StarterView: View {
             }.controlSize(.large)
             if n == 0 { Text("You are on your own.").foregroundStyle(.secondary) }
             ForEach(Array(zip(l.e.bots.indices, l.e.botAeren)), id: \.0) { i, a in Divider(); bot(i, a) }
+            if let r = l.e.rivale {
+                Divider()
+                HStack(spacing: 10) {
+                    Text("**\((40...60).contains(r.quote) ? "Rival" : "Challenge"): \(r.aera.titel).** In measured duels \(l.e.aera.titel) won \(r.quote) % on this map.").font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("Play against \(r.aera.kurz)") { l.e.bots[0].aera = r.aera }.disabled(l.e.bots[0].aera == r.aera)
+                }
+            }
         }
     }
     private func staerke(_ t: String, _ w: Binding<Int>) -> some View { Picker(t, selection: w) { ForEach(1...5, id: \.self) { Text(Einstellungen.staerken[$0 - 1]).tag($0) } }.pickerStyle(.segmented).labelsHidden().controlSize(gross.width < 860 ? .regular : .large).fixedSize() }
@@ -494,6 +502,9 @@ struct StarterView: View {
             }
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
                 regel("Weapon stay", l.e.waffenBleiben ? "Weapons stay on the map. You can take each one once per life, ammo lies elsewhere." : "A weapon you take is gone for a few seconds.") { Toggle("Weapon stay", isOn: $l.e.waffenBleiben).toggleStyle(.switch) }
+            }
+            if l.e.spielart == .bleiben, !l.e.duell, l.e.bots.count < 2 {
+                regel("Return match", "With exactly two players a second half follows with swapped eras. Both scores count, each half has the full limits.") { Toggle("Return match", isOn: $l.e.rueckspiel).toggleStyle(.switch) }
             }
             if l.e.waffen == .original {
                 regel("Strict Doom", "No jumping, no looking up or down, every weapon aims up and down by itself. Only on the maps of Doom II, when everyone plays Doom II in Stay in Era.") { Toggle("Strict Doom", isOn: $l.e.strengesDoom).toggleStyle(.switch) }

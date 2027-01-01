@@ -12,7 +12,7 @@ struct Einstellungen: Codable, Equatable {
     #endif
     enum Modus: String, Codable { case allein, gastgeber, gast }
     var modus = Modus.allein, internet = false, adresse = ""   // nur für Spiele im Netz
-    var echtesTempo = false, echterRueckstoss = false, echteHeilung = false, verbuendet = true, arsenal = false, original = false, raketen = false, instagib = false, einzeln = false, waffenBleiben = false, strengesDoom = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
+    var echtesTempo = false, echterRueckstoss = false, echteHeilung = false, verbuendet = true, arsenal = false, original = false, raketen = false, instagib = false, einzeln = false, waffenBleiben = false, strengesDoom = false, rueckspiel = false, zonen = 0, zeitlimit = 10, runden = 5, vollbild = true
     enum Spielart: Int, Codable { case uebernahme, bleiben, slipstream, chaos, multiverse, reborn, exil, flaggen }   // Reihenfolge wie g_eraMode, danach Capture the Flag
     var spielart = Spielart.uebernahme { didSet { if spielart == .chaos, oldValue != .chaos { waffen = .fair }; if spielart == .exil || spielart == .flaggen, raketen || instagib { waffen = .fair }; if (spielart == .flaggen) != (oldValue == .flaggen) { umstellen() } } }   // Chaos: ein Vorschlag, denn haben alle alles, tauscht man kaum etwas. Exile: In der Rocket Arena gibt es die Slipstream nicht, und in Instagib tötet sie
     var fraggrenze = 20, eroberungen = 5   // gelten nur ohne Übernahme
@@ -102,6 +102,19 @@ struct Einstellungen: Codable, Equatable {
         }
     }
 
+    /// Gemessene Duelle mit allen vier Original-Regeln, siehe tests/paare.py: je Map eine Zeile, Name und für jedes Paar der Ären die Quote der ersten in Prozent, -1 ungemessen
+    static let rivalen: [String: [Int]] = Dictionary(uniqueKeysWithValues: ((try? String(contentsOf: Importer.tabelle("rivals")!, encoding: .utf8)) ?? "").split(separator: "\n").map { z in let t = z.split(separator: " "); return (String(t[0]), t.dropFirst().compactMap { Int($0) }) })
+    private static func quote(_ werte: [Int], _ a: Int, _ b: Int) -> Int? {
+        let n = Spiel.allCases.count, k = min(a, b), g = max(a, b), i = k * (2 * n - k - 1) / 2 + g - k - 1
+        guard a != b, i < werte.count, werte[i] >= 0 else { return nil }; return a < b ? werte[i] : 100 - werte[i]
+    }
+    /// Der ausgeglichenste Gegner auf dieser Map und deine Quote gegen ihn. Nur im Duell und mit den Regeln, mit denen gemessen wurde. Gleichstand: wer über alle Maps näher an 50 liegt
+    var rivale: (aera: Spiel, quote: Int)? {
+        guard modus == .allein, bots.count == 1, spielart == .bleiben, waffen == .original, stil == true, !waffenBleiben, let w = Self.rivalen[map] else { return nil }
+        func fern(_ s: Spiel) -> Int { let q = Self.rivalen.values.compactMap { Self.quote($0, aera.rawValue, s.rawValue) }; return q.isEmpty ? 100 : abs(q.reduce(0, +) * 10 / q.count - 500) }
+        return daten.spiele.compactMap { s in Self.quote(w, aera.rawValue, s.rawValue).map { (s, $0) } }.min { (abs($0.1 - 50), fern($0.0), $0.0.rawValue) < (abs($1.1 - 50), fern($1.0), $1.0.rawValue) }.map { (aera: $0.0, quote: $0.1) }
+    }
+
     /// Ein Bit je Welt, die auf diesem Mac eingerichtet ist.
     var welten: Int { daten.spiele.reduce(0) { $0 | 1 << $1.rawValue } }
 
@@ -111,7 +124,7 @@ struct Einstellungen: Codable, Equatable {
         if modus == .gast { return (ich + ["connect -4 \(adresse.trimmingCharacters(in: .whitespaces))"]).joined(separator: "\n") + "\n" }
         let ctf = spielart == .flaggen
         var z = ich + ["set sv_hostname \"\(Self.sauber(name))\"", "set sv_qv \(Importer.version)", "set g_eraWorlds \(welten)", "set sv_maxclientsPerIP 8", "set sv_allowDownload 0", "set g_gametype \(ctf ? 4 : 0)", "set capturelimit \(eroberungen)", "set g_teamAutoJoin 1", "set g_friendlyFire 0", "set fraglimit \(spielart == .uebernahme || ctf ? 0 : fraggrenze)", "set timelimit \(zeitlimit)",
-                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraKnockback \(echterRueckstoss ? 1 : 0)", "set g_eraHealth \(echteHeilung ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen || instagib ? 0 : waffen.rawValue)", "set g_rocketArena \(max(0, waffen.rawValue - Waffen.original.rawValue))", "set g_eraDuel \(duell ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_doomStrict \(strengesDoom ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
+                 "set g_eraRounds \(runden)", "set g_eraPhysics \(echtesTempo ? 1 : 0)", "set g_eraKnockback \(echterRueckstoss ? 1 : 0)", "set g_eraHealth \(echteHeilung ? 1 : 0)", "set g_eraFriendly \(verbuendet ? 1 : 0)", "set g_arsenal \(raketen || instagib ? 0 : waffen.rawValue)", "set g_rocketArena \(max(0, waffen.rawValue - Waffen.original.rawValue))", "set g_eraDuel \(duell ? 1 : 0)", "set g_weaponStay \(waffenBleiben ? 1 : 0)", "set g_doomStrict \(strengesDoom ? 1 : 0)", "set g_eraReturn \(rueckspiel ? 1 : 0)", "set g_eraZones \(zonen)", "set g_eraMode \((ctf ? .bleiben : spielart).rawValue)",
                  "set sv_maxclients 8", "set bot_minplayers 0", "set nextmap \"map_restart 0\"", "map \(map)"]
         for (i, (b, a)) in zip(bots, botAeren).prefix(Self.maxBots).enumerated() { z.append("addbot \(Self.botNamen[i]) \(b.skill) \(ctf ? "\"\"" : "free") 0 \(Self.botNamen[i]) \(a.rawValue)") }
         return z.joined(separator: "\n") + "\n"

@@ -793,6 +793,7 @@ extern	vmCvar_t	g_rocketArena;
 extern	vmCvar_t	g_eraDuel;
 extern	vmCvar_t	g_weaponStay;
 extern	vmCvar_t	g_doomStrict;
+extern	vmCvar_t	g_eraReturn;
 extern	vmCvar_t	g_eraZones;
 extern	vmCvar_t	g_arsenal;
 extern	vmCvar_t	g_eraKnockback;
