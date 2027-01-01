@@ -419,6 +419,10 @@ Switch **Weapons** to **Instagib** and everyone gets the same rifle, one hit kil
 
 For two players in **Stay in Era**: switch on **Return match** under **Rules**. After the first half both swap eras and play the same arena again with the same limits. Both scores count, and if they are level at the end, the next frag decides.
 
+### Rivals
+
+With one bot in **Stay in Era**, **Weapons** set to **Original**, speed, knockback and health **Like the originals** and **Weapon stay** off, the page **Bots** names the era that comes closest to an even match against yours on the chosen map. Between 40 and 60 % it is called a rival, otherwise a challenge. The numbers come from 20 duels per pair and map between two equal bots, so they are a hint and not a promise. Ten maps are measured, without Aliens versus Predator. `tests/paare.py` measures them.
+
 ### Strict Doom
 
 Off by default, and only there with **Weapons** set to **Original**. On the four maps of Doom II, when everyone plays Doom II in **Stay in Era**, nobody can jump or look up and down. Every weapon finds its target above or below by itself, and rockets, plasma and the BFG also lean a little to the side, as they did in 1994.
