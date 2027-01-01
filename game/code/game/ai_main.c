@@ -1669,6 +1669,7 @@ int BotInitLibrary(void) {
 	trap_BotLibVarSet("maxclients", buf);
 	Com_sprintf(buf, sizeof(buf), "%d", MAX_GENTITIES);
 	trap_BotLibVarSet("maxentities", buf);
+	trap_BotLibVarSet("phys_gravity", level.mapScale ? "800" : va("%g", g_gravity.value));	//jumps on light maps
 	//bsp checksum
 	trap_Cvar_VariableStringBuffer("sv_mapChecksum", buf, sizeof(buf));
 	if (strlen(buf)) trap_BotLibVarSet("sv_mapChecksum", buf);

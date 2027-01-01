@@ -842,10 +842,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	client->ps.gravity = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->gravity;
-	// Maps can be lighter, like DM-Morpheus. Bots keep the normal gravity, their paths are computed for it, except on enlarged maps.
-	if ( level.mapScale || !( ent->r.svFlags & SVF_BOT ) ) {
-		client->ps.gravity *= g_gravity.value / 800;
-	}
+	client->ps.gravity *= g_gravity.value / 800;	// maps can be lighter, like DM-Morpheus
 
 	// set speed
 	client->ps.speed = BG_EraPhysics( client->ps.generic1, g_eraPhysics.integer )->speed;
