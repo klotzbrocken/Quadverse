@@ -4678,7 +4678,14 @@ static void DoomWeapon( playerState_t *ps ) {
 	case WP_ERA_EXTRA:
 		base = ( since < 150 ? 'A' : 'C' ) + (int)( cg.time / ( 4 * TIC ) ) % 2;
 		break;
-	case WP_BFG:	// shortcut: schießt sofort statt nach 30 Tics Aufladen; ändern, falls das jemand vermisst
+	case WP_BFG:	// im Ausgewogenen ohne die 20 Tics Aufladen vor dem Blitz
+		if ( bg_arsenal == ORIGINAL ) {
+			tic -= 20;
+			if ( tic < 0 ) {
+				break;
+			}
+			base = 'B';
+		}
 		if ( tic < 20 ) {
 			base = 'B';
 		}

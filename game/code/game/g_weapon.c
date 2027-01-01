@@ -1769,6 +1769,25 @@ static void FireAlt( gentity_t *ent ) {
 	}
 }
 
+// Dooms BFG hat fertig geladen. Die Kugel merkt sich ihre Richtung, in die später die Strahlen gehen, siehe Era_Bfg
+static void DoomBfg( gentity_t *load ) {
+	gentity_t	*ent = load->parent;
+
+	load->think = G_FreeEntity;
+	load->nextthink = level.time;
+	if ( !ent->inuse || ent->health <= 0 || ent->client->ps.persistant[PERS_SPAWN_COUNT] != load->count
+		|| ent->client->ps.weapon != WP_BFG || BG_Era( ent->client->ps.generic1 ) != ERA_DOOM ) {
+		return;
+	}
+	s_alt = 0;
+	s_quadFactor = ent->client->ps.powerups[PW_QUAD] ? g_quadfactor.value : 1;
+	AngleVectors( ent->client->ps.viewangles, forward, right, up );
+	CalcMuzzlePoint( ent, forward, right, up, muzzle );
+	load = BFG_Fire( ent );
+	load->spawnflags = ent->client->ps.persistant[PERS_SPAWN_COUNT];	// count bestimmt bei Geschossen die Explosion
+	VectorCopy( forward, load->movedir );
+}
+
 /*
 ===============
 FireWeapon
@@ -1978,6 +1997,16 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		}
 		if ( BG_Era( ent->client->ps.generic1 ) == ERA_HL ) {	// Tau Cannon
 			weapon_railgun_fire( ent );
+			break;
+		}
+		if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && Orig( ent ) ) {	// A_BFGsound bis A_FireBFG: 30 Tics
+			gentity_t	*load = G_Spawn();
+
+			load->classname = "bfg loading";
+			load->parent = ent;
+			load->count = ent->client->ps.persistant[PERS_SPAWN_COUNT];
+			load->think = DoomBfg;
+			load->nextthink = level.time + 857;
 			break;
 		}
 		BFG_Fire( ent );

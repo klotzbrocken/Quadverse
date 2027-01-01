@@ -1131,7 +1131,57 @@ void Era_Give( gentity_t *item, gentity_t *other ) {
 	}
 }
 
-// Dooms BFG trifft beim Einschlag alles, was der Schütze vor sich sieht. Die Kugel aus Quake 2 schießt unterwegs auf alles in der Nähe.
+// A_BFGSpray: 40 Strahlen über 90 Grad in der Richtung der Kugel, aber von dort, wo der Schütze jetzt steht. Jeder trifft den Nächsten, 15 mal 1 bis 8
+static void Era_BfgSpray( gentity_t *spray ) {
+	gentity_t	*owner = spray->parent;
+	int			ray, i, n, hurt[MAX_CLIENTS] = { 0 };
+	vec3_t		dir, d, end;
+	trace_t		tr;
+
+	spray->think = G_FreeEntity;
+	spray->nextthink = level.time;
+	if ( !owner->inuse || owner->client->ps.persistant[PERS_SPAWN_COUNT] != spray->count ) {
+		return;		// nicht von der neuen Figur aus
+	}
+	for ( ray = 0 ; ray < 40 ; ray++ ) {
+		int		hit = -1;
+		float	along, best = 1024;
+
+		VectorSet( d, 0, vectoyaw( spray->movedir ) - 45 + ray * 90 / 40.0f, 0 );
+		AngleVectors( d, dir, NULL, NULL );
+		for ( i = 0 ; i < level.maxclients ; i++ ) {
+			gentity_t	*t = &g_entities[i];
+
+			if ( t == owner || !t->inuse || !t->client || !t->takedamage || t->health <= 0 || Era_Friends( owner, t ) ) {
+				continue;
+			}
+			VectorSubtract( t->r.currentOrigin, owner->r.currentOrigin, d );
+			along = DotProduct( d, dir );
+			if ( along <= 0 || along >= best || fabs( d[2] ) > along * 0.625f || fabs( d[0] * dir[1] - d[1] * dir[0] ) > 16 ) {
+				continue;
+			}
+			VectorMA( owner->r.currentOrigin, along, dir, end );
+			end[2] = t->r.currentOrigin[2];
+			trap_Trace( &tr, owner->r.currentOrigin, NULL, NULL, end, owner->s.number, MASK_SOLID );
+			if ( tr.fraction == 1 ) {
+				best = along;
+				hit = i;
+			}
+		}
+		for ( n = 0 ; hit >= 0 && n < 15 ; n++ ) {
+			hurt[hit] += 1 + rand() % 8;
+		}
+	}
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( hurt[i] ) {
+			VectorSubtract( g_entities[i].r.currentOrigin, owner->r.currentOrigin, d );
+			VectorNormalize( d );
+			G_Damage( &g_entities[i], spray, owner, d, g_entities[i].r.currentOrigin, hurt[i], 0, MOD_BFG_SPLASH );
+		}
+	}
+}
+
+// Dooms BFG trifft beim Einschlag alles, was der Schütze vor sich sieht, mit Originalwaffen erst kurz danach. Die Kugel aus Quake 2 schießt unterwegs auf alles in der Nähe.
 void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 	int			i, era = ball->s.generic1;
 	gentity_t	*owner = ball->parent, *from = era == ERA_DOOM ? owner : ball;
@@ -1147,6 +1197,17 @@ void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 			return;
 		}
 		ball->timestamp = level.time + 100;
+	}
+	if ( exploded && era == ERA_DOOM && bg_arsenal == ORIGINAL ) {
+		gentity_t	*spray = G_Spawn();
+
+		spray->classname = "bfg spray";
+		spray->parent = owner;
+		spray->count = ball->spawnflags;
+		VectorCopy( ball->movedir, spray->movedir );
+		spray->think = Era_BfgSpray;
+		spray->nextthink = level.time + ( 16 - rand() % 4 ) * 1000 / 35;
+		return;
 	}
 	AngleVectors( owner->client->ps.viewangles, forward, NULL, NULL );
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
@@ -1164,8 +1225,8 @@ void Era_Bfg( gentity_t *ball, qboolean exploded ) {
 		if ( tr.fraction == 1 ) {
 			int	hurt = exploded ? 60 : 10;
 
-			if ( bg_arsenal == ORIGINAL ) {	// Doom: 40 Strahlen über 90 Grad zu je 67, nah treffen mehr davon. Quake 2: 5 im Flug, am Ende 200 mal ( 1 - Wurzel des Abstands )
-				hurt = !exploded ? 5 : era == ERA_Q2 ? 200 * ( 1 - sqrt( dist / 1000 ) ) : 67 * MAX( 1, (int)( 814 / MAX( dist, 40 ) ) );
+			if ( bg_arsenal == ORIGINAL ) {	// Quake 2: 5 im Flug, am Ende 200 mal ( 1 - Wurzel des Abstands )
+				hurt = !exploded ? 5 : 200 * ( 1 - sqrt( dist / 1000 ) );
 			}
 			G_Damage( t, ball, owner, d, t->r.currentOrigin, hurt, 0, MOD_BFG_SPLASH );
 		}
