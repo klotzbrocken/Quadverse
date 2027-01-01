@@ -1957,11 +1957,14 @@ static float ItemLift( int era, const gitem_t *item, const centity_t *cent, floa
 
 #define CLEAR	10		// so hoch schwebt auf fremden Maps alles mindestens, sonst verdecken es Sockel und Unebenheiten
 
-// Auf fremden Maps wächst, was dort neben den anderen Funden unterginge
-static float ItemGrow( const gitem_t *item, float size ) {	// size: die zwei längsten Seiten zusammen
-	const float	want = item->giType == IT_WEAPON ? 50 : item->giType == IT_POWERUP || item->quantity == 100 ? 40 : 24;
+// Auf fremden Maps wächst, was dort neben den anderen Funden unterginge, und schrumpft, was sie erschlägt
+static float ItemGrow( const gitem_t *item, float a, float b ) {	// die zwei längsten Seiten
+	const float		size = a + b;
+	const qboolean	compact = MIN( a, b ) > 0.34f * MAX( a, b );	// Granate, Dynamit, Mine: nicht so lang wie ein Gewehr
+	const qboolean	big = item->giType == IT_POWERUP || item->quantity == 100;
+	const float		least = item->giType == IT_WEAPON ? compact ? 34 : 50 : big ? 40 : 24, most = item->giType == IT_WEAPON ? 80 : big ? 70 : 55;
 
-	return size > 0 ? Com_Clamp( 1, item->giType == IT_WEAPON ? 2.5f : 3.5f, want / size ) : 1;
+	return size <= 0 ? 1 : size > most ? most / size : Com_Clamp( 1, 3, least / size );
 }
 
 static void ItemSprite( const char *name, const gitem_t *item, const centity_t *cent, vec3_t feet, qboolean bright, qboolean home ) {
@@ -1971,7 +1974,7 @@ static void ItemSprite( const char *name, const gitem_t *item, const centity_t *
 	if ( !g ) {
 		return;
 	}
-	spriteSize = home ? 1 : ItemGrow( item, g->w + g->h );
+	spriteSize = home ? 1 : ItemGrow( item, g->w, g->h );
 	low = ( g->top - g->h ) * spriteSize;
 	if ( home ) {
 		feet[2] -= MIN( 0, low );
@@ -1993,9 +1996,11 @@ static void ItemAway( int era, const gitem_t *item, const centity_t *cent, refEn
 	const float	lift = ItemLift( era, item, cent, mins[2] * *scale, maxs[2] * *scale ) + ( mins[2] + maxs[2] ) / 2 * *scale;
 	vec3_t		size, old;
 	int			i, up = 2;
+	float		longest;
 
 	VectorSubtract( maxs, mins, size );
-	*scale *= ItemGrow( item, ( size[0] + size[1] + size[2] - MIN( size[0], MIN( size[1], size[2] ) ) ) * *scale );
+	longest = MAX( size[0], MAX( size[1], size[2] ) );
+	*scale *= ItemGrow( item, longest * *scale, ( size[0] + size[1] + size[2] - longest - MIN( size[0], MIN( size[1], size[2] ) ) ) * *scale );
 	i = size[0] < size[1] ? 0 : 1;
 	if ( size[2] < size[i] / 2 ) {
 		up = i;
