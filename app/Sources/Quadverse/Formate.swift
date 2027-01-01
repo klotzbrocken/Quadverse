@@ -349,25 +349,26 @@ struct Modell {
 }
 
 func mdl(_ b: Bytes, shader: String) throws -> (Modell, [Bild]) {
-    guard b.name(0, 4) == "IDPO" else { throw ImportFehler(text: "\(shader): not a Quake model.") }
+    let rapo = b.name(0, 4) == "RAPO"   // Raven in Portal of Praevus: Die Texturpunkte zählen für sich, ihre Zahl steht am Ende des Kopfes
+    guard rapo || b.name(0, 4) == "IDPO" else { throw ImportFehler(text: "\(shader): not a Quake model.") }
     let sk = SIMD3(b.f32(8), b.f32(12), b.f32(16)), ur = SIMD3(b.f32(20), b.f32(24), b.f32(28))
-    let ns = b.i32(48), sw = b.i32(52), sh = b.i32(56), nv = b.i32(60), nt = b.i32(64), nf = b.i32(68); var o = 84; var skins: [Bild] = []
-    guard sw > 0, sh > 0, nv > 0, nt > 0, nf > 0, nv < 4096, nt < 8192 else { throw ImportFehler(text: "\(shader): damaged model.") }
+    let ns = b.i32(48), sw = b.i32(52), sh = b.i32(56), nv = b.i32(60), nt = b.i32(64), nf = b.i32(68), nst = rapo ? b.i32(84) : nv; var o = rapo ? 88 : 84; var skins: [Bild] = []
+    guard nst > 0, nst < 8192, sw > 0, sh > 0, nv > 0, nt > 0, nf > 0, nv < 4096, nt < 8192 else { throw ImportFehler(text: "\(shader): damaged model.") }
     for _ in 0..<ns {
         var n = 1; if b.i32(o) != 0 { n = b.i32(o + 4); o += 4 + 4*n }; o += 4
         skins.append(Bild(sw, sh, try b.teil(o, sw * sh))); o += n * sw * sh
     }
-    let oSt = o, oTri = o + 12*nv; o = oTri + 16*nt
+    let oSt = o, oTri = o + 12*nst; o = oTri + 16*nt
     // Punkte auf der Naht brauchen für die Rückseite eine zweite Texturkoordinate, deshalb eigene Ecken je (Punkt, Seite).
     var fl = Modell.Flaeche(shader: shader); var ecken: [Int: Int] = [:]; var quelle: [Int] = []
     for t in 0..<nt {
         let vorn = b.i32(oTri + 16*t) != 0
         for k in 0..<3 {
-            let v = b.i32(oTri + 16*t + 4 + 4*k); guard v >= 0, v < nv else { throw ImportFehler(text: "\(shader): damaged model.") }
-            let versatz = !vorn && b.i32(oSt + 12*v) != 0, key = v * 2 + (versatz ? 1 : 0)
+            let v = rapo ? b.u16(oTri + 16*t + 4 + 2*k) : b.i32(oTri + 16*t + 4 + 4*k), q = rapo ? b.u16(oTri + 16*t + 10 + 2*k) : v; guard v >= 0, v < nv, q < nst else { throw ImportFehler(text: "\(shader): damaged model.") }
+            let versatz = !vorn && b.i32(oSt + 12*q) != 0, key = (v * 8192 + q) * 2 + (versatz ? 1 : 0)
             if ecken[key] == nil {
                 ecken[key] = quelle.count; quelle.append(v)
-                fl.st.append(((Float(b.i32(oSt + 12*v + 4)) + (versatz ? Float(sw) / 2 : 0) + 0.5) / Float(sw), (Float(b.i32(oSt + 12*v + 8)) + 0.5) / Float(sh)))
+                fl.st.append(((Float(b.i32(oSt + 12*q + 4)) + (versatz ? Float(sw) / 2 : 0) + 0.5) / Float(sw), (Float(b.i32(oSt + 12*q + 8)) + 0.5) / Float(sh)))
             }
             fl.tri.append(ecken[key]!)
         }

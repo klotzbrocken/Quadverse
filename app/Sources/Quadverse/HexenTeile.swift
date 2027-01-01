@@ -6,6 +6,7 @@ import simd
 /// Figuren, Waffen, Waren, Anzeige und Klänge aus Hexen II. Die Dateien heißen wie bei UT2004, cg_era.c behandelt diese Ären weitgehend gleich. Die Formate sind die von Quake 1, die Palette ist eine andere.
 extension Importer {
     func hexen(_ p: Paks) throws {
+        var p = p; p.ergaenze(try? Paks(p.ordner.standardizedFileURL.deletingLastPathComponent().appending(path: "portals")))   // Portal of Praevus liegt neben data1, daraus kommt nur die Firestorm
         func fein(_ b: Bild, _ n: String...) -> Bild { guard let h = hd["h2"] else { return b }; return n.map { h.hdFuer(b, $0, "textures/" + $0) }.first { $0.hd != nil } ?? b }
         /// Kennzeichen eines Modells: 0x1000 und 0x4000 heißen, dass Farbe 0 ein Loch ist
         func modellH(_ name: String, _ datei: String, _ folge: [Int]? = nil, gross: Float = 1, hoch: Float = 0, leuchtet: Bool = false) throws {
@@ -40,6 +41,8 @@ extension Importer {
                                                   ("four", "vorpal", (23, 35), 0, (5, 1), nil), ("five", "warhamer", (0, 11), 0, (50, 58), nil)] as [(String, String, (Int, Int), Int, (Int, Int), (Int, Int)?)] {
             try modellH("v_" + n, d, Array(schuss.0...schuss.1) + [ruhe] + wahl(zieh.0, zieh.1, 5) + wahl(zieh.1, zieh.0, 5) + (spiel.map { Array($0.0...$0.1) } ?? []))
         }
+        // Instagib: die Firestorm der Dämonin. Beim Schuss schlagen die Klappen des Feuerkorbs zu und gehen wieder auf, danach die Ruhe
+        if p.hat("models/sucwp3.mdl"), p.hat("sound/succubus/flampow.wav") { try modellH("v_storm", "sucwp3", Array(54...131)); try klang("h2", "storm", leseWav(p.lies("sound/succubus/flampow.wav")), schuss: true) }
         // Womit Assassine und Nekromant zuschlagen: der Katar und die Sichel. So viele Bilder wie die Panzerhandschuhe
         for (n, d, hieb, zieh) in [("v2_hammer", "punchdgr", 1...8, (53, 46)), ("v3_hammer", "sickle", 1...9, (39, 30))] { try modellH(n, d, Array(hieb) + Array(repeating: 0, count: 14 - hieb.count) + wahl(zieh.0, zieh.1, 5) + wahl(zieh.1, zieh.0, 5)) }
         // Fundstücke. Die vierte Waffe bestand aus zwei Hälften, hier liegt die größere

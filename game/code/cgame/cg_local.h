@@ -1485,6 +1485,7 @@ void CG_EraRestart( void );
 int CG_EraWeaponKey( int key );
 void CG_EraSlip_f( void );
 void CG_EraSlipRing( const vec3_t at, const vec3_t normal, float radius, const entityState_t *es );
+void CG_EraGunLights( const refEntity_t *gun, int era, const entityState_t *es );
 qboolean CG_EraWeaponSelect( const float *color );
 qboolean CG_EraBolt( const vec3_t from, const vec3_t to, int weapon );
 qboolean CG_EraIsBeam( const entityState_t *es );

@@ -129,10 +129,10 @@ def schlauch(punkte, r, m, seiten=8, ende=None, stuecke=6):
 
 
 def schrift(text, ort, hoehe, m, seite=None):
-    """Schablonenschrift, flach aufgelegt: auf die linke Seite (seite=1), sonst von hinten lesbar auf die Oberseite"""
+    """Schablonenschrift, flach aufgelegt: auf die linke Seite (seite=1), die rechte (seite=-1), sonst von hinten lesbar auf die Oberseite"""
     k = bpy.data.curves.new("s", "FONT"); k.body = text; k.size = hoehe; k.align_x, k.align_y = "CENTER", "CENTER"; k.resolution_u = 1
     o = bpy.data.objects.new("s", k); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
-    bm.transform(Matrix.Translation(ort) @ (Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X") if seite else Matrix.Rotation(-math.pi / 2, 4, "Z")))
+    bm.transform(Matrix.Translation(ort) @ (Matrix.Rotation(math.pi if seite > 0 else 0, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X") if seite else Matrix.Rotation(-math.pi / 2, 4, "Z")))
     n = bpy.data.meshes.new("s"); bm.to_mesh(n); bm.free(); n.materials.clear(); n.materials.append(m); o = bpy.data.objects.new("s", n); bpy.context.collection.objects.link(o); teile.append(o); n.shade_flat()
 
 
@@ -370,6 +370,215 @@ def dx():
     ring(s, dick=0.95, breit=1.3); um_ring(3, lambda v, w: kasten(am_ring(v, 6.1), (4, 4.2, 2), s, 0.3, dreh=(w - 90, 0, 0)), 90); um_ring(3, lambda v, w: kasten(am_ring(v, 7.2), (2.6, 2.4, 0.6), m, 0.1, dreh=(w - 90, 0, 0)), 90); um_ring(3, lambda v, w: rohr(am_ring(v, 5.5, -1.2), am_ring(v, 5.5, 1.2), 0.9, z, seiten=8), 30)
 
 
+# ---- Instagib: ein Impulsgewehr, in jeder Ära aus deren Werkstoffen. Alle teilen den Umriss und die Leuchtanzeige bei ANZEIGE, auf der cg_era.c das Nachladen zeigt
+ANZEIGE = (-0.55, 0, 6.3)
+b_ = lambda *p: [((x - 390) * 0.0517, (230 - y) * 0.0517) for x, y in p]   # Punkte in einer Seitenansicht von 890 Bildpunkten Länge, der Griff liegt bei 390, 230
+
+
+def platte(punkte, breite, m, ecke=0.22, y=0):
+    """Ein Umriss aus der Seitenansicht (x, z), quer zur Waffe auf die Breite gezogen"""
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y - breite / 2, z)) for x, z in punkte]); r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in r["geom"]:
+        if isinstance(v, bmesh.types.BMVert): v.co.y += breite
+    return fertig(bm, m, ecke, False)
+
+
+def impuls(s, d, g, r, l, z=None, text="QV", ohne=(), breit=1, rippen=9, gr=2.2):
+    """s: Schale, d: dunkles Metall, g: Griff und Pumpe, r: Band und Zeichen, l: Anzeige, z: Schrauben. ohne: Teile, die eine Ära selbst baut"""
+    z = z or d; w = 4.6 * breit; q = lambda x, y: b_((x, y))[0]
+    if "haube" not in ohne:
+        platte(b_((368, 192), (368, 132), (405, 97), (450, 88), (560, 95), (868, 103), (868, 124), (506, 124), (482, 150), (482, 192)), w - 0.4, s, 0.35)
+        kasten((15.5, 0, 6.75), (17, 1.3, 0.5), d, 0.1)   # Schiene obenauf
+    kasten((14.6, 0, 3), (20.4, w - 0.7, 2.5), s, 0.3)   # Laufmantel, darüber bleibt der Schlitz offen
+    for i in range(5):
+        for y in (-1, 1): kasten((17.6 + 1.5 * i, (w / 2 - 0.35) * y, 3.5), (0.8, 0.2, 0.7), d, 0, dreh=(0, 25, 0))
+    kasten((23.4, 0, 1.9), (7.4, w + 0.1, 1.5), d, 0.15)
+    for i in range(3): kasten((23.4, 0, 1.45 + 0.45 * i), (7.5, w + 0.35, 0.16), d, 0)
+    if "kopf" not in ohne:
+        platte(b_((868, 100), (935, 100), (948, 118), (948, 235), (930, 282), (880, 282), (868, 262)), w + 0.4, s, 0.4); platte(b_((893, 97), (923, 97), (923, 285), (893, 285)), w + 0.65, r, 0.15)
+    rohr((28, 0, 3.2), (30.2, 0, 3.2), 1.05, d, seiten=12); rohr((30.1, 0, 3.2), (30.3, 0, 3.2), 0.6, l, seiten=12); rohr((28, 0, -1), (29.6, 0, -1), 1.35, d, seiten=12)
+    platte(b_((290, 142), (368, 136), (508, 150), (508, 236), (440, 236), (375, 224), (290, 200)), w, s, 0.4)
+    for y in (-1, 1):   # Anzeige, Gitter und Schrauben auf beiden Seiten
+        kasten((9.2, (w / 2) * y, 1.15), (3.4, 0.5, 1.5), d, 0.1)
+        for i in range(3): kasten((8.3 + 0.75 * i, (w / 2 + 0.25) * y, 1.15), (0.55, 0.15, 0.95), l, 0)
+        for i in range(4): kasten((12 + 0.55 * i, (w / 2 - 0.1) * y, 1.1), (0.25, 0.4, 1.5), d, 0)
+        for x, h in ((437, 126), (318, 187), (395, 205), (470, 205)): a = q(x, h); rohr((a[0], (w / 2 - 0.3) * y, a[1]), (a[0], (w / 2 + 0.2) * y, a[1]), 0.5, z, seiten=8)
+    for x, h in ((910, 128), (910, 250)): a = q(x, h); rohr((a[0], -w / 2 - 0.6, a[1]), (a[0], w / 2 + 0.6, a[1]), 0.5, z, seiten=8)
+    if "kolben" not in ohne:
+        rohr((-9, 0, 3.3), (-4.5, 0, 3.3), 1.75, s); rohr((-7.6, 0, 3.3), (-6.9, 0, 3.3), 1.95, z)
+        platte(b_((68, 138), (232, 138), (232, 198), (132, 200), (120, 300), (70, 300)), 2.9, s, 0.35); platte(b_((57, 142), (70, 136), (72, 302), (62, 296)), 3.1, g, 0.1)
+        for y in (-1, 1): kasten((-11.5, 1.45 * y, 3.2), (6, 0.3, 0.5), d, 0); kasten((-15.1, 1.45 * y, -0.6), (1, 0.3, 3), d, 0)
+    if "griff" not in ohne:
+        platte(b_((372, 222), (437, 232), (430, 258), (418, 268), (420, 290), (405, 300), (403, 322), (388, 332), (384, 362), (346, 362), (315, 328)), gr, g, 0.25)
+        if "buegel" not in ohne: platte(b_((380, 348), (442, 394), (432, 413), (402, 411), (346, 364)), 1.5, s, 0.15)
+        for i in range(5): a = q(338 + 11 * i, 330 - 20 * i); kasten((a[0] + 0.3, 0, a[1]), (2.4, gr + 0.25, 0.22), d, 0, dreh=(0, -28, 0))
+    schlauch([(2.6, 0, 0), (2.5, 0, -2), (5, 0, -2.2), (6, 0, -0.5)], 0.28, d, 6); kasten((3.6, 0, -0.9), (0.4, 0.6, 1.5), d, 0, dreh=(0, 15, 0))
+    if "magazin" not in ohne:
+        platte(b_((508, 194), (665, 194), (660, 262), (622, 276), (522, 412), (432, 410), (516, 290)), 3.1, s, 0.3); platte(b_((470, 372), (540, 372), (516, 403), (444, 403)), 3.35, d, 0.1)
+        for y in (-1, 1): kasten((6.3, 1.6 * y, -3.1), (1.8, 0.3, 0.9), d, 0.05, dreh=(0, -50, 0))
+        if text: schrift(text, (7.4, 1.58, -4.6), 2.5, r, 1); schrift(text, (7.4, -1.58, -4.6), 2.5, r, -1)
+    if "pumpe" not in ohne:
+        kasten((15.1, 0, -1), (1.6, 3.4, 3.2), s, 0.3); p = [(0, 1.1)]
+        for i in range(rippen): p += [((i + 0.15) / rippen, 1.15), ((i + 0.3) / rippen, 1.6), ((i + 0.75) / rippen, 1.6), ((i + 0.9) / rippen, 1.15)]
+        drehteil((15.8, 0, -1), (25, 0, -1), p + [(1, 1.1)], g, 14)
+    if "schlauch" not in ohne: schlauch([(4.6, w / 2 - 0.3, 5), (9, w / 2 + 0.5, 4.1), (15.5, w / 2 + 0.5, 4), (21, w / 2 + 0.8, 1.9), (26.4, w / 2 + 0.4, -0.5)], 0.42, d, 7)
+    anzeige(d)
+
+
+def anzeige(m):
+    """Dunkles Fenster auf der hinteren Schräge, zum Schützen hin. Die Bilder von Doom, Duke und Blood malen den Balken selbst (male)"""
+    kasten((-0.3, 0, 6.05), (2.1, 3.6, 0.5), m, 0.1, dreh=(0, -43, 0)); kasten((-0.42, 0, 6.18), (1.1, 3, 0.4), stoff("fenster", (0.07, 0.012, 0.01), leucht=1), 0, dreh=(0, -43, 0))
+
+
+def i_balken():
+    """Vier Felder, der Ursprung liegt am linken Ende: cg_era.c staucht sie quer, so weit ist nachgeladen"""
+    for i in range(4): kasten((ANZEIGE[0], -0.35 - 0.7 * i, ANZEIGE[2]), (0.85, 0.58, 0.2), stoff("balken", (1, 0.12, 0.06), leucht=1), 0, dreh=(0, -43, 0))
+
+
+def i_blitz():
+    """Mündungsfeuer: gekreuzte Zungen um die Laufrichtung"""
+    f, h = stoff("feuer1", (0.9, 0.36, 0.06), leucht=1), stoff("feuer2", (1, 0.85, 0.45), leucht=1); drehteil((0, 0, 0), (9, 0, 0), [(0, 0.6), (0.25, 1.7), (1, 0.05)], h, 6)
+    for i in range(5): a = 2 * math.pi * i / 5; drehteil((0, 0, 0), (2.5, 5.5 * math.cos(a), 5.5 * math.sin(a)), [(0, 0.5), (0.3, 1), (1, 0.05)], f, 4)
+
+
+def i_d():
+    """UAC: graugrüne Panzerplatten, plump, rote Lampen"""
+    g, d = stoff("panzer", (0.27, 0.30, 0.24), fugen=7), stoff("dunkel", (0.08, 0.08, 0.09)); r = stoff("rot", (0.5, 0.04, 0.03)); impuls(g, d, stoff("braun", (0.24, 0.12, 0.06)), r, stoff("lampe", (1, 0.1, 0.05), leucht=1), breit=1.15, rippen=5, text="")
+    for y in (-1, 1): kasten((2, 2.3 * y, 5), (3, 0.8, 1.2), r, 0.1)
+
+
+def i_duke():
+    """Chrom und Messing mit rotem Streifen, für jemanden, der gesehen werden will"""
+    c, g, r, d = stoff("chrom", (0.46, 0.48, 0.55), flecken=0.15), stoff("messing", (0.55, 0.34, 0.07)), stoff("rot", (0.62, 0.05, 0.04), flecken=0.1), stoff("gummi", (0.05, 0.05, 0.06)); impuls(c, d, g, r, stoff("lampe", (1, 0.75, 0.1), leucht=1), g, "69", breit=1.05, rippen=6)
+    kasten((12, 0, 6.95), (20, 1.7, 0.5), r, 0.1)
+    for x in (4, 10): kasten((x, 0, 6.3), (1, 4.6, 1.4), g, 0.2)
+
+
+def i_bl():
+    """Aus dem Beinhaus: Sargholz und schwarzes Eisen, das Magazin aus Rippen, Blut in den Gläsern"""
+    h, e, b, r = stoff("sargholz", (0.16, 0.065, 0.035), (0.30, 0.14, 0.08), 0.8, 2.4, zug=0.12), stoff("eisen", (0.15, 0.14, 0.15), (0.36, 0.34, 0.34), 0.5, 2), stoff("knochen", (0.56, 0.48, 0.32), (0.80, 0.73, 0.55), 0.5, 2.2), stoff("blut", (0.5, 0.01, 0.015), leucht=1)
+    impuls(e, stoff("dunkel", (0.06, 0.05, 0.05)), h, b, r, b, "", ("magazin", "schlauch"), 1.05, 6); platte(b_((520, 200), (650, 200), (610, 280), (525, 400), (445, 400), (520, 290)), 1.8, r, 0)
+    for i in range(6): k = i / 5; ring(b, 2.0, 0.42, (10 - 5 * max(0, k - 0.35), 0, 0.6 - 9 * k), 10, 5)
+    for i in range(5): schlauch([(5 + 3.4 * i, 0, 6.6), (4.6 + 3.4 * i, 0, 7.8), (3.4 + 3.4 * i, 0, 8.6)], 0.55, b, 6, 0.08)
+
+
+def i_q1():
+    """Geschmiedetes Rosteisen und Holz, Nägel statt Schrauben, ein Nagelkasten als Magazin"""
+    e, h, k = stoff("eisen", (0.20, 0.135, 0.09), (0.36, 0.26, 0.17), 0.45, 2.2), stoff("holz", (0.22, 0.11, 0.045), (0.32, 0.17, 0.07), 0.8, 2.5, zug=0.12), stoff("blech", (0.26, 0.21, 0.16), None, 0.4, 2.2)
+    impuls(e, stoff("dunkel", (0.075, 0.06, 0.05)), h, k, stoff("glut1", (1, 0.45, 0.08), leucht=1), k, "", ("schlauch",), rippen=4)
+    for i in range(4): rohr((9 + 1.4 * i, -2.1, 1.2 - 1.8 * (i % 2)), (9 + 1.4 * i, 2.1, 1.2 - 1.8 * (i % 2)), 0.4, k)
+    for x in (3, 12): kasten((x, 0, 6), (1.6, 4.8, 1.8), k, 0)
+
+
+def i_q2():
+    """Olivgrün vom Heer der Erde: Warnfarbe am Lauf, Kabel, Patronenlager"""
+    o, s, y_, k = stoff("oliv", (0.17, 0.19, 0.10), (0.38, 0.40, 0.26), 0.5, fugen=5.5), stoff("stahl", (0.10, 0.105, 0.11), None, 0.6, zug=0.3), stoff("gelb", (0.55, 0.36, 0.03), flecken=0.6), stoff("kabel", (0.05, 0.05, 0.05))
+    impuls(o, s, k, y_, stoff("lampe", (1, 0.25, 0.05), leucht=1), s, "2", rippen=6)
+    for i in range(4): kasten((-3 + 1.2 * i, 2.5, 3), (0.6, 0.5, 2), y_, 0)
+    for y in (-1, 1): schlauch([(-3, 2.2 * y, 1), (4, 3 * y, 2.6), (12, 2.8 * y, 2.4)], 0.35, k)
+
+
+def i_h2():
+    """Hexen II: kein Gewehr. Ein Feuerkorb aus schwarzem Eisen und Gold in der Art der Firestorm, für die Hand des Gegners und wenn Portal of Praevus fehlt"""
+    e, g, f, r = stoff("eisen", (0.075, 0.06, 0.055), (0.24, 0.18, 0.13), 0.6, 2.2), stoff("gold", (0.46, 0.29, 0.06), (0.85, 0.62, 0.22), 0.4), stoff("feuer", (1, 0.20, 0.02), leucht=1), stoff("leder", (0.20, 0.03, 0.025))
+    schlauch([(-3, 0, -6), (-1, 0, -2), (2, 0, -0.5), (6, 0, 0)], 1.1, r, 8, 0.9); ring(g, 1.3, 0.35, (2, 0, -0.5), 10, 5)
+    drehteil((8, 0, -1.2), (8, 0, 1), [(0, 1.2), (0.4, 3.2), (0.8, 4.9), (1, 4.9)], e, 8); drehteil((8, 0, 1), (8, 0, 7), [(0, 3.7), (1, 2.9)], f, 8); drehteil((8, 0, 7), (8, 0, 10.4), [(0, 4.2), (0.15, 4), (0.5, 2.3), (0.75, 1.4), (1, 0.15)], e, 8)
+    for i in range(8):
+        a = 2 * math.pi * i / 8; c, t = math.cos(a), math.sin(a); rohr((8 + 4.1 * c, 4.1 * t, 0.8), (8 + 3.4 * c, 3.4 * t, 7.2), 0.5, e, seiten=6)
+        schlauch([(8 + 4.6 * c, 4.6 * t, 0.6), (8 + 6 * c, 6 * t, 1.4), (8 + 5.8 * c, 5.8 * t, 3.2)], 0.5, g, 6, 0.06)
+    for w in (1, 3, 5, 7):   # aufgeklappte Läden, aus denen die Glut scheint
+        a = 2 * math.pi * (w + 0.5) / 8; c, t = math.cos(a), math.sin(a); kasten((8 + 5.2 * c, 5.2 * t, 5.6), (0.35, 2.6, 3.2), f, 0, dreh=(0, 42, math.degrees(a))); kasten((8 + 5.5 * c, 5.5 * t, 5.9), (0.3, 2.9, 3.5), e, 0, dreh=(0, 42, math.degrees(a)))
+
+
+def i_tk():
+    """Halb gewachsen: Panzer aus Knochen, darunter Sehnen, das Magazin ein Kokon"""
+    h, k, s = stoff("haut", (0.13, 0.16, 0.10), (0.27, 0.32, 0.18), 0.8, 2), stoff("knochen", (0.50, 0.42, 0.27), (0.78, 0.70, 0.50), 0.5), stoff("sehne", (0.33, 0.09, 0.06), None, 0.5); l = stoff("leuchten", (0.55, 1, 0.2), leucht=0.9)
+    impuls(k, h, s, h, l, s, "", ("magazin", "pumpe", "schlauch", "kolben", "buegel")); drehteil((11, 0, 1.4), (5, 0, -8.6), [(0, 1.6), (0.2, 2.5), (0.5, 2.6), (0.8, 1.9), (1, 0.4)], h, 10); drehteil((10, 0, -0.4), (6.6, 0, -6), [(0, 2.3), (0.5, 2.72), (1, 2)], l, 5)
+    for i in range(6): x = 15.4 + 1.6 * i; ring(k, 1.5, 0.5, (x, 0, -1), 10, 5)
+    rohr((14, 0, -1), (26, 0, -1), 1.3, s); schlauch([(-3, 0, 3.4), (-8, 0, 3.6), (-12.5, 0, 2.6), (-15.5, 0, 0.4), (-17, 0, -3)], 1.9, k, 9, 0.9)
+    for y in (-1, 1): schlauch([(-12, 1.3 * y, 2.6), (0, 2.9 * y, 3), (10, 2.8 * y, 4.2), (20, 2.9 * y, 2.6), (27, 2.5 * y, 0)], 0.5, s)
+    for i in range(4): schlauch([(3 + 4.5 * i, 0, 6.6), (1.6 + 4.5 * i, 0, 8), (-0.6 + 4.5 * i, 0, 8.6)], 0.6, k, 6, 0.08)
+
+
+def i_ut():
+    """Liandri: graublauer Industriestahl, orange Kanten, Nummer auf dem Magazin"""
+    s, b, o = stoff("graublau", (0.22, 0.25, 0.31), None, 0.55, fugen=6), stoff("blau", (0.06, 0.11, 0.26), (0.30, 0.36, 0.48), 0.5, zug=0.4), stoff("orange", (0.62, 0.24, 0.03)); impuls(s, stoff("schwarz", (0.04, 0.04, 0.05)), b, o, stoff("lampe", (0.2, 1, 0.5), leucht=1), o, "07", breit=1.12, rippen=6)
+    kasten((3, 0, 3.6), (4, 5.8, 2.6), b, 0.6)
+
+
+def i_q3():
+    """Gotisch: schwarzes Eisen, Bronze und Dornen, innen glüht es rot"""
+    e, b, r = stoff("schwarzeisen", (0.10, 0.095, 0.105), (0.38, 0.36, 0.35), 0.6, zug=0.35), stoff("bronze", (0.38, 0.19, 0.07), (0.72, 0.45, 0.20)), stoff("kern", (1, 0.22, 0.05), leucht=1); impuls(e, stoff("dunkel", (0.05, 0.045, 0.05)), b, stoff("lack", (0.40, 0.03, 0.02), (0.7, 0.35, 0.25), 0.7), r, b, "", rippen=6)
+    for i in range(3): schlauch([(3 + 6 * i, 0, 6.6), (1.8 + 6 * i, 0, 8.4), (-0.6 + 6 * i, 0, 9.4)], 0.75, b, 6, 0.08)
+    for y in (-1, 1): schlauch([(25, 2.4 * y, 5), (28, 3.6 * y, 5), (32, 2.2 * y, 4)], 0.8, b, 6, 0.1); kasten((14, 1.95 * y, 3), (5, 0.3, 0.7), r, 0)
+
+
+def i_et():
+    """Geheimprojekt von 1943: Nussbaumschaft, brünierter Stahl, Messing, Trommel unter dem Lauf"""
+    h, s, m, k = stoff("nussbaum", (0.25, 0.115, 0.045), (0.42, 0.22, 0.10), 0.9, 2, zug=0.1), stoff("bruniert", (0.10, 0.105, 0.12), (0.34, 0.35, 0.37), 0.5, fugen=6), stoff("messing", (0.48, 0.34, 0.10)), stoff("leder", (0.10, 0.05, 0.03))
+    impuls(s, stoff("dunkel", (0.045, 0.045, 0.05)), h, m, stoff("roehre", (1, 0.55, 0.15), leucht=1), m, "", ("kolben", "schlauch"), 0.92, 7); platte(b_((60, 160), (250, 140), (300, 150), (300, 205), (230, 215), (75, 290), (60, 285)), 2.5, h, 0.5); platte(b_((54, 158), (64, 158), (64, 288), (56, 288)), 2.7, s, 0.1)
+    schrift("QV 43", (7.4, 1.58, -4.6), 1.7, m, 1); schrift("QV 43", (7.4, -1.58, -4.6), 1.7, m, -1)
+    for i in range(3): rohr((5 + 1.7 * i, 0, 6.6), (5 + 1.7 * i, 0, 8), 0.55, stoff("roehre", (1, 0.55, 0.15), leucht=1), seiten=10); rohr((5 + 1.7 * i, 0, 6.4), (5 + 1.7 * i, 0, 7), 0.72, m, seiten=10)
+    schlauch([(3, 2, 2), (-3, 2.3, -1), (-10, 1.6, 0.4)], 0.3, k, 6)
+
+
+def i_u4():
+    """Schweres Feldgerät: abgewetztes Olivgrau, Stahl, rote Bänder und Schablonenschrift"""
+    o, d, r, s = stoff("olivgrau", (0.20, 0.20, 0.15), (0.46, 0.45, 0.38), 0.8, 0.9, fugen=6.5), stoff("gummi", (0.05, 0.05, 0.053), (0.16, 0.16, 0.16)), stoff("rot", (0.46, 0.035, 0.025), (0.62, 0.22, 0.16), 0.7), stoff("stahl", (0.27, 0.265, 0.25), (0.62, 0.60, 0.56), 0.8, 1.6, zug=0.2)
+    impuls(o, d, stoff("hartgummi", (0.13, 0.085, 0.055), (0.26, 0.19, 0.13)), r, stoff("licht", (0.35, 1, 0.3), leucht=1), s, "10", breit=1.1, rippen=11); rohr((-2, 3, 3.4), (4, 3, 3.4), 0.9, s, seiten=14); rohr((-1, 3, 3.4), (0.4, 3, 3.4), 1.05, r, seiten=14)
+
+
+def i_ef():
+    """Sternenflotte: silberne Schalen über Schwarz, blaue Energiezellen, LCARS-Farben an der Seite"""
+    d, s = stoff("schwarz", (0.05, 0.052, 0.06), (0.20, 0.21, 0.23), 0.2), stoff("silber", (0.20, 0.205, 0.22), (0.42, 0.43, 0.46), 0.25, 0.8, fugen=7.5, zug=0.4); b = stoff("warpblau", (0.16, 0.42, 1), leucht=1)
+    impuls(s, d, stoff("grau", (0.15, 0.155, 0.17), (0.36, 0.37, 0.40), 0.3), stoff("kommando", (0.45, 0.08, 0.06), flecken=0.1), b, text="", ohne=("schlauch", "pumpe")); drehteil((15, 0, -1), (26, 0, -1), [(0, 1), (0.08, 1.6), (0.9, 1.6), (1, 1.2)], d, 18); kasten((20.5, 0, -1), (8, 3.5, 0.7), b, 0.1)
+    for y in (-1, 1):
+        for i, (x, l, c) in enumerate(((1, 2.6, (1, 0.52, 0.12)), (3.2, 1.2, (0.72, 0.50, 0.86)), (4.9, 1.6, (0.45, 0.58, 1)))): kasten((x, 2.3 * y, 3.4), (l, 0.3, 0.7), stoff(f"lcars{i}", c, leucht=0.95), 0)
+        kasten((8, 1.6 * y, -3.6), (1, 0.2, 5), b, 0, dreh=(0, 36, 0))
+
+
+def i_hl():
+    """Black Mesa: Laborprototyp in Anzugorange, offene Platine, Kupferspule statt Pumpe"""
+    o, g, d, k = stoff("orange", (0.66, 0.25, 0.03), (0.86, 0.50, 0.20), 0.45, fugen=7), stoff("grau", (0.27, 0.28, 0.28), (0.50, 0.52, 0.52), 0.4), stoff("gummi", (0.045, 0.045, 0.05)), stoff("kupfer", (0.50, 0.21, 0.08), (0.85, 0.46, 0.24), 0.3)
+    impuls(g, d, k, o, stoff("lampe", (1, 0.62, 0.08), leucht=1), o, "QV", rippen=12); kasten((3.4, 0, 3.4), (4.6, 5.1, 2.2), o, 0.4); kasten((10, 0, 4.6), (7, 2.6, 0.4), stoff("platine", (0.05, 0.18, 0.08), None, 0.5), 0)
+    for i in range(4): kasten((7.6 + 1.5 * i, 0.5 * (-1) ** i, 5), (0.9, 1, 0.6), d, 0)
+
+
+def i_u1():
+    """Fundstück der Skaarj: Bronze und Panzer, Kristalle im Schlitz und im Magazin"""
+    b, d, k = stoff("bronze", (0.33, 0.22, 0.10), (0.68, 0.52, 0.28), 0.6, zug=0.4), stoff("panzer", (0.10, 0.12, 0.13), (0.30, 0.34, 0.35), 0.6), stoff("kristall", (0.12, 0.42, 1), leucht=0.9); impuls(b, d, stoff("gruenspan", (0.10, 0.24, 0.19), (0.26, 0.42, 0.34), 0.8), d, k, d, "", ("magazin", "schlauch", "buegel"), rippen=5)
+    for i in range(3): drehteil((8.5 + 3.4 * i, 0, 4), (8.1 + 3.4 * i, 0, 8.6 - 0.7 * i), [(0, 0.9), (0.6, 0.8), (1, 0.08)], k, 6)
+    platte(b_((512, 194), (662, 194), (650, 250), (600, 262), (545, 300), (520, 260)), 3.3, b, 0.3); drehteil((9.5, 0, 0), (5.2, 0, -9), [(0, 2), (0.5, 1.6), (1, 0.1)], k, 6)
+    for y in (-1, 1): schlauch([(9, 1.8 * y, 0), (9.2, 2.3 * y, -3.6), (6.4, 1 * y, -7.6)], 0.6, d, 6, 0.15)
+
+
+def i_b2():
+    """Cabal: schwarzes Metall, rote Rohre, ein Napalmtank auf dem Rücken"""
+    s, g, r, n = stoff("schwarz", (0.085, 0.085, 0.10), (0.30, 0.30, 0.34), 0.5, zug=0.3), stoff("stahl", (0.24, 0.25, 0.28), (0.55, 0.56, 0.60), 0.4), stoff("rot", (0.46, 0.03, 0.03), (0.70, 0.16, 0.10), 0.6), stoff("napalm", (1, 0.36, 0.04), leucht=0.95)
+    impuls(s, stoff("dunkel", (0.04, 0.04, 0.045)), g, r, n, g, "II", ("schlauch",), rippen=7); drehteil((6, 0, 7.6), (16, 0, 7.6), [(0, 0.5), (0.08, 1.4), (0.92, 1.4), (1, 0.5)], r, 14)
+    for x in (8, 12.4): rohr((x, 0, 7.6), (x + 1.4, 0, 7.6), 1.55, n, seiten=14)
+    for y in (-1, 1): schlauch([(15.6, 0.6 * y, 7.4), (19, 2.6 * y, 5.6), (22, 2.9 * y, 3), (26, 2.7 * y, 0)], 0.4, r)
+
+
+def i_av():
+    """Kolonialmarine: weißer Lack, abgestoßen bis aufs Metall, braune Griffschalen und ein rotes Band"""
+    w, d, b, r = stoff("weisslack", (0.56, 0.55, 0.50), (0.20, 0.19, 0.17), 0.45, 1.6), stoff("stahl", (0.07, 0.07, 0.07), (0.24, 0.24, 0.23), 0.5), stoff("bakelit", (0.17, 0.065, 0.03), (0.34, 0.16, 0.09), 0.5), stoff("rot", (0.38, 0.02, 0.025), (0.56, 0.20, 0.17), 0.6); impuls(w, d, b, r, stoff("zahl", (1, 0.09, 0.05), leucht=1), stoff("schraube", (0.33, 0.32, 0.29)), "18", rippen=12)
+
+
+def i_si():
+    """HardCorps: gebürsteter Stahl, dunkelrote Schalen, blaue Zellen, Zielrohr"""
+    s, r, d, z = stoff("stahl", (0.33, 0.35, 0.39), (0.70, 0.73, 0.78), 0.35, zug=0.4), stoff("rot", (0.34, 0.03, 0.04), (0.62, 0.10, 0.11), 0.45), stoff("schwarz", (0.06, 0.06, 0.07), (0.22, 0.22, 0.25), 0.4), stoff("zelle", (0.25, 0.5, 1), leucht=0.95)
+    impuls(s, d, r, r, z, d, "HC", ("schlauch",), rippen=8); rohr((6, 0, 8.3), (15, 0, 8.3), 1, d, seiten=14); rohr((15, 0, 8.3), (16.6, 0, 8.3), 1.3, s, seiten=14); rohr((16.5, 0, 8.3), (16.75, 0, 8.3), 1, z, seiten=14)
+    for x in (8, 13): kasten((x, 0, 7.2), (1, 0.9, 1.4), s, 0.1)
+    for y in (-1, 1): kasten((3, 2.3 * y, 3.4), (5, 0.6, 2.2), r, 0.2)
+
+
+def i_dx():
+    """MJ12: mattes Anthrazit, Messingkanten, ein blauer Bildschirm an der Seite"""
+    s, m, d, z = stoff("anthrazit", (0.16, 0.165, 0.18), (0.42, 0.43, 0.45), 0.35, zug=0.6), stoff("messing", (0.40, 0.32, 0.15), (0.68, 0.58, 0.34), 0.3), stoff("schwarz", (0.04, 0.045, 0.05), (0.18, 0.18, 0.2), 0.3), stoff("bild", (0.15, 0.45, 1), leucht=0.95); impuls(s, d, d, m, z, m, "12", ("schlauch",), rippen=8)
+    for y in (-1, 1): kasten((2.6, 2.3 * y, 3.6), (3.6, 0.5, 2.2), d, 0.1); kasten((2.6, 2.5 * y, 3.6), (2.9, 0.3, 1.5), z, 0); kasten((14, 1.95 * y, 4.1), (18, 0.4, 0.35), m, 0)
+
+
 # ecken: Fasen ja oder nein, tex: Größe der Textur, grob: so viele Bildpunkte wachsen zu einem zusammen, stufen: Farbstufen je Kanal
 WELTEN = {
     "d": (doom, dict(bild=True, stufen=1)), "duke": (duke, dict(bild=True, stufen=1)), "bl": (blood, dict(bild=True, stufen=1)),
@@ -381,6 +590,8 @@ WELTEN = {
     "hl": (hl, dict(tex=256)), "u1": (u1, dict(tex=256, farben=32)), "b2": (b2, dict(tex=256)), "av": (av, dict(tex=256)),
     "si": (si, dict(tex=256)), "dx": (dx, dict(tex=256)),
 }
+WELTEN.update({"i_" + e: (globals()["i_" + e], {**st, "tex": 512} if st.get("tex") == 256 and e != "q2" else st) for e, (_, st) in list(WELTEN.items())})   # Instagib, gleiche Machart
+WELTEN.update({"i_balken": (i_balken, dict(tex=32)), "i_blitz": (i_blitz, dict(tex=64, seiten=6))})
 
 
 def stufig(c, stufen, x, y):
@@ -445,14 +656,21 @@ def backe(name):
 def male(name):
     """Blick wie im Spiel auf die Waffe, klein gerechnet und auf wenige Farben gebracht"""
     s = bpy.context.scene; ka = bpy.data.cameras.new("k"); ko = bpy.data.objects.new("k", ka); s.collection.objects.link(ko); s.camera = ko
-    ka.angle = math.radians(50); ko.location = (-20, 0 if name == "d" else 9, 15); ziel = Vector((9, 0 if name == "d" else 0.5, -1)); ko.rotation_euler = (ziel - ko.location).to_track_quat("-Z", "Y").to_euler()
+    neu, mitte = name.startswith("i_"), name.endswith("d")
+    ka.angle = math.radians(50); ko.location = (-20, 0 if mitte else 9, 15); ziel = Vector((9, 0 if mitte else 0.5, -1))
+    if neu: ka.clip_start = 9; ko.location = (-15, 0 if mitte else 8, 17); ziel = Vector((11, 0, 2))   # der Kolben liegt hinter dem Auge
+    ko.rotation_euler = (ziel - ko.location).to_track_quat("-Z", "Y").to_euler()
     w, h, mal = 128, 128, 4; s.render.resolution_x, s.render.resolution_y = w * mal, h * mal; s.render.film_transparent = True; s.cycles.samples = 24
     s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"
-    perlen = []; aus = stoff("aus", (0.03, 0.10, 0.13), leucht=1)
-    for i in range(12):
+    perlen = []; aus = stoff("aus", (0.10, 0.02, 0.015) if neu else (0.03, 0.10, 0.13), leucht=1)
+    for i in range(4 if neu else 0): perlen.append(kasten((ANZEIGE[0], 1.12 - 0.75 * i, ANZEIGE[2]), (0.9, 0.6, 0.3), aus, 0, dreh=(0, -43, 0)))
+    if neu: blitz = [drehteil((30, 0, 3.4), (33, 0, 3.4), [(0, r), (1, 0.2)], stoff(n, f, leucht=1), 7) for r, n, f in ((4.6, "feuer1", (1, 0.45, 0.06)), (2.6, "feuer2", (1, 0.92, 0.55)))]; blitz[1].location.x = -0.4
+    for i in range(0 if neu else 12):
         a = 2 * math.pi * (3 - i) / 12; perlen.append(rohr(am_ring(Vector((0, math.cos(a), math.sin(a))), 3.5, -0.7), am_ring(Vector((0, math.cos(a), math.sin(a))), 3.5, 0.7), 0.85, aus, seiten=8))
     for stufe in range(6):
-        for i, p in enumerate(perlen): p.data.materials[0] = VIOLETT() if stufe == 5 and i % 2 else GLUT() if i < stufe * 3 else aus
+        for i, p in enumerate(perlen): p.data.materials[0] = (stoff("balken", (1, 0.12, 0.06), leucht=1) if i < stufe else aus) if neu else VIOLETT() if stufe == 5 and i % 2 else GLUT() if i < stufe * 3 else aus
+        if neu:
+            for o in blitz: o.hide_render = stufe < 5
         s.render.filepath = f"{bpy.app.tempdir}/{name}.png"; bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(s.render.filepath, check_existing=False); q = list(im.pixels); px = []
         for y in range(h):
@@ -466,6 +684,17 @@ def male(name):
             for x in range(w): gross += z[x * 4:x * 4 + 4] * 4
         tga(f"{ZIEL}/{name}{stufe}.tga", w * 4, h * 4, gross); bpy.data.images.remove(im)
     print("BILD", name)
+    if neu:   # in der Hand des Gegners: 48 Einheiten breit aus acht Richtungen, 0 schaut in die Mündung (Rotation in cg_era.c)
+        for o in blitz + perlen: o.hide_render = True
+        ka.type = "ORTHO"; ka.ortho_scale = 48; ka.clip_start = 0.1; n = 48
+        for r in range(8):
+            a = math.radians(45 * r); ko.location = Vector((6, 0, -1)) + Vector((60 * math.cos(a), 60 * math.sin(a), 12)); ko.rotation_euler = (Vector((6, 0, -1)) - ko.location).to_track_quat("-Z", "Y").to_euler()
+            s.render.resolution_x = s.render.resolution_y = n * mal; s.render.filepath = f"{bpy.app.tempdir}/{name}.png"; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(s.render.filepath, check_existing=False); q = list(im.pixels); px = []
+            for y in range(n):
+                for x in range(n):
+                    d = [z for a in range(mal) for b in range(mal) for i in [((y * mal + b) * n * mal + x * mal + a) * 4] for z in [q[i:i + 4]] if z[3] > 0.5]
+                    px.append([0, 0, 0, 0] if len(d) < mal * mal / 2 else stufig([min(1, 1.3 * sum(z[k] for z in d) / len(d)) for k in range(3)], 14, x, y) + [1])
+            tga(f"{ZIEL}/{name}_r{r}.tga", 256, 256, [w for y in range(256) for x in range(256) for w in px[y * n // 256 * n + x * n // 256]]); bpy.data.images.remove(im)
 
 
 # ---- Capture the Flag: Haken und Translocator-Scheibe für alle Ären. Wo ein Spiel sein eigenes Modell mitbringt, gilt das (CtfTeile.swift)
@@ -501,6 +730,7 @@ def werkzeuge():
     akzent = {"d": (0.45, 0.05, 0.03), "duke": (0.55, 0.34, 0.07), "q1": (0.23, 0.19, 0.15), "q2": (0.15, 0.17, 0.09), "q3": (0.38, 0.19, 0.07), "ut": (0.62, 0.24, 0.03), "u4": (0.42, 0.035, 0.025), "tk": (0.33, 0.09, 0.06), "h2": (0.52, 0.33, 0.06), "et": (0.48, 0.34, 0.10), "ef": (0.05, 0.052, 0.06), "bl": (0.56, 0.48, 0.32), "hl": (0.62, 0.23, 0.03), "u1": (0.10, 0.24, 0.19), "b2": (0.42, 0.03, 0.03), "av": (0.12, 0.13, 0.10), "si": (0.45, 0.05, 0.06), "dx": (0.36, 0.29, 0.14)}
     licht = {"d": (0.9, 0.1, 0.05), "duke": (0.2, 0.9, 0.3), "q1": (1, 0.5, 0.1), "q2": (0.2, 0.9, 0.2), "q3": (1, 0.22, 0.05), "ut": (0.95, 0.8, 0.15), "u4": (0.35, 1, 0.3), "tk": (0.9, 0.3, 0.1), "h2": (0.9, 0.08, 0.12), "et": (0.9, 0.75, 0.4), "ef": (0.3, 0.6, 1), "bl": (0.9, 0.04, 0.03), "hl": (1, 0.62, 0.08), "u1": (0.12, 0.38, 1), "b2": (1, 0.36, 0.04), "av": (0.35, 1, 0.45), "si": (0.25, 0.5, 1), "dx": (0.15, 0.45, 1)}
     for e, (_, st) in WELTEN.items():
+        if e.startswith("i_"): continue
         m, a, l = (lambda: stoff("wm", metall[e], flecken=0.5)), (lambda: stoff("wa", akzent[e])), (lambda: stoff("wl", licht[e], leucht=1))
         st = {**st, "tex": min(st.get("tex", 128), 256)}; yield e + "_hook", (lambda m=m, a=a, e=e: haken(m(), a(), 3 if e in ("h2", "q1") else 5 if e == "tk" else 4)), st; yield e + "_disc", (lambda m=m, a=a, l=l: scheibe(m(), a(), l())), st
 
@@ -530,6 +760,11 @@ if not NUR or "werkzeug" in NUR:
     import os
     os.makedirs(f"{ZIEL}/../../scripts", exist_ok=True)
     open(f"{ZIEL}/../../scripts/werkzeug.shader", "w").write("".join(f"models/slip/{n}\n{{\n cull disable\n {{\n  {'map' if n.startswith('seil') else 'clampmap'} models/slip/{n}.tga\n  alphaFunc GE128\n  depthWrite\n  rgbGen vertex\n }}\n}}\n" for n in ("seil_kette", "seil_kabel", "seil_tau", "seil_sehne", "d_hook", "d_disc", "duke_hook", "duke_disc", "bl_hook", "bl_disc")))
+if not NUR or "i_balken" in NUR:
+    import os
+    os.makedirs(f"{ZIEL}/../../scripts", exist_ok=True)
+    open(f"{ZIEL}/../../scripts/instagib.shader", "w").write("models/slip/i_balken\n{\n {\n  map models/slip/i_balken.tga\n  rgbGen identity\n }\n}\nmodels/slip/i_blitz\n{\n cull disable\n {\n  map models/slip/i_blitz.tga\n  blendFunc add\n  rgbGen identity\n }\n}\n"
+        + "".join(f"models/slip/i_{e}_r{r}\n{{\n cull disable\n {{\n  clampmap models/slip/i_{e}_r{r}.tga\n  alphaFunc GE128\n  depthWrite\n  rgbGen vertex\n }}\n}}\n" for e in ("d", "duke", "bl") for r in range(8)))
 for name, (bau, st) in WELTEN.items():
     if NUR and name not in NUR: continue
     bpy.ops.wm.read_factory_settings(use_empty=True); teile.clear(); stil.clear(); stil.update(st); random.seed(name)

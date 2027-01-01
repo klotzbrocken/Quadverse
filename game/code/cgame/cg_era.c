@@ -481,7 +481,7 @@ static const char	*axisGuns[ARSENAL] = { [WP_MACHINEGUN] = "MP40", [WP_SHOTGUN] 
 
 static const char *WeaponName( int era, int weapon, const entityState_t *es ) {
 	if ( weapon == SLIP_GUN ) {
-		return bg_instagib ? "Instagib Rifle" : "The Slipstream";
+		return !bg_instagib ? "The Slipstream" : era == ERA_HEXEN ? "Firestorm" : "Instagib Rifle";
 	}
 	if ( era == ERA_HEXEN && weapon == WP_GAUNTLET && Figure( es ) ) {	// die Assassine und der Nekromant
 		return Figure( es ) == 1 ? "Katar" : "Sickle";
@@ -1267,6 +1267,50 @@ void CG_EraSlipRing( const vec3_t at, const vec3_t normal, float radius, const e
 	}
 }
 
+// Was an der Waffe leuchtet: bei der Slipstream der Ring, beim Instagib-Gewehr der Ladebalken und das Mündungsfeuer. Die Achsen tragen die Größe
+void CG_EraGunLights( const refEntity_t *gun, int era, const entityState_t *es ) {
+	qboolean			me = es->number == cg.snap->ps.clientNum;
+	const centity_t		*cent = me ? &cg.predictedPlayerEntity : &cg_entities[es->number];
+	refEntity_t			re = *gun;
+	vec3_t				at;
+	float				lit, turn;
+
+	if ( !bg_instagib ) {
+		VectorMA( gun->origin, 24, gun->axis[0], at );
+		VectorMA( at, 1, gun->axis[2], at );
+		CG_EraSlipRing( at, gun->axis[0], 3.5f * VectorLength( gun->axis[0] ), es );
+		return;
+	}
+	re.nonNormalizedAxes = qtrue;
+	re.customShader = re.customSkin = 0;
+	re.frame = re.oldframe = 0;
+	if ( cent->muzzleFlashTime && cg.time - cent->muzzleFlashTime < 90 ) {
+		VectorMA( gun->origin, 30, gun->axis[0], at );
+		trap_R_AddLightToScene( at, 220, 1, 0.6f, 0.25f );
+		if ( era != ERA_HEXEN ) {
+			VectorMA( at, 3, gun->axis[2], re.origin );
+			turn = ( cent->muzzleFlashTime % 360 ) * M_PI / 180;
+			VectorScale( gun->axis[1], cos( turn ), re.axis[1] );
+			VectorMA( re.axis[1], sin( turn ), gun->axis[2], re.axis[1] );
+			VectorScale( gun->axis[2], cos( turn ), re.axis[2] );
+			VectorMA( re.axis[2], -sin( turn ), gun->axis[1], re.axis[2] );
+			VectorCopy( re.origin, re.oldorigin );
+			re.hModel = trap_R_RegisterModel( "models/slip/i_blitz.md3" );
+			trap_R_AddRefEntityToScene( &re );
+		}
+	}
+	lit = me ? Com_Clamp( 0, 1, 1 - ( cg.predictedPlayerState.powerups[PW_SLIP] - cg.time ) / (float)SLIP_RELOAD ) : !( es->powerups & ( 1 << PW_SLIP ) );
+	if ( era != ERA_HEXEN && lit > 0 ) {	// wächst von links nach rechts
+		re = *gun;
+		re.nonNormalizedAxes = qtrue;
+		VectorMA( re.origin, 1.4f, gun->axis[1], re.origin );
+		VectorScale( gun->axis[1], lit, re.axis[1] );
+		VectorCopy( re.origin, re.oldorigin );
+		re.hModel = trap_R_RegisterModel( "models/slip/i_balken.md3" );
+		trap_R_AddRefEntityToScene( &re );
+	}
+}
+
 void CG_EraAddEffects( void ) {
 	int			i;
 	float		t, age, px, size;
@@ -1505,12 +1549,9 @@ static void FireLoop( const centity_t *cent, int era, int sinceFire, qboolean de
 
 // Die Slipstream hat in jeder Ära ein eigenes Modell (tools/slipstream.py). Die Mitte des Rings liegt bei allen an derselben Stelle.
 static void SlipGun( refEntity_t *re, int era, float scale, entityState_t *es ) {
-	vec3_t	ring;
 	int		i;
 
-	re->hModel = trap_R_RegisterModel( va( "models/slip/%s.md3", dirs[era] ) );
-	VectorMA( re->origin, 24 * scale, re->axis[0], ring );
-	VectorMA( ring, scale, re->axis[2], ring );
+	re->hModel = trap_R_RegisterModel( va( "models/slip/%s%s.md3", bg_instagib ? "i_" : "", dirs[era] ) );
 	for ( i = 0 ; i < 3 ; i++ ) {
 		VectorScale( re->axis[i], scale, re->axis[i] );
 	}
@@ -1518,8 +1559,25 @@ static void SlipGun( refEntity_t *re, int era, float scale, entityState_t *es ) 
 	VectorCopy( re->origin, re->oldorigin );
 	CG_AddRefEntityWithPowerups( re, es, TEAM_FREE );
 	if ( !( re->renderfx & RF_THIRD_PERSON ) ) {	// die eigene Figur ist nur im Spiegel zu sehen, der Ring wäre es überall
-		CG_EraSlipRing( ring, re->axis[0], 3.5f * scale, es );
+		CG_EraGunLights( re, era, es );
 	}
+}
+
+// Doom, Duke und Blood: Das Instagib-Gewehr vor der Brust ist ein Bild aus acht Richtungen, 48 Einheiten breit
+static void GunSprite( const centity_t *cent, int era, qboolean bright ) {
+	vec3_t	at, right, up = { 0, 0, 1 };
+	byte	rgba[4];
+	int		n = Rotation( cent->lerpOrigin, cent->lerpAngles[YAW] ) - 1;
+
+	AngleVectors( cent->lerpAngles, right, NULL, NULL );
+	right[2] = 0;
+	VectorNormalize( right );
+	VectorMA( cent->lerpOrigin, 15, right, at );
+	at[2] += era == ERA_DOOM ? 8 : 15;
+	VectorSet( right, -cg.refdef.viewaxis[1][0], -cg.refdef.viewaxis[1][1], 0 );
+	VectorNormalize( right );
+	LightAt( at, bright, rgba );
+	Quad( trap_R_RegisterShader( va( "models/slip/i_%s_r%i", dirs[era], n ) ), at, right, up, -19, 19, -19, 19, 0, 1, 1, rgba );
 }
 
 // Die Flagge, wie der Betrachter sie kennt. Alle sind gleich hoch und stehen auf ihrem Ursprung
@@ -1669,7 +1727,11 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 		AngleVectors( cent->lerpAngles, angles, NULL, NULL );
 		VectorMA( cent->lerpOrigin, 22, angles, feet );
 		feet[2] += 8;
-		CG_EraSlipRing( feet, angles, 6, es );
+		if ( bg_instagib ) {
+			GunSprite( cent, era, cent->muzzleFlashTime && cg.time - cent->muzzleFlashTime < 100 );
+		} else {
+			CG_EraSlipRing( feet, angles, 6, es );
+		}
 	}
 	sinceFire = cent->muzzleFlashTime ? cg.time - cent->muzzleFlashTime : 99999;
 	if ( !dead && sinceFire < 80 && es->weapon == SLIP_GUN ) {
@@ -1876,6 +1938,10 @@ qboolean CG_EraPlayer( centity_t *cent ) {
 			HandAt( era, re.oldframe, old );
 			for ( k = 0 ; k < 3 ; k++ ) {
 				VectorMA( re.origin, hand[k] + ( old[k] - hand[k] ) * re.backlerp, re.axis[k], re.origin );
+			}
+			if ( bg_instagib ) {	// der Griff des Gewehrs liegt weiter hinten als die Mitte der Waffe, nach der HandAt geht
+				VectorMA( re.origin, era == ERA_AVP ? -16 : era == ERA_Q1 ? -10 : era == ERA_ET || era == ERA_SIN || era == ERA_DX ? -8 : era == ERA_HEXEN ? -3 : 0, re.axis[0], re.origin );
+				re.origin[2] += era == ERA_HEXEN ? 7 : era == ERA_Q1 ? -11 : era == ERA_AVP ? -9 : 0;
 			}
 			angles[PITCH] = cent->lerpAngles[PITCH];
 			AnglesToAxis( angles, re.axis );
@@ -3523,6 +3589,18 @@ qboolean CG_EraHitWall( int weapon, vec3_t origin, vec3_t dir ) {
 	vec3_t	at;
 	fx_t	*f;
 
+	if ( weapon == SLIP_GUN && bg_instagib ) {
+		if ( era == ERA_HEXEN ) {
+			VectorMA( origin, 12, dir, at );
+			Puff( "boom", at, 12, 300, 1, 0.6f, 0.2f );
+			Dots( at, dir, 40, 120, 60, 150, 2.2f, 700, 255, 130, 30 );
+			trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, Snd( "h2/snd/boom" ) );
+		} else {
+			Dots( origin, dir, 40, 90, 90, 300, 1.8f, 500, 255, 190, 90 );
+			trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, trap_S_RegisterSound( "sound/weapons/plasma/plasmx1a.wav", qfalse ) );
+		}
+		return qtrue;
+	}
 	if ( weapon == SLIP_GUN ) {		// verpufft in jeder Ära gleich
 		Dots( origin, dir, 50, 110, 60, 0, 2.2f, 700, 90, 220, 255 );
 		trap_S_StartSound( origin, ENTITYNUM_WORLD, CHAN_AUTO, trap_S_RegisterSound( "sound/world/teleout.wav", qfalse ) );
@@ -3926,6 +4004,10 @@ qboolean CG_EraFireSound( centity_t *cent ) {
 		shotTime[++shots & 7] = cg.time;
 		shotKind = cent->currentState.eventParm;
 	}
+	if ( bg_instagib && weapon == SLIP_GUN && era == ERA_HEXEN ) {
+		trap_S_StartSound( NULL, num, CHAN_WEAPON, Snd( Model( era, "v_storm" ) ? "h2/snd/storm" : "h2/snd/eight" ) );
+		return qtrue;
+	}
 	if ( era == ERA_Q3 || weapon == SLIP_GUN ) {
 		return qfalse;
 	}
@@ -4301,11 +4383,21 @@ qboolean CG_EraViewWeapon( playerState_t *ps ) {
 			memset( &re, 0, sizeof( re ) );
 			CG_CalculateWeaponPosition( re.origin, angles );
 			AnglesToAxis( angles, re.axis );
-			VectorMA( re.origin, 13 - 5 * Com_Clamp( 0, 1, 1 - since / 350.0f ), re.axis[0], re.origin );
+			if ( bg_instagib && era == ERA_HEXEN && ( re.hModel = Model( era, "v_storm" ) ) != 0 ) {	// die echte Firestorm aus Portal of Praevus, sonst unser Feuerkorb
+				VectorMA( re.origin, 6 - 24 * WeaponDrop( ps ), cg.refdef.viewaxis[2], re.origin );
+				VectorCopy( re.origin, re.oldorigin );
+				re.renderfx = RF_DEPTHHACK | RF_FIRST_PERSON | RF_MINLIGHT;
+				frame = Once( (range_t){ 0, 29 }, since, 20 );		// 1,5 s, so lange lädt sie auch nach
+				re.frame = re.oldframe = frame < 0 ? Loop( (range_t){ 30, 77 }, 20 ) : frame;
+				CG_AddRefEntityWithPowerups( &re, &cg.predictedPlayerEntity.currentState, TEAM_FREE );
+				CG_EraGunLights( &re, era, &cg.predictedPlayerEntity.currentState );
+				return qtrue;
+			}
+			VectorMA( re.origin, 13 - ( bg_instagib ? 2.5f : 5 ) * Com_Clamp( 0, 1, 1 - since / 350.0f ), re.axis[0], re.origin );
 			VectorMA( re.origin, hand == HAND_LEFT ? 7 : hand == HAND_CENTER ? 0 : -7, re.axis[1], re.origin );
-			VectorMA( re.origin, -7 - 24 * WeaponDrop( ps ), re.axis[2], re.origin );
+			VectorMA( re.origin, ( bg_instagib && era == ERA_HEXEN ? -4 : -7 ) - 24 * WeaponDrop( ps ), re.axis[2], re.origin );
 			re.renderfx = RF_DEPTHHACK | RF_FIRST_PERSON | RF_MINLIGHT;
-			SlipGun( &re, era, 0.7f, &cg.predictedPlayerEntity.currentState );
+			SlipGun( &re, era, !bg_instagib ? 0.7f : era == ERA_HEXEN ? 0.55f : 0.62f, &cg.predictedPlayerEntity.currentState );
 		}
 		return qtrue;
 	}
@@ -4524,7 +4616,7 @@ static float PutScore( const char *prefix, int value, float right, float y, floa
 static void SlipPic( const playerState_t *ps, int era, int since, float x, float y, float w ) {
 	int		n = since < 150 ? 5 : 4 * Com_Clamp( 0, 1, 1 - ( ps->powerups[PW_SLIP] - cg.time ) / (float)SLIP_RELOAD );
 
-	trap_R_DrawStretchPic( ox + x * sx, y * sy, w * sx, w * sx, 0, 0, 1, 1, trap_R_RegisterShaderNoMip( va( "models/slip/%s%i.tga", dirs[era], n ) ) );
+	trap_R_DrawStretchPic( ox + x * sx, y * sy, w * sx, w * sx, 0, 0, 1, 1, trap_R_RegisterShaderNoMip( va( "models/slip/%s%s%i.tga", bg_instagib ? "i_" : "", dirs[era], n ) ) );
 }
 
 // Bildschritt der Doppelflinte. Ohne den echten Takt (g_doomSSG) lädt sie im Ausgewogenen schneller
@@ -7892,6 +7984,23 @@ qboolean CG_EraRail( const vec3_t from, const vec3_t to, int weapon ) {
 	float	len, i, a;
 	qhandle_t	core;
 
+	if ( weapon == SLIP_GUN && bg_instagib ) {
+		core = trap_R_RegisterShader( "railCore" );
+		if ( CG_ViewEra() == ERA_HEXEN ) {		// eine Feuerspur
+			Ray( from, to, core, 9, 700, 255, 80, 10 );
+			Ray( from, to, core, 3, 600, 255, 200, 90 );
+			VectorSubtract( to, from, d );
+			len = MIN( VectorNormalize( d ), 1400 );
+			for ( i = 24 ; i < len ; i += 14 ) {
+				VectorMA( from, i, d, at );
+				Dots( at, NULL, 1, 20, 25, -60, 2.5f, 800, 255, 110, 20 );
+			}
+		} else {
+			Ray( from, to, core, 4, 600, 255, 130, 50 );
+			Ray( from, to, core, 1.4f, 500, 255, 245, 210 );
+		}
+		return qtrue;
+	}
 	if ( weapon == SLIP_GUN ) {		// in jeder Ära gleich: ein heller Strahl, um den Ringe aufgehen
 		core = trap_R_RegisterShader( "railCore" );	// dotShader wird zum Auge hin blass
 		Ray( from, to, core, 5, 700, 60, 170, 255 );

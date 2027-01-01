@@ -442,7 +442,7 @@ typedef enum {
 #define	PW_SLIP			PW_SCOUT			// so lange lädt sie nach
 #define	PW_EXILE		PW_GUARD			// so lange ist man verbannt
 #define	PW_SHELTER		PW_DOUBLER			// so lange kann einen niemand wieder verbannen
-#define	SLIP_RELOAD		( bg_instagib ? 1500 : 5000 )	// Instagib nimmt dieselbe Waffe, sie sieht in jeder Ära gleich aus
+#define	SLIP_RELOAD		( bg_instagib ? 1500 : 5000 )	// Instagib nimmt denselben Platz mit eigenen Modellen (i_... in tools/slipstream.py)
 #define	PW_SHRUNK		PW_AMMOREGEN		// Duke: so lange ist man geschrumpft
 #define	SHRINK_TIME		10000
 

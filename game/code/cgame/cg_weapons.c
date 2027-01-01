@@ -694,7 +694,11 @@ void CG_RegisterWeapon( int weaponNum ) {
 
 	case WP_GRAPPLING_HOOK:
 		MAKERGB( weaponInfo->flashDlightColor, 0.6f, 0.6f, 1.0f );
-		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/world/jumppad.wav", qfalse );
+		weaponInfo->flashSound[0] = trap_S_RegisterSound( bg_instagib ? "sound/weapons/railgun/railgf1a.wav" : "sound/world/jumppad.wav", qfalse );
+		if ( bg_instagib ) {
+			MAKERGB( weaponInfo->flashDlightColor, 1, 0.6f, 0.25f );
+			weaponInfo->weaponModel = trap_R_RegisterModel( "models/slip/i_q3.md3" );
+		}
 		break;
 
 #ifdef MISSIONPACK
@@ -1296,9 +1300,7 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 
 	if ( weaponNum == SLIP_GUN ) {	// Figuren aus Quake 3, die eigene Hand zeichnet CG_EraViewWeapon
 		if ( cent->currentState.number != cg.snap->ps.clientNum || cg.renderingThirdPerson ) {	// die eigene Figur ist nur im Spiegel zu sehen, der Ring wäre es überall
-			VectorMA( gun.origin, 24, gun.axis[0], flash.origin );
-			VectorMA( flash.origin, 1, gun.axis[2], flash.origin );
-			CG_EraSlipRing( flash.origin, gun.axis[0], 3.5f, &cent->currentState );
+			CG_EraGunLights( &gun, ERA_Q3, &cent->currentState );
 		}
 		return;
 	}

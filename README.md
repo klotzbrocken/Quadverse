@@ -413,7 +413,7 @@ Tick **One on one** for the classic queue: two play, the others watch and wait. 
 
 ### Instagib
 
-Switch **Weapons** to **Instagib** and everyone gets the same rifle, one hit kills, and there is nothing to pick up. The rifle looks and works the same in every era and needs a second and a half between two shots. It works in every mode except Exile and CTF.
+Switch **Weapons** to **Instagib** and everyone gets the same rifle, one hit kills, and there is nothing to pick up. It works the same in every era and needs a second and a half between two shots, the red bar at its back shows the reload. Every era builds its own version: rusty iron and wood in Quake, chrome and brass in Duke Nukem 3D, walnut and blued steel in Enemy Territory. Hexen II has no rifle, there you carry the Firestorm of Portal of Praevus. If the `portals` folder lies next to `data1`, it is the original, otherwise a brazier of our own. It works in every mode except Exile and CTF.
 
 ### Weapon stay
 
