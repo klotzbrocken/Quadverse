@@ -33,6 +33,7 @@ if args.count == 2, args[1] == "--test" {
     let fest = Importer.mass("envrnmts/breakout/panel03=256%65"), frei = Importer.mass("+platte+376+376"); var grau = Bild(2, 1); grau.px = [Unreal.farbe(0, 0, 0), Unreal.farbe(248, 248, 248)]; let matt = grau.gedaempft(0.5)
     pruef(fest == ("envrnmts/breakout/panel03", 256, 0.65) && frei == ("+platte+376+376", 0, 1), "the texture table can fix a width and soften a texture")
     pruef(abs(matt.helligkeit(Unreal.palette) - grau.helligkeit(Unreal.palette)) < 5 && matt.px[0] & 31 == 8 && matt.px[1] & 31 == 24, "softening keeps the brightness")
+    var stufe = Bild(32, 32); stufe.px = (0..<1024).map { Int16($0 % 32) }; let glatt2 = stufe.nahtlos.px; pruef((0..<32).allSatisfy { y in (0..<32).allSatisfy { abs(Int(glatt2[y * 32 + $0]) - Int(glatt2[y * 32 + ($0 + 1) % 32])) < 10 } }, "water repeats without an edge")
     // Blood ab 1.21: „A“ (1 x 2) und „B“ (2 x 1) als Bilder 4129 und 4130, keine QFN
     do {
         var art = Bytes(); for v in [1, 0, 4129, 4130] { art.le32(v) }; for v in [1, 2, 2, 1] { art.le16(v) }; art += Bytes(repeating: 0, count: 8) + [5, 6, 7, 255]

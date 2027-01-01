@@ -69,6 +69,16 @@ struct Bild {
         for p in px where p >= 0 { let i = Int(p) * 3; s += 0.3 * Float(pal[i]) + 0.59 * Float(pal[i+1]) + 0.11 * Float(pal[i+2]); n += 1 }
         return n > 0 ? s / n : 0
     }
+    /// Ohne Sprung an den Kanten aneinanderzulegen: Zum Rand hin geht das Bild in eine um die Hälfte versetzte Kopie über. Für Bilder in den Farben von Unreal.palette ohne Löcher
+    var nahtlos: Bild {
+        var z = self
+        for quer in [true, false] { let q = z.px; for y in 0..<h { for x in 0..<w {
+            let (i, n) = quer ? (x, w) : (y, h), k = min(1, Float(min(i, n - 1 - i)) / Float(n) * 4), a = Int(q[y * w + x]), b = Int(quer ? q[y * w + (x + w / 2) % w] : q[(y + h / 2) % h * w + x])
+            func misch(_ s: Int) -> Int { Int(Float(a >> s & 31) * k + Float(b >> s & 31) * (1 - k) + 0.5) }
+            if a >= 0, b >= 0 { z.px[y * w + x] = Int16(misch(10) << 10 | misch(5) << 5 | misch(0)) }
+        } } }
+        return z
+    }
     /// Weniger Kontrast um die mittlere Farbe, für Bilder in den Farben von Unreal.palette
     func gedaempft(_ k: Float) -> Bild {
         let voll = px.filter { $0 >= 0 }.map(Int.init); guard !voll.isEmpty else { return self }

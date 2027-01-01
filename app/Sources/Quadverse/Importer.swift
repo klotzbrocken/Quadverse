@@ -343,11 +343,16 @@ final class Importer {
         func nimm(_ name: String, _ netz: String, _ folgen: [(String, Int)] = [("", 1)], mass: Float = UTKarte.mass, weg: V3 = V3(), ersatz: String? = nil, ruhe: String? = nil, ort: ((Int) -> (V3) -> V3)? = nil) throws {
             let m = try u.netz(netz.contains(".") ? netz : "Botpack." + netz), s = try u.stellungen(m, folgen)
             let punkte = ort == nil ? try (s.map(m.punkte) + (ruhe.map { try u.ruhe(m, $0) } ?? [])).map { $0.map { $0 * mass + weg } } : try { let p = m.punkte(try u.stellungen(m, [("", 1)])[0]); return (0..<Self.figur.reduce(0) { $0 + $1.1 }).map { let f = ort!($0); return p.map { f($0 * mass) } } }()
-            var haeute: [(String, Bild)] = []
+            var haeute: [(String, Bild)] = [], klar: [(String, Bild)] = []
             let fertig = u.modell(m, punkte) { t in
                 let n = m.texturen.indices.contains(t) && !m.texturen[t].isEmpty ? m.texturen[t] : ersatz ?? ""
-                guard let b = try? u.bild(n) else { return nil }; haeute.append((haut(n), b)); return haut(n)
+                guard let b = try? u.bild(n) else { return nil }
+                if m.stoffe.indices.contains(where: { m.stoffe[$0] == t && m.flaggen.indices.contains($0) && m.flaggen[$0] & 4 != 0 }) {   // durchscheinend: Glas und Inhalt der Health Vials, Spur der Klinge
+                    let sh = haut(n) + "_a"; if erledigt[sh] == nil { erledigt[sh] = sh; klar.append((sh, b)) }; return sh
+                }
+                haeute.append((haut(n), b)); return haut(n)
             }
+            for (sh, b) in klar { try schreib(sh + ".tga", b.tga(Unreal.palette, mal: 1).0); shader += "\(sh)\n{\n cull disable\n {\n  map \(sh).tga\n  blendFunc add\n  rgbGen const ( 0.3 0.3 0.3 )\n }\n}\n" }
             guard !fertig.flaechen.isEmpty else { throw ImportFehler(text: "Unreal Tournament: model \(netz) has no texture.") }
             try modell("ut", name, fertig, haeute)
         }
@@ -568,6 +573,7 @@ final class Importer {
                 }
                 var b = try lade(quelle); if fest > 0 { b.weltH *= fest / b.weltW; b.weltW = fest }
                 if kontrast < 1 { guard Self.fein(e) else { throw ImportFehler(text: "Texture table: \(quelle) cannot be softened in \(e).") }; b = b.gedaempft(kontrast) }
+                if e == "tk", art == "water" { b = b.nahtlos }
                 let hell = hd[e]?.helligkeit(b, pal[e]!) ?? b.helligkeit(pal[e]!)   // HD-Pakete sind oft heller als das Original
                 let f = art == "water" ? min(2, max(1, 60 / max(1, hell))) : angleich(ziel, hell), gleich = (Self.fein(e) || b.hd != nil) && art != "water" && art != "lava", stufe = gleich ? 1 : (f * 10).rounded() / 10   // große Bilder nur einmal und Dateien des Spielers unverändert schreiben, die Helligkeit macht der Shader
                 func datei(_ b: Bild, _ n: String) throws -> String {
