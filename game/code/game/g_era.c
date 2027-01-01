@@ -475,10 +475,10 @@ void Era_MapItems( void ) {
 	}
 	bg_mapGuns = pure ? -1 : guns;
 	pure = pure && level.doomMap;
-	if ( pure == bg_pureDoom ) {
+	if ( pure == !!bg_pureDoom ) {
 		return;
 	}
-	bg_pureDoom = pure;
+	bg_pureDoom = pure && g_doomStrict.integer ? 2 : pure;
 	for ( i = MAX_CLIENTS ; i < level.num_entities ; i++ ) {
 		item = g_entities[i].inuse && g_entities[i].item ? DoomItem( &g_entities[i], pure ) : NULL;
 		if ( item ) {

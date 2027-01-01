@@ -1239,7 +1239,8 @@ Vertikale Zielhilfe wie in Doom: nur nach oben und unten, nie zur Seite.
 */
 static void DoomAim( gentity_t *ent ) {
 	int			i;
-	float		best = 8192, maxPitch = g_eraPhysics.integer ? 10 : 5;
+	const qboolean	strict = bg_pureDoom == 2;
+	float		range = strict ? 1024 : 8192, best = range, maxPitch = strict ? 32 : g_eraPhysics.integer ? 10 : 5, yaw = 0;	// P_AimLineAttack: Steigung bis 100/160
 	vec3_t		flat, target, angles;
 	trace_t		tr;
 
@@ -1247,6 +1248,7 @@ static void DoomAim( gentity_t *ent ) {
 	if ( VectorNormalize( flat ) < 0.1 ) {
 		return;
 	}
+again:
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		gentity_t	*t = &g_entities[i];
 		vec3_t		d, a;
@@ -1271,9 +1273,18 @@ static void DoomAim( gentity_t *ent ) {
 		best = dist;
 		VectorCopy( a, target );
 	}
-	if ( best < 8192 ) {
+	if ( strict && best == range && yaw > -5 ) {	// dann links, dann rechts daneben, 1 << 26
+		yaw = yaw ? -5.625f : 5.625f;
+		VectorSet( angles, 0, ent->client->ps.viewangles[YAW] + yaw, 0 );
+		AngleVectors( angles, flat, NULL, NULL );
+		goto again;
+	}
+	if ( best < range ) {
 		VectorCopy( ent->client->ps.viewangles, angles );
 		angles[PITCH] = target[PITCH];
+		if ( ent->s.weapon == WP_ROCKET_LAUNCHER || ent->s.weapon == WP_PLASMAGUN || ent->s.weapon == WP_BFG ) {	// nur Geschosse fliegen auch zur Seite
+			angles[YAW] += yaw;
+		}
 		AngleVectors( angles, forward, right, up );
 	}
 }
@@ -1783,6 +1794,9 @@ static void DoomBfg( gentity_t *load ) {
 	s_quadFactor = ent->client->ps.powerups[PW_QUAD] ? g_quadfactor.value : 1;
 	AngleVectors( ent->client->ps.viewangles, forward, right, up );
 	CalcMuzzlePoint( ent, forward, right, up, muzzle );
+	if ( bg_pureDoom == 2 ) {
+		DoomAim( ent );
+	}
 	load = BFG_Fire( ent );
 	load->spawnflags = ent->client->ps.persistant[PERS_SPAWN_COUNT];	// count bestimmt bei Geschossen die Explosion
 	VectorCopy( forward, load->movedir );
@@ -1857,7 +1871,8 @@ void FireWeapon( gentity_t *ent, int alt ) {
 
 	CalcMuzzlePointOrigin ( ent, ent->client->oldOrigin, forward, right, up, muzzle );
 
-	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN || ent->s.weapon == WP_ERA_SHOTGUN || ent->s.weapon == WP_ERA_SIDEARM ) ) {
+	if ( BG_Era( ent->client->ps.generic1 ) == ERA_DOOM && ( ent->s.weapon == WP_MACHINEGUN || ent->s.weapon == WP_SHOTGUN || ent->s.weapon == WP_ERA_SHOTGUN || ent->s.weapon == WP_ERA_SIDEARM
+		|| ( bg_pureDoom == 2 && ( ent->s.weapon == WP_ROCKET_LAUNCHER || ent->s.weapon == WP_PLASMAGUN ) ) ) ) {
 		DoomAim( ent );
 	}
 

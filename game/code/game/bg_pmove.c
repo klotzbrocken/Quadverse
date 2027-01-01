@@ -493,7 +493,7 @@ static qboolean PM_CheckJump( void ) {
 		return qfalse;		// don't allow jump until all buttons are up
 	}
 
-	if ( pm->cmd.upmove < 10 ) {
+	if ( pm->cmd.upmove < 10 || bg_pureDoom == 2 ) {
 		// not holding jump
 		return qfalse;
 	}
@@ -2318,6 +2318,10 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd ) {
 	for (i=0 ; i<3 ; i++) {
 		temp = cmd->angles[i] + ps->delta_angles[i];
 		if ( i == PITCH ) {
+			if ( bg_pureDoom == 2 && ps->pm_type == PM_NORMAL ) {	// die Waffe zielt selbst in der Höhe, siehe DoomAim
+				ps->delta_angles[i] = -cmd->angles[i];
+				temp = 0;
+			}
 			// don't let the player look up or down more than 90 degrees
 			if ( temp > 16000 ) {
 				ps->delta_angles[i] = 16000 - cmd->angles[i];

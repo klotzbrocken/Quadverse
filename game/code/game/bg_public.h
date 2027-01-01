@@ -246,7 +246,7 @@ bomb_t BG_EraBomb( int weapon, int era );
 extern int bg_weaponStay;	// g_weaponStay: weapons on the map stay for the others, each player takes one once per life. Off in the full arsenal, where they are only ammo
 extern int bg_arsenal;		// g_arsenal, set by game and cgame: 0 five fair weapons, 1 every weapon from the start, 2 "Original", see eraOrig_t
 #define ORIGINAL	2
-extern int bg_pureDoom;	// CS_ERA, set by both: original weapons, a Doom map, everyone is Doom. Then things count as in Doom, see Era_DoomItems
+extern int bg_pureDoom;	// CS_ERA, set by both: original weapons, a Doom map, everyone is Doom. Then things count as in Doom, see Era_DoomItems. 2 with g_doomStrict: no jump, no look up or down either
 #define DOOM_PACK( type, tag )	( bg_pureDoom && ( type ) == IT_AMMO && ( tag ) == WP_LIGHTNING )	// der Rucksack
 extern int bg_instagib;	// g_rocketArena 2, set by both as well: everyone has only the Slipstream, and it kills
 extern int bg_eraHealth;	// g_eraHealth, set by both as well: health and armour as in each game, independent of the weapons

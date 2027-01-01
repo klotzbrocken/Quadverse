@@ -312,6 +312,10 @@ void BotEntityInfo(int entnum, aas_entityinfo_t *info);
 extern float floattime;
 #define FloatTime() floattime
 
+// im strengen Doom springt niemand
+#undef TFL_DEFAULT
+#define TFL_DEFAULT	( ( TFL_WALK|TFL_CROUCH|TFL_BARRIERJUMP|TFL_JUMP|TFL_LADDER|TFL_WALKOFFLEDGE|TFL_SWIM|TFL_WATERJUMP|TFL_TELEPORT|TFL_ELEVATOR|TFL_AIR|TFL_WATER|TFL_JUMPPAD|TFL_FUNCBOB ) & ( bg_pureDoom == 2 ? ~TFL_JUMP : ~0 ) )
+
 // from the game source
 void	QDECL BotAI_Print(int type, char *fmt, ...) Q_PRINTF_FUNC(2, 3);
 void	QDECL QDECL BotAI_BotInitialChat( bot_state_t *bs, char *type, ... );

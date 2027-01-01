@@ -495,6 +495,9 @@ struct StarterView: View {
             if l.e.waffen == .fair || l.e.waffen == .original {   // sonst gibt es nichts zu finden
                 regel("Weapon stay", l.e.waffenBleiben ? "Weapons stay on the map. You can take each one once per life, ammo lies elsewhere." : "A weapon you take is gone for a few seconds.") { Toggle("Weapon stay", isOn: $l.e.waffenBleiben).toggleStyle(.switch) }
             }
+            if l.e.waffen == .original {
+                regel("Strict Doom", "No jumping, no looking up or down, every weapon aims up and down by itself. Only on the maps of Doom II, when everyone plays Doom II in Stay in Era.") { Toggle("Strict Doom", isOn: $l.e.strengesDoom).toggleStyle(.switch) }
+            }
             if l.e.spielart == .multiverse {
                 regel("Eras at a time", l.e.zonen == 0 ? "Two eras at a time, three in the largest arenas." : "Every place moves on to another era after about three minutes.") {
                     Picker("Eras at a time", selection: $l.e.zonen) { Text("Automatic").tag(0); ForEach(2...4, id: \.self) { Text("\($0)").tag($0) } }

@@ -84,6 +84,7 @@ int main( void ) {
 	for ( int i = 0; i < ARRAY_LEN( F ); i++ ) { Neu( F[i].era ); ps.origin[2] += F[i].hoehe; ps.groundEntityNum = ENTITYNUM_NONE; Lauf( 1, 2500, 8, 0, 0, 0 );
 		int d = 0; for ( int k = 0; k < MAX_PS_EVENTS; k++ ) if ( ps.events[k] == EV_FALL_MEDIUM || ps.events[k] == EV_FALL_FAR ) d = ps.eventParms[k];
 		char b[64]; Com_sprintf( b, sizeof( b ), "%s Fallschaden aus %i", N[F[i].era], F[i].hoehe ); PRUEFE( b, d, F[i].schaden, 1 ); }
+	bg_pureDoom = 2; Neu( 0 ); ps.delta_angles[PITCH] = 9000; Lauf( 1, 200, 8, 0, 0, 127 ); PRUEFE( "Strenges Doom ohne Sprung", ps.origin[2], 24.125, 0.2 ); PRUEFE( "Strenges Doom blickt geradeaus", ps.viewangles[PITCH], 0, 0 ); bg_pureDoom = 0;
 	// Quake 2: Nach der Landung 144 ms kein Sprung. Quake 3 darf sofort.
 	for ( int e = 2; e < 4; e++ ) { Neu( e ); Lauf( 1, 8, 8, 0, 0, 127 ); while ( ps.groundEntityNum == ENTITYNUM_NONE ) Lauf( 1, 8, 8, 0, 0, 0 ); Lauf( 1, 48, 8, 0, 0, 127 );
 		PRUEFE( e == 2 ? "Q2 Sprung direkt nach Landung" : "Q3 Sprung direkt nach Landung", ps.groundEntityNum == ENTITYNUM_NONE, e == 3, 0 ); }

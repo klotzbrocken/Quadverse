@@ -415,6 +415,10 @@ Tick **One on one** for the classic queue: two play, the others watch and wait. 
 
 Switch **Weapons** to **Instagib** and everyone gets the same rifle, one hit kills, and there is nothing to pick up. It works the same in every era and needs a second and a half between two shots, the red bar at its back shows the reload. Every era builds its own version: rusty iron and wood in Quake, chrome and brass in Duke Nukem 3D, walnut and blued steel in Enemy Territory. Hexen II has no rifle, there you carry the Firestorm of Portal of Praevus. If the `portals` folder lies next to `data1`, it is the original, otherwise a brazier of our own. It works in every mode except Exile and CTF.
 
+### Strict Doom
+
+Off by default, and only there with **Weapons** set to **Original**. On the four maps of Doom II, when everyone plays Doom II in **Stay in Era**, nobody can jump or look up and down. Every weapon finds its target above or below by itself, and rockets, plasma and the BFG also lean a little to the side, as they did in 1994.
+
 ### Weapon stay
 
 Off by default. Switch it on under **Rules** and a weapon you pick up stays on the map for everyone else. You can take each weapon once per life and find your ammo in the boxes. Weapons that fallen players drop still disappear. It works with the fair five and with original weapons.
