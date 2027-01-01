@@ -4052,6 +4052,8 @@ void BotCheckAttack(bot_state_t *bs) {
 	own = BG_EraOrig(bs->cur_ps.weapon, bs->cur_ps.generic1);
 	if (own && !own->radius) own = NULL;
 	if (own && own->splash * (1 - trace.fraction * 1000 / own->radius) >= bs->inventory[INVENTORY_HEALTH]) return;
+	//it charges first, and until then both have moved
+	if (own && WINDUP(bs->cur_ps.weapon, BG_Era(bs->cur_ps.generic1)) && trace.fraction * 1000 < own->radius + 200) return;
 	//if won't hit the enemy or not attacking a player (obelisk)
 	if (trace.ent != attackentity || attackentity >= MAX_CLIENTS) {
 		//if the projectile does radial damage
