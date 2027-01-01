@@ -148,6 +148,9 @@ struct gentity_s {
 	int			damage;
 	int			splashDamage;	// quad will increase this without increasing radius
 	int			splashRadius;
+#ifdef SPUR
+	int			spur;
+#endif
 	int			methodOfDeath;
 	int			splashMethodOfDeath;
 
@@ -346,11 +349,13 @@ struct gclient_s {
 #define	MAX_SPAWN_VARS			64
 #define	MAX_SPAWN_VARS_CHARS	4096
 
-#ifdef SPUR	// tests/bots.py: ein Treffer zählt für die Waffe, die geschossen hat, nicht für die in der Hand
+#ifdef SPUR	// tests/bots.py: ein Treffer zählt für die Waffe, die geschossen hat, und je Schuss höchstens einmal. spur: Nummer des Schusses * 32 + Waffe
 extern struct { int shots, hits; } spur_arms[MAX_CLIENTS][32];
-#define COUNT_HITS( c, w, n )	( ( c )->accuracy_hits += ( n ), spur_arms[( c ) - level.clients][( w ) & 31].hits += ( n ) )
+extern int spur_now;
+void Spur_Hit( int client, int spur );
+#define COUNT_HITS( c, e, n )	( ( c )->accuracy_hits += ( n ), Spur_Hit( ( c ) - level.clients, ( n ) ? ( e )->spur : 0 ) )
 #else
-#define COUNT_HITS( c, w, n )	( ( c )->accuracy_hits += ( n ) )
+#define COUNT_HITS( c, e, n )	( ( c )->accuracy_hits += ( n ) )
 #endif
 
 typedef struct {

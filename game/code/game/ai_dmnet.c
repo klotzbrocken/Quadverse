@@ -2040,9 +2040,6 @@ int AINode_Seek_LTG(bot_state_t *bs)
 	//check for nearby goals periodicly
 	if (bs->check_time < FloatTime()) {
 		bs->check_time = FloatTime() + 0.5;
-		//check if the bot wants to camp
-		BotWantsToCamp(bs);
-		//
 		if (bs->ltgtype == LTG_DEFENDKEYAREA) range = 400;
 		else range = 150;
 		//
@@ -2083,6 +2080,7 @@ int AINode_Seek_LTG(bot_state_t *bs)
 		AIEnter_Battle_Chase(bs, "seek: heard someone");
 		return qfalse;
 	}
+	if (BotLieInWait(bs)) return qtrue;
 	//predict obstacles
 	if (BotAIPredictObstacles(bs, &goal))
 		return qfalse;

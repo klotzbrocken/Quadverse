@@ -37,12 +37,13 @@ def werte(log):
                 if w<48: n['steht']+=1; wo[tuple(round(c/64)*64 for c in o)].append(i)
             ort[i]=te,o,hp>0
             if hp<=0: traegt.pop(i,0)
+            if i in traegt: n['zwei']+=.5*any(j!=i and ort[j][0]!=te for j in traegt if j in ort)   # zwei lebende Träger, jeder meldet sich einmal je Sekunde
             if i in traegt: n['traegt']+=1; n['dabei']+=any(j!=i and x[0]==te and x[2] and math.dist(x[1],o)<600 for j,x in ort.items())
             n['sek']+=1; alle.append((te,o)); n['faellt']+=hp>0 and o[2]<-8000   # tiefer reicht keine Map: Dort fehlt die Todeszone, und der Spieler faellt ewig
             for f in nahm.pop(i,[]): fahne[f].append(o)
         elif m:=re.search(r'CTF: (\d+) (-?\d+) (\d+) (\w+)',z):
             n[m[4]]+=1; zt,f=int(m[1]),int(m[3])
-            if m[4]=='take': weg[f]=zt
+            if m[4]=='take': weg.setdefault(f,zt)   # auch wenn ein Mitspieler sie unterwegs aufhebt: zu Hause war sie nicht
             elif m[4] in ('return','capture') and f in weg:
                 if len(weg)==2: d=zt-max(weg.values()); n['patt']+=d; n['patts']+=1; lang.append(d)
                 del weg[f]
@@ -69,5 +70,5 @@ for karte in MAPS:
     t=g['capture'] or 1; mehr=max(g['tor1'],g['tor2'])/t; steht=g['steht']/max(1,g['sek'])
     # so wenige Tore koennen auch bei gleich starken Seiten schief ausgehen: zwei Standardabweichungen Spielraum. Unter zehn Toren sagt das nichts
     wenig=g['capture']<10; gut=not wenig and g['tor1'] and g['tor2'] and mehr<=.6+1/math.sqrt(t) and steht<.05 and not g['faellt']; schlecht+=not gut
-    print(f"{'ok    ' if gut else 'WENIG ' if wenig else 'FAILED'} {karte:16} {mi:5.0f} min  rot {g['tor1']:3} blau {g['tor2']:3} ({mehr:.0%})  genommen {g['take']:3} an {g['capture']/max(1,g['capture']+g['return']):3.0%} dabei {g['dabei']/max(1,g['traegt']):3.0%} zurueck {g['return']:3} beide weg {g['patt']/60000/max(.1,mi):.0%} ({g['patts']}, über 1 min {g['lang']})  vorn {g['vorn']/max(1,g['sek']):.0%}  Tode {g['kill']} (Welt {g['welt']})  Haken {g['tool0']} Wurf {g['tool3']} Sprung {g['tool-1']} (zurueck {g['tool4']}, eng {g['tool5']})  faellt {g['faellt']}  steht {steht:.1%} {[(p,len(i)) for p,i in sorted(orte,key=lambda x:-len(x[1]))[:3]]}",flush=True)
+    print(f"{'ok    ' if gut else 'WENIG ' if wenig else 'FAILED'} {karte:16} {mi:5.0f} min  rot {g['tor1']:3} blau {g['tor2']:3} ({mehr:.0%})  genommen {g['take']:3} an {g['capture']/max(1,g['capture']+g['return']):3.0%} dabei {g['dabei']/max(1,g['traegt']):3.0%} zurueck {g['return']:3} beide weg {g['patt']/60000/max(.1,mi):.0%} ({g['patts']}, über 1 min {g['lang']}), beide getragen {g['zwei']/60/max(.1,mi):.0%}  vorn {g['vorn']/max(1,g['sek']):.0%}  Tode {g['kill']} (Welt {g['welt']})  Haken {g['tool0']} Wurf {g['tool3']} Sprung {g['tool-1']} (zurueck {g['tool4']}, eng {g['tool5']})  faellt {g['faellt']}  steht {steht:.1%} {[(p,len(i)) for p,i in sorted(orte,key=lambda x:-len(x[1]))[:3]]}",flush=True)
 sys.exit(schlecht>0)

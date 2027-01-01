@@ -108,7 +108,7 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	// splash damage
 	if ( ent->splashDamage ) {
 		if( Splash( ent, ent->r.currentOrigin, ent, weapon ) ) {
-			COUNT_HITS( g_entities[ent->r.ownerNum].client, ent->s.weapon, 1 );
+			COUNT_HITS( g_entities[ent->r.ownerNum].client, ent, 1 );
 		}
 	}
 
@@ -369,7 +369,7 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 			vec3_t	velocity;
 
 			if( LogAccuracyHit( other, &g_entities[ent->r.ownerNum] ) ) {
-				COUNT_HITS( g_entities[ent->r.ownerNum].client, ent->s.weapon, 1 );
+				COUNT_HITS( g_entities[ent->r.ownerNum].client, ent, 1 );
 				hitClient = qtrue;
 			}
 			BG_EvaluateTrajectoryDelta( &ent->s.pos, level.time, velocity );
@@ -484,7 +484,7 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 	if ( ent->splashDamage ) {
 		if( Splash( ent, trace->endpos, other, weapon ) ) {
 			if( !hitClient ) {
-				COUNT_HITS( g_entities[ent->r.ownerNum].client, ent->s.weapon, 1 );
+				COUNT_HITS( g_entities[ent->r.ownerNum].client, ent, 1 );
 			}
 		}
 	}

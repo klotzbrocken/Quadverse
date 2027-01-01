@@ -584,7 +584,8 @@ Where the own flag was last seen
 int BotLostFlag(bot_state_t *bs, bot_goal_t *goal) {
 	flagsight_t *sight = &flagsight[BotTeam(bs) == TEAM_BLUE];
 
-	if (sight->time && (sight->carrier < 0 || sight->time > FloatTime() - FLAGSIGHT_TIME)) {
+	//one that lies there somebody may have picked up since. After that it is only a trace, see BotSearchFlag
+	if (sight->time && sight->time > FloatTime() - (sight->carrier < 0 ? 2 : 1) * FLAGSIGHT_TIME) {
 		//nobody lies there any more once a bot stands at the place
 		if (Distance(bs->origin, sight->origin) > 100 || sight->time > FloatTime() - 1) return BotGoalAt(goal, sight->origin, sight->area, sight->carrier);
 		sight->time = 0;
@@ -632,7 +633,7 @@ static void BotSetupPlaces(void) {
 //the places this bot has just looked at
 static void BotLookAround(bot_state_t *bs) {
 	int team = BotTeam(bs) == TEAM_BLUE, i;
-	vec3_t spot;
+	vec3_t spot, dir, angles;
 	trace_t tr;
 
 	if (placestime != level.startTime || !numplaces) BotSetupPlaces();
@@ -642,6 +643,9 @@ static void BotLookAround(bot_state_t *bs) {
 		if (Distance(bs->origin, places[i].goal.origin) > 600) continue;
 		VectorCopy(places[i].goal.origin, spot);
 		spot[2] += 24;
+		VectorSubtract(spot, bs->eye, dir);
+		vectoangles(dir, angles);
+		if (!InFieldOfVision(bs->viewangles, 120, angles)) continue;
 		trap_Trace(&tr, bs->eye, NULL, NULL, spot, bs->entitynum, MASK_SOLID);
 		if (tr.fraction == 1) places[i].looked[team] = FloatTime();
 	}
@@ -737,17 +741,20 @@ static qboolean BotHumanOrder(int client) {
 ==================
 BotLastEscort
 
-Nobody else of the team is with the own carrier
+Nobody else of the team is with the own carrier. Whoever is still on the way or behind a wall does not count
 ==================
 */
 static qboolean BotLastEscort(bot_state_t *bs, int carrier) {
-	int i;
+	vec3_t *at = &g_entities[carrier < 0 ? 0 : carrier].r.currentOrigin;
+	int i, way, area = carrier < 0 ? 0 : BotPointAreaNum(*at);
 
 	if (bs->ltgtype != LTG_TEAMACCOMPANY || carrier < 0 || bs->teammate != carrier) return qfalse;
 	for (i = 0; i < level.maxclients; i++) {
 		if (i == bs->client || i == carrier || !g_entities[i].inuse || !BotSameTeam(bs, i) || g_entities[i].health <= 0) continue;
-		if (botstates[i] && botstates[i]->inuse ? botstates[i]->ltgtype == LTG_TEAMACCOMPANY && botstates[i]->teammate == carrier :
-				Distance(g_entities[i].r.currentOrigin, g_entities[carrier].r.currentOrigin) < 500) return qfalse;
+		if (botstates[i] && botstates[i]->inuse && (botstates[i]->ltgtype != LTG_TEAMACCOMPANY || botstates[i]->teammate != carrier)) continue;
+		if (Distance(g_entities[i].r.currentOrigin, *at) > 600) continue;
+		way = area ? trap_AAS_AreaTravelTimeToGoalArea(BotPointAreaNum(g_entities[i].r.currentOrigin), g_entities[i].r.currentOrigin, area, TFL_DEFAULT) : 0;
+		if (way < 300) return qfalse;	//0: one of them is in the air
 	}
 	return qtrue;
 }
@@ -1869,9 +1876,10 @@ static int BotPickGun(bot_state_t *bs, int wish) {
 			bs->special = SLIP_GUN;
 			bs->special_time = FloatTime() + 3;
 		}
-		else if (bg_arsenal && random() < 0.15) {
-			gun = late[rand() & 3];
-			if (Era_BotCan(ps, gun) && BotFits(bs, gun, dist)) {
+		else if (bg_arsenal) {
+			//the Shock Rifle is as good as what the character knows, the others are for a change. shortcut: the extra weapons of the other eras stay out
+			gun = random() < 0.15 ? late[rand() & 3] : UNREAL(BG_Era(ps->generic1)) && random() < 0.25 ? WP_ERA_EXTRA : WP_NONE;
+			if (gun && Era_BotCan(ps, gun) && BotFits(bs, gun, dist)) {
 				bs->special = gun;
 				bs->special_time = FloatTime() + 4;
 			}
@@ -2832,83 +2840,27 @@ int BotHasPersistantPowerupAndWeapon(bot_state_t *bs) {
 
 /*
 ==================
-BotGoCamp
+BotLieInWait
+
+Quadverse: it heard somebody come near and does not go there: sometimes it stops for a moment and aims at the place. Then it goes on,
+and for half a minute it does not do that again
 ==================
 */
-void BotGoCamp(bot_state_t *bs, bot_goal_t *goal) {
-	float camper;
+int BotLieInWait(bot_state_t *bs) {
+	vec3_t dir;
 
-	bs->decisionmaker = bs->client;
-	//set message time to zero so bot will NOT show any message
-	bs->teammessage_time = 0;
-	//set the ltg type
-	bs->ltgtype = LTG_CAMP;
-	//set the team goal
-	memcpy(&bs->teamgoal, goal, sizeof(bot_goal_t));
-	//get the team goal time
-	camper = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_CAMPER, 0, 1);
-	if (camper > 0.99) bs->teamgoal_time = FloatTime() + 99999;
-	else bs->teamgoal_time = FloatTime() + 120 + 180 * camper + random() * 15;
-	//set the last time the bot started camping
-	bs->camp_time = FloatTime();
-	//the teammate that requested the camping
-	bs->teammate = 0;
-	//do NOT type arrive message
-	bs->arrive_time = 1;
-}
-
-/*
-==================
-BotWantsToCamp
-==================
-*/
-int BotWantsToCamp(bot_state_t *bs) {
-	float camper;
-	int cs, traveltime, besttraveltime;
-	bot_goal_t goal, bestgoal;
-
-	camper = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_CAMPER, 0, 1);
-	if (camper < 0.1) return qfalse;
-	//if the bot has a team goal
-	if (bs->ltgtype == LTG_TEAMHELP ||
-			bs->ltgtype == LTG_TEAMACCOMPANY ||
-			bs->ltgtype == LTG_DEFENDKEYAREA ||
-			bs->ltgtype == LTG_GETFLAG ||
-			bs->ltgtype == LTG_RUSHBASE ||
-			bs->ltgtype == LTG_CAMP ||
-			bs->ltgtype == LTG_CAMPORDER ||
-			bs->ltgtype == LTG_PATROL) {
-		return qfalse;
+	if (bs->camp_time < FloatTime()) {
+		if (bs->camp_time > FloatTime() - 30 || !bs->noise_time || bs->noise_time > FloatTime() || bs->noise_time < FloatTime() - 0.5) return qfalse;
+		if (bs->ltgtype || BotCTFCarryingFlag(bs) || bs->cur_ps.groundEntityNum == ENTITYNUM_NONE || BotInLavaOrSlime(bs) || trap_AAS_Swimming(bs->origin)) return qfalse;
+		if (Distance(bs->origin, bs->noise_origin) > 700 || BotAggression(bs) < 50) return qfalse;
+		//one decision for each noise
+		bs->camp_time = FloatTime() - 26;
+		if (random() > 0.15 + 0.5 * trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_CAMPER, 0, 1)) return qfalse;
+		bs->camp_time = FloatTime() + 1 + 1.5 * random();
 	}
-	//if camped recently
-	if (bs->camp_time > FloatTime() - 60 + 300 * (1-camper)) return qfalse;
-	//
-	if (random() > camper) {
-		bs->camp_time = FloatTime();
-		return qfalse;
-	}
-	//if the bot isn't healthy enough
-	if (BotAggression(bs) < 50) return qfalse;
-	//the bot should have at least have the rocket launcher, the railgun or the bfg10k with some ammo
-	if ((bs->inventory[INVENTORY_ROCKETLAUNCHER] <= 0 || bs->inventory[INVENTORY_ROCKETS] < 10) &&
-		(bs->inventory[INVENTORY_RAILGUN] <= 0 || bs->inventory[INVENTORY_SLUGS] < 10) &&
-		(bs->inventory[INVENTORY_BFG10K] <= 0 || bs->inventory[INVENTORY_BFGAMMO] < 10)) {
-		return qfalse;
-	}
-	//find the closest camp spot
-	besttraveltime = 99999;
-	for (cs = trap_BotGetNextCampSpotGoal(0, &goal); cs; cs = trap_BotGetNextCampSpotGoal(cs, &goal)) {
-		traveltime = trap_AAS_AreaTravelTimeToGoalArea(bs->areanum, bs->origin, goal.areanum, TFL_DEFAULT);
-		if (traveltime && traveltime < besttraveltime) {
-			besttraveltime = traveltime;
-			memcpy(&bestgoal, &goal, sizeof(bot_goal_t));
-		}
-	}
-	if (besttraveltime > 150) return qfalse;
-	//ok found a camp spot, go camp there
-	BotGoCamp(bs, &bestgoal);
-	bs->ordered = qfalse;
-	//
+	VectorSubtract(bs->noise_origin, bs->eye, dir);
+	vectoangles(dir, bs->ideal_viewangles);
+	bs->ideal_viewangles[PITCH] = AngleNormalize180(bs->ideal_viewangles[PITCH]) * 0.5;
 	return qtrue;
 }
 
@@ -4116,8 +4068,9 @@ void BotCheckAttack(bot_state_t *bs) {
 			//FIXME: check if a teammate gets radial damage
 		}
 	}
-	//Quadverse: the second fire, where it is of use
+	//Quadverse: the second fire, where it is of use. Close to a wall it may blow up in its face
 	i = Era_BotAlt(&bs->cur_ps, VectorLength(dir));
+	if (trace.ent != attackentity && trace.fraction * 1000 < 200) i = 0;
 	if (bs->alt_next < FloatTime()) {
 		bs->alt_time = FloatTime() + 2;
 		bs->alt_next = FloatTime() + 6 + 4 * random();

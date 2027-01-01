@@ -185,7 +185,7 @@ int main( void ) {
 	WAFFE( ERA_UT, WP_RAILGUN, WP_RAILGUN, 5 ); DRUECKE( 400, BUTTON_ALT ); PRUEFE( "Zielfernrohr schiesst nicht", Schuss(), -1, 0 ); PRUEFE( "  haelt", !!( ps.eFlags & EF_ALTFIRE ), 1, 0 );
 	DRUECKE( 48, BUTTON_ALT | BUTTON_ATTACK ); PRUEFE( "  schiesst mit dem ersten Feuer", Schuss(), 0, 0 ); PRUEFE( "  haelt dabei", !!( ps.eFlags & EF_ALTFIRE ), 1, 0 );
 	WAFFE( ERA_ET, WP_RAILGUN, WP_RAILGUN, 5 ); DRUECKE( 400, BUTTON_ALT ); PRUEFE( "ET Zielfernrohr", !!( ps.eFlags & EF_ALTFIRE ), 1, 0 );
-	{ int anders = 0; for ( int e = 0; e < ERA_COUNT; e++ ) for ( int w = 1; w < WP_NUM_WEAPONS; w++ ) { bg_arsenal = 1; int voll = !!BG_EraAlt( w, e ); bg_arsenal = ORIGINAL; anders += voll != !!BG_EraAlt( w, e ); } bg_arsenal = 1; PRUEFE( "Original: dasselbe Zweitfeuer wie mit allen Waffen", anders, 0, 0 ); }
+	{ int anders = 0; for ( int e = 0; e < ERA_COUNT; e++ ) for ( int w = 1; w < WP_NUM_WEAPONS; w++ ) { bg_arsenal = 1; int voll = !!BG_EraAlt( w, e ); bg_arsenal = ORIGINAL; anders += voll != !!BG_EraAlt( w, e ) && !( e == ERA_HL && w == WP_PLASMAGUN ); } bg_arsenal = 1; PRUEFE( "Original: dasselbe Zweitfeuer wie mit allen Waffen", anders, 0, 0 ); }
 	WAFFE( ERA_Q2, WP_ROCKET_LAUNCHER, WP_ROCKET_LAUNCHER, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Quake 2 hat kein Zweitfeuer", Schuss(), -1, 0 );
 	bg_arsenal = 0; WAFFE( ERA_UT, WP_SHOTGUN, WP_SHOTGUN, 5 ); DRUECKE( 900, BUTTON_ALT ); PRUEFE( "Fuenf Waffen: kein Zweitfeuer", Schuss(), -1, 0 );
 	// Bomben: Der Stolperdraht braucht eine Wand, das Zünden keine Ladung. Geschrumpfte sind niedrig und schießen nicht

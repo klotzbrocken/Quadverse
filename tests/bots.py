@@ -31,12 +31,13 @@ def partie(a):
         elif ' Kill: ' in z: n['kill']+=1; n['welt']+=' 1022 ' in z; c=re.search(r'Kill: (\d+) (\d+)',z); n['selbst']+=c[1]==c[2]
     wege(log,n); return a,n,waffen
 def wege(log,n):   # Fundwege: geholt, ohne Nutzen gewählt, wie lange fast ohne Waffe, wie lange ohne Kampf
-    ziel={}; letzter=defaultdict(int); pausen=[]
+    ziel={}; aus={}; letzter=defaultdict(int); pausen=[]
     for z in open(log,encoding='latin-1') if os.path.exists(log) else ():
         if m:=re.search(r'Goal: (\d+) (\d+) (\d+) (-?\d+) (\d+)',z):
             t,c,e,w,k=map(int,m.groups()); n['ziele']+=1; n['nutzlos']+=w<=0; n['anders']+=k>0; n['wert']+=w
-            if c in ziel: n['nochmal']+=ziel[c][0]==e; n['umsonst']+=min(25000,t-ziel[c][1])
+            if c in ziel: n['nochmal']+=ziel[c][0]==e; n['abbruch']+=not aus.get(c); n['umsonst']+=min(25000,t-ziel[c][1]) if aus.get(c) else 0   # ohne Ende: ein Kampf oder der Tod kam dazwischen
             ziel[c]=[e,t]
+        elif m:=re.search(r'End: \d+ (\d+) (\d+)',z): aus[int(m[1])]=int(m[2])
         elif m:=re.search(r'Got: (\d+) (\d+) (\d+)',z):
             t,c,e=map(int,m.groups()); n['funde']+=1
             if c in ziel and ziel[c][0]==e: n['geholt']+=1; n['weg']+=t-ziel[c][1]; del ziel[c]
@@ -66,8 +67,8 @@ if __name__=='__main__':
     if E.get('WEGE'):
         for b in BAU:
             n=sum((g[b,s] for s in range(1,6)),Counter()); z=max(1,n['ziele']); s=max(1,n['s'])
-            print(f"Wege {b:8} Ziele {n['ziele']:5}  geholt {n['geholt']/z:.1%} nach {n['weg']/max(1,n['geholt'])/1000:.1f} s  ohne Nutzen {n['nutzlos']/z:.1%}  umsonst unterwegs {n['umsonst']/1000/s:.1%}  nochmal {n['nochmal']/z:.1%}  anders gewählt {n['anders']/z:.1%}  Funde/min {n['funde']/s*60:.2f}  fast ohne Waffe {n['arm']/s:.1%}  unter 40 Leben {n['schwach']/s:.1%}  Pause (90 %) {n['pause90']/max(1,n['partien'])/1000:.1f} s")
+            print(f"Wege {b:8} Ziele {n['ziele']:5}  geholt {n['geholt']/z:.1%} nach {n['weg']/max(1,n['geholt'])/1000:.1f} s  ohne Nutzen {n['nutzlos']/z:.1%}  umsonst unterwegs {n['umsonst']/1000/s:.1%}  abgebrochen {n['abbruch']/z:.1%}  nochmal {n['nochmal']/z:.1%}  anders gewählt {n['anders']/z:.1%}  Funde/min {n['funde']/s*60:.2f}  fast ohne Waffe {n['arm']/s:.1%}  unter 40 Leben {n['schwach']/s:.1%}  Pause (90 %) {n['pause90']/max(1,n['partien'])/1000:.1f} s")
     if E.get('WAFFEN'):
         for c in sorted({c for x in w.values() for c in x}):
-            print('Ära %2d Waffe %2d '%c,'  '.join(f"{b} {sum(w[b,s][c]['hits'] for s in range(1,6))/max(1,sum(w[b,s][c]['shots'] for s in range(1,6))):5.1%} von {sum(w[b,s][c]['shots'] for s in range(1,6)):5}" for b in BAU))
+            print('Ära %2d Waffe %2d '%c,'  '.join(f"{b} {h/n if n else float('nan'):6.1%} von {n:5}" for b in BAU for h,n in [[sum(w[b,s][c][k] for s in range(1,6)) for k in ('hits','shots')]]))
     sys.exit(fehlt>0)

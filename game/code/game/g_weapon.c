@@ -514,7 +514,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage, int mod ) {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
 			tent->s.eventParm = traceEnt->s.number;
 			if( LogAccuracyHit( traceEnt, ent ) ) {
-				COUNT_HITS( ent->client, ent->s.weapon, 1 );
+				COUNT_HITS( ent->client, ent, 1 );
 			}
 		} else {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
@@ -685,7 +685,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 		VectorMA (end, u, localUp, end);
 		if( ShotgunPellet( origin, end, ent ) && !hitClient ) {
 			hitClient = qtrue;
-			COUNT_HITS( ent->client, ent->s.weapon, 1 );
+			COUNT_HITS( ent->client, ent, 1 );
 		}
 	}
 }
@@ -960,7 +960,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
 	if ( beam ) {
-		COUNT_HITS( ent->client, ent->s.weapon, hits );
+		COUNT_HITS( ent->client, ent, hits );
 	} else if ( hits == 0 ) {
 		// complete miss
 		ent->client->accurateCount = 0;
@@ -975,7 +975,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 			ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
 			ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 		}
-		COUNT_HITS( ent->client, ent->s.weapon, 1 );
+		COUNT_HITS( ent->client, ent, 1 );
 	}
 
 }
@@ -1094,7 +1094,7 @@ void Weapon_LightningFire( gentity_t *ent ) {
 			}
 #endif
 			if( LogAccuracyHit( traceEnt, ent ) ) {
-				COUNT_HITS( ent->client, ent->s.weapon, 1 );
+				COUNT_HITS( ent->client, ent, 1 );
 			}
 			G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_LIGHTNING);
 		}
@@ -1521,6 +1521,9 @@ static void FireAltB2( gentity_t *ent ) {
 static void FromMissile( gentity_t *m, const vec3_t dir ) {
 	s_alt = 1;		// keine Werte des ersten Feuers
 	s_quadFactor = 1;	// steckt schon im Schaden
+#ifdef SPUR
+	spur_now = m->spur;
+#endif
 	VectorCopy( m->r.currentOrigin, muzzle );
 	VectorCopy( dir, forward );
 }
@@ -1620,7 +1623,7 @@ static void FireAltBlood( gentity_t *ent ) {
 				continue;
 			}
 			if ( LogAccuracyHit( t, ent ) ) {
-				COUNT_HITS( ent->client, WP_RAILGUN, 1 );
+				COUNT_HITS( ent->client, ent, 1 );
 			}
 			G_Damage( t, ent, ent, d, t->r.currentOrigin, Alt( 60, 2 * ( *ammo + 1 ) * ( 1 - dist / 3200 ) ) * s_quadFactor, 0, MOD_RAILGUN );
 		}
@@ -1826,6 +1829,9 @@ void FireWeapon( gentity_t *ent, int alt ) {
 		spur_arms[ent->s.number][ent->s.weapon].shots++;
 #endif
 	}
+#ifdef SPUR
+	{ static int number; ent->spur = spur_now = ++number << 5 | ent->s.weapon; }
+#endif
 
 	// set aiming directions
 	AngleVectors (ent->client->ps.viewangles, forward, right, up);

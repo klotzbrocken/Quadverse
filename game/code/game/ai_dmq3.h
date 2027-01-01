@@ -97,8 +97,8 @@ int BotWantsToHelp(bot_state_t *bs);
 int BotCanAndWantsToRocketJump(bot_state_t *bs);
 // returns true if the bot has a persistant powerup and a weapon
 int BotHasPersistantPowerupAndWeapon(bot_state_t *bs);
-//returns true if the bot wants to and goes camping
-int BotWantsToCamp(bot_state_t *bs);
+//returns true while the bot stands still and aims at where it heard somebody
+int BotLieInWait(bot_state_t *bs);
 //the bot will perform attack movements
 bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl);
 void BotWalkTo(bot_state_t *bs, bot_moveresult_t *result, bot_goal_t *goal, int tfl);

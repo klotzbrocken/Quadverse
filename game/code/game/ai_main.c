@@ -902,6 +902,15 @@ void BotInputToUserCommand(bot_input_t *bi, usercmd_t *ucmd, int delta_angles[3]
 
 #ifdef SPUR
 __typeof__( spur_arms ) spur_arms;
+int spur_now;
+void Spur_Hit( int client, int spur ) {
+	static int seen[MAX_CLIENTS][64];
+	int *s = &seen[client][(spur >> 5) & 63];
+
+	if (!spur || *s == spur) return;
+	*s = spur;
+	spur_arms[client][spur & 31].hits++;
+}
 /*
 ==============
 BotTrace
